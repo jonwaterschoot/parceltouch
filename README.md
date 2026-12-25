@@ -118,7 +118,9 @@ PT.game.send('push', 1)    // rack 2
 PT.game.send('undo')
 ```
 
-## Credits
+## Licence and credits
+
+MIT, see [LICENSE](LICENSE). The firmware file also contains [libDaisy](https://github.com/electro-smith/libDaisy) (MIT) and the STM32 libraries that come with it, under their own licences.
 
 Pad outlines and control places come from [simple-touch-labels](https://github.com/jonwaterschoot/simple-touch-labels), traced there from the panel drawing by Roey Tsemah / Synthux Academy, adapted by Fabio Bartali.
 
