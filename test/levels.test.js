@@ -2,7 +2,7 @@
    Plays every stage to the end through the same commands as the browser, then plays badly on purpose. */
 const assert = require('node:assert');
 const path = require('node:path');
-for (const f of ['rules', 'solver', 'levels', 'scales', 'game']) require(path.join(__dirname, '..', 'js', f + '.js'));
+for (const f of ['rules', 'solver', 'levels', 'scales', 'game', 'board']) require(path.join(__dirname, '..', 'js', f + '.js'));
 const { rules: R, levels, solve, createGame, KINDS } = globalThis.PT;
 let seed = 5;
 const rnd = n => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n;
@@ -134,3 +134,8 @@ for (const bad of [null, {}, { v: 1, level: 0, moves: [] }, { v: 2, level: 9, ac
   const x = createGame(levels); x.load(bad); assert.equal(x.state.acts.length, 0); x.send('press', 0);
 }
 console.log('ok  bankruptcy, no refunds, broken saves ignored');
+
+// Every pad of the drawn Simple Touch can be found where its label stands.
+const { board } = globalThis.PT;
+board.middle.forEach(([x, y], n) => assert.equal(board.padAt(x, y), n, `pad ${n} is not where its label is`));
+console.log('ok  12 pads on the drawn Simple Touch');

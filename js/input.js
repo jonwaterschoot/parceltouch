@@ -1,20 +1,21 @@
 /* Pointer and keyboard. Turns them into game.send() commands and nothing else.
-   A MIDI version would sit next to this file and call the same commands. */
+   The Simple Touch has its own files, device.js and midi.js. */
 (function (root) {
   const PT = root.PT = root.PT || {};
   const $ = id => document.getElementById(id);
 
   PT.createInput = function (game, view, app) {
     // mode: the next slot is listened to or pushed over instead of pressed.
-    let mode = '', drag = null, handled = false;
+    // base: what a slot does when no mode is chosen. The left switch of the Simple Touch sets it.
+    let mode = '', base = 'press', drag = null, handled = false;
     const stock = () => PT.rules.stockOf(game.state.state);
     function setMode(m) {
       mode = m;
       for (const x of ['listen', 'push']) $(x).setAttribute('aria-pressed', x === m);
-      $('floor').dataset.mode = m;
+      $('floor').dataset.mode = m || base;
     }
     function slot(i) {
-      const cmd = mode || 'press';
+      const cmd = mode || base;
       setMode('');
       game.send(cmd, i);
     }
@@ -79,7 +80,7 @@
     addEventListener('keydown', e => {
       if (e.altKey || e.repeat || $('menu').open) return;
       if (!e.ctrlKey && !e.metaKey && view.skip()) return e.preventDefault(); // the first key only ends a travel scene
-      if (e.target.id === 'tempo' && /^(Arrow|Home|End|Page)/.test(e.key)) return; // the slider's own keys
+      if (e.target.closest?.('#tempo, [role=slider]') && /^(Arrow|Home|End|Page)/.test(e.key)) return; // a slider's own keys
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (e.ctrlKey || e.metaKey) { if (k === 'z') { e.preventDefault(); run('undo'); } return; }
       const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code), n = stock();
@@ -98,5 +99,6 @@
       } else if (k === '-' || k === '+' || k === '=') game.send('tempo', game.state.tempo + (k === '-' ? -8 : 8));
       else if (keys[k]) { e.preventDefault(); run(keys[k]); }
     });
+    return { slot, base(cmd) { base = cmd; game.send('cancel'); setMode(''); } };
   };
 })(globalThis);

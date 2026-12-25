@@ -1,0 +1,40 @@
+/* USB MIDI from a Simple Touch with the firmware in firmware/. Message numbers are listed in firmware/main.cpp. */
+(function (root) {
+  const PT = root.PT = root.PT || {};
+  const NOTE = 36, POT = 20, SWITCH = 28, ASK_ALL = 119;
+
+  PT.createMidi = function (device, show) {
+    let access = null, input = null;
+    function receive({ data: [status, a, b] }) {
+      const type = status & 0xf0;
+      if (type === 0x90 || type === 0x80) { if (a >= NOTE && a < NOTE + 12) device.pad(a - NOTE, type === 0x90 && b > 0); }
+      if (type !== 0xb0) return;
+      if (a >= POT && a < POT + 8) device.pot(a - POT, b / 127);
+      if (a === SWITCH || a === SWITCH + 1) device.turnSwitch(a - SWITCH, b < 43 ? 0 : b < 85 ? 1 : 2);
+    }
+    // Runs after connecting and each time something is plugged in or out.
+    function find() {
+      const mine = ports => [...ports.values()].find(p => /daisy/i.test(p.name) && p.state === 'connected');
+      const next = mine(access.inputs) || null;
+      if (next === input) return;
+      if (input) input.onmidimessage = null;
+      input = next;
+      device.connected(!!input);
+      if (!input) return show('Not found. Plug in the Simple Touch with the ParcelTouch firmware.');
+      input.onmidimessage = receive;
+      mine(access.outputs)?.send([0xb0, ASK_ALL, 127]); // knobs and faders tell where they are
+      show('Simple Touch connected.');
+    }
+    async function connect() {
+      if (!navigator.requestMIDIAccess) return show('This browser has no MIDI. Use Chrome or Edge, on a computer or Android.');
+      try { access = await navigator.requestMIDIAccess(); }
+      catch { return show('MIDI is blocked. Allow it in the site settings of the browser, then connect again.'); }
+      access.onstatechange = find;
+      input = undefined; // so find() always reports
+      find();
+    }
+    // Reconnects without a question when it was allowed before.
+    navigator.permissions?.query({ name: 'midi' }).then(p => { if (p.state === 'granted') connect(); }, () => {});
+    return { connect };
+  };
+})(globalThis);

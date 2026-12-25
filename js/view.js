@@ -296,6 +296,6 @@
     }, 120);
     // On click, not pointer down: the rest of the tap would reach the rack underneath.
     $('ride').addEventListener('click', stop);
-    return { remember, topParcel, slotEl, skip: stop };
+    return { remember, topParcel, slotEl, skip: stop, hints: () => hintOn };
   };
 })(globalThis);

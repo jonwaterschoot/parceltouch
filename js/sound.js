@@ -58,6 +58,7 @@
   const pickOne = a => a[Math.floor(Math.random() * a.length)];
 
   PT.createSound = function (game) {
+    const mix = { t: 0.5, d: 0.5, b: 0.5, p: 0.5 }; // tone of each voice, 0 dark to 1 bright. 0.5 leaves it as it is.
     let ac, dry, loopBus, echo, taps, muted = false;
     const bank = {}, buses = {};
     let song = null;
@@ -95,12 +96,27 @@
       const side = x => { const p = ac.createStereoPanner(); p.pan.value = x; p.connect(loopBus); return p; };
       echo.connect(dull).connect(a); a.connect(side(-0.6)); a.connect(b); b.connect(side(0.6)); b.connect(back).connect(dull);
       for (const k in VOICES) {
-        const p = buses[k] = ac.createStereoPanner();
+        const p = ac.createStereoPanner();
+        buses[k] = k === 'x' ? p : tuned(k, p);
         p.pan.value = VOICES[k].pan;
         p.connect(dry);
         if (k !== 'x') p.connect(echo);
       }
       (function next() { if (jobs.length) { render(...jobs.shift()); setTimeout(next); } })();
+    }
+    // Two filters in front of a voice: the lower half of the knob dulls it, the upper half lifts its overtones.
+    function tuned(k, to) {
+      const low = ac.createBiquadFilter(), high = ac.createBiquadFilter();
+      high.type = 'highshelf';
+      high.frequency.value = PT.ROOT * 2 ** (VOICES[k].octave + 1.5);
+      low.connect(high).connect(to);
+      low.tune = glide => {
+        const v = mix[k], now = ac.currentTime, shut = PT.ROOT * 2 ** VOICES[k].octave * 0.8;
+        low.frequency.setTargetAtTime(v < 0.5 ? shut * (16000 / shut) ** (v * 2) : 20000, now, glide);
+        high.gain.setTargetAtTime(Math.max(0, v - 0.5) * 26, now, glide);
+      };
+      low.tune(0.001);
+      return low;
     }
     const setEcho = glide => taps.forEach(x => x.delayTime.setTargetAtTime(stepTime() * 1.5, ac.currentTime, glide));
     const wake = () => { if (ac.state !== 'running' && !document.hidden) ac.resume(); };
@@ -140,9 +156,10 @@
       gain.connect(loopBus);
       gain.connect(echo);
       for (const k in RHYTHM) {
-        bus[k] = ac.createStereoPanner();
-        bus[k].pan.value = VOICES[k].pan;
-        bus[k].connect(gain);
+        const p = ac.createStereoPanner();
+        p.pan.value = VOICES[k].pan;
+        p.connect(gain);
+        bus[k] = tuned(k, p);
       }
       return { gain, bus, reward, chords: reward ? reward.chords : CHORDS, kinds: [], step: 0, bar: 0, nextAt: 0, phrase: {}, run: 0 };
     }
@@ -243,6 +260,10 @@
     document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : ac.resume());
     return {
       untilBeat,
+      // The knobs, all from 0 to 1. 0.5 is the sound as designed.
+      tone(k, v) { mix[k] = v; for (const bus of [buses, song.bus, ...fading.map(x => x.bus)]) bus[k].tune(0.03); },
+      echo(v) { echo.gain.setTargetAtTime(v * 0.6, ac.currentTime, 0.03); },
+      loops(v) { loopBus.gain.setTargetAtTime(v, ac.currentTime, 0.03); },
       get muted() { return muted; },
       mute(on) { muted = on; dry.gain.setTargetAtTime(on ? 0 : 1, ac.currentTime, 0.03); },
       preview(i) { wake(); [0, 1, 2, 3, 4, 5, 6, 7].slice(0, PT.SCALES[i].steps.length + 1).forEach((n, j) => play('b', PT.degree(PT.SCALES[i], n + PT.SCALES[i].steps.length), j ? later(j * 0.17) : 0)); },

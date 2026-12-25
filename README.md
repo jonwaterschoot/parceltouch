@@ -69,10 +69,20 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `js/art.js` | Sprites, colours, background. Replace to change the look |
 | `js/scales.js` | Scales and their prices |
 | `js/sound.js` | Voices, melody and loops |
+| `js/board.js`, `js/device.js`, `js/midi.js` | Picture of the Simple Touch, what its controls do, USB MIDI |
+| `firmware/` | Controller firmware for the Daisy Seed |
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
 
 `rules.js`, `solver.js`, `levels.js`, `scales.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Money is the exception: it moves in steps of €0.50, so count half euros there.
+
+## Simple Touch
+
+On screens of 1180 pixels and wider, a Simple Touch stands beside the game. Play it with the mouse, or connect a real one by USB with the firmware in [firmware/](firmware/README.md). Hide it with Hide, bring it back in the Menu.
+
+- Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer. iPhones do not support it.
+- After the first permission the game reconnects by itself.
+- Tone, echo and loop level are not saved. A connected device sends its positions.
 
 A controller calls the same commands as the keyboard. No stage has more than 10 racks and vehicles, one for each lower pad on the Simple Touch. Try it in the browser console:
 
