@@ -19,19 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-------------------------------------------------------------------------------
-THIRD-PARTY ASSETS & COPYRIGHT NOTICE
-------------------------------------------------------------------------------
-
-The Simple Touch panel illustrations located in `assets/panel_full_bartali*.svg`
-are excluded from the MIT License above.
-
-- Original Simple Touch panel drawing created by Roey Tsemah (founder of
-  Synthux Academy — https://synthux.academy).
-- Sourced and adapted via the web manual example by Fabio Bartali (Synthux
-  team — https://bartali.nl/touch-fx-manual.html).
-
-All rights to the original Simple Touch panel artwork and hardware design
-remain with Roey Tsemah / Synthux Academy.
-
