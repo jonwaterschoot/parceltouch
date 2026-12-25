@@ -4,7 +4,8 @@
 // Channel 1:
 //   notes 36 to 47   pads P00 to P11, on and off
 //   CC 20 to 27      knobs S30 to S35, faders S36 and S37, 0 to 127
-//   CC 28, CC 29     left switch (S09, S10) and right switch (S07, S08): 0, 64 or 127
+//   CC 28            left switch, S09/S10: 0 left, 64 centre, 127 right
+//   CC 29            right switch, S07/S08: 0 up, 64 centre, 127 down
 //   CC 119 received  the game asks for all positions
 //
 // LED: on while a pad is touched, 2 blinks when the touch chip does not answer.
@@ -101,10 +102,10 @@ int main()
     hw.adc.Init(adc, kPots);
     hw.adc.Start();
 
-    pin_a[0].Init(D8, GPIO::Mode::INPUT, GPIO::Pull::PULLUP); // S09
-    pin_b[0].Init(D9, GPIO::Mode::INPUT, GPIO::Pull::PULLUP); // S10
-    pin_a[1].Init(D6, GPIO::Mode::INPUT, GPIO::Pull::PULLUP); // S07
-    pin_b[1].Init(D7, GPIO::Mode::INPUT, GPIO::Pull::PULLUP); // S08
+    pin_a[0].Init(D8, GPIO::Mode::INPUT, GPIO::Pull::PULLUP); // S09, closed when left
+    pin_b[0].Init(D9, GPIO::Mode::INPUT, GPIO::Pull::PULLUP); // S10, closed when right
+    pin_a[1].Init(D7, GPIO::Mode::INPUT, GPIO::Pull::PULLUP); // S08, closed when up
+    pin_b[1].Init(D6, GPIO::Mode::INPUT, GPIO::Pull::PULLUP); // S07, closed when down
 
     System::Delay(20);
     for(int i = 0; i < kPots; i++)

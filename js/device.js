@@ -85,13 +85,13 @@
       });
       return el;
     });
-    B.switches.forEach(([x, y], i) => {
-      const el = at(make('button', { className: 'flip' }), x - 6, y - 8, 12, 16);
+    B.switches.forEach(({ at: [x, y] }, i) => {
+      const el = at(make('button', { className: 'flip' }), x - 7, y - 7, 14, 14);
       el.setAttribute('aria-label', i ? 'Right switch: where the sound comes from' : 'Left switch: what the pads do');
       el.addEventListener('click', () => device.turnSwitch(i, (state.switches[i] + 1) % 3));
     });
     B.middle.forEach(([x, y], n) => {
-      const el = at(make('b', { textContent: n < 10 ? n + 1 : 'Undo', id: n === 11 ? 'confirm' : '' }), x - 10 - (n === 0 ? 3 : 0), y - 4 + (n === 1 ? -2 : 0), 20, 8);
+      const el = at(make('b', { textContent: n < 10 ? n + 1 : 'Undo', id: n === 11 ? 'confirm' : '' }), x - 10, y - 4, 20, 8);
       el.setAttribute('aria-hidden', true);
     });
     const pressed = new Map();

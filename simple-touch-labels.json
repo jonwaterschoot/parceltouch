@@ -1,0 +1,109 @@
+{
+  "format": "simple-touch-manual/3",
+  "firmware": {
+    "name": "ParcelTouch",
+    "author": "Jon Waterschoot",
+    "version": "0.1",
+    "description": "USB MIDI controller for ParcelTouch, a calm parcel sorting game in the browser. Makes no sound yet.",
+    "repo": "https://github.com/jonwaterschoot/parceltouch",
+    "notes": "Play at [jonwaterschoot.github.io/parceltouch](https://jonwaterschoot.github.io/parceltouch/) and press **Connect by USB**.\n\n- **P00–P09**: racks and vehicles 1 to 10\n- **P11**: next stage, send a mixed load, or hint\n- **S07/S08**: has no effect until the device makes sound"
+  },
+  "modifiers": [],
+  "labels": {
+    "S30": {
+      "main": "Echo",
+      "midi": "CC 20"
+    },
+    "S31": {
+      "main": "Tree tone",
+      "midi": "CC 21"
+    },
+    "S32": {
+      "main": "Drop tone",
+      "midi": "CC 22"
+    },
+    "S33": {
+      "main": "Brain tone",
+      "midi": "CC 23"
+    },
+    "S34": {
+      "main": "Pad tone",
+      "midi": "CC 24"
+    },
+    "S35": {
+      "main": "Scale",
+      "main_2": "the ones you own",
+      "midi": "CC 25"
+    },
+    "S36": {
+      "main": "Tempo",
+      "main_2": "40 to 200 BPM",
+      "midi": "CC 26"
+    },
+    "S37": {
+      "main": "Loop level",
+      "midi": "CC 27"
+    },
+    "S09_S10": {
+      "main": "Pads",
+      "main_2": "play / push / listen",
+      "midi": "CC 28"
+    },
+    "S07_S08": {
+      "main": "Sound",
+      "main_2": "device / both / PC",
+      "midi": "CC 29"
+    },
+    "P00": {
+      "main": "Rack 1",
+      "midi": "note 36"
+    },
+    "P01": {
+      "main": "Rack 2",
+      "midi": "note 37"
+    },
+    "P02": {
+      "main": "Rack 3",
+      "midi": "note 38"
+    },
+    "P03": {
+      "main": "Rack 4",
+      "midi": "note 39"
+    },
+    "P04": {
+      "main": "Rack 5",
+      "midi": "note 40"
+    },
+    "P05": {
+      "main": "Rack 6",
+      "midi": "note 41"
+    },
+    "P06": {
+      "main": "Rack 7",
+      "midi": "note 42"
+    },
+    "P07": {
+      "main": "Rack 8",
+      "midi": "note 43"
+    },
+    "P08": {
+      "main": "Rack 9",
+      "midi": "note 44"
+    },
+    "P09": {
+      "main": "Rack 10",
+      "midi": "note 45"
+    },
+    "P10": {
+      "main": "Undo",
+      "midi": "note 46"
+    },
+    "P11": {
+      "main": "Next",
+      "midi": "note 47"
+    },
+    "LED": {
+      "main": "Pad touched"
+    }
+  }
+}

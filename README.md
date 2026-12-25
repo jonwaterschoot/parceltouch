@@ -22,6 +22,39 @@ Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` i
 | Restart stage, next stage | Restart stage, Next stage | `R`, `N` |
 | Sound on or off, scales, full reset | Menu | `M` |
 
+## Play on a Simple Touch
+
+A Synthux Simple Touch with a Daisy Seed plays the game over USB MIDI. It sends its controls and makes no sound yet. On screens of 1180 pixels and wider, a drawn one stands beside the game and works with the mouse.
+
+### Install
+
+1. Download [parceltouch-controller.bin](https://github.com/jonwaterschoot/parceltouch/raw/main/firmware/parceltouch-controller.bin).
+2. Connect the Daisy with a USB data cable. Hold BOOT, press RESET, release BOOT.
+3. Flash the file with the [Daisy Web Programmer](https://flash.daisy.audio/) in Chrome or Edge. It does not need the Daisy bootloader.
+4. Press RESET, open the game and press **Connect by USB**. After the first permission the game reconnects by itself.
+
+Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer. iPhones do not support it.
+
+### Simple Touch controls
+
+| Control | Function | Detail | MIDI |
+|---|---|---|---|
+| S30 | Echo | Off to twice the usual level | CC 20 |
+| S31 | Tree tone | Dark to bright | CC 21 |
+| S32 | Drop tone | Dark to bright | CC 22 |
+| S33 | Brain tone | Dark to bright | CC 23 |
+| S34 | Pad tone | Dark to bright | CC 24 |
+| S35 | Scale | Out of the ones you own | CC 25 |
+| S36 | Tempo | 40 to 200 beats per minute | CC 26 |
+| S37 | Loop level | Silent to twice the usual level | CC 27 |
+| Left switch | What the pads do | Left: play. Centre: push over. Right: listen | CC 28: 0, 64, 127 |
+| Right switch | Sound | No effect yet. Up: device. Centre: both. Down: computer | CC 29: 0, 64, 127 |
+| P00–P09 | Racks and vehicles 1 to 10 | Tap one to pick up, another to place | Notes 36 to 45 |
+| P10 | Undo | One move back | Note 46 |
+| P11 | Next | Next stage, send a mixed load, or hint | Note 47 |
+
+The game sends CC 119 to ask for all positions. Tone, echo and loop level are not saved: a connected device sends its own.
+
 ## Rules
 
 | Stage | Stack by | Done when |
@@ -70,19 +103,12 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `js/scales.js` | Scales and their prices |
 | `js/sound.js` | Voices, melody and loops |
 | `js/board.js`, `js/device.js`, `js/midi.js` | Picture of the Simple Touch, what its controls do, USB MIDI |
-| `firmware/` | Controller firmware for the Daisy Seed |
+| `firmware/` | Controller firmware for the Daisy Seed, [how to build it](firmware/README.md) |
+| `simple-touch-labels.json` | Control labels and MIDI numbers for the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/) |
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
 
 `rules.js`, `solver.js`, `levels.js`, `scales.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Money is the exception: it moves in steps of €0.50, so count half euros there.
-
-## Simple Touch
-
-On screens of 1180 pixels and wider, a Simple Touch stands beside the game. Play it with the mouse, or connect a real one by USB with the firmware in [firmware/](firmware/README.md). Hide it with Hide, bring it back in the Menu.
-
-- Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer. iPhones do not support it.
-- After the first permission the game reconnects by itself.
-- Tone, echo and loop level are not saved. A connected device sends its positions.
 
 A controller calls the same commands as the keyboard. No stage has more than 10 racks and vehicles, one for each lower pad on the Simple Touch. Try it in the browser console:
 
@@ -91,6 +117,10 @@ PT.game.send('press', 0)   // rack 1
 PT.game.send('push', 1)    // rack 2
 PT.game.send('undo')
 ```
+
+## Credits
+
+Pad outlines and control places come from [simple-touch-labels](https://github.com/jonwaterschoot/simple-touch-labels), traced there from the panel drawing by Roey Tsemah / Synthux Academy, adapted by Fabio Bartali.
 
 ## Test
 
