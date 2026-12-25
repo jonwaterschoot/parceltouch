@@ -46,12 +46,22 @@
     b: [[6], [2, 10], [12, 14], [], [4, 7]],
   };
   const CHORDS = [0, 3, 4, 2]; // the scale degree each bar is built on
+  // The reward for a finished stage: all four voices, a chord line of its own and a tune on the brain.
+  // chords: one scale degree per bar. tune: [step, degree above the chord], played over two bars.
+  const REWARDS = [
+    { chords: [0, 3, 4, 0], tune: [[0, 2], [3, 4], [6, 5], [10, 4], [16, 2], [19, 1], [22, 0]] },
+    { chords: [0, 4, 3, 1], tune: [[0, 4], [2, 5], [4, 4], [8, 2], [16, 4], [18, 5], [20, 7], [26, 5]] },
+    { chords: [3, 4, 0, 0], tune: [[0, 0], [4, 2], [8, 4], [12, 7], [18, 5], [24, 4]] },
+    { chords: [0, 1, 3, 4], tune: [[2, 5], [5, 4], [8, 2], [11, 4], [18, 5], [21, 7], [24, 4]] },
+    { chords: [0, 3, 1, 4], tune: [[0, 7], [3, 5], [6, 4], [8, 5], [14, 2], [16, 4], [22, 2], [24, 0]] },
+  ];
   const pickOne = a => a[Math.floor(Math.random() * a.length)];
 
   PT.createSound = function (game) {
     let ac, dry, loopBus, echo, muted = false;
     const bank = {}, buses = {};
-    let loops = [], step = 0, bar = 0, nextAt = 0, phrase = {}, run = 0;
+    let song = null;
+    const fading = []; // songs that are on their way out
     let melody = 2; // the last degree a tap played, so taps in a row form a line
     const scale = () => PT.SCALES[game.state.scale];
 
@@ -83,21 +93,16 @@
       const side = x => { const p = ac.createStereoPanner(); p.pan.value = x; p.connect(loopBus); return p; };
       echo.connect(dull).connect(a); a.connect(side(-0.6)); a.connect(b); b.connect(side(0.6)); b.connect(back).connect(dull);
       for (const k in VOICES) {
-        buses[k] = {};
-        for (const [name, to] of [['tap', dry], ['loop', loopBus]]) {
-          const p = ac.createStereoPanner();
-          p.pan.value = VOICES[k].pan;
-          p.connect(to);
-          if (k !== 'x') p.connect(echo);
-          buses[k][name] = p;
-        }
+        const p = buses[k] = ac.createStereoPanner();
+        p.pan.value = VOICES[k].pan;
+        p.connect(dry);
+        if (k !== 'x') p.connect(echo);
       }
       (function next() { if (jobs.length) { render(...jobs.shift()); setTimeout(next); } })();
-      setInterval(schedule, 80);
     }
     const wake = () => { if (ac.state !== 'running' && !document.hidden) ac.resume(); };
     // at 0 means now, without any margin.
-    function play(k, hz, at = 0, vol = 1, bus = 'tap') {
+    function play(k, hz, at = 0, vol = 1, bus = buses) {
       if (muted) return;
       while (!bank[k] && jobs.length) render(...jobs.shift());
       const best = bank[k].reduce((a, b) => Math.abs(Math.log(b.hz / hz)) < Math.abs(Math.log(a.hz / hz)) ? b : a);
@@ -105,7 +110,7 @@
       src.buffer = best.buf;
       if (best.hz) src.playbackRate.value = hz / best.hz;
       g.gain.value = vol;
-      src.connect(g).connect(buses[k][bus]);
+      src.connect(g).connect(bus[k]);
       src.start(at);
     }
     // n is a scale degree inside the voice's own octave.
@@ -117,7 +122,7 @@
       const n = from + pickOne([-2, -1, -1, 1, 1, 2]);
       return n < lo ? lo + 1 : n > hi ? hi - 1 : n;
     }
-    const chordTone = n => { const c = CHORDS[bar % 4]; return [c, c + 2, c + 4, c - 3].reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a); };
+    const chordTone = n => { const c = song.chords[song.bar % 4]; return [c, c + 2, c + 4, c - 3].reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a); };
     // The kind sets the voice. A star label answers upwards, a moon downwards, a heart not at all.
     function parcel(p, n, at = 0) {
       const k = PT.KINDS[PT.rules.kindOf(p)], tail = [0, 2, -3][PT.rules.labelOf(p)], t0 = at || ac.currentTime;
@@ -126,33 +131,70 @@
       if (tail) note(k === 'd' ? 'b' : k, n + tail, t0 + 0.26, 0.45);
     }
 
-    function newPhrases() {
-      for (const k in RHYTHM) phrase[k] = [pickOne(RHYTHM[k]), pickOne(RHYTHM[k])];
+    // A song has its own volume, so an old one can fade while the next one starts.
+    function newSong(reward) {
+      const gain = ac.createGain(), bus = {};
+      gain.connect(loopBus);
+      gain.connect(echo);
+      for (const k in RHYTHM) {
+        bus[k] = ac.createStereoPanner();
+        bus[k].pan.value = VOICES[k].pan;
+        bus[k].connect(gain);
+      }
+      return { gain, bus, reward, chords: reward ? reward.chords : CHORDS, kinds: [], step: 0, bar: 0, nextAt: 0, phrase: {}, run: 0 };
+    }
+    function fade(old, seconds) {
+      if (!old || !old.kinds.length) return;
+      old.gain.gain.setValueAtTime(1, ac.currentTime);
+      old.gain.gain.linearRampToValueAtTime(0, later(seconds));
+      fading.push(old);
+      old.endAt = later(seconds);
     }
     function schedule() {
-      if (!loops.length || ac.state !== 'running' || muted) { nextAt = 0; return; }
-      if (nextAt < ac.currentTime) nextAt = later(nextAt ? 0.05 : 0.6);
-      while (nextAt < later(AHEAD)) {
+      if (ac.state !== 'running' || muted) { for (const x of [song, ...fading]) x.nextAt = 0; return; }
+      while (fading.length && fading[0].endAt < ac.currentTime) fading.shift().gain.disconnect();
+      for (const x of [song, ...fading]) if (x.kinds.length) compose(x);
+    }
+    function compose(x) {
+      const len = scale().steps.length;
+      if (x.nextAt < ac.currentTime) x.nextAt = later(x.nextAt ? 0.05 : x.reward ? 0.9 : 0.6);
+      while (x.nextAt < later(AHEAD)) {
+        const { step, bar } = x;
         // Eight bars on the same phrases, played A A B A, then new ones.
-        if (step === 0 && bar % 8 === 0) newPhrases();
-        const c = CHORDS[bar % 4], b = bar % 4 === 2 ? 1 : 0;
-        for (const k of loops) {
-          if (!phrase[k][b].includes(step) || Math.random() < 0.08) continue;
-          const vol = 0.75 + Math.random() * 0.25, at = nextAt + (step % 2 ? 0.02 : 0);
-          if (k === 'p') note(k, step === 0 ? c : pickOne([c, c, c + 2, c + 4]) - (c > 2 ? scale().steps.length : 0), at, vol, 'loop');
-          if (k === 't') note(k, pickOne([c, c + 2, c + 4]) - (c > 2 ? scale().steps.length : 0), at, vol * 0.8, 'loop');
-          if (k === 'd') { run = step === phrase[k][b][0] ? c : wander(run, c - 2, c + 5); note(k, run - (c > 2 ? scale().steps.length : 0), at, vol * 0.7, 'loop'); }
-          if (k === 'b') note(k, pickOne([c + 2, c + 4, c + 5]), at, vol * 0.7, 'loop');
+        if (step === 0 && bar % 8 === 0) for (const k in RHYTHM) x.phrase[k] = [pickOne(RHYTHM[k]), pickOne(RHYTHM[k])];
+        const c = x.chords[bar % 4], b = bar % 4 === 2 ? 1 : 0, down = c > 2 ? len : 0, at = x.nextAt + (step % 2 ? 0.02 : 0);
+        for (const k of x.kinds) {
+          const vol = 0.75 + Math.random() * 0.25;
+          if (x.reward && k === 'b') { // the tune, joined by a soft octave from the fifth bar
+            for (const [s, n] of x.reward.tune) if (s === step + bar % 2 * 16) {
+              note(k, c + n - down, at, vol, x.bus);
+              if (bar > 3) note(k, c + n - down + len, at, vol * 0.3, x.bus);
+            }
+            continue;
+          }
+          if (!x.phrase[k][b].includes(step) || Math.random() < 0.08) continue;
+          if (k === 'p') note(k, step === 0 ? c - down : pickOne([c, c, c + 2, c + 4]) - down, at, vol, x.bus);
+          if (k === 't') {
+            const n = pickOne([c, c + 2, c + 4]) - down;
+            note(k, n, at, vol * 0.8, x.bus);
+            if (x.reward) note(k, n + 2, at, vol * 0.5, x.bus);
+          }
+          if (k === 'd') { x.run = step === x.phrase[k][b][0] ? c : wander(x.run, c - 2, c + 5); note(k, x.run - down, at, vol * 0.7, x.bus); }
+          if (k === 'b') note(k, pickOne([c + 2, c + 4, c + 5]), at, vol * 0.7, x.bus);
         }
-        nextAt += STEP;
-        step = (step + 1) % 16;
-        if (step === 0) bar++;
+        x.nextAt += STEP;
+        x.step = (step + 1) % 16;
+        if (x.step === 0) x.bar++;
       }
     }
-    function sync() {
-      const now = [...new Set(game.state.state.done.map(d => PT.KINDS[d.kind]))];
-      if (!loops.length && now.length) { step = bar = 0; nextAt = 0; }
-      loops = now;
+    // Loops while sorting, the reward once the stage is won. Both change over with a fade.
+    function sync(leaving) {
+      const g = game.state, reward = g.won ? REWARDS[g.level % REWARDS.length] : null;
+      if (!song || leaving || song.reward !== reward) {
+        fade(song, leaving ? leaving : 1.2);
+        song = newSong(reward);
+      }
+      song.kinds = reward ? Object.keys(RHYTHM) : [...new Set(g.state.done.map(d => PT.KINDS[d.kind]))];
     }
     const line = (k, notes, gap, wait = 0, vol = 1) => notes.forEach((n, i) => note(k, n, i || wait ? later(wait + i * gap) : 0, vol));
 
@@ -171,12 +213,17 @@
       if (e.type === 'bankrupt') line('t', [4, 3, 1, 0], 0.35, 0.3);
       if (e.type === 'scale') line('b', [0, 1, 2, 3, 4, 5], 0.13);
       if (e.type === 'listen') s.slots[e.slot].items.slice().reverse().forEach((p, i) => parcel(p, 0, i ? later(i * 0.8) : 0));
-      if (e.type === 'arrived') { line('b', [0, 2, 4, 5, 7, 9], 0.2); line('t', [0, 4], 0.8, 0.4, 0.6); }
-      sync();
+      if (e.type === 'arrived') {
+        // Three knocks, then the door opens. The times match SCENES in view.js.
+        for (const t of [0.25, 0.6, 0.95]) play('p', 110, later(t), 0.9);
+        line('b', [0, 2, 4, 5, 7, 9], 0.2, 1.7);
+      }
+      sync(e.type === 'level' ? (e.travel ? 3.4 : 1) : 0);
     });
 
     open();
-    sync();
+    sync(0);
+    setInterval(schedule, 80);
     // Any first touch wakes the audio, before the tap itself is handled.
     for (const x of ['pointerdown', 'keydown']) addEventListener(x, wake, { capture: true });
     document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : ac.resume());

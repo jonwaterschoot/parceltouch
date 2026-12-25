@@ -194,9 +194,41 @@
       hint: e => e.act === 'push' ? `Knotted. Push ${slotName(e.from)} over.` : e.act === 'send' ? `Send ${slotName(e.from)} as it is.` : `Try ${slotName(e.from)} to ${slotName(e.to)}.`,
       arrived: () => `${plural(g.state.delay, 'day')} late, best so far ${g.best}. Something in the box is humming.`,
     };
+    // A short scene over the playing field. The next stage is already in place below it.
+    let ride = null;
+    const SCENES = { travel: 3600, door: 2400 }; // ms. js/sound.js times its fade and knocks to these.
+    function play(leg, title, after) {
+      if (still.matches) return after?.();
+      stop();
+      const box = $('ride'), c = box.querySelector('canvas');
+      box.hidden = false;
+      box.querySelector('p').textContent = title;
+      const b = box.getBoundingClientRect(), t0 = performance.now(), ms = leg === 4 ? SCENES.door : SCENES.travel;
+      c.width = Math.max(80, Math.min(420, Math.round(120 * b.width / b.height)));
+      c.height = 120;
+      let last = -1;
+      ride = { after, id: 0 };
+      (function frame(now) {
+        const t = Math.max(0, (now - t0) / ms), f = Math.floor(t * ms / 60);
+        if (t >= 1) return stop();
+        if (f !== last) { last = f; A.journey(c, leg, t); }
+        ride.id = requestAnimationFrame(frame);
+      })(t0);
+    }
+    function stop() {
+      if (!ride) return false;
+      const { id, after } = ride;
+      cancelAnimationFrame(id);
+      ride = null;
+      $('ride').hidden = true;
+      after?.();
+      return true;
+    }
+    const pop = (els, gap, rise) => still.matches || els.forEach((el, i) => el.animate([{ transform: `translateY(${rise})` }, { transform: 'none' }], { duration: 320, delay: i * gap, fill: 'backwards', easing: 'steps(6)' }));
     const capital = t => t && t[0].toUpperCase() + t.slice(1);
 
     game.on(e => {
+      if (ride) stop();
       const moved = ['move', 'undo', 'throwOut', 'push'].includes(e.type);
       if (moved && !spot) remember(topParcel(e.from));
       hintOn = e.type === 'hint' ? [e.from, e.to] : [];
@@ -212,6 +244,10 @@
       spot = null;
       const car = e.type === 'packed' && !level().route && slotEl(e.slot).querySelector('.car');
       if (car && !still.matches) car.animate([{ transform: 'none' }, { transform: 'translateX(130%)', offset: 0.5 }, { transform: 'translateX(-130%)', offset: 0.51 }, { transform: 'none' }], { duration: 1600, easing: 'steps(24)' });
+      // Only the parcels drop in. The racks stay put, so an early tap hits the right one.
+      if (e.type === 'level' && e.travel) play(g.level - 1, `Next: ${level().name}`, () => pop([...document.querySelectorAll('#racks .parcel')], 14, '-60px'));;
+      if (e.type === 'arrived') play(4, 'Knock knock', () => pop([...$('ending').children], 120, '-30px'));
+      if (e.type === 'won') pop([...document.querySelectorAll('.pack, .car, .houses')], 90, '-14%');
       const t = text[e.type](e);
       if (t) say(e.type === 'wrong' ? t : capital(t), e.type === 'wrong');
       if (e.type === 'wrong') tear(topParcel(e.from));
@@ -229,6 +265,8 @@
       if (tearing > 0) tearing--;
       A.scene($('scene'), tick, tearing);
     }, 120);
-    return { remember, topParcel, slotEl };
+    // On click, not pointer down: the rest of the tap would reach the rack underneath.
+    $('ride').addEventListener('click', stop);
+    return { remember, topParcel, slotEl, skip: stop };
   };
 })(globalThis);

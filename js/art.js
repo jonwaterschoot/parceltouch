@@ -76,6 +76,44 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
     +'<g transform="translate(2 9)">'+front(k,label,0)+'</g>',crisp);
   const tag=label=>svg('0 0 11 7',sticker(label,0,0),crisp);
 
+  // Travel scenes on a canvas 120 pixels high, any width. t runs from 0 to 1.
+  // leg: 0 the owl flies a box, 1 truck, 2 plane, 3 car past the houses, 4 the front door.
+  const journey=(c,leg,t)=>{
+    const W=c.width,H=120,x=c.getContext('2d'),C=PT.art.colours,f=t*30|0;
+    const r=(a,b,w,h,k)=>{x.fillStyle=C[k];x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h))};
+    const sprite=(list,a,b,s)=>list.forEach(([i,j,w,h,k])=>r(a+i*s,b+j*s,w*s,h*s,k));
+    const grid=(rows,a,b,s)=>rows.forEach((q,j)=>[...q].forEach((k,i)=>{if(k!='.')r(a+i*s,b+j*s,s,s,k)}));
+    const pine=(a,b,h,k)=>{for(let y=0;y<h;y++){const w=1+(y*.36|0);r(a-w,b-h+y,w*2,1,y%4==3?'n':k)}r(a-1,b,2,3,'b')};
+    const box=(a,b)=>{r(a,b,20,4,'b');r(a+1,b+4,18,12,'b');r(a+9,b,2,16,'m');r(a+4,b+6,12,7,'l');heartArt.forEach((q,j)=>[...q].forEach((k,i)=>{if(k=='#')r(a+6+i,b+7+j,1,1,'h')}))};
+    r(0,0,W,H,'d');
+    if(leg==4)return door(r,W,t);
+    for(let y=6;y<84;y+=8)for(let i=(y/8%2)*4;i<W;i+=8)r(i,y,1,1,'n');
+    for(let i=0;i<14;i++)r(((i*53-t*40)%W+W)%W,(i*37)%62+4,1,1,i%3?'o':'l');
+    const run=t*(leg==2?420:300),wrap=(a,gap,n)=>((a*gap-run*n)%(Math.ceil(W/gap+2)*gap)+Math.ceil(W/gap+2)*gap)%(Math.ceil(W/gap+2)*gap)-gap;
+    for(let i=0;i<W;i++){const h=16+8*Math.sin((i+run*.25)/23)+5*Math.sin((i+run*.25)/9);r(i,96-h,1,h+24,'n')}
+    const count=gap=>Math.ceil(W/gap+2);
+    if(leg==2){for(let i=0;i<count(56);i++){const a=wrap(i,56,.5),b=18+(i*29)%44;r(a,b,22,4,'b');r(a+5,b-3,11,3,'b');r(a+3,b+4,14,2,'m')}for(let i=0;i<count(26);i++)pine(wrap(i,26,.35),112,9+(i*7)%5,'m')}
+    else if(leg==3)for(let i=0;i<count(44);i++){const a=wrap(i,44,.6);for(let y=0;y<12;y++)r(a+15-y*1.4,58+y,2+y*2.8,1,i%3?'m':'h');r(a+3,70,26,30,i%2?'b':'m');r(a+7,76,7,8,i%4==1?'n':'o');r(a+18,76,7,8,'o');r(a+13,88,7,12,'n')}
+    else for(let i=0;i<count(24);i++)pine(wrap(i,24,.6),98,22+(i*11)%14,'g');
+    if(leg!=2){r(0,98,W,22,'m');for(let i=0;i<W;i++)if((i+(run|0))*7%11<4)r(i,98,1,1+(i+(run|0))%3,'g');if(leg){r(0,104,W,10,'n');for(let i=0;i<count(16);i++)r(wrap(i,16,1),108,8,1,'l')}}
+    // In from the left, a slow middle, out to the right.
+    const e=t<.3?1-(1-t/.3)**2:t>.72?1+((t-.72)/.28)**2:1,w=52,a=-w+(W/2+w/2)*e,bob=f%4<2?0:1;
+    if(leg==0){const y=20+Math.sin(t*14)*4;grid(owlG.slice(0,12),a+15,y,2);const u=f%6<3?-4:3;r(a+7,y+12+u,8,4,'l');r(a+37,y+12+u,8,4,'l');r(a+25,y+24,1,9,'o');box(a+16,y+33)}
+    if(leg==1||leg==3){const v=vehicles[leg==1?'t':'p'],b=82+bob;grid(owlG.slice(0,12),a+(leg==1?10:14),b-(leg==1?24:20),2);sprite(v.art,a,b,2)}
+    if(leg==2){const b=46+Math.sin(t*12)*5;grid(owlG.slice(0,10),a+17,b-14,2);sprite(vehicles.b.art,a,b,2)}
+  };
+  // Three knocks shake the door, then it swings open and the light spreads.
+  const door=(r,W,t)=>{
+    const m=W>>1,shake=[.09,.21,.34].some(k=>t>k&&t<k+.05)?1:0,o=Math.max(0,Math.min(1,(t-.55)/.25));
+    r(0,0,W,120,'n');for(let y=0;y<104;y+=8)for(let i=(y/8%2)*8-8;i<W;i+=16)r(i,y,15,7,'m');
+    r(0,104,W,16,'d');r(m-30,16,60,88,'b');r(m-26,20,52,84,'o');
+    const glow=o*W;for(let y=20;y<120;y+=2)for(let i=(y/2%2)*2;i<W;i+=4){const q=Math.abs(i-m)-26,u=y>104?q-(y-104)*2:q;if(o&&u<glow-26&&(q>0||y>104))r(i,y,2,2,q<glow*.4?'l':'o')}
+    r(m-26,20,52,84,o?'l':'o');
+    const w=52*(1-o*.86);r(m-26+shake,20,w,84,'h');for(const y of[28,64])r(m-26+shake+w*.14,y,w*.72,30,'n'),r(m-26+shake+w*.18,y+2,w*.64,26,'h');
+    r(m-26+shake+w*.84,60,Math.max(1,w*.07),5,'l');r(m-34,108,68,6,'g');
+  };
+  const heartArt=labels[0].art;
+
   const WORDS={HERE:word,OOPS:['###.###.##..###','#.#.#.#.#.#.#..','#.#.#.#.##..###','#.#.#.#.#.....#','###.###.#...###']};
   const sign=w=>svg('0 0 190 78','<rect width="190" height="78" fill="var(--m)"/>'+[0,1,2,3,4,5,6].map(y=>[...Array(17)].map((_,x)=>`<rect x="${x*11+2.5}" y="${y*11+1.5}" width="8" height="8" rx="2" fill="var(--${WORDS[w][y-1]?.[x-1]=='#'?'h':'b'})"/>`).join('')).join(''),'class="led"');
 
@@ -83,6 +121,6 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
     colours:{d:'#12130f',l:'#f3ead6',h:'#e2382f',g:'#7f9a2e',p:'#f0a9a4',o:'#e0782a',b:'#8f9180',m:'#454d2b',n:'#25291a'}, // Moss
     // The pad character, labels, vehicles and houses are not on the style page yet.
     kinds:{t:'tree',d:'drop',b:'brain',p:'pad'}, labels, vehicles,
-    parcel, crate, pack, vehicle, house, tag, sign, scene, courier:owl,
+    parcel, crate, pack, vehicle, house, tag, sign, scene, journey, courier:owl,
   };
 })(globalThis);

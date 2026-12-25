@@ -41,6 +41,8 @@ Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` i
 - Each kind has its own voice and range. A star label answers upwards, a moon downwards.
 - Taps walk through the chosen scale and land on the chord of the loop. Loops write new phrases every 8 bars.
 - Major pentatonic is free. Other scales cost €5 to €12 once, and stay yours after a restart or bankruptcy.
+- A finished stage plays its own reward piece in the chosen scale. It fades out during the travel scene to the next stage.
+- Tap the scene or press any key to skip it. With reduced motion set on the device, no scene plays.
 - On Android, Bluetooth adds delay the game cannot remove. The Music menu shows the delay the browser reports.
 
 ## Costs

@@ -74,6 +74,7 @@
     const keys = { z: 'undo', Backspace: 'undo', p: 'push', t: 'throwOut', s: 'send', k: 'stock', h: 'hint', l: 'listen', r: 'restart', n: 'next', m: 'menu', Escape: 'cancel' };
     addEventListener('keydown', e => {
       if (e.altKey || e.repeat || $('menu').open) return;
+      if (!e.ctrlKey && !e.metaKey && view.skip()) return e.preventDefault(); // the first key only ends a travel scene
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (e.ctrlKey || e.metaKey) { if (k === 'z') { e.preventDefault(); run('undo'); } return; }
       const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code), n = stock();

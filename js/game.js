@@ -119,7 +119,7 @@
         begin(n); emit('level');
       },
       next() {
-        if (g.won && g.level < levels.length - 1) { settleUp(); begin(g.level + 1); return emit('level'); }
+        if (g.won && g.level < levels.length - 1) { settleUp(); begin(g.level + 1); return emit('level', { travel: true }); }
         if (g.won && !g.arrived) { g.arrived = true; return emit('arrived'); }
         if (!over()) return;
         g.starts = [];
