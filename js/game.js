@@ -1,0 +1,172 @@
+/* One run through the stages: takes commands, changes the state, reports events. No browser calls.
+   Commands: press(slot), listen(slot), push(slot), throwOut, send, stock, cancel, undo, restart, hint, level(n), next, scale(n).
+   Everything that plays the game (pointer, keyboard, later MIDI) goes through send().
+
+   The state of a stage is its start plus a list of actions, so undo and saves simply replay the list. */
+(function (root) {
+  const PT = root.PT = root.PT || {};
+  PT.createGame = function (levels) {
+    const R = PT.rules, listeners = [];
+    const g = { level: 0, state: null, held: -1, acts: [], starts: [], won: false, arrived: false, bankrupt: false, best: null,
+      scale: 0, owned: PT.SCALES.map((_, i) => i === 0) };
+    const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
+    let plan = []; // the rest of the last hint, so following hints never goes round in circles
+
+    function begin(n, acts = []) {
+      Object.assign(g, { level: n, state: R.create(levels[n], g.starts[n]), held: -1, acts, arrived: false });
+      acts.forEach(a => R[a[0]](g.state, a[1], a[2]));
+      g.won = R.isWon(g.state);
+      g.bankrupt = R.isBankrupt(g.state);
+      plan = [];
+    }
+    // Scales stay bought, so leaving or restarting a stage must not refund them.
+    function settleUp() {
+      const paid = g.acts.reduce((n, a) => n + (a[0] === 'buy' ? a[1] : 0), 0);
+      if (!paid) return;
+      g.starts[g.level] = g.starts[g.level] || { money: R.COST.startMoney, delay: R.COST.startDelay };
+      for (let k = 0; k <= g.level; k++) if (g.starts[k]) g.starts[k].money = Math.max(0, g.starts[k].money - paid);
+    }
+    const over = () => g.won || g.bankrupt;
+    const topOf = i => g.state.slots[i].items.at(-1);
+    const sendable = () => g.state.slots.findIndex((_, i) => R.canSend(g.state, i));
+    const anyMove = () => sendable() >= 0 || g.state.slots.some((_, a) => g.state.slots.some((_, b) => R.canMove(g.state, a, b)));
+
+    // Runs an action and reports it, then whatever it caused.
+    function act(type, a, b) {
+      const s = g.state, before = s.done.length, delay = s.delay;
+      const p = topOf(a);
+      R[type](s, a, b);
+      g.acts.push(b === undefined ? [type, a] : [type, a, b]);
+      g.held = -1;
+      if (plan.length && plan[0].join() === [type, a, b].slice(0, b === undefined ? 2 : 3).join()) plan.shift(); else plan = [];
+      emit(type, { slot: b === undefined ? a : b, from: a, parcel: p, days: s.delay - delay });
+      s.done.slice(before).forEach(d => emit('packed', { ...d, slot: b === undefined ? a : b }));
+      if (R.isBankrupt(s)) { g.bankrupt = true; return emit('bankrupt'); }
+      if (R.isWon(s)) {
+        g.won = true;
+        g.starts[g.level + 1] = { money: s.money, delay: s.delay };
+        if (g.level === levels.length - 1) g.best = g.best === null ? s.delay : Math.min(g.best, s.delay);
+        emit('won');
+      } else if (!anyMove()) emit('stuck');
+    }
+    function press(i) {
+      const s = g.state;
+      if (!s.slots[i] || over()) return;
+      const isStock = i === R.stockOf(s);
+      if (g.held < 0) {
+        if (s.slots[i].sealed) return emit('listen', { slot: i });
+        if (!R.canPick(s, i)) return emit('empty', { slot: i });
+        g.held = i;
+        return emit('pick', { slot: i, parcel: topOf(i) });
+      }
+      if (i === g.held) return cancel();
+      const from = g.held;
+      if (R.canMove(s, from, i)) return act('move', from, i);
+      if (isStock) return emit('wrong', { slot: i, from, reason: 'stock' });
+      emit('wrong', { slot: i, from, reason: R.whyNot(s, from, i) });
+    }
+    function cancel() {
+      if (g.held < 0) return;
+      const slot = g.held;
+      g.held = -1;
+      emit('cancel', { slot });
+    }
+    // Pushing the rack that leaves something solvable, or else the fullest one.
+    function bestPush() {
+      const s = g.state, can = s.slots.map((_, i) => i).filter(i => R.canPush(s, i));
+      can.sort((a, b) => s.slots[b].items.length - s.slots[a].items.length);
+      const good = can.find(i => { const t = R.clone(s); R.push(t, i); return PT.solve(t, { limit: 500 }); });
+      return good ?? can[0];
+    }
+    const commands = {
+      press, cancel,
+      listen(i) { const x = g.state.slots[i]; if (x) emit(x.items.length ? 'listen' : 'empty', { slot: i }); },
+      stock() { press(R.stockOf(g.state)); },
+      push(i) {
+        if (over() || !g.state.slots[i]) return;
+        g.held = -1;
+        if (R.canPush(g.state, i)) act('push', i); else emit('nopush', { slot: i });
+      },
+      throwOut() {
+        if (over()) return;
+        if (g.held < 0 || !R.canThrow(g.state, g.held)) return emit('nothrow', { fromStock: g.held >= 0 });
+        act('throwOut', g.held);
+      },
+      send() { const i = sendable(); if (!over() && i >= 0) act('send', i); },
+      undo() {
+        if (g.held >= 0) return cancel();
+        if (!g.acts.length || over()) return emit('nothing');
+        // Days and money that were spent stay spent.
+        if (g.acts.at(-1)[0] !== 'move') return emit('paid');
+        const [, from, to] = g.acts.at(-1);
+        begin(g.level, g.acts.slice(0, -1));
+        emit('undo', { slot: from, from: to });
+      },
+      restart() { settleUp(); begin(g.level); emit('level'); },
+      hint() {
+        if (over()) return;
+        g.held = -1;
+        if (!plan.length) plan = PT.solve(g.state, { limit: 2000 }) || PT.solve(g.state, { mixed: true, limit: 2000 }) || [];
+        if (plan.length) return emit('hint', { act: plan[0][0], from: plan[0][1], to: plan[0][2] ?? plan[0][1], left: plan.length });
+        const i = bestPush();
+        if (i !== undefined) emit('hint', { act: 'push', from: i, to: i });
+      },
+      level(n) {
+        if (!levels[n]) return;
+        settleUp();
+        // Skipping ahead takes along the days and money so far.
+        for (let k = 1; k <= n; k++) g.starts[k] = g.starts[k] || { money: g.state.money, delay: g.state.delay };
+        begin(n); emit('level');
+      },
+      next() {
+        if (g.won && g.level < levels.length - 1) { settleUp(); begin(g.level + 1); return emit('level'); }
+        if (g.won && !g.arrived) { g.arrived = true; return emit('arrived'); }
+        if (!over()) return;
+        g.starts = [];
+        begin(0);
+        emit('level');
+      },
+      // Buys the scale the first time, then chooses it.
+      scale(i) {
+        const s = PT.SCALES[i];
+        if (!s || i === g.scale) return;
+        if (!g.owned[i]) {
+          if (g.bankrupt || g.state.money < s.price) return emit('poor', { slot: i });
+          R.buy(g.state, s.price);
+          g.acts.push(['buy', s.price]);
+          if (g.won && g.starts[g.level + 1]) g.starts[g.level + 1].money = g.state.money;
+          g.owned[i] = true;
+        }
+        g.scale = i;
+        emit('scale', { slot: i });
+      },
+    };
+    begin(0);
+    return {
+      state: g, levels, sendable,
+      on: fn => listeners.push(fn),
+      send: (command, slot) => commands[command](slot),
+      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, best: g.best,
+        scale: PT.SCALES[g.scale].id, owned: PT.SCALES.filter((_, i) => g.owned[i]).map(s => s.id) }),
+      // Checks every saved action, so a save from changed levels stops at the first one that no longer fits.
+      load(d) {
+        if (d?.v !== 2 || !levels[d.level] || !Array.isArray(d.acts) || !Array.isArray(d.starts)) return;
+        const num = Number.isFinite;
+        g.starts = d.starts.map(x => x && num(x.money) && num(x.delay) ? { money: x.money, delay: x.delay } : undefined);
+        g.best = num(d.best) ? d.best : null;
+        if (Array.isArray(d.owned)) PT.SCALES.forEach((s, i) => { g.owned[i] = i === 0 || d.owned.includes(s.id); });
+        g.scale = Math.max(0, PT.SCALES.findIndex((s, i) => s.id === d.scale && g.owned[i]));
+        begin(d.level);
+        const s = g.state, ok = { move: (a, b) => s.slots[b] && R.canMove(s, a, b), send: a => R.canSend(s, a), push: a => R.canPush(s, a), throwOut: a => R.canThrow(s, a) }, paid = p => PT.SCALES.some(x => x.price === p) && s.money >= p;
+        for (const a of d.acts) {
+          if (Array.isArray(a) && a[0] === 'buy' && paid(a[1])) { R.buy(s, a[1]); g.acts.push(a); continue; }
+          if (!Array.isArray(a) || !Object.hasOwn(ok, a[0]) || !s.slots[a[1]] || !ok[a[0]](a[1], a[2])) break;
+          R[a[0]](s, a[1], a[2]);
+          g.acts.push(a);
+        }
+        g.won = R.isWon(s);
+        g.bankrupt = R.isBankrupt(s);
+      },
+    };
+  };
+})(globalThis);

@@ -1,0 +1,81 @@
+# ParcelTouch
+
+A calm parcel sorting puzzle for the browser, played while you wait for an order. Community project, not an official Synthux product.
+
+Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. The pixel fonts load from Google Fonts and fall back to a monospace font offline.
+
+## Controls
+
+| Action | Pointer or touch | Keyboard |
+|---|---|---|
+| Pick up or place a parcel | Tap a rack or vehicle, or drag | `1` to `9`, `0` is the tenth, or arrows and `Enter` |
+| Put it back | Tap the same rack | `Esc` |
+| Undo a move | Undo | `Z` |
+| Push a rack or vehicle over | Push over, then tap it | `P`, then a number |
+| Throw out the parcel in hand | Throw out | `T` |
+| Take the new one | Stock | `K` |
+| Send a mixed load | Send | `S` |
+| Show the next step | Hint | `H` |
+| Hear a rack top to bottom | Listen, then a rack | `L`, then a number, or `Shift` + number |
+| Restart, next stage | Restart, Next stage | `R`, `N` |
+| Sound on or off, scales | Music | `M` |
+
+## Rules
+
+| Stage | Stack by | Done when |
+|---|---|---|
+| 1 Depot, 2 Busy depot | Kind | Every full rack is packed |
+| 3 Loading dock | Kind | Cars take pads, trucks trees, planes brains, boats drops |
+| 4 Sorting centre | Label | Every full rack is packed |
+| 5 Delivery route | Kind | Every house got its parcel, in order |
+
+- **Clean load:** same kind and same label. It leaves by itself and earns €1.
+- **Mixed load:** leaves only with Send. Adds 1 day per odd parcel.
+- **Push over:** the parcels roll onto the other racks, in turn. Adds 1 day. The pushed rack always ends up empty.
+- **Throw out:** costs €6. An identical new parcel waits in Stock and can go on any rack that fits.
+- **Bankrupt:** below €0. The run starts over with €15.
+- **Undo:** stops at anything that cost days or money.
+
+## Sound
+
+- Each kind has its own voice and range. A star label answers upwards, a moon downwards.
+- Taps walk through the chosen scale and land on the chord of the loop. Loops write new phrases every 8 bars.
+- Major pentatonic is free. Other scales cost €5 to €12 once, and stay yours after a restart or bankruptcy.
+- On Android, Bluetooth adds delay the game cannot remove. The Music menu shows the delay the browser reports.
+
+## Costs
+
+Every run starts 1 day late. Nothing depends on a clock. Prices and days are in `COST` at the top of `js/rules.js`.
+
+## Files
+
+| File | Holds |
+|---|---|
+| `js/rules.js` | Puzzle rules. Replace with `levels.js` to change the puzzle |
+| `js/levels.js` | Stages as text |
+| `js/game.js` | Commands in, events out |
+| `js/solver.js` | Finds a solution, for hints and tests |
+| `js/art.js` | Sprites, colours, background. Replace to change the look |
+| `js/scales.js` | Scales and their prices |
+| `js/sound.js` | Voices, melody and loops |
+| `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, music menu, pointer and keyboard, startup |
+
+`rules.js`, `solver.js`, `levels.js`, `scales.js` and `game.js` make no browser calls. State is small integers, ready to port to C++.
+
+A controller calls the same commands as the keyboard. No stage has more than 10 racks and vehicles, one for each lower pad on the Simple Touch. Try it in the browser console:
+
+```js
+PT.game.send('press', 0)   // rack 1
+PT.game.send('push', 1)    // rack 2
+PT.game.send('undo')
+```
+
+## Test
+
+```
+node test/levels.test.js
+```
+
+Fails when a stage cannot be finished or when hints cannot repair a messy game. Run it after every change to `levels.js` or `rules.js`.
+
+Every push to `main` runs the test and then publishes the game to GitHub Pages.

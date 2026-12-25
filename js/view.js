@@ -1,0 +1,234 @@
+/* Draws the game state and reacts to events. Never changes the game. */
+(function (root) {
+  const PT = root.PT = root.PT || {};
+  const $ = id => document.getElementById(id);
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  PT.createView = function (game) {
+    const R = PT.rules, A = PT.art, g = game.state, C = R.COST;
+    const drawn = [];
+    let tick = 0, tearing = 0, hintOn = [], scrambling = 0, spot = null;
+    const level = () => game.levels[g.level], stock = () => R.stockOf(g.state);
+    const letter = p => PT.KINDS[R.kindOf(p)], kindName = p => A.kinds[letter(p)], labelName = p => A.labels[R.labelOf(p)].name;
+    const full = p => `${labelName(p)} ${kindName(p)}`;
+    const plural = (n, w) => `${n} ${n === 1 ? w : w + 's'}`;
+    const slotEl = i => i === stock() ? $('stock') : $('slot' + i);
+    const slotName = i => { const x = g.state.slots[i]; return x.type === 'van' ? 'the ' + A.vehicles[PT.KINDS[x.only]].name : x.type === 'route' ? 'the route' : x.type === 'stock' ? 'the stock' : `rack ${i + 1}`; };
+    const unit = () => level().route ? 'stop' : level().vans ? 'load' : 'rack';
+    // Packed racks, vehicle loads or stops in the whole stage.
+    function total() {
+      const s = R.create(level());
+      if (level().route) return s.route.length;
+      const all = s.slots.flatMap(x => x.items);
+      return level().vans ? s.slots.reduce((n, x) => n + (x.type === 'van' ? all.filter(p => R.kindOf(p) === x.only).length / x.cap : 0), 0) : all.length / level().height;
+    }
+    const sprites = {}; // drawing a sprite costs more than reusing its text, which counts on a phone
+    const item = p => sprites[(g.level < 2) + '-' + p] ??= (g.level < 2 ? A.parcel : A.crate)(letter(p), R.labelOf(p));
+
+    $('courier').innerHTML = A.courier;
+    $('levels').innerHTML = game.levels.map((l, i) => `<button id="lv${i}" data-cmd="level" data-slot="${i}" style="left:${i * 100 / game.levels.length}%"><b>${i + 1}</b></button>`).join('');
+    Object.entries(A.colours).forEach(([k, v]) => document.documentElement.style.setProperty('--' + k, v));
+
+    function build() {
+      const button = (i, cls, inner) => `<button class="slot ${cls}" id="slot${i}" data-slot="${i}">${inner}<b class="no">${i + 1}</b></button>`;
+      const racks = [], goals = [];
+      g.state.slots.forEach((x, i) => {
+        if (x.type === 'rack') racks.push(button(i, `rack s${i % 3}`, '<i class="pad"></i><span class="stack"></span>'));
+        if (x.type === 'van') goals.push(button(i, 'van', `<span class="car">${A.vehicle(PT.KINDS[x.only])}</span><span class="cargo"></span>`));
+        if (x.type === 'route') goals.push(button(i, 'route', '<span class="houses"></span>'));
+      });
+      $('racks').innerHTML = racks.join('');
+      $('goals').innerHTML = goals.join('');
+      $('goals').hidden = !goals.length;
+      $('racks').style.setProperty('--high', level().height);
+      $('racks').style.setProperty('--item', g.level < 2 ? 1.2 : 0.8);
+      drawn.length = 0;
+      hintOn = [];
+      fit();
+    }
+    // Parcel width: tries every number of columns and keeps the one with the largest parcels.
+    function fit() {
+      const box = $('racks'), n = box.children.length, w = box.clientWidth - 16, h = box.clientHeight - 8;
+      if (!n || w < 50) return;
+      const tall = level().height * (g.level < 2 ? 1.2 : 0.8) + 0.5;
+      let best = [0, n];
+      for (let c = 1; c <= n; c++) {
+        const rows = Math.ceil(n / c), pw = Math.min((w - 5 * (c - 1)) / c / 1.24, ((h - 6 * (rows - 1)) / rows - 34) / tall, 104);
+        if (pw > best[0]) best = [pw, c];
+      }
+      box.style.setProperty('--pw', Math.max(best[0], 24) + 'px');
+      box.style.setProperty('--cols', best[1]);
+    }
+    new ResizeObserver(fit).observe($('racks'));
+
+    // Returns how many parcels each slot gained, for the animations.
+    function render() {
+      const s = g.state, l = level(), gained = [];
+      s.slots.forEach((x, i) => {
+        const el = slotEl(i), key = x.items.join() + x.sealed + s.at + (x.type === 'stock' ? '' : g.level);
+        gained[i] = 0;
+        if (drawn[i]?.key !== key) {
+          gained[i] = Math.max(0, x.items.length - (drawn[i]?.n ?? 99));
+          drawn[i] = { key, n: x.items.length };
+          if (x.type === 'rack') {
+            const d = x.sealed && R.sendDelay(s, i) === 0;
+            el.querySelector('.stack').innerHTML = x.sealed ? `<span class="pack">${A.pack(letter(x.items.at(-1)), R.labelOf(x.items.at(-1)), d)}</span>`
+              : x.items.map(p => `<span class="parcel">${item(p)}</span>`).reverse().join('');
+          } else if (x.type === 'van') {
+            el.querySelector('.cargo').innerHTML = Array.from({ length: x.cap }, (_, k) => `<i>${x.items[k] === undefined ? '' : A.tag(R.labelOf(x.items[k]))}</i>`).join('');
+          } else if (x.type === 'route') {
+            const rest = s.route.slice(s.at, s.at + 5), more = s.route.length - s.at - rest.length;
+            el.querySelector('.houses').innerHTML = rest.map((p, k) => `<span>${A.house(letter(p), R.labelOf(p), k === 0)}<small>${s.at + k === s.route.length - 1 ? 'You' : s.at + k + 1}</small></span>`).join('') + (more > 0 ? `<em>+${more}</em>` : '');
+          } else el.querySelector('.pile').innerHTML = x.items.length ? `<span class="parcel">${item(x.items.at(-1))}</span>${x.items.length > 1 ? x.items.length : ''}` : '';
+        }
+        el.classList.toggle('done', x.sealed);
+        el.classList.toggle('held', g.held === i);
+        el.classList.toggle('hint', hintOn.includes(i));
+        el.setAttribute('aria-pressed', g.held === i);
+        const list = x.items.map(full).reverse().join(', ');
+        if (x.type === 'rack') el.setAttribute('aria-label', `Rack ${i + 1}, ${x.sealed ? 'packed' : list ? 'top to bottom: ' + list : 'empty'}`);
+        if (x.type === 'van') el.setAttribute('aria-label', `${A.vehicles[PT.KINDS[x.only]].name}, takes ${plural(x.cap, A.kinds[PT.KINDS[x.only]])}, ${list ? 'loaded: ' + list : 'empty'}`);
+        if (x.type === 'route') el.setAttribute('aria-label', s.at < s.route.length ? `Next stop: ${full(s.route[s.at])}` : 'All delivered');
+        if (x.type === 'stock') { el.setAttribute('aria-label', `Stock, ${list || 'empty'}`); el.disabled = !x.items.length; }
+      });
+      const left = total() - s.done.length;
+      $('order').textContent = g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? l.won : `${l.name}: ${plural(left, unit())} to go`;
+      $('courier').style.left = (g.level + s.done.length / total()) * 100 / game.levels.length + '%';
+      for (const [id, text] of [['delay', `${plural(s.delay, 'day')} late`], ['money', `${s.money < 0 ? '-' : ''}€${Math.abs(s.money)}`]]) {
+        const el = $(id);
+        if (el.textContent !== text && el.textContent && !still.matches) el.animate([{ transform: 'translateY(-6px)' }, { transform: 'none' }], { duration: 400, easing: 'steps(3)' });
+        el.textContent = text;
+      }
+      $('money').classList.toggle('low', s.money < C.throwOut);
+      game.levels.forEach((x, i) => {
+        const past = i < g.level || (i === g.level && g.won);
+        $('lv' + i).setAttribute('aria-current', i === g.level);
+        $('lv' + i).classList.toggle('past', past);
+        $('lv' + i).setAttribute('aria-label', `Stage ${i + 1}, ${x.name}${past ? ', done' : ''}`);
+      });
+      const over = g.won || g.bankrupt, ship = game.sendable();
+      $('undo').disabled = over || (!g.acts.length && g.held < 0);
+      $('throwOut').disabled = over || g.held < 0 || g.held === stock();
+      $('hint').disabled = $('listen').disabled = $('push').disabled = over;
+      $('send').hidden = over || ship < 0;
+      if (ship >= 0) $('send').textContent = `Send ${slotName(ship)} mixed, +${plural(R.sendDelay(s, ship), 'day')}`;
+      $('next').hidden = !over;
+      $('next').textContent = g.bankrupt ? 'Start over' : g.arrived ? 'Order again' : g.level === game.levels.length - 1 ? 'Open the door' : 'Next stage';
+      const end = g.arrived || g.bankrupt;
+      $('racks').hidden = end;
+      $('goals').hidden = end || !$('goals').children.length;
+      $('ending').hidden = !end;
+      if (end) {
+        const p = g.arrived ? s.route.at(-1) : 0;
+        $('ending').innerHTML = A.sign(g.arrived ? 'HERE' : 'OOPS') + `<div class="parcel awake">${g.arrived ? A.parcel(letter(p), R.labelOf(p)) : A.courier}</div>`;
+      }
+      return gained;
+    }
+    function say(text, glitch) {
+      const el = $('status'), run = ++scrambling;
+      el.textContent = text;
+      const box = $('noise');
+      box.textContent = '';
+      el.classList.remove('off');
+      if (!glitch || still.matches) return;
+      let n = 5;
+      (function go() {
+        if (run !== scrambling) return;
+        el.classList.toggle('off', n > 0);
+        box.textContent = n ? [...text].map((c, i) => c !== ' ' && (i * 7 + n * 3) % 6 < n ? '#%/=+<>_'[(i + n) % 8] : c).join('') : '';
+        if (n--) setTimeout(go, 100);
+      })();
+    }
+    // What a move picks up or lands on, in any kind of slot.
+    function topParcel(i) {
+      const el = slotEl(i);
+      return el.querySelector('.parcel, .pack') || [...el.querySelectorAll('.cargo i')].filter(x => x.firstChild).at(-1) || el.querySelector('.houses span') || el;
+    }
+    // Things are already in their new place, so play them from the old place to here.
+    function hop(el, from, delay = 0) {
+      if (!el || el.matches('.slot, #stock') || still.matches || !from) return; // a vehicle that just left has no parcel to move
+      const to = el.getBoundingClientRect(), dx = from.left - to.left, dy = from.top - to.top;
+      const lift = Math.min(dy, 0) - to.height * 0.35;
+      el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: `translate(${dx / 2}px,${lift}px)`, offset: 0.55 }, { transform: 'none' }], { duration: 300, delay, fill: 'backwards', easing: 'steps(9)' });
+    }
+    function tear(el) {
+      if (!el || still.matches || el.classList.contains('torn')) return;
+      const art = el.innerHTML;
+      el.classList.add('torn');
+      el.insertAdjacentHTML('beforeend', [[0, 66], [34, 33], [67, 0]].map(([a, b], i) => `<span class="slice c${i}" style="clip-path:inset(${a}% -20px ${b}% -20px)">${art}</span>`).join(''));
+      setTimeout(() => { el.classList.remove('torn'); el.querySelectorAll('.slice').forEach(x => x.remove()); }, 550);
+      tearing = 5;
+    }
+    const remember = el => { spot = el ? el.getBoundingClientRect() : null; };
+    const why = {
+      full: e => `${slotName(e.slot)} is full.`,
+      sealed: e => `${slotName(e.slot)} is packed already.`,
+      kind: () => 'wrong kind. Use the same kind or an empty rack.',
+      label: () => 'wrong label. Use the same label or an empty rack.',
+      van: e => `${slotName(e.slot)} only takes ${A.kinds[PT.KINDS[g.state.slots[e.slot].only]]}s.`,
+      route: () => `the next stop wants the ${full(g.state.route[g.state.at])}.`,
+      stock: () => 'use Throw out to swap a parcel for a new one.',
+    };
+    const text = {
+      level: () => level().intro,
+      pick: e => `Holding the ${full(e.parcel)}.`,
+      move: () => 'Take your time.',
+      cancel: () => 'Put back.',
+      undo: () => 'One move back.',
+      nothing: () => 'Nothing to undo.',
+      paid: () => 'Undo stops here. Days and money stay spent.',
+      empty: e => `${slotName(e.slot)} is empty. Pick one with parcels.`,
+      wrong: e => 'Err0r: ' + why[e.reason](e),
+      listen: e => `${slotName(e.slot)}, top to bottom.`,
+      packed: e => !e.clean ? 'Sent mixed. That takes a detour.' : level().route ? 'Delivered.' : level().vans ? `The ${A.vehicles[PT.KINDS[e.kind]].name} leaves, all ${A.labels[e.label].name}s.` : `Packed: all ${A.labels[e.label].name} ${A.kinds[PT.KINDS[e.kind]]}s. €${C.cleanPay} earned.`,
+      push: () => `Timber! The parcels rolled onto the other racks. +${plural(C.push, 'day')}.`,
+      nopush: e => `${slotName(e.slot)} has nothing to push over.`,
+      throwOut: () => `Thrown out for €${C.throwOut}. A new one waits in Stock.`,
+      nothrow: e => e.fromStock ? 'That one is new. Put it on a rack.' : 'Lift a parcel first, then throw it out.',
+      send: () => '',
+      scale: e => `Now playing in ${PT.SCALES[e.slot].name}.`,
+      poor: e => `${PT.SCALES[e.slot].name} costs €${PT.SCALES[e.slot].price}. Clean loads earn money.`,
+      won: () => 'All sorted.',
+      stuck: () => 'Nothing fits. Push a rack over, or throw a parcel out.',
+      bankrupt: () => 'Too many parcels thrown out. The owl bought the depot.',
+      hint: e => e.act === 'push' ? `Knotted. Push ${slotName(e.from)} over.` : e.act === 'send' ? `Send ${slotName(e.from)} as it is.` : `Try ${slotName(e.from)} to ${slotName(e.to)}.`,
+      arrived: () => `${plural(g.state.delay, 'day')} late, best so far ${g.best}. Something in the box is humming.`,
+    };
+    const capital = t => t && t[0].toUpperCase() + t.slice(1);
+
+    game.on(e => {
+      const moved = ['move', 'undo', 'throwOut', 'push'].includes(e.type);
+      if (moved && !spot) remember(topParcel(e.from));
+      hintOn = e.type === 'hint' ? [e.from, e.to] : [];
+      if (e.type === 'level') build();
+      const gained = render();
+      if (e.type === 'move' || e.type === 'undo') hop(topParcel(e.slot), spot);
+      if (e.type === 'throwOut') hop(topParcel(stock()), spot);
+      if (e.type === 'push') {
+        let k = 0;
+        gained.forEach((n, i) => { if (i !== e.slot) [...slotEl(i).querySelectorAll('.parcel')].slice(0, n).reverse().forEach(p => hop(p, spot, 60 * k++)); });
+        if (!still.matches) slotEl(e.slot).animate([{ transform: 'rotate(0)' }, { transform: 'rotate(24deg)' }, { transform: 'rotate(20deg)' }, { transform: 'rotate(0)' }], { duration: 900, easing: 'steps(8)' });
+      }
+      spot = null;
+      const car = e.type === 'packed' && !level().route && slotEl(e.slot).querySelector('.car');
+      if (car && !still.matches) car.animate([{ transform: 'none' }, { transform: 'translateX(130%)', offset: 0.5 }, { transform: 'translateX(-130%)', offset: 0.51 }, { transform: 'none' }], { duration: 1600, easing: 'steps(24)' });
+      const t = text[e.type](e);
+      if (t) say(e.type === 'wrong' ? t : capital(t), e.type === 'wrong');
+      if (e.type === 'wrong') tear(topParcel(e.from));
+      if (e.type === 'listen' && !still.matches) [...slotEl(e.slot).querySelectorAll('.parcel')].forEach((p, i) =>
+        p.animate([{ transform: 'none' }, { transform: 'translateY(-12%)' }, { transform: 'none' }], { duration: 350, delay: i * 800, easing: 'steps(4)' }));
+    });
+
+    build();
+    render();
+    say(g.won ? 'All sorted.' : level().intro);
+    A.scene($('scene'), 0, 0);
+    setInterval(() => {
+      if (document.hidden || still.matches) return;
+      tick++;
+      if (tearing > 0) tearing--;
+      A.scene($('scene'), tick, tearing);
+    }, 120);
+    return { remember, topParcel, slotEl };
+  };
+})(globalThis);

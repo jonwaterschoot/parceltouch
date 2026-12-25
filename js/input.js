@@ -1,0 +1,95 @@
+/* Pointer and keyboard. Turns them into game.send() commands and nothing else.
+   A MIDI version would sit next to this file and call the same commands. */
+(function (root) {
+  const PT = root.PT = root.PT || {};
+  const $ = id => document.getElementById(id);
+
+  PT.createInput = function (game, view, app) {
+    // mode: the next slot is listened to or pushed over instead of pressed.
+    let mode = '', drag = null, handled = false;
+    const stock = () => PT.rules.stockOf(game.state.state);
+    function setMode(m) {
+      mode = m;
+      for (const x of ['listen', 'push']) $(x).setAttribute('aria-pressed', x === m);
+      $('floor').dataset.mode = m;
+    }
+    function slot(i) {
+      const cmd = mode || 'press';
+      setMode('');
+      game.send(cmd, i);
+    }
+    function run(cmd, n) {
+      if (cmd === 'listen' || cmd === 'push') { game.send('cancel'); return setMode(mode === cmd ? '' : cmd); }
+      setMode('');
+      if (app[cmd]) return app[cmd]();
+      game.send(cmd, n);
+      if (cmd === 'next') $(game.state.arrived ? 'next' : 'slot0').focus({ preventScroll: true });
+    }
+    const slotAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-slot]:not([data-cmd])')?.dataset.slot;
+    const slotOf = el => el.id === 'stock' ? stock() : +el.dataset.slot;
+
+    // Slots act on pointer down, so a tap and a drag both start the same way.
+    $('game').addEventListener('pointerdown', e => {
+      const el = e.target.closest('.slot, #stock');
+      if (!el || el.disabled || e.button || !e.isPrimary) return;
+      handled = true;
+      const i = slotOf(el), before = game.state.held;
+      slot(i);
+      if (before < 0 && game.state.held === i) drag = { i, x: e.clientX, y: e.clientY, el: view.topParcel(i), moved: false };
+    });
+    addEventListener('pointermove', e => {
+      if (!drag || !e.isPrimary) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 8) return;
+      drag.moved = true;
+      drag.el.classList.add('dragged');
+      drag.el.style.translate = `${dx}px ${dy}px`;
+    });
+    function drop(e) {
+      if (!drag || !e.isPrimary) return;
+      const d = drag;
+      drag = null;
+      if (!d.moved) return;
+      const to = e.type === 'pointerup' ? slotAt(e) : undefined;
+      if (to !== undefined && +to !== d.i && game.state.held === d.i) {
+        view.remember(d.el);
+        game.send('press', +to);
+      }
+      game.send('cancel'); // does nothing unless the parcel is still in hand
+      d.el.classList.remove('dragged');
+      d.el.style.translate = '';
+    }
+    addEventListener('pointerup', drop);
+    addEventListener('pointercancel', drop);
+
+    // A click without a pointer down comes from Enter, Space or a screen reader.
+    document.addEventListener('click', e => {
+      const el = e.target.closest('button'), wasPointer = handled;
+      handled = false;
+      if (!el) return;
+      if (el.dataset.cmd) return run(el.dataset.cmd, el.dataset.slot && +el.dataset.slot);
+      if (!wasPointer && el.matches('.slot, #stock')) slot(slotOf(el));
+    });
+
+    const keys = { z: 'undo', Backspace: 'undo', p: 'push', t: 'throwOut', s: 'send', k: 'stock', h: 'hint', l: 'listen', r: 'restart', n: 'next', m: 'menu', Escape: 'cancel' };
+    addEventListener('keydown', e => {
+      if (e.altKey || e.repeat || $('menu').open) return;
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (e.ctrlKey || e.metaKey) { if (k === 'z') { e.preventDefault(); run('undo'); } return; }
+      const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code), n = stock();
+      const closed = game.state.arrived || game.state.bankrupt;
+      if (digit) {
+        const i = (+digit[1] + 9) % 10; // 0 is the tenth slot
+        if (i >= n || closed) return;
+        $('slot' + i).focus({ preventScroll: true });
+        if (e.shiftKey) game.send('listen', i); else slot(i);
+      } else if (k === 'ArrowLeft' || k === 'ArrowRight') {
+        if (closed) return;
+        const at = document.activeElement?.closest?.('.slot')?.dataset.slot;
+        const i = at === undefined ? 0 : (+at + (k === 'ArrowRight' ? 1 : n - 1)) % n;
+        $('slot' + i).focus({ preventScroll: true });
+        e.preventDefault();
+      } else if (keys[k]) { e.preventDefault(); run(keys[k]); }
+    });
+  };
+})(globalThis);
