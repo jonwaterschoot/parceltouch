@@ -99,6 +99,37 @@ shop.send('level', 2); assert.equal(eur(), R.COST.startMoney - 5);
 shop.send('level', 0); assert.equal(eur(), R.COST.startMoney - 5);
 console.log('ok  scales are paid once and kept');
 
+// Autoplay finishes every stage, also after a mess. Clean loads then pay half, and taking over does not change that.
+for (const mess of [0, 25]) {
+  const auto = createGame(levels), a = auto.state;
+  levels.forEach((l, n) => {
+    for (let i = 0; i < mess; i++) auto.send('press', rnd(a.state.slots.length));
+    const before = a.state.money, done = a.state.done.length;
+    auto.send('auto');
+    assert(a.auto && a.held < 0);
+    let beats = 0;
+    while (a.auto) { auto.send('autoStep'); assert(++beats < 600, `${l.name}: autoplay does not end`); }
+    assert(a.won, `${l.name}: autoplay did not win`);
+    const clean = l.route ? 0 : a.state.done.slice(done).filter(d => d.clean).length;
+    assert.equal(a.state.money - before, clean * R.COST.cleanPay / 2, `${l.name}: autoplay must pay half`);
+    const copy = createGame(levels); copy.load(JSON.parse(JSON.stringify(auto.save())));
+    assert.deepEqual(copy.state.state, a.state);
+    auto.send('next');
+    if (n < levels.length - 1) assert(!a.state.helped, 'the next stage pays in full again');
+  });
+}
+const take = createGame(levels), k = take.state;
+take.send('auto'); take.send('autoStep'); assert(k.held >= 0);
+take.send('press', 2); assert(!k.auto && k.held < 0 && k.state.helped, 'a tap takes over and puts the parcel back');
+take.send('undo'); assert(k.state.helped, 'undo must not restore full pay');
+take.send('restart'); assert(!k.state.helped);
+take.send('tempo', 999); assert.equal(k.tempo, 200); take.send('tempo', NaN); assert.equal(k.tempo, 72);
+console.log('ok  autoplay finishes every stage for half pay');
+
+take.send('scale', 1); take.send('level', 3); take.send('reset');
+assert.deepEqual([k.level, k.scale, k.owned.filter(Boolean).length, k.best, k.state.money, k.state.delay, k.acts.length, k.starts.length], [0, 0, 1, null, R.COST.startMoney, R.COST.startDelay, 0, 0]);
+console.log('ok  reset erases the whole run');
+
 for (const bad of [null, {}, { v: 1, level: 0, moves: [] }, { v: 2, level: 9, acts: [], starts: [] }, { v: 2, level: 0, acts: [['constructor', 0], 7], starts: [null, 3] }, { v: 2, level: 0, acts: [['move', 0, 99]], starts: [] }]) {
   const x = createGame(levels); x.load(bad); assert.equal(x.state.acts.length, 0); x.send('press', 0);
 }

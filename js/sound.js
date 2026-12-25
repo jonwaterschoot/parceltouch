@@ -5,7 +5,7 @@
    To use samples from the device later, fill the buffers from files in render(). */
 (function (root) {
   const PT = root.PT = root.PT || {};
-  const TAU = Math.PI * 2, STEP = 0.21, AHEAD = 0.4; // seconds. 16 steps make a bar.
+  const TAU = Math.PI * 2, AHEAD = 0.4; // seconds
 
   // t is the time in seconds, f the frequency in Hz. Attacks stay under 15 ms, or a tap feels late.
   const attack = (t, s) => 1 - Math.exp(-t / s);
@@ -58,11 +58,12 @@
   const pickOne = a => a[Math.floor(Math.random() * a.length)];
 
   PT.createSound = function (game) {
-    let ac, dry, loopBus, echo, muted = false;
+    let ac, dry, loopBus, echo, taps, muted = false;
     const bank = {}, buses = {};
     let song = null;
     const fading = []; // songs that are on their way out
     let melody = 2; // the last degree a tap played, so taps in a row form a line
+    const stepTime = () => 15 / game.state.tempo; // seconds. 4 steps make a beat, 16 a bar.
     const scale = () => PT.SCALES[game.state.scale];
 
     function render(k, hz) {
@@ -88,7 +89,8 @@
       echo = ac.createGain();
       echo.gain.value = 0.3;
       const a = ac.createDelay(1), b = ac.createDelay(1), back = ac.createGain(), dull = ac.createBiquadFilter();
-      a.delayTime.value = STEP * 1.5; b.delayTime.value = STEP * 1.5;
+      taps = [a, b];
+      setEcho(0.001);
       back.gain.value = 0.42; dull.frequency.value = 1800;
       const side = x => { const p = ac.createStereoPanner(); p.pan.value = x; p.connect(loopBus); return p; };
       echo.connect(dull).connect(a); a.connect(side(-0.6)); a.connect(b); b.connect(side(0.6)); b.connect(back).connect(dull);
@@ -100,6 +102,7 @@
       }
       (function next() { if (jobs.length) { render(...jobs.shift()); setTimeout(next); } })();
     }
+    const setEcho = glide => taps.forEach(x => x.delayTime.setTargetAtTime(stepTime() * 1.5, ac.currentTime, glide));
     const wake = () => { if (ac.state !== 'running' && !document.hidden) ac.resume(); };
     // at 0 means now, without any margin.
     function play(k, hz, at = 0, vol = 1, bus = buses) {
@@ -182,7 +185,7 @@
           if (k === 'd') { x.run = step === x.phrase[k][b][0] ? c : wander(x.run, c - 2, c + 5); note(k, x.run - down, at, vol * 0.7, x.bus); }
           if (k === 'b') note(k, pickOne([c + 2, c + 4, c + 5]), at, vol * 0.7, x.bus);
         }
-        x.nextAt += STEP;
+        x.nextAt += stepTime();
         x.step = (step + 1) % 16;
         if (x.step === 0) x.bar++;
       }
@@ -213,6 +216,7 @@
       if (e.type === 'bankrupt') line('t', [4, 3, 1, 0], 0.35, 0.3);
       if (e.type === 'scale') line('b', [0, 1, 2, 3, 4, 5], 0.13);
       if (e.type === 'listen') s.slots[e.slot].items.slice().reverse().forEach((p, i) => parcel(p, 0, i ? later(i * 0.8) : 0));
+      if (e.type === 'tempo') setEcho(0.2);
       if (e.type === 'arrived') {
         // Three knocks, then the door opens. The times match SCENES in view.js.
         for (const t of [0.25, 0.6, 0.95]) play('p', 110, later(t), 0.9);
@@ -221,6 +225,16 @@
       sync(e.type === 'level' ? (e.travel ? 3.4 : 1) : 0);
     });
 
+    // Milliseconds to the next beat of the loops, or one whole beat while they are silent.
+    function untilBeat() {
+      const beat = 60 / game.state.tempo;
+      if (ac.state !== 'running' || muted || !song.kinds.length || !song.nextAt) return beat * 1000;
+      let t = song.nextAt + (4 - song.step % 4) % 4 * stepTime() - ac.currentTime;
+      while (t > beat * 1.5) t -= beat;
+      while (t < beat * 0.5) t += beat;
+      return t * 1000;
+    }
+
     open();
     sync(0);
     setInterval(schedule, 80);
@@ -228,6 +242,7 @@
     for (const x of ['pointerdown', 'keydown']) addEventListener(x, wake, { capture: true });
     document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : ac.resume());
     return {
+      untilBeat,
       get muted() { return muted; },
       mute(on) { muted = on; dry.gain.setTargetAtTime(on ? 0 : 1, ac.currentTime, 0.03); },
       preview(i) { wake(); [0, 1, 2, 3, 4, 5, 6, 7].slice(0, PT.SCALES[i].steps.length + 1).forEach((n, j) => play('b', PT.degree(PT.SCALES[i], n + PT.SCALES[i].steps.length), j ? later(j * 0.17) : 0)); },

@@ -71,10 +71,15 @@
       if (!wasPointer && el.matches('.slot, #stock')) slot(slotOf(el));
     });
 
-    const keys = { z: 'undo', Backspace: 'undo', p: 'push', t: 'throwOut', s: 'send', k: 'stock', h: 'hint', l: 'listen', r: 'restart', n: 'next', m: 'menu', Escape: 'cancel' };
+    $('tempo').min = PT.TEMPO.min;
+    $('tempo').max = PT.TEMPO.max;
+    $('tempo').addEventListener('input', e => game.send('tempo', +e.target.value));
+
+    const keys = { z: 'undo', Backspace: 'undo', p: 'push', t: 'throwOut', s: 'send', k: 'stock', h: 'hint', a: 'auto', l: 'listen', r: 'restart', n: 'next', m: 'menu', Escape: 'cancel' };
     addEventListener('keydown', e => {
       if (e.altKey || e.repeat || $('menu').open) return;
       if (!e.ctrlKey && !e.metaKey && view.skip()) return e.preventDefault(); // the first key only ends a travel scene
+      if (e.target.id === 'tempo' && /^(Arrow|Home|End|Page)/.test(e.key)) return; // the slider's own keys
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (e.ctrlKey || e.metaKey) { if (k === 'z') { e.preventDefault(); run('undo'); } return; }
       const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code), n = stock();
@@ -90,7 +95,8 @@
         const i = at === undefined ? 0 : (+at + (k === 'ArrowRight' ? 1 : n - 1)) % n;
         $('slot' + i).focus({ preventScroll: true });
         e.preventDefault();
-      } else if (keys[k]) { e.preventDefault(); run(keys[k]); }
+      } else if (k === '-' || k === '+' || k === '=') game.send('tempo', game.state.tempo + (k === '-' ? -8 : 8));
+      else if (keys[k]) { e.preventDefault(); run(keys[k]); }
     });
   };
 })(globalThis);

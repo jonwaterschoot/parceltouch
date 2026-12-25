@@ -17,8 +17,10 @@ Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` i
 | Send a mixed load | Send | `S` |
 | Show the next step | Hint | `H` |
 | Hear a rack top to bottom | Listen, then a rack | `L`, then a number, or `Shift` + number |
-| Restart, next stage | Restart, Next stage | `R`, `N` |
-| Sound on or off, scales | Music | `M` |
+| Let the creatures play, or take over | Autoplay, or tap a rack to take over | `A` |
+| Tempo, 40 to 200 beats per minute | Tempo slider | `-`, `+` |
+| Restart stage, next stage | Restart stage, Next stage | `R`, `N` |
+| Sound on or off, scales, full reset | Menu | `M` |
 
 ## Rules
 
@@ -36,6 +38,13 @@ Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` i
 - **Bankrupt:** below €0. The run starts over with €15.
 - **Undo:** stops at anything that cost days or money.
 
+## Autoplay
+
+- The creatures finish the current stage. They pick up or place one parcel per beat, in the tempo you set.
+- Clean loads earn €0.50 instead of €1 in that stage, from the moment they start. Taking over does not bring full pay back. Restart stage does.
+- They follow the hints, so they may push a rack over or send a mixed load. That adds days as usual.
+- The tempo also sets the speed of the loops.
+
 ## Sound
 
 - Each kind has its own voice and range. A star label answers upwards, a moon downwards.
@@ -43,11 +52,11 @@ Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` i
 - Major pentatonic is free. Other scales cost €5 to €12 once, and stay yours after a restart or bankruptcy.
 - A finished stage plays its own reward piece in the chosen scale. It fades out during the travel scene to the next stage.
 - Tap the scene or press any key to skip it. With reduced motion set on the device, no scene plays.
-- On Android, Bluetooth adds delay the game cannot remove. The Music menu shows the delay the browser reports.
+- On Android, Bluetooth adds delay the game cannot remove. The Menu shows the delay the browser reports.
 
 ## Costs
 
-Every run starts 1 day late. Nothing depends on a clock. Prices and days are in `COST` at the top of `js/rules.js`.
+Every run starts 1 day late. Reset full game in the Menu erases stages, money, scales and best score. Nothing depends on a clock. Prices and days are in `COST` at the top of `js/rules.js`.
 
 ## Files
 
@@ -60,9 +69,10 @@ Every run starts 1 day late. Nothing depends on a clock. Prices and days are in 
 | `js/art.js` | Sprites, colours, background. Replace to change the look |
 | `js/scales.js` | Scales and their prices |
 | `js/sound.js` | Voices, melody and loops |
-| `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, music menu, pointer and keyboard, startup |
+| `js/autoplay.js` | Times the creatures to the beat |
+| `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
 
-`rules.js`, `solver.js`, `levels.js`, `scales.js` and `game.js` make no browser calls. State is small integers, ready to port to C++.
+`rules.js`, `solver.js`, `levels.js`, `scales.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Money is the exception: it moves in steps of €0.50, so count half euros there.
 
 A controller calls the same commands as the keyboard. No stage has more than 10 racks and vehicles, one for each lower pad on the Simple Touch. Try it in the browser console:
 

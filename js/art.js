@@ -114,6 +114,8 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
   };
   const heartArt=labels[0].art;
 
+  // The two walkers from the background, 7 by 11. They do the work during autoplay.
+  const walker=(g,f)=>svg('0 0 7 11',runs(7,11,(x,y)=>({'.':'','#':f,e:'l'})[g[y][x]]??'b'),crisp);
   const WORDS={HERE:word,OOPS:['###.###.##..###','#.#.#.#.#.#.#..','#.#.#.#.##..###','#.#.#.#.#.....#','###.###.#...###']};
   const sign=w=>svg('0 0 190 78','<rect width="190" height="78" fill="var(--m)"/>'+[0,1,2,3,4,5,6].map(y=>[...Array(17)].map((_,x)=>`<rect x="${x*11+2.5}" y="${y*11+1.5}" width="8" height="8" rx="2" fill="var(--${WORDS[w][y-1]?.[x-1]=='#'?'h':'b'})"/>`).join('')).join(''),'class="led"');
 
@@ -121,6 +123,6 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
     colours:{d:'#12130f',l:'#f3ead6',h:'#e2382f',g:'#7f9a2e',p:'#f0a9a4',o:'#e0782a',b:'#8f9180',m:'#454d2b',n:'#25291a'}, // Moss
     // The pad character, labels, vehicles and houses are not on the style page yet.
     kinds:{t:'tree',d:'drop',b:'brain',p:'pad'}, labels, vehicles,
-    parcel, crate, pack, vehicle, house, tag, sign, scene, journey, courier:owl,
+    parcel, crate, pack, vehicle, house, tag, sign, scene, journey, courier:owl, crew:[walker(walk.t,'g'),walker(walk.r,'p')],
   };
 })(globalThis);

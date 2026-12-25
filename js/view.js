@@ -12,6 +12,7 @@
     const letter = p => PT.KINDS[R.kindOf(p)], kindName = p => A.kinds[letter(p)], labelName = p => A.labels[R.labelOf(p)].name;
     const full = p => `${labelName(p)} ${kindName(p)}`;
     const plural = (n, w) => `${n} ${n === 1 ? w : w + 's'}`;
+    const euro = n => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
     const slotEl = i => i === stock() ? $('stock') : $('slot' + i);
     const slotName = i => { const x = g.state.slots[i]; return x.type === 'van' ? 'the ' + A.vehicles[PT.KINDS[x.only]].name : x.type === 'route' ? 'the route' : x.type === 'stock' ? 'the stock' : `rack ${i + 1}`; };
     const unit = () => level().route ? 'stop' : level().vans ? 'load' : 'rack';
@@ -26,6 +27,7 @@
     const item = p => sprites[(g.level < 2) + '-' + p] ??= (g.level < 2 ? A.parcel : A.crate)(letter(p), R.labelOf(p));
 
     $('courier').innerHTML = A.courier;
+    $('crew').innerHTML = [...A.crew, A.courier].map(x => `<i hidden>${x}</i>`).join('');
     $('levels').innerHTML = game.levels.map((l, i) => `<button id="lv${i}" data-cmd="level" data-slot="${i}" style="left:${i * 100 / game.levels.length}%"><b>${i + 1}</b></button>`).join('');
     Object.entries(A.colours).forEach(([k, v]) => document.documentElement.style.setProperty('--' + k, v));
 
@@ -94,7 +96,7 @@
       const left = total() - s.done.length;
       $('order').textContent = g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? l.won : `${l.name}: ${plural(left, unit())} to go`;
       $('courier').style.left = (g.level + s.done.length / total()) * 100 / game.levels.length + '%';
-      for (const [id, text] of [['delay', `${plural(s.delay, 'day')} late`], ['money', `${s.money < 0 ? '-' : ''}€${Math.abs(s.money)}`]]) {
+      for (const [id, text] of [['delay', `${plural(s.delay, 'day')} late`], ['money', (s.money < 0 ? '-' : '') + euro(Math.abs(s.money))]]) {
         const el = $(id);
         if (el.textContent !== text && el.textContent && !still.matches) el.animate([{ transform: 'translateY(-6px)' }, { transform: 'none' }], { duration: 400, easing: 'steps(3)' });
         el.textContent = text;
@@ -106,10 +108,13 @@
         $('lv' + i).classList.toggle('past', past);
         $('lv' + i).setAttribute('aria-label', `Stage ${i + 1}, ${x.name}${past ? ', done' : ''}`);
       });
+      $('auto').setAttribute('aria-pressed', g.auto);
+      $('auto').firstChild.data = g.auto ? 'Take over ' : 'Autoplay ';
+      $('tempo').value = $('bpm').textContent = g.tempo;
       const over = g.won || g.bankrupt, ship = game.sendable();
       $('undo').disabled = over || (!g.acts.length && g.held < 0);
       $('throwOut').disabled = over || g.held < 0 || g.held === stock();
-      $('hint').disabled = $('listen').disabled = $('push').disabled = over;
+      $('hint').disabled = $('listen').disabled = $('push').disabled = $('auto').disabled = over;
       $('send').hidden = over || ship < 0;
       if (ship >= 0) $('send').textContent = `Send ${slotName(ship)} mixed, +${plural(R.sendDelay(s, ship), 'day')}`;
       $('next').hidden = !over;
@@ -159,6 +164,27 @@
       setTimeout(() => { el.classList.remove('torn'); el.querySelectorAll('.slice').forEach(x => x.remove()); }, 550);
       tearing = 5;
     }
+    // Autoplay: the two walkers take turns riding a parcel to its rack. The owl comes for pushing and sending.
+    let turn = 0;
+    function crewTo(n, i) {
+      const el = $('crew').children[n], floor = $('floor').getBoundingClientRect(), to = (topParcel(i) || slotEl(i)).getBoundingClientRect();
+      const from = el.hidden ? null : el.getBoundingClientRect();
+      el.hidden = false;
+      const x = to.left + to.width / 2 - el.offsetWidth / 2 - floor.left, y = Math.max(to.top - floor.top - el.offsetHeight, -20);
+      el.style.translate = `${x}px ${y}px`;
+      if (still.matches) return;
+      const dx = from ? from.left - floor.left - x : 0, dy = from ? from.top - floor.top - y : -80;
+      el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: `translate(${dx / 2}px,${Math.min(dy, 0) - 24}px)`, offset: 0.55 }, { transform: 'none' }], { duration: 300, easing: 'steps(9)' });
+    }
+    function crew(e) {
+      const all = [...$('crew').children];
+      if (e.type === 'auto' && e.on) { turn = 0; crewTo(0, 0); crewTo(1, 1); }
+      else if (e.type === 'level' || e.type === 'auto' || g.arrived || g.bankrupt) all.forEach(el => { el.hidden = true; });
+      if (!g.auto && e.type !== 'won') return;
+      if (e.type === 'pick') { all[2].hidden = true; crewTo(turn, e.slot); }
+      if (e.type === 'move') { crewTo(turn, e.slot); turn = 1 - turn; }
+      if (e.type === 'push' || e.type === 'send') crewTo(2, e.slot);
+    }
     const remember = el => { spot = el ? el.getBoundingClientRect() : null; };
     const why = {
       full: e => `${slotName(e.slot)} is full.`,
@@ -176,11 +202,11 @@
       cancel: () => 'Put back.',
       undo: () => 'One move back.',
       nothing: () => 'Nothing to undo.',
-      paid: () => 'Undo stops here. Days and money stay spent.',
+      paid: e => e.helped ? 'Undo stops where the creatures began.' : 'Undo stops here. Days and money stay spent.',
       empty: e => `${slotName(e.slot)} is empty. Pick one with parcels.`,
       wrong: e => 'Err0r: ' + why[e.reason](e),
       listen: e => `${slotName(e.slot)}, top to bottom.`,
-      packed: e => !e.clean ? 'Sent mixed. That takes a detour.' : level().route ? 'Delivered.' : level().vans ? `The ${A.vehicles[PT.KINDS[e.kind]].name} leaves, all ${A.labels[e.label].name}s.` : `Packed: all ${A.labels[e.label].name} ${A.kinds[PT.KINDS[e.kind]]}s. €${C.cleanPay} earned.`,
+      packed: e => !e.clean ? 'Sent mixed. That takes a detour.' : level().route ? 'Delivered.' : level().vans ? `The ${A.vehicles[PT.KINDS[e.kind]].name} leaves, all ${A.labels[e.label].name}s.` : `Packed: all ${A.labels[e.label].name} ${A.kinds[PT.KINDS[e.kind]]}s. ${euro(R.pay(g.state))} earned.`,
       push: () => `Timber! The parcels rolled onto the other racks. +${plural(C.push, 'day')}.`,
       nopush: e => `${slotName(e.slot)} has nothing to push over.`,
       throwOut: () => `Thrown out for €${C.throwOut}. A new one waits in Stock.`,
@@ -188,6 +214,8 @@
       send: () => '',
       scale: e => `Now playing in ${PT.SCALES[e.slot].name}.`,
       poor: e => `${PT.SCALES[e.slot].name} costs €${PT.SCALES[e.slot].price}. Clean loads earn money.`,
+      auto: e => e.on ? 'The creatures take over. This stage now pays half.' : 'Your turn again.',
+      tempo: () => '',
       won: () => 'All sorted.',
       stuck: () => 'Nothing fits. Push a rack over, or throw a parcel out.',
       bankrupt: () => 'Too many parcels thrown out. The owl bought the depot.',
@@ -234,6 +262,7 @@
       hintOn = e.type === 'hint' ? [e.from, e.to] : [];
       if (e.type === 'level') build();
       const gained = render();
+      crew(e);
       if (e.type === 'move' || e.type === 'undo') hop(topParcel(e.slot), spot);
       if (e.type === 'throwOut') hop(topParcel(stock()), spot);
       if (e.type === 'push') {
@@ -245,10 +274,10 @@
       const car = e.type === 'packed' && !level().route && slotEl(e.slot).querySelector('.car');
       if (car && !still.matches) car.animate([{ transform: 'none' }, { transform: 'translateX(130%)', offset: 0.5 }, { transform: 'translateX(-130%)', offset: 0.51 }, { transform: 'none' }], { duration: 1600, easing: 'steps(24)' });
       // Only the parcels drop in. The racks stay put, so an early tap hits the right one.
-      if (e.type === 'level' && e.travel) play(g.level - 1, `Next: ${level().name}`, () => pop([...document.querySelectorAll('#racks .parcel')], 14, '-60px'));;
+      if (e.type === 'level' && e.travel) play(g.level - 1, `Next: ${level().name}`, () => pop([...document.querySelectorAll('#racks .parcel')], 14, '-60px'));
       if (e.type === 'arrived') play(4, 'Knock knock', () => pop([...$('ending').children], 120, '-30px'));
       if (e.type === 'won') pop([...document.querySelectorAll('.pack, .car, .houses')], 90, '-14%');
-      const t = text[e.type](e);
+      const t = g.auto && ['pick', 'move'].includes(e.type) ? '' : text[e.type](e); // or the line would change on every beat
       if (t) say(e.type === 'wrong' ? t : capital(t), e.type === 'wrong');
       if (e.type === 'wrong') tear(topParcel(e.from));
       if (e.type === 'listen' && !still.matches) [...slotEl(e.slot).querySelectorAll('.parcel')].forEach((p, i) =>

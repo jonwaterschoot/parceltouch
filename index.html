@@ -21,6 +21,7 @@
     <div id="goals" role="group" aria-label="Destinations"></div>
     <div id="racks" role="group" aria-label="Racks"></div>
     <div id="ending" hidden></div>
+    <div id="crew" aria-hidden="true"></div>
     <div id="ride" hidden><canvas width="120" height="120" aria-hidden="true"></canvas><p></p></div>
   </div>
   <div class="say"><p><span id="status" role="status"></span><span id="noise" aria-hidden="true"></span></p><button id="send" data-cmd="send" hidden></button><button id="next" data-cmd="next" hidden>Next stage</button></div>
@@ -31,21 +32,26 @@
     <button id="stock">Stock <span class="pile"></span><kbd>K</kbd></button>
     <button id="hint" data-cmd="hint">Hint <kbd>H</kbd></button>
     <button id="listen" data-cmd="listen" aria-pressed="false">Listen <kbd>L</kbd></button>
-    <button id="restart" data-cmd="restart">Restart <kbd>R</kbd></button>
-    <button id="music" data-cmd="menu">Music <kbd>M</kbd></button>
+    <button id="restart" data-cmd="restart">Restart stage <kbd>R</kbd></button>
+    <button id="music" data-cmd="menu">Menu <kbd>M</kbd></button>
+    <button id="auto" data-cmd="auto" aria-pressed="false">Autoplay <small>half pay</small><kbd>A</kbd></button>
+    <label id="pace"><span>Tempo <output id="bpm" for="tempo"></output></span><input type="range" id="tempo" step="4"></label>
   </div>
 </main>
 <dialog id="menu" aria-labelledby="menuTitle">
   <div class="sheet">
-    <div class="bar"><h2 id="menuTitle">Music</h2><span id="purse"></span><button id="close" aria-label="Close">Close</button></div>
+    <div class="bar"><h2 id="menuTitle">Menu</h2><span id="purse"></span><button id="close" aria-label="Close">Close</button></div>
     <button id="sound" aria-pressed="true">Sound on</button>
     <ul id="scales"></ul>
     <small id="lag"></small>
+    <button id="reset">Reset full game</button>
+    <div id="sure" role="group" aria-label="Reset full game" hidden><p>Erase all stages, money, scales and your best score?</p><button id="erase">Erase all</button><button id="keep">Keep playing</button></div>
   </div>
 </dialog>
 <footer>
 <p><b>Late:</b> every parcel starts 1 day late. A mixed load adds 1 day per odd parcel, and pushing a rack over adds 1 day. There is no clock.</p>
-<p><b>Money:</b> throwing a parcel out costs €6 and a new one waits in Stock. A clean load earns €1. Below €0 you are bankrupt. Scales in the Music menu cost money too, and you keep them.</p>
+<p><b>Money:</b> throwing a parcel out costs €6 and a new one waits in Stock. A clean load earns €1. Below €0 you are bankrupt. Scales in the Menu cost money too, and you keep them.</p>
+<p><b>Autoplay:</b> the creatures finish the stage in your tempo. From then on, clean loads in that stage earn €0.50. Tap a rack to take over.</p>
 <p><b>Keys:</b> numbers pick racks and vehicles, 0 is the tenth. Arrow keys and Enter work too. Listen, then a rack, plays it top to bottom.</p>
 <p>ParcelTouch is a community project, not an official Synthux product. Prototype: prices and sounds are first guesses.</p></footer>
 <script src="js/rules.js"></script>
@@ -57,6 +63,7 @@
 <script src="js/sound.js"></script>
 <script src="js/view.js"></script>
 <script src="js/input.js"></script>
+<script src="js/autoplay.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/main.js"></script>
 </body></html>

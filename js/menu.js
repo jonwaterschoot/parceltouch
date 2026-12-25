@@ -1,4 +1,4 @@
-/* The music menu: sound on or off, and scales to try, buy and choose. */
+/* The menu: sound on or off, scales to try, buy and choose, and the full reset. */
 (function (root) {
   const PT = root.PT = root.PT || {};
   const $ = id => document.getElementById(id);
@@ -6,10 +6,12 @@
   PT.createMenu = function (game, sound, keep) {
     const g = game.state, box = $('menu');
     $('scales').innerHTML = PT.SCALES.map((s, i) => `<li><div><b>${s.name}</b><small>${s.mood}</small></div><button data-try="${i}" aria-label="Hear ${s.name}">Hear</button><button data-scale="${i}"></button></li>`).join('');
+    // A reset cannot be undone, so it takes a second tap.
+    const ask = on => { $('reset').hidden = on; $('sure').hidden = !on; };
     function render() {
       $('sound').textContent = sound.muted ? 'Sound off' : 'Sound on';
       $('sound').setAttribute('aria-pressed', !sound.muted);
-      $('purse').textContent = `€${Math.max(0, g.state.money)}`;
+      $('purse').textContent = $('money').textContent;
       const ms = sound.delay();
       $('lag').textContent = ms === null ? '' : `Sound delay on this device: about ${ms} ms. Bluetooth can add more.`;
       for (const el of $('scales').querySelectorAll('[data-scale]')) {
@@ -28,8 +30,11 @@
       if (b.dataset.scale) game.send('scale', +b.dataset.scale);
       if (b.id === 'sound') { sound.mute(!sound.muted); keep(); }
       if (b.id === 'close') box.close();
+      if (b.id === 'reset') { ask(true); $('keep').focus(); }
+      if (b.id === 'keep') { ask(false); $('reset').focus(); }
+      if (b.id === 'erase') { game.send('reset'); box.close(); }
       render();
     });
-    return { open() { render(); box.showModal(); setTimeout(render, 600); } };
+    return { open() { ask(false); render(); box.showModal(); setTimeout(render, 600); } };
   };
 })(globalThis);

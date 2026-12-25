@@ -1,15 +1,18 @@
 /* One run through the stages: takes commands, changes the state, reports events. No browser calls.
-   Commands: press(slot), listen(slot), push(slot), throwOut, send, stock, cancel, undo, restart, hint, level(n), next, scale(n).
+   Commands: press(slot), listen(slot), push(slot), throwOut, send, stock, cancel, undo, restart, hint, level(n), next, scale(n),
+   auto (creatures take over or stop), autoStep (their next pick or place), tempo(bpm), reset (erases the run).
    Everything that plays the game (pointer, keyboard, later MIDI) goes through send().
 
    The state of a stage is its start plus a list of actions, so undo and saves simply replay the list. */
 (function (root) {
   const PT = root.PT = root.PT || {};
+  PT.TEMPO = { min: 40, max: 200, start: 72 }; // beats per minute, for the loops and the creatures
   PT.createGame = function (levels) {
     const R = PT.rules, listeners = [];
-    const g = { level: 0, state: null, held: -1, acts: [], starts: [], won: false, arrived: false, bankrupt: false, best: null,
+    const g = { level: 0, state: null, held: -1, acts: [], starts: [], won: false, arrived: false, bankrupt: false, best: null, auto: false, tempo: PT.TEMPO.start,
       scale: 0, owned: PT.SCALES.map((_, i) => i === 0) };
     const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
+    const setTempo = n => { g.tempo = Math.max(PT.TEMPO.min, Math.min(PT.TEMPO.max, Math.round(n) || PT.TEMPO.start)); };
     let plan = []; // the rest of the last hint, so following hints never goes round in circles
 
     function begin(n, acts = []) {
@@ -41,9 +44,10 @@
       if (plan.length && plan[0].join() === [type, a, b].slice(0, b === undefined ? 2 : 3).join()) plan.shift(); else plan = [];
       emit(type, { slot: b === undefined ? a : b, from: a, parcel: p, days: s.delay - delay });
       s.done.slice(before).forEach(d => emit('packed', { ...d, slot: b === undefined ? a : b }));
-      if (R.isBankrupt(s)) { g.bankrupt = true; return emit('bankrupt'); }
+      if (R.isBankrupt(s)) { g.bankrupt = true; g.auto = false; return emit('bankrupt'); }
       if (R.isWon(s)) {
         g.won = true;
+        g.auto = false;
         g.starts[g.level + 1] = { money: s.money, delay: s.delay };
         if (g.level === levels.length - 1) g.best = g.best === null ? s.delay : Math.min(g.best, s.delay);
         emit('won');
@@ -78,6 +82,18 @@
       const good = can.find(i => { const t = R.clone(s); R.push(t, i); return PT.solve(t, { limit: 500 }); });
       return good ?? can[0];
     }
+    // The next thing to do, or undefined when nothing helps.
+    function advise() {
+      if (!plan.length) plan = PT.solve(g.state, { limit: 2000 }) || PT.solve(g.state, { mixed: true, limit: 2000 }) || [];
+      if (plan.length) return { act: plan[0][0], from: plan[0][1], to: plan[0][2] ?? plan[0][1], left: plan.length };
+      const i = bestPush();
+      return i === undefined ? undefined : { act: 'push', from: i, to: i };
+    }
+    function stopAuto() {
+      cancel();
+      g.auto = false;
+      emit('auto', { on: false });
+    }
     const commands = {
       press, cancel,
       listen(i) { const x = g.state.slots[i]; if (x) emit(x.items.length ? 'listen' : 'empty', { slot: i }); },
@@ -97,7 +113,7 @@
         if (g.held >= 0) return cancel();
         if (!g.acts.length || over()) return emit('nothing');
         // Days and money that were spent stay spent.
-        if (g.acts.at(-1)[0] !== 'move') return emit('paid');
+        if (g.acts.at(-1)[0] !== 'move') return emit('paid', { helped: g.acts.at(-1)[0] === 'help' });
         const [, from, to] = g.acts.at(-1);
         begin(g.level, g.acts.slice(0, -1));
         emit('undo', { slot: from, from: to });
@@ -106,10 +122,31 @@
       hint() {
         if (over()) return;
         g.held = -1;
-        if (!plan.length) plan = PT.solve(g.state, { limit: 2000 }) || PT.solve(g.state, { mixed: true, limit: 2000 }) || [];
-        if (plan.length) return emit('hint', { act: plan[0][0], from: plan[0][1], to: plan[0][2] ?? plan[0][1], left: plan.length });
-        const i = bestPush();
-        if (i !== undefined) emit('hint', { act: 'push', from: i, to: i });
+        const a = advise();
+        if (a) emit('hint', a);
+      },
+      // From here on this stage pays half, also after the player takes over again. Only a restart undoes that.
+      auto() {
+        if (g.auto) return stopAuto();
+        if (over()) return;
+        cancel();
+        if (!g.state.helped) { R.help(g.state); g.acts.push(['help']); }
+        g.auto = true;
+        emit('auto', { on: true });
+      },
+      // One beat of work. The game has no clock, so autoplay.js decides when.
+      autoStep() {
+        if (!g.auto) return;
+        if (g.held >= 0) return plan[0]?.[1] === g.held ? press(plan[0][2]) : cancel();
+        const a = advise();
+        if (!a) return stopAuto();
+        if (a.act === 'move') press(a.from); else act(a.act, a.from);
+      },
+      tempo(n) { setTempo(n); emit('tempo'); },
+      reset() {
+        Object.assign(g, { starts: [], best: null, scale: 0, owned: PT.SCALES.map((_, i) => i === 0) });
+        begin(0);
+        emit('level');
       },
       level(n) {
         if (!levels[n]) return;
@@ -145,20 +182,29 @@
     return {
       state: g, levels, sendable,
       on: fn => listeners.push(fn),
-      send: (command, slot) => commands[command](slot),
-      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, best: g.best,
+      send(command, slot) {
+        // Any other command takes the game back from the creatures. A tap on a rack does only that.
+        if (g.auto && !['auto', 'autoStep', 'tempo', 'scale'].includes(command)) {
+          stopAuto();
+          if (['press', 'stock', 'cancel'].includes(command)) return;
+        }
+        commands[command](slot);
+      },
+      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, best: g.best, tempo: g.tempo,
         scale: PT.SCALES[g.scale].id, owned: PT.SCALES.filter((_, i) => g.owned[i]).map(s => s.id) }),
       // Checks every saved action, so a save from changed levels stops at the first one that no longer fits.
       load(d) {
         if (d?.v !== 2 || !levels[d.level] || !Array.isArray(d.acts) || !Array.isArray(d.starts)) return;
         const num = Number.isFinite;
         g.starts = d.starts.map(x => x && num(x.money) && num(x.delay) ? { money: x.money, delay: x.delay } : undefined);
+        setTempo(d.tempo);
         g.best = num(d.best) ? d.best : null;
         if (Array.isArray(d.owned)) PT.SCALES.forEach((s, i) => { g.owned[i] = i === 0 || d.owned.includes(s.id); });
         g.scale = Math.max(0, PT.SCALES.findIndex((s, i) => s.id === d.scale && g.owned[i]));
         begin(d.level);
         const s = g.state, ok = { move: (a, b) => s.slots[b] && R.canMove(s, a, b), send: a => R.canSend(s, a), push: a => R.canPush(s, a), throwOut: a => R.canThrow(s, a) }, paid = p => PT.SCALES.some(x => x.price === p) && s.money >= p;
         for (const a of d.acts) {
+          if (Array.isArray(a) && a[0] === 'help') { R.help(s); g.acts.push(a); continue; }
           if (Array.isArray(a) && a[0] === 'buy' && paid(a[1])) { R.buy(s, a[1]); g.acts.push(a); continue; }
           if (!Array.isArray(a) || !Object.hasOwn(ok, a[0]) || !s.slots[a[1]] || !ok[a[0]](a[1], a[2])) break;
           R[a[0]](s, a[1], a[2]);

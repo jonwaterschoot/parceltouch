@@ -1,11 +1,11 @@
 /* Sorting rules for every stage. No drawing, sound, input, clock or browser calls in here.
-   State is small integers in short arrays, so it can become fixed-size C arrays on a Daisy.
+   State is small integers in short arrays (money moves in steps of 0.5), so it can become fixed-size C arrays on a Daisy.
 
    A parcel is one integer: kind in bits 0 to 2, label in bits 3 and up.
    A slot is a rack, a van (any vehicle, takes one kind), the route (takes the next stop only) or the stock. */
 (function (root) {
   const PT = root.PT = root.PT || {};
-  const COST = { throwOut: 6, push: 1, startMoney: 15, startDelay: 1, cleanPay: 1 }; // euros and days
+  const COST = { throwOut: 6, push: 1, startMoney: 15, startDelay: 1, cleanPay: 1, helpedPay: 0.5 }; // euros and days
 
   const kindOf = p => p & 7, labelOf = p => p >> 3;
   // "t2" is a tree with label 2. See levels.js for the letters.
@@ -24,6 +24,7 @@
     return {
       match: level.match, seals: !level.vans && !level.route, slots,
       route: parse(PT.KINDS, level.route || ''), at: 0,
+      helped: false, // true once the creatures played a part of this stage
       done: [], // one { kind, label, clean } per packed rack, departed vehicle or delivered stop
       money: carry ? carry.money : COST.startMoney, delay: carry ? carry.delay : COST.startDelay,
     };
@@ -49,10 +50,12 @@
 
   // Parcels that differ from the most common one. 0 means clean.
   const odd = items => items.length - Math.max(...items.map(p => items.filter(q => q === p).length));
+  const pay = s => s.helped ? COST.helpedPay : COST.cleanPay;
+  const help = s => { s.helped = true; };
   function finish(s, i, clean) {
     const x = s.slots[i], p = top(x);
     s.done.push({ kind: kindOf(p), label: labelOf(p), clean });
-    if (clean && x.type !== 'route') s.money += COST.cleanPay;
+    if (clean && x.type !== 'route') s.money += pay(s);
     if (x.type === 'rack') x.sealed = true; else x.items = [];
   }
   function settle(s, i) {
@@ -103,5 +106,5 @@
   const isWon = s => s.slots.every(x => x.sealed || !x.items.length) && s.at === s.route.length;
 
   PT.KINDS = 'tdbp';
-  PT.rules = { COST, create, clone, parse, kindOf, labelOf, stockOf, canPick, canMove, whyNot, move, canSend, sendDelay, send, canPush, push, canThrow, throwOut, buy, isBankrupt, isWon };
+  PT.rules = { COST, create, clone, parse, kindOf, labelOf, stockOf, canPick, canMove, whyNot, move, canSend, sendDelay, send, canPush, push, canThrow, throwOut, buy, help, pay, isBankrupt, isWon };
 })(globalThis);
