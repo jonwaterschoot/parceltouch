@@ -10,6 +10,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added a growing collection: a guitar, a rhythm box and doubles of every instrument. They fill three tables, stack up and hang on the wall, up to 20.
 - Changed the boxes, labels and houses in stages 3 to 5: more pixels, so the drop, tree, brain and pad keep their shape at the same size.
 - Changed the stage buttons: a stage waits until the one before it has delivered. Tap a waiting stage to read what it needs. Finished stages stay open until you order again.
+- Added an intro on the first visit: what the game is, and where its trees, brains and drops come from. Read it again with About this game in the Menu.
 
 ## 0.1.0 (2026-12-26)
 

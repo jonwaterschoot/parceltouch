@@ -16,6 +16,10 @@ Most parcels still arrive. That is a small miracle, and it is what you play for.
 
 The shop is invented and does not stand for a real one.
 
+## Where the shapes come from
+
+The trees and brains are Jon Waterschoot's own visual vocabulary, not a Synthux thing. Jon's trees were already the knob caps on a custom Audrey. When Roey Tsemah launched the Audrey III, Jon 3D printed its drop as knobs too. The game brings them together, and the intro shows that panel. It opens on the first visit, and later from **About this game** in the Menu.
+
 ## Controls
 
 | Action | Pointer or touch | Keyboard |
@@ -134,6 +138,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `js/board.js`, `js/device.js`, `js/midi.js` | Picture of the Simple Touch, what its controls do, USB MIDI |
 | `firmware/` | Controller firmware for the Daisy Seed, [how to build it](firmware/README.md) |
 | `simple-touch-labels.json` | Control labels and MIDI numbers for the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/) |
+| `js/intro.js` | The intro. Its text is in `index.html`, its picture in `js/art.js` |
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
 
