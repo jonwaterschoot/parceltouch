@@ -2,13 +2,16 @@
 
 #include "config.h"
 #include "daisy_seed.h"
+#include "display/oled.h"
+#include "display/screen.h"
 #include "nocopy.h"
 #include "sound.h"
 #include "touch/touch.h"
 
 namespace parceltouch {
 
-// Sends every pad, knob, fader and switch over USB MIDI. Hands what the game sends to the sound.
+// Sends every pad, knob, fader and switch over USB MIDI. Hands what the game sends to the
+// sound and to the optional OLED.
 class ControllerUI {
 public:
     ControllerUI() {}
@@ -28,16 +31,20 @@ private:
     void _send_next();
     void _show_led(daisy::DaisySeed& hw, uint32_t now);
     void _resend_all();
+    void _show_moves(uint32_t now);
 
     Sound* _sound = nullptr;
     synthux::Touch _touch;
+    synthux::Oled _oled;
+    Screen _screen;
     daisy::MidiUsbHandler _midi;
     daisy::AnalogControl* _pot[kPots] = {};
 
     float _smooth[kPots] = {};
     bool _pad_now[kPads] = {}, _pad_sent[kPads] = {};
     uint8_t _cc_now[kControls] = {}, _cc_sent[kControls] = {};
-    uint32_t _last_scan = 0;
+    uint8_t _cc_seen[kControls] = {}; // what the OLED has shown
+    uint32_t _start = 0, _last_scan = 0;
 };
 
 };

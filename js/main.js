@@ -12,7 +12,7 @@
   PT.createAutoplay(game, sound.untilBeat);
   const menu = PT.createMenu(game, sound, keep);
   const input = PT.createInput(game, view, { menu: menu.open });
-  const device = PT.createDevice(game, sound, view, input);
+  const device = PT.createDevice(game, sound, view, input, PT.createOled(game));
   const midi = PT.createMidi(device, text => { for (const el of document.querySelectorAll('.midi')) el.textContent = text; });
   const solo = on => { document.body.classList.toggle('solo', on); $('mirror').setAttribute('aria-pressed', !on); };
   solo(saved.hideTouch === true);

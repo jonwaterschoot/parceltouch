@@ -1,0 +1,56 @@
+/* Checks what js/oled.js tells the OLED: a model of the firmware's side must end up with the racks of the game,
+   and the message numbers and scale names must match the firmware. Run: node test/oled.test.js */
+const assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
+for (const f of ['rules', 'solver', 'levels', 'scales', 'collection', 'game', 'oled']) require(path.join(__dirname, '..', 'js', f + '.js'));
+const { rules: R, levels, solve, createGame, createOled, SCALES } = globalThis.PT;
+const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+
+const names = read('firmware/config.h').match(/enum Show : uint8_t \{([^}]*)\}/)[1].replace(/\/\/.*/g, '').match(/kShow\w+/g);
+const js = Object.fromEntries([...read('js/oled.js').matchAll(/([A-Z]+) = (\d+)(?=[,;])/g)].map(m => [m[1], +m[2]]));
+names.forEach((n, i) => assert.equal(js[n.slice(5).toUpperCase()], 70 + i, `${n} differs between firmware/config.h and js/oled.js`));
+const shown = read('firmware/display/screen.cpp').match(/kScaleNames\[\] = \{([^}]*)\}/)[1].match(/"[^"]+"/g).map(x => x.slice(1, -1));
+assert.deepEqual(shown, SCALES.map(s => s.name), 'the scale names differ between screen.cpp and js/scales.js');
+
+// The firmware's side, as in Screen::Message().
+const screen = { slots: [], at: 0 };
+let sent = 0;
+function receive([status, a, b]) {
+  sent++;
+  assert(status === 0xb0 && Number.isInteger(b) && b >= 0 && b <= 127, `not a MIDI message: ${status} ${a} ${b}`);
+  const name = names[a - 70], s = screen.slots[screen.at];
+  if (name === 'kShowSlot') { screen.at = b; screen.slots[b] = { items: [] }; }
+  else if (name === 'kShowParcel') s.items.push(b);
+  else if (name === 'kShowType') s.type = b;
+  else if (name === 'kShowWants') s.wants = b;
+  else screen[name] = b;
+}
+const game = createGame(levels), g = game.state, oled = createOled(game);
+function same(what) {
+  const last = R.stockOf(g.state);
+  assert.equal(screen.kShowSlots, last, what);
+  g.state.slots.slice(0, last).forEach((x, i) => {
+    assert.deepEqual(screen.slots[i].items, x.items, `${what}: slot ${i + 1}`);
+    assert(x.items.length <= 5, `${what}: more parcels than the OLED can draw`);
+    assert.equal(screen.slots[i].type >= 4, x.sealed, `${what}: packed, slot ${i + 1}`);
+  });
+  assert.equal(screen.kShowHeld, g.held < 0 ? 127 : g.held, what);
+  assert.equal(screen.kShowMoney, g.state.money * 2, what);
+}
+oled.connect(receive);
+let most = 0;
+levels.forEach((l, n) => {
+  same(l.name);
+  for (const [, a, b] of solve(g.state)) for (const i of [a, b]) { sent = 0; game.send('press', i); most = Math.max(most, sent); same(l.name); }
+  assert.equal(screen.kShowState, 1, 'a finished stage');
+  game.send('next');
+});
+assert.equal(screen.kShowState, 3, 'at the door');
+game.send('next');
+assert(screen.kShowState === 4 && screen.kShowSlots === 1, 'the studio with one instrument');
+game.send('next');
+same('a new run');
+game.send('press', 0); game.send('throwOut');
+assert.equal(screen.kShowStock, 1);
+oled.connect(null); sent = 0; game.send('undo');
+assert.equal(sent, 0, 'nothing is sent without a Simple Touch');
+console.log(`ok  the OLED follows the game through all stages, at most ${most} messages per tap`);

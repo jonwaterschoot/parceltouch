@@ -69,6 +69,10 @@ Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer
 | P10 | Hint | Shows the next step | Note 46 |
 | P11 | Next | Next stage, or send a mixed load | Note 47 |
 
+### OLED
+
+Optional: a 128 × 32 SSD1306 screen on D11 (SCL) and D12 (SDA). It shows the racks, stage, money and days, and names the control you move. [Wiring and what the shapes mean](firmware/README.md#oled-optional).
+
 ### Mix the computer's sound in
 
 1. Connect the headphone output of the computer, tablet or phone to the audio input of the Simple Touch with a stereo cable.
@@ -144,6 +148,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `engine/` | Sound engine in C++: voices, melody, loops, echo, compressor. [How to build it](engine/README.md) |
 | `js/sound.js` | Tells the engine what happens in the game |
 | `js/engine-wasm.js` | The engine for the browser, built from `engine/`. Do not edit |
+| `js/oled.js` | Tells the optional OLED of a Simple Touch what to show |
 | `js/board.js`, `js/device.js`, `js/midi.js` | Picture of the Simple Touch, what its controls do, USB MIDI |
 | `firmware/` | Firmware for the Daisy Seed, [how to build it](firmware/README.md) |
 | `simple-touch-labels.json` | Control labels and MIDI numbers for the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/) |

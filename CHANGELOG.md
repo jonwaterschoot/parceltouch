@@ -4,7 +4,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-**Flash again** for sound from the Simple Touch. Older firmware still works as a controller, and the sound then stays on the computer.
+**Flash again** for sound from the Simple Touch and for the OLED. Older firmware still works as a controller, and the sound then stays on the computer.
 
 ### Game
 
@@ -19,6 +19,7 @@ Newest first. The game and the controller firmware share one version number, exp
 ### Simple Touch
 
 - Added sound from the device. Right switch up: device. Centre: taps from the device, loops from the computer. Down: computer.
+- Added an optional OLED, 128 × 32: racks, parcels, stage, money, days, hints and the control you moved last.
 - Added the audio input: sound from the computer is mixed in while the right switch is in the centre or down.
 
 ### Working on the code

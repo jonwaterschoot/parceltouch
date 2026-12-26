@@ -12,6 +12,7 @@ static constexpr uint8_t kChannelBits = kMidiChannel - 1;
 void ControllerUI::Init(DaisySeed& hw, Sound& sound) {
     _sound = &sound;
     _touch.Init(hw);
+    _oled.Init(_touch.pads().Bus());
 
     auto& k = _touch.knobs();
     AnalogControl* pots[kPots] = { &k.s30(), &k.s31(), &k.s32(), &k.s33(), &k.s34(), &k.s35(), &k.s36(), &k.s37() };
@@ -25,6 +26,7 @@ void ControllerUI::Init(DaisySeed& hw, Sound& sound) {
     MidiUsbHandler::Config config; // the Daisy's own USB port
     _midi.Init(config);
     _midi.StartReceive();
+    _start = System::GetNow();
 }
 
 void ControllerUI::Process(DaisySeed& hw) {
@@ -32,9 +34,15 @@ void ControllerUI::Process(DaisySeed& hw) {
     _receive();
     if (now - _last_scan >= kPadScanMs) {
         _last_scan = now;
+        _oled.WaitIdle(); // the touch chip needs the bus
         _touch.Process();
         // Not the driver's touch callback: it waits up to 4 scans to measure velocity.
         for (uint8_t i = 0; i < kPads; i++) _pad_now[i] = _touch.pads().IsTouched(i);
+        if (_oled.Present()) {
+            _show_moves(now);
+            _screen.Draw(_oled, now);
+            _oled.Service();
+        }
     }
     _read_pots();
     _read_switches();
@@ -47,9 +55,17 @@ void ControllerUI::_receive() {
     while (_midi.HasEvents()) {
         MidiEvent e = _midi.PopEvent();
         if (e.type == ControlChange && e.data[0] == kAskAll) _resend_all();
-        else if (e.type == ControlChange) _sound->Post(kControl, e.data[0], e.data[1]);
-        else if (e.type == ProgramChange) _sound->Post(kScale, e.data[0], 0);
-        else if (e.type == PitchBend) _sound->Post(kTempo, e.data[0], e.data[1]);
+        else if (e.type == ControlChange && e.data[0] >= kShowSlots && e.data[0] <= kShowHint) _screen.Message(e.data[0], e.data[1]);
+        else if (e.type == ControlChange) {
+            _sound->Post(kControl, e.data[0], e.data[1]);
+            if (e.data[0] == kCue && e.data[1] == kWrong) _screen.Wrong(System::GetNow());
+        } else if (e.type == ProgramChange) {
+            _sound->Post(kScale, e.data[0], 0);
+            _screen.Scale(e.data[0]);
+        } else if (e.type == PitchBend) {
+            _sound->Post(kTempo, e.data[0], e.data[1]);
+            _screen.Tempo(e.data[0] | e.data[1] << 7);
+        }
     }
 }
 
@@ -74,6 +90,22 @@ void ControllerUI::_read_switches() {
     _cc_now[kPots]     = left == Switch3::POS_DOWN ? 0 : left == Switch3::POS_UP ? 127 : 64;
     _cc_now[kPots + 1] = right == Switch3::POS_UP ? 0 : right == Switch3::POS_DOWN ? 127 : 64;
     _cc_now[kPots + 2] = 1;
+}
+
+// Names the control that moved last on the OLED. A pot counts as moved after 2 of 127 steps.
+void ControllerUI::_show_moves(uint32_t now) {
+    if (now - _start < 1000) { std::copy(_cc_now, _cc_now + kControls, _cc_seen); return; } // the start is not a move
+    for (uint8_t i = 0; i < kPots; i++) {
+        if (abs(_cc_now[i] - _cc_seen[i]) < 2) continue;
+        _cc_seen[i] = _cc_now[i];
+        _screen.Pot(i, _cc_now[i], now);
+    }
+    for (uint8_t i = 0; i < 2; i++) {
+        const uint8_t c = kPots + i;
+        if (_cc_now[c] == _cc_seen[c]) continue;
+        _cc_seen[c] = _cc_now[c];
+        _screen.Switch(i, _cc_now[c] / 63, now);
+    }
 }
 
 // Sends one change per call. Messages sent back to back can get lost while USB is busy.

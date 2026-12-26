@@ -24,6 +24,24 @@ constexpr uint8_t kHasSound = 30;
 // Daisy is much hotter than headphones and most mixers need, and the Simple Touch has no volume knob.
 constexpr float kOutputLevel = 0.35f;
 
+// Received for the optional OLED, see display/screen.h and js/oled.js. A slot is sent whole: kShowSlot
+// empties it, then come its type and parcels. A parcel is one number, as in js/rules.js.
+enum Show : uint8_t {
+    kShowSlots = 70, // how many there are. In the studio: the instruments with a pad
+    kShowSlot,       // 0 to 7: the next three are about this one
+    kShowType,       // 0 rack, 1 vehicle, 2 the next house, plus 4 when packed
+    kShowWants,      // the parcel it takes, label 3 for any label. 127 for a rack
+    kShowParcel,     // one more parcel on top
+    kShowHeld,       // the slot of the parcel in hand, 127 for none
+    kShowStage,      // from 1
+    kShowMoney,      // in steps of 0.5
+    kShowDays,
+    kShowState,      // see ShowState
+    kShowStock,      // parcels in stock
+    kShowHint,       // from * 8 + to. The same slot twice: push it over
+};
+enum ShowState : uint8_t { kSorting, kDone, kBankrupt, kAtDoor, kStudio };
+
 // Received: the game asks for all positions.
 constexpr uint8_t kAskAll = 119;
 
