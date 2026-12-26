@@ -14,7 +14,7 @@ namespace parceltouch {
 class Engine {
 public:
     static constexpr uint32_t kTableRate = 48000;
-    static constexpr size_t kTableSamples = (91200 + 28800 + 115200 + 62400) * 3 + 20160;
+    static constexpr size_t kTableSamples = (91200 + 28800 + 115200 + 62400 + 220800) * 3 + 20160;
     static constexpr size_t kMaxBlock = 128;
 
     // echo_size: at least 0.57 s of samples, or slow tempos get a shorter echo.
@@ -36,8 +36,8 @@ public:
     static int Semitone(uint8_t scale, int degree); // above the root
 
 private:
-    enum Kind : uint8_t { TREE, DROP, BRAIN, PAD, GLITCH, KINDS };
-    static constexpr uint8_t kTuned = 4, kNotes = 64, kSongSlots = 4, kNoKey = 255, kRiffKey = 128;
+    enum Kind : uint8_t { TREE, DROP, BRAIN, PAD, GLITCH, SCREAM, KINDS }; // SCREAM goes through the filters of TREE
+    static constexpr uint8_t kTuned = 4, kBuses = 5, kNotes = 64, kSongSlots = 4, kNoKey = 255, kRiffKey = 128;
 
     struct Note {
         const int16_t* data;
@@ -50,6 +50,7 @@ private:
         uint8_t key;     // what stops it, kNoKey for nothing
         uint32_t hold;   // samples until it fades out, UINT32_MAX for never
         float fade;      // per sample, once hold is over
+        float sink;      // seconds the fade takes
     };
     struct Song {
         uint8_t kinds;   // one bit each
@@ -66,6 +67,7 @@ private:
     struct State { float z1, z2; };
 
     void _render(Kind k, uint8_t pitch, int16_t* out);
+    static void _render_scream(float hz, int16_t* out);
     void _play(Kind k, int semitone, float wait, float gain, int8_t song);
     void _note(Kind k, int degree, float seconds, float gain = 1.f, int8_t song = -1);
     void _line(Kind k, const int8_t* degrees, uint8_t count, float gap, float wait, float gain);
@@ -123,7 +125,7 @@ private:
     uint32_t _beats = 0, _since_beat = 0;
     uint8_t _beat = 0, _beat_bar = 0;
 
-    float _bus[KINDS][2][kMaxBlock];
+    float _bus[kBuses][2][kMaxBlock];
 };
 
 };

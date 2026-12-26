@@ -44,8 +44,8 @@ make release
 
 ## Limits
 
-- **Flash:** 128 KB, 91 % used. The voices are calculated at startup, so they take no flash. `spi_stub.cpp` keeps libDaisy's SPI code out, which saves 8 KB.
-- **SDRAM:** 2 MB for the voices and the echo.
+- **Flash:** 128 KB, 92 % used. The voices are calculated at startup, so they take no flash. `spi_stub.cpp` keeps libDaisy's SPI code out, which saves 8 KB.
+- **SDRAM:** 3.4 MB for the voices and the echo.
 - **Startup:** the voices are calculated first, and only then does the board show up over USB.
 - **USB audio:** not included. It needs no other bootloader, but libDaisy runs one USB function at a time. Audio next to MIDI needs its own USB descriptors and code that keeps both clocks together.
 
