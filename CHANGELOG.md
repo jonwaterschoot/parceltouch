@@ -4,6 +4,8 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+- Added a studio behind the last door. Open the parcel there and an instrument walks out: Audrey III, Simple Touch, Spotykach or a DIY kit, one per run.
+- Added playing the instruments in the studio: tap one, press `1` to `4`, or use pads P03 to P06. Reset full game empties the studio.
 - Changed the boxes, labels and houses in stages 3 to 5: more pixels, so the drop, tree, brain and pad keep their shape at the same size.
 
 ## 0.1.0 (2026-12-26)

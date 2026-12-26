@@ -4,7 +4,6 @@ Plans for ParcelTouch, without dates. Finished work moves to the [changelog](CHA
 
 ## In progress
 
-- **Ending:** decide what is behind the door after the last delivery.
 - **Sound engine:** one engine in C++ for the Daisy and, as WebAssembly, for the browser.
 - **Pixel panels:** find a way to use the pixel art Simple Touch in the [label designer](https://jonwaterschoot.github.io/simple-touch-labels/editor.html).
 

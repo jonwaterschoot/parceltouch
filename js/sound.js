@@ -218,6 +218,14 @@
     }
     const line = (k, notes, gap, wait = 0, vol = 1) => notes.forEach((n, i) => note(k, n, i || wait ? later(wait + i * gap) : 0, vol));
 
+    // What each instrument in the studio plays: a swelling chord, plucks, a loop that comes round, first beeps.
+    function phrase(n, wait = 0) {
+      if (n === 0) line('t', [0, 4, 2, 7], 0.22, wait, 0.8);
+      if (n === 1) line('p', [0, 2, 4, 5, 4, 7], 0.15, wait, 0.8);
+      if (n === 2) line('b', [0, 4, 2, 0, 4, 2, 0, 4], 0.17, wait, 0.7);
+      if (n === 3) line('d', [0, 0, 3, 0, 5], 0.2, wait, 0.8);
+    }
+
     game.on(e => {
       wake();
       const s = game.state.state;
@@ -236,9 +244,19 @@
       if (e.type === 'tempo') setEcho(0.2);
       if (e.type === 'arrived') {
         // Three knocks, then the door opens. The times match SCENES in view.js.
-        for (const t of [0.25, 0.6, 0.95]) play('p', 110, later(t), 0.9);
+        for (const t of [0.32, 0.7, 1.12]) play('p', 110, later(t), 0.9);
         line('b', [0, 2, 4, 5, 7, 9], 0.2, 1.7);
       }
+      if (e.type === 'unwrap') {
+        // Shake, tape, pop, leap, steps to its place, then its first phrase. Times match SCENES.unwrap in view.js.
+        line('p', [0, 0, 0], 0.3, 0.2, 0.5);
+        line('d', [4, 5, 6, 7], 0.12, 1.15, 0.4);
+        line('b', [0, 4, 7], 0.08, 1.9);
+        note('p', 0, later(2.8), 0.8);
+        line('d', [0, 2, 0, 2, 0, 2, 0], 0.25, 3.5, 0.35);
+        if (game.state.opened <= PT.GIFTS) phrase(game.state.opened - 1, 6);
+      }
+      if (e.type === 'jam') phrase(e.slot);
       sync(e.type === 'level' ? (e.travel ? 3.4 : 1) : 0);
     });
 

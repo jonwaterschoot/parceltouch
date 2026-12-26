@@ -1,0 +1,291 @@
+/* The ending: the front door, the artist's studio behind it, and the instruments that come out of the parcel.
+   Draws only. js/view.js decides what happens when, js/game.js what was unwrapped.
+   Pictures are 180 pixels high and any width. Everything that matters stays within 66 pixels of the middle. */
+(function (root) {
+  const PT = root.PT = root.PT || {};
+  const H = 180, FLOOR = 126, BENCH = 98;
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const part = (t, a, b) => clamp((t - a) / (b - a)); // how far t is on the way from a to b
+  // A pen that takes the colour letters of js/art.js.
+  const pen = c => { const x = c.getContext('2d'), C = PT.art.colours; return (a, b, w, h, k) => { x.fillStyle = C[k]; x.fillRect(Math.round(a), Math.round(b), Math.round(w), Math.round(h)); }; };
+  const grid = (r, rows, x, y, map = {}) => rows.forEach((q, j) => [...q].forEach((k, i) => { if (k !== '.') r(x + i, y + j, 1, 1, map[k] || k); }));
+  function disc(r, x, y, R, k, hole = 0) {
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const d = i * i + j * j; if (d <= R * R + R * 0.6 && d >= hole * hole) r(x + i, y + j, 1, 1, k); }
+  }
+  // A hanging patch cable.
+  function cable(r, x1, y1, x2, y2, sag, k) {
+    const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) + Math.abs(sag) * 2);
+    for (let i = 0; i <= n; i++) { const u = i / n; r(x1 + (x2 - x1) * u, y1 + (y2 - y1) * u + Math.sin(u * Math.PI) * sag, 1, 1, k); }
+  }
+
+  /* The instruments. x is the left, y the bottom of the case. s: walk (legs move), eyes, lit (it plays), T (time). */
+  const gifts = [
+    { id: 'audrey', name: 'Audrey III', w: 48, h: 29, spot: [-66, BENCH], out: 'An Audrey III! It was humming all along.', draw(r, x, y, s) {
+      box(r, x, y, this.w, this.h);
+      const ring = (a, b, R, k) => { const n = R * 8; for (let i = 0; i < n; i++) { const u = i / n * Math.PI * 2, c = k(i / n); if (c) r(x + a + Math.cos(u) * R, y + b + Math.sin(u) * R, 1, 1, c); } };
+      const turn = s.lit ? s.T / 9 : 0;
+      ring(12, 11, 7, () => 'm'); // the big Feed dial, with light running between its rings
+      ring(12, 11, 5.4, u => (u + turn) % 0.5 < 0.32 ? 'h' : 'm');
+      ring(12, 11, 3.8, u => (u + 1 - turn % 1) % 0.5 < 0.25 ? 'o' : 'm');
+      ring(24, 19, 4.6, u => u * 24 % 3 < 2 ? 'm' : ''); // Body
+      ring(34, 11, 3.6, u => u * 20 % 2 < 1 ? 'm' : ''); // tape delay
+      for (const [a, b] of [[12, 11], [5, 20], [24, 19], [42, 20]]) { disc(r, x + a, y + b, 2, 'b'); r(x + a, y + b - 2, 1, 2, 'l'); }
+      for (const [a, b] of [[2, 5], [18, 3], [24, 3], [30, 3], [43, 3], [36, 7], [30, 11], [36, 14]]) { r(x + a, y + b, 2, 2, 'b'); r(x + a, y + b, 1, 1, 'l'); }
+      for (let i = 0; i < 5; i++) r(x + 42 + (i >> 1), y + 10 + i, 1, 1, 'm'); // the Decay fader stands at an angle
+      r(x + 41 + (s.lit ? s.T % 4 >> 1 : 0), y + (s.lit ? 10 + s.T % 4 : 11), 3, 1, 'l');
+      r(x + 21, y + 11, 7, 2, 'p'); r(x + 24, y + 10, 1, 1, 'h'); r(x + 23, y + 11, 3, 2, 'h'); // the name, with its drop
+      [5, 11, 17, 31, 37, 43].forEach((a, i) => { // six of the eight touch plates, each with a light
+        const on = s.lit && (s.T >> 1) % 6 === i;
+        r(x + a - 1, y + 24, 2, 2, on ? 'l' : i % 3 ? 'o' : 'h'); r(x + a + 1, y + 26, 1, 1, 'p'); r(x + a - 2, y + 23, 1, 1, 'p');
+      });
+      r(x + 2, y + 13, 1, 2, 'l'); r(x + 2, y + 10, 1, 1, 'p'); r(x + 2, y + 17, 1, 1, 'p'); // the other two, up and down
+    } },
+    { id: 'touch', name: 'Simple Touch', w: 25, h: 40, spot: [-13, BENCH], out: 'A Simple Touch! It knows its way around parcels.', draw(r, x, y, s) {
+      const B = PT.board, on = s.lit ? (s.T >> 1) * 7 % 10 : -1;
+      box(r, x, y, this.w, this.h);
+      for (let j = 23; j < 39; j++) for (let i = 1; i < 24; i++) { // the pads, from the real outlines
+        const n = B.padAt(i * 4 + 2, j * 4 + 1);
+        if (n >= 0 && n === B.padAt(i * 4 + 6, j * 4 + 1) && n === B.padAt(i * 4 + 2, Math.min(159, j * 4 + 5))) r(x + i, y + j, 1, 1, n === on ? 'l' : 'o');
+      }
+      B.knobs.forEach(([a, b]) => knob(r, x + a / 4 - 1, y + b / 4 - 1));
+      B.faders.forEach(([a, top, low], i) => { r(x + clamp(a / 4, 2, 22), y + top / 4, 1, (low - top) / 4, 'm'); r(x + clamp(a / 4, 2, 22) - 1, y + top / 4 + (s.lit ? (s.T + i * 3) % 6 : 3), 3, 2, 'l'); });
+      r(x + 16, y + 3, 7, 5, 'g'); r(x + 18, y + 4, 2, 2, 'd'); r(x + 22, y + 5, 1, 1, s.lit ? 'h' : 'l'); // the Daisy
+      r(x + 3, y + 3, 2, 2, 'b'); r(x + 3, y + 7, 2, 2, 'b');
+    } },
+    { id: 'spotykach', name: 'Spotykach', w: 42, h: 26, spot: [22, BENCH], out: 'A Spotykach! Two loops, one box.', draw(r, x, y, s) {
+      box(r, x, y, this.w, this.h);
+      [10, 31].forEach((a, n) => { // two rings of light around the big knobs
+        for (let i = 0; i < 16; i++) { const u = i / 16 * Math.PI * 2; r(x + a + Math.cos(u) * 5.4, y + 9 + Math.sin(u) * 5.4, 1, 1, s.lit ? ((i + (n ? -s.T : s.T) + 64) % 8 < 3 ? 'l' : 'o') : 'o'); }
+        disc(r, x + a, y + 9, 2, 'b'); r(x + a, y + 7, 1, 2, 'd');
+      });
+      knob(r, x + 19, y + 3); knob(r, x + 19, y + 8); r(x + 18, y + 14, 5, 1, 'b'); r(x + 2, y + 2, 2, 2, 'l'); r(x + 38, y + 2, 2, 2, 'l');
+      const tape = [['ll.l', '.ll.', 'l.ll', '.ll.', 'll.l'], ['.lll', 'll..', '.ll.', '..ll', 'lll.']]; // pads like spliced tape
+      for (let i = 0; i < 8; i++) grid(r, tape[i % 2], x + 2 + i * 5, y + 18, { l: s.lit && (s.T >> 1) % 8 === i ? 'l' : 'p' });
+    } },
+    { id: 'kit', name: 'DIY kit', w: 28, h: 19, spot: [36, 56], out: 'A DIY kit! It may take a weekend, and that is fine.', draw(r, x, y, s) {
+      r(x, y, 28, 19, 'g'); r(x, y + 18, 28, 1, 'm'); r(x, y, 28, 1, 'm');
+      for (const [a, b] of [[1, 1], [26, 1], [1, 16], [26, 16]]) r(x + a, y + b, 1, 1, 'd');
+      for (let i = 0; i < 7; i++) { r(x + 4 + i * 2, y + 3, 1, 1, 'l'); r(x + 4 + i * 2, y + 8, 1, 1, 'l'); }
+      r(x + 3, y + 4, 15, 4, 'd'); r(x + 5, y + 5, 3, 1, 'b'); // the chip
+      r(x + 21, y + 3, 4, 4, 'h'); r(x + 22, y + 4, 1, 1, s.lit && s.T % 4 < 2 ? 'l' : 'p');
+      r(x + 20, y + 9, 5, 1, 'm'); knob(r, x + 4, y + 11); knob(r, x + 10, y + 11); r(x + 16, y + 11, 8, 4, 'o'); r(x + 17, y + 12, 6, 1, 'd');
+    } },
+  ];
+  // The loose parts that follow the DIY kit out of the parcel: resistor, capacitor, lamp, knob.
+  const parts = [['.bb.oohoo.bb.', '....oohoo....'], ['.hhh.', '.hhh.', '.hhh.', '.b.b.', '.b.b.'], ['.oo.', 'oloo', 'oooo', '.b.b', '.b.b'], ['.ll.', 'blbb', 'bbbb', '.bb.']];
+  const box = (r, x, y, w, h) => { r(x, y, w, h, 'b'); r(x + 1, y + 1, w - 2, h - 2, 'd'); };
+  const knob = (r, x, y) => { r(x, y, 3, 3, 'b'); r(x + 1, y, 1, 1, 'l'); };
+
+  function gift(r, n, x, y, s = {}) {
+    const g = gifts[n], top = y - g.h - (s.walk || s.eyes ? 4 : 0), step = s.walk ? s.T % 2 : 0;
+    if (s.walk || s.eyes) { // legs under the case, eyes on top
+      const l = x + g.w * 0.25 | 0, q = x + g.w * 0.7 | 0;
+      r(l, y - 5, 2, 4 - step, 'b'); r(l - 2, y - 1 - step, 4, 1, 'b');
+      r(q, y - 5, 2, 3 + step, 'b'); r(q, y - 2 + step, 4, 1, 'b');
+    }
+    g.draw(r, x, top, { T: s.T || 0, lit: s.lit });
+    if (s.eyes) for (const a of [0.3, 0.62]) { const e = x + g.w * a | 0; r(e, top - 4, 5, 5, 'l'); if (s.T % 24 < 22) r(e + 2, top - 2, 2, 2, 'd'); else r(e, top - 4, 5, 3, 'b'); }
+  }
+
+  // The owl, 20 by 25: feather tufts, brush marks.
+  const OWL = ['l..l............l..l', 'll.ll..........ll.ll', '.llllll.l..l.llllll.', '..lllllllllllllllll.', '..lldddllllldddlll..', '..ldllldllldllldll..', '..ldlddldoldlddldl..', '..ldlddldoldlddldl..', '..ldllldlolldllldl..', '..lldddllollldddll..', '...llllllllllllll...', '..lllldllllldlllll..', '.lllldlldlldlldllll.', '.lldllllldlllllldll.', 'llldlldllllldlldllll', 'lldlllldlldllllldlll', 'lldlldllllllldlldlll', 'lllllllldlldlllllll.', '.lldllldllllldllldl.', '..llllllldlllllllll.', '...lllllllllllllll..', '....llllllllllll....', '.....oo......oo.....', '.....oo......oo.....', '....oooo....oooo....'];
+  const owl = (r, x, y) => grid(r, OWL, x, y - 25);
+
+  // A tree or a brain on a small body, 20 by 38. y is the floor.
+  function resident(r, kind, x, y, s) {
+    const top = y - 38 + (s.bob ? 1 : 0);
+    r(x + 6, y - 9, 3, 8, 'b'); r(x + 11, y - 9, 3, 8, 'b'); r(x + 4, y - 2, 5, 2, 'b'); r(x + 11, y - 2, 5, 2, 'b');
+    for (let j = 0; j < 14; j++) { const w = 4 + j * 0.28 | 0; r(x + 10 - w, top + 15 + j, w * 2, 1, 'b'); r(x + 9 + w, top + 15 + j, 1, 1, 'm'); }
+    for (const [a, side] of [[x + 3, 0], [x + 15, 1]]) { const up = s.cheer && (s.T >> 1) % 2 === side; r(a, top + (up ? 9 : 16), 2, 10, 'b'); }
+    for (let j = 0; j < 15; j++) for (let i = 0; i < 20; i++) { const k = PT.art.head(kind, i, j); if (k) r(x + i, top + j, 1, 1, k); }
+    const e = top + (kind === 't' ? 9 : 6), look = s.look || 0;
+    for (const a of [4, 12]) { r(x + a, e, 4, 4, 'l'); if (s.T % 40 > 1) r(x + a + 1 + look, e + 1, 2, 2, 'd'); }
+  }
+
+  // The parcel, 44 by 32. shut is 1 with tape, 0 with the flaps open.
+  const PW = 44, PH = 32;
+  function parcel(r, x, y, s) {
+    const top = y - PH;
+    if (s.open) { // back flap and the dark inside
+      r(x + 3, top - 6, PW - 6, 6, 'm'); r(x + 2, top - 1, PW - 4, 5, 'd');
+      for (let i = 4; i < PW - 5; i++) r(x + i, top - (i * 7 % 3), 1, 4, i % 3 ? 'l' : 'p'); // packing paper
+    }
+    r(x, top + 2, PW, PH - 2, 'b');
+    for (let j = 2; j < PH; j++) for (let i = PW - 9; i < PW; i++) if ((i + j) % 2) r(x + i, top + j, 1, 1, 'm');
+    r(x, y - 1, PW, 1, 'm');
+    if (s.open) { for (let i = 0; i < 9; i++) { r(x - 1 - i, top + 2 + i * 0.7, 2, 3, 'b'); r(x + PW - 1 + i, top + 2 + i * 0.7, 2, 3, 'm'); } }
+    else r(x - 1, top, PW + 2, 5, 'b'), r(x - 1, top + 5, PW + 2, 1, 'm');
+    const tape = PH * (1 - s.peel);
+    if (tape > 0) { r(x + 19, top + PH - tape, 6, tape, 'o'); if (s.peel > 0) { r(x + 16, top + PH - tape - 2, 12, 3, 'o'); r(x + 26, top + PH - tape - 5, 3, 4, 'o'); } }
+    r(x + 4, top + 11, 13, 10, 'l');
+    grid(r, ['.hh.hh.', 'hhhhhhh', '.hhhhh.', '..hhh..', '...h...'], x + 7, top + 13);
+    r(x + 29, top + 12, 9, 1, 'd'); r(x + 29, top + 15, 7, 1, 'd'); r(x + 29, top + 18, 9, 1, 'd');
+  }
+
+  // What stands still, drawn once for each width.
+  const still = document.createElement('canvas');
+  function room(W) {
+    if (still.width === W && still.height === H) return still;
+    still.width = W; still.height = H;
+    const r = pen(still), m = W >> 1;
+    r(0, 0, W, H, 'n');
+    for (let y = 0; y < FLOOR; y++) for (let x = y % 2; x < W; x += 2) { // lamplight fades to the sides
+      const d = Math.hypot((x - m) * 0.8, y - 60);
+      if (d > 64 && (d > 100 || (x + y * 2) % 4 === 0)) r(x, y, 1, 1, 'd');
+      else if (d < 34 && x % 4 === 0) r(x, y, 1, 1, 'm');
+    }
+    for (let y = FLOOR; y < H; y++) for (let x = 0; x < W; x++) { // floorboards
+      const row = (y - FLOOR) / 9 | 0, seam = (y - FLOOR) % 9 === 8 || (x + row * 37 + 400 - (m % 74)) % 74 === 0;
+      r(x, y, 1, 1, seam ? 'd' : (x + row * 23) % 31 < 9 && (y - FLOOR) % 9 === 3 ? 'n' : 'm');
+    }
+    r(0, FLOOR - 4, W, 4, 'b'); r(0, FLOOR - 1, W, 1, 'd');
+
+    const pine = (a, b, h, k = 'g') => { for (let y = 0; y < h; y++) { const w = 1 + y * 0.34 | 0; r(a - w, b - h + y, w * 2, 1, y % 4 === 3 ? 'n' : k); } r(a - 1, b, 2, 2, 'b'); };
+    const drop = (a, b, h) => { for (let y = 0; y < h; y++) { const w = y < h * 0.6 ? Math.ceil(y * 0.5) : Math.ceil((h - y) * 0.7 + 0.6); r(a - w, b - h + y, w * 2, 1, 'h'); } r(a - 1, b - h * 0.4, 1, 2, 'p'); };
+    const windowAt = (x, y, w, h) => { // the night garden outside
+      r(x - 3, y - 3, w + 6, h + 6, 'b'); r(x, y, w, h, 'd');
+      for (let i = 0; i < w * h / 34; i++) r(x + i * 17 % w, y + i * 29 % (h * 0.6), 1, 1, i % 3 ? 'b' : 'l');
+      disc(r, x + w - 7, y + 8, 4, 'l'); disc(r, x + w - 9, y + 7, 3, 'd');
+      r(x, y + h - 7, w, 7, 'm'); pine(x + 6, y + h - 5, 15); pine(x + 14, y + h - 4, 10); drop(x + w - 7, y + h - 2, 8);
+      r(x + (w >> 1), y, 2, h, 'b'); r(x, y + (h * 0.45), w, 2, 'b'); r(x - 5, y + h + 3, w + 10, 2, 'l');
+    };
+    const pot = (a, b, h) => { for (let i = -3; i < 4; i++) cable(r, a, b - 8, a + i * 4, b - 8 - h + Math.abs(i) * 4, -3, 'g'), r(a + i * 4 - 1, b - 9 - h + Math.abs(i) * 4, 3, 3, 'g'); r(a - 5, b - 9, 10, 2, 'h'); r(a - 4, b - 7, 8, 7, 'h'); };
+    windowAt(m - 62, 12, 27, 42);
+    // Pegs with patch cables, and the shelf for the kit.
+    r(m + 34, 14, 30, 2, 'b');
+    [['h', 14], ['g', 9], ['o', 16], ['p', 11]].forEach(([k, s], i) => { cable(r, m + 36 + i * 7, 16, m + 40 + i * 7, 16, s, k); r(m + 36 + i * 7, 14, 1, 4, 'l'); });
+    r(m + 32, 56, 34, 3, 'b'); r(m + 32, 59, 34, 1, 'd'); r(m + 36, 60, 2, 4, 'b'); r(m + 60, 60, 2, 4, 'b');
+
+    // Workbench, with what lives under it.
+    r(m - 68, BENCH, 136, 4, 'b'); r(m - 68, BENCH + 4, 136, 2, 'd'); for (const a of [-65, 61]) r(m + a, BENCH + 6, 4, 28, 'b');
+    r(m - 58, 110, 24, 20, 'd'); r(m - 58, 110, 24, 1, 'b'); disc(r, m - 46, 121, 7, 'b', 5); disc(r, m - 46, 121, 2, 'b'); // a small amplifier
+    for (let i = 0; i < 4; i++) r(m - 55 + i * 4, 112, 2, 1, 'o');
+    r(m + 30, 114, 26, 16, 'b'); r(m + 41, 114, 4, 16, 'm'); r(m + 34, 106, 18, 8, 'm'); r(m + 41, 106, 4, 8, 'n'); // old parcels
+    // Rug.
+    for (let y = -17; y <= 17; y++) for (let x = -64; x < 64; x++) { const d = Math.hypot(x / 64, y / 17); if (d < 1) r(m + x, 158 + y, 1, 1, d > 0.94 ? 'l' : d > 0.86 ? 'h' : d > 0.6 ? 'n' : d > 0.52 ? 'o' : d > 0.28 ? 'n' : 'h'); }
+
+    // From here on, only wider screens show it.
+    const L = m - 76, R = m + 76;
+    r(L - 44, 44, 40, 82, 'b'); r(L - 42, 46, 36, 78, 'd'); // modular synth
+    for (let row = 0; row < 4; row++) for (let i = 0; i < 6; i++) { r(L - 42 + i * 6, 46 + row * 20, 1, 18, 'm'); knob(r, L - 40 + i * 6, 48 + row * 20); if ((i + row) % 2) knob(r, L - 40 + i * 6, 53 + row * 20); r(L - 39 + i * 6, 60 + row * 20, 2, 2, 'b'); }
+    [['h', -38, 61, -15, 81, 12], ['g', -27, 61, -9, 101, 8], ['o', -39, 81, -21, 101, 14], ['p', -14, 61, -33, 101, 10]].forEach(([k, a, b, c, d, s]) => cable(r, L + a, b, L + c, d, s, k));
+    pot(L - 24, 44, 14);
+    // The moss instrument with drops and a brain, on a stand.
+    r(R + 4, 100, 46, 12, 'b'); r(R + 4, 96, 46, 5, 'g'); for (let i = 0; i < 46; i += 2) r(R + 4 + i, 95 + i % 3, 1, 1, 'g'); for (let i = 1; i < 46; i += 5) r(R + 4 + i, 102, 1, 10, 'm');
+    r(R + 8, 112, 3, 16, 'b'); r(R + 43, 112, 3, 16, 'b');
+    for (let j = 0; j < 15; j++) for (let i = 0; i < 20; i++) { const k = PT.art.head('b', i, j); if (k) r(R + 4 + i, 82 + j, 1, 1, k); }
+    drop(R + 29, 97, 13); drop(R + 37, 97, 9); drop(R + 44, 97, 12); cable(r, R + 22, 95, R + 47, 95, -30, 'g');
+    // A guitar on the wall.
+    r(R + 25, 10, 3, 34, 'b'); for (let i = 0; i < 5; i++) r(R + 25, 14 + i * 5, 3, 1, 'd'); r(R + 24, 6, 5, 6, 'b'); disc(r, R + 26, 47, 6, 'o'); disc(r, R + 26, 57, 9, 'o'); disc(r, R + 26, 50, 2, 'd'); r(R + 23, 60, 7, 2, 'd');
+    windowAt(L - 92, 14, 34, 50);
+    const far = R + 62; // shelves with parcels and records
+    for (const y of [44, 74, 104]) { r(far, y, 46, 3, 'b'); for (let i = 0; i < 4; i++) { const h = 8 + (i * 5 + y) % 9; r(far + 3 + i * 11, y - h, 9, h, 'ghop'[(i + y / 2) % 4 | 0]); r(far + 7 + i * 11, y - h, 1, h, 'd'); } }
+    r(L - 98, 96, 46, 3, 'b'); r(L - 96, 88, 42, 8, 'd'); r(L - 96, 92, 42, 5, 'l'); for (let i = 0; i < 20; i++) if (i % 7 !== 2 && i % 7 !== 6) r(L - 95 + i * 2, 92, 1, 3, 'd'); // keyboard
+    for (let i = 0; i < 28; i++) { r(L - 92 + i, 99 + i, 2, 1, 'b'); r(L - 62 - i, 99 + i, 2, 1, 'b'); }
+    pot(R + 58, FLOOR + 4, 22); pot(L - 106, FLOOR + 4, 26);
+    for (let a = 200; a < m; a += 60) { windowAt(m - a - 30, 14, 34, 50); windowAt(m + a - 4, 14, 34, 50); pot(m - a - 40, FLOOR + 4, 18); pot(m + a + 40, FLOOR + 4, 18); }
+    return still;
+  }
+
+  // The lamp grid on the wall spells HERE once the parcel is open.
+  const HERE = ['#.#.###.##..###', '#.#.#...#.#.#..', '###.##..##..##.', '#.#.#...#.#.#..', '#.#.###.#.#.###'];
+  function lamps(r, m, s) {
+    r(m - 28, 8, 55, 25, 'm');
+    for (let y = 0; y < 7; y++) for (let x = 0; x < 17; x++) {
+      const on = s.on > x / 17 && HERE[y - 1]?.[x - 1] === '#', wave = s.lit && (x + s.T) % 17 === y;
+      r(m - 26 + x * 3, 10 + y * 3, 2, 2, on ? 'h' : wave ? 'b' : 'd');
+    }
+  }
+
+  /* The studio. s:
+     phase  'empty', 'enter' (the owl brings the parcel), 'shut', 'open' (it is being unwrapped)
+     t      0 to 1, how far that phase is
+     shelf  how many instruments already live here
+     gift   which one is in the parcel. again: there is one like it here already, so this one leaves for a friend
+     jam    the instrument that plays, or -1.   T: time in steps of 120 ms */
+  function draw(c, s) {
+    const W = c.width, m = W >> 1, T = s.T, r = pen(c), ctx = c.getContext('2d');
+    ctx.drawImage(room(W), 0, 0);
+    for (let i = 0; i < W / 14; i++) { const y = 3 + Math.sin(i / 2.2) * 2; r(i * 14, y, 14, 1, 'd'); r(i * 14 + 6, y + 1, 2, 2, (i + (T >> 3)) % 4 ? 'o' : 'l'); } // string lights
+    for (let i = 0; i < 12; i++) if ((i * 7 + (T >> 2)) % 5 < 2) r(m - 115 + i % 6 * 6, 58 + (i / 6 | 0) * 40, 1, 1, i % 2 ? 'h' : 'l'); // the modular blinks
+    const t = s.phase === 'open' ? s.t : 0, g = gifts[s.gift], done = t >= 1, home = part(t, 0.84, 0.86) === 1;
+    const playing = s.jam >= 0 ? s.jam : t > 0.86 && t < 1 && !s.again ? s.gift : -1;
+    lamps(r, m, { on: part(t, 0.86, 0.96), lit: playing >= 0, T });
+    const shelf = s.shelf + (home && !s.again ? 1 : 0);
+    gifts.forEach((x, n) => { if (n < shelf) gift(r, n, m + x.spot[0], x.spot[1] - (playing === n && T % 2 ? 1 : 0), { T, lit: playing === n }); });
+    const cheer = playing >= 0, bob = T % 8 < 4;
+    const walkX = part(t, 0.5, 0.75);
+    resident(r, 't', m - 66, 146, { T, bob, cheer, look: s.phase === 'empty' ? 0 : 1 });
+    resident(r, 'b', m + 46, 146, { T: T + 13, bob: !bob, cheer, look: s.phase === 'empty' ? 0 : -1 });
+    if (s.phase === 'empty') return;
+
+    // The owl comes in from the right with the parcel, puts it down and steps aside.
+    const come = s.phase === 'enter' ? part(s.t, 0, 0.7) : 1, aside = s.phase === 'enter' ? part(s.t, 0.7, 1) : 1;
+    const bx = m - PW / 2 + (1 - come) * (W / 2 + 30), hop = come < 1 ? Math.abs(Math.sin(come * 16)) * 4 : 0;
+    const shaking = t > 0.02 && t < 0.16 && (T % 4 < 2) || (s.phase === 'shut' && T % 28 < 3), opened = t > 0.27;
+    parcel(r, bx + (shaking ? (T % 2 ? 1 : -1) : 0), 166 - hop - (shaking && T % 2 ? 1 : 0), { open: opened, peel: s.phase === 'open' ? part(t, 0.16, 0.25) : 0 });
+    owl(r, bx + 12 + aside * 28, 166 - hop - PH * (1 - aside) + (aside === 1 ? 8 : 0) - Math.sin(aside * Math.PI) * 10);
+    if (s.phase !== 'open') { // it hums
+      if (s.phase === 'shut') for (let i = 0; i < 3; i++) { const u = (T + i * 9) % 27; if (u < 18) { r(m - 14 + i * 13 + Math.sin(u / 3) * 2, 130 - u, 2, 2, 'o'); r(m - 12 + i * 13 + Math.sin(u / 3) * 2, 125 - u, 1, 6, 'o'); } }
+      return;
+    }
+    if (opened && t < 0.5) for (let i = 0; i < 26; i++) { // light and scraps of paper
+      const u = part(t, 0.27, 0.5), a = -Math.PI * (0.12 + 0.76 * ((i * 7) % 26) / 26), v = 34 + i * 11 % 30;
+      r(m + Math.cos(a) * v * u * 1.3, 134 + Math.sin(a) * v * u * 1.6 + u * u * 74, 2 + i % 2, 1 + i % 3 % 2, 'lopg'[i % 4]);
+    }
+    for (let i = 0; opened && i < 9; i++) if (t > 0.48) r(m - 50 + i * 13 % 96, 164 + i * 7 % 13, 3, 1, 'lopg'[i % 4]);
+    if (t <= 0.27 || (home && !s.again) || (s.again && done)) return;
+
+    // Out of the box in an arc, a look around, then on foot to its place.
+    const leap = part(t, 0.27, 0.4), hopUp = s.again ? 0 : part(t, 0.75, 0.84), land = m - g.w / 2 - 8;
+    const to = s.again ? -g.w - 6 : m + g.spot[0], ground = 176;
+    let x = land + (to - land) * walkX, y = ground;
+    if (s.again) x = land + (to - land) * part(t, 0.5, 0.96);
+    if (leap < 1) { x = m - g.w / 2 - 8 * leap; y = 150 + (ground - 150) * leap - Math.sin(leap * Math.PI) * 62; }
+    if (hopUp) y = ground + (g.spot[1] - ground) * hopUp - Math.sin(hopUp * Math.PI) * 16;
+    const walking = s.again ? t > 0.5 : walkX > 0 && walkX < 1;
+    if (g.id === 'kit') parts.forEach((p, i) => { // the parts jump after it and follow in a row
+      const u = part(t, 0.3 + i * 0.025, 0.42 + i * 0.025);
+      if (!u || (hopUp > 0.6 && !s.again)) return;
+      const row = land - 12 - i * 10 + (walking || hopUp ? (x - land) + (to > land ? 0 : 58) * Math.min(1, walkX * 4) : 0);
+      grid(r, p, m + (row - m) * u, (150 + (ground - 150) * u) - p.length - Math.sin(u * Math.PI) * 44 - (walking && (T + i) % 2 ? 2 : 0));
+    });
+    gift(r, s.gift, x, y - (walking && T % 2 ? 1 : 0), { T, walk: walking, eyes: true });
+  }
+
+  // Three knocks, the door swings open, and the studio behind it grows until it fills the picture.
+  const behind = document.createElement('canvas');
+  function door(c, t, s) {
+    const W = c.width, m = W >> 1, r = pen(c), T = s.T;
+    const D = { x: m - 40, y: 36, w: 64, h: 124 }, knock = [0.09, 0.21, 0.34].some(k => t > k && t < k + 0.05), open = part(t, 0.48, 0.72), grow = part(t, 0.74, 1);
+    r(0, 0, W, H, 'd');
+    for (let y = 0; y < 158; y += 8) for (let x = y / 8 % 2 * 8 - 24 + m % 16; x < W; x += 16) r(x, y, 15, 7, ((x - m) * 5 + y * 3) % 11 === 0 ? 'n' : 'm');
+    for (let i = 0; i < W; i++) if (i * 7 % 11 < 5) r(i, 157, 1, 3, 'g');
+    r(0, 160, W, 20, 'n'); for (let x = m % 24 - 24; x < W; x += 24) r(x, 160, 1, 20, 'd');
+    for (let i = 0; i < 6; i++) { const k = (i % 2 ? 1 : -1) * (74 + i * 22); for (let y = 0; y < 34; y++) { const w = 1 + y * 0.36 | 0; r(m + k - w, 126 + y, w * 2, 1, y % 4 === 3 ? 'n' : 'g'); } } // trees by the wall
+    r(D.x - 6, D.y - 6, D.w + 12, D.h + 6, 'b'); r(D.x - 9, D.y - 9, D.w + 18, 4, 'l');
+    disc(r, m + 38, 52, 4, knock ? 'l' : 'o'); r(m + 36, 45, 5, 3, 'b'); r(m + 38, 42, 1, 3, 'b'); // porch lamp
+    for (let j = 0; j < 40; j++) for (let i = -(j >> 1); i <= j >> 1; i++) if ((i + j * 2 + 80) % 4 === 0 && j % 2) r(m + 38 + i, 58 + j, 1, 1, 'o');
+    r(D.x - 2, 160, D.w + 4, 5, 'g'); r(D.x - 2, 164, D.w + 4, 1, 'm');
+    if (open) {
+      if (behind.width !== W) { behind.width = W; behind.height = H; }
+      draw(behind, { ...s, phase: 'empty', t: 0, jam: -1 });
+      const g = Math.round(grow * 12) / 12, a = Math.round(D.x * (1 - g)), b = Math.round(D.y * (1 - g)), w = Math.round(D.w + (W - D.w) * g), h = Math.round(D.h + (H - D.h) * g);
+      c.getContext('2d').drawImage(behind, a, b, w, h, a, b, w, h);
+      if (grow) { r(a - 4, b, 4, h, 'b'); r(a + w, b, 4, h, 'b'); r(a - 4, b - 4, w + 8, 4, 'b'); }
+      else for (let y = 160; y < 180; y++) for (let x = D.x - (y - 160); x < D.x + D.w * open + (y - 160); x += 2) r(x + y % 2, y, 1, 1, 'o'); // light on the step
+    }
+    if (!grow) {
+      const w = D.w * (1 - open * 0.88), a = D.x + (knock ? 1 : 0);
+      r(a, D.y, w, D.h, 'h');
+      for (const [y, h] of [[8, 40], [66, 48]]) { r(a + w * 0.14, D.y + y, w * 0.72, h, 'd'); r(a + w * 0.14 + 1, D.y + y + 2, w * 0.72 - 1, h - 2, 'h'); }
+      r(a + w * 0.3, D.y + 55, w * 0.4, 4, 'l'); r(a + w * 0.85, D.y + 58, Math.max(1, w * 0.08), 6, 'l'); r(a + w * 0.4, D.y + 20, w * 0.2, 7, 'o');
+      if (knock) for (const [x, y] of [[-10, 18], [-14, 28], [-10, 38]]) r(D.x + D.w + 2 + x, D.y + y, 5, 2, 'l');
+      const lean = knock ? -4 : 0;
+      parcel(r, m + 32, 172, { peel: 0 });
+      owl(r, m + 42 + lean, 172 - PH + (knock ? 1 : 0));
+    }
+  }
+
+  PT.studio = { H, gifts, draw, door };
+})(globalThis);
