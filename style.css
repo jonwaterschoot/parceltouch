@@ -114,6 +114,10 @@ dialog::backdrop{background:#000a}
 .sheet button{min-height:44px;padding:4px 12px;border:2px solid var(--l);background:var(--d)}
 .sheet [aria-pressed=true]{background:var(--g);border-color:var(--g);color:var(--d)}
 .bar{display:flex;align-items:center;gap:12px}.bar h2{flex:1;margin:0;padding:0}
+#intro canvas{display:block;width:100%;image-rendering:pixelated;border-bottom:4px solid var(--l)}
+#intro h2{margin:0;padding:0;font:700 26px/1.1 "Pixelify Sans",monospace}#intro .by{color:var(--p)}#intro .by::before{content:"/ "}
+@media(max-height:500px){#intro{width:calc(100vw - 24px)}#intro[open]{display:grid;grid-template-columns:2fr 3fr}#intro canvas{position:sticky;top:0;border:0}}
+#play{position:sticky;bottom:8px;box-shadow:0 8px 0 8px var(--d);background:var(--h)!important;border-color:var(--h)!important;color:#fff;font-weight:700}
 #purse{font-weight:500;font-size:18px;padding:2px 10px;border:2px solid var(--g)}
 #scales{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 #scales li{display:grid;grid-template-columns:minmax(0,1fr) auto 88px;gap:6px;align-items:center}

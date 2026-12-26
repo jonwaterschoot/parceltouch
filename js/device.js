@@ -54,6 +54,7 @@
         if (hit[n] === on) return;
         hit[n] = on;
         draw();
+        if (on && $('intro').open) return $('intro').close(); // any pad starts the game
         if (!on || $('menu').open) return;
         if (view.skip()) return;
         const over = g.won || g.bankrupt || g.home;

@@ -49,6 +49,17 @@
   <small class="midi" role="status"></small>
 </aside>
 </div>
+<dialog id="intro" aria-labelledby="introTitle">
+  <canvas width="208" height="92" role="img" aria-label="A moss panel with 3D printed trees, brains and red drops as knobs"></canvas>
+  <div class="sheet">
+    <h2 id="introTitle">ParcelTouch</h2>
+    <p>A calm parcel sorting puzzle, for while you wait for an order.</p>
+    <p>It is built on my own universe, where I play with brains and trees. My trees were already the knob caps on my custom Audrey. When Roey launched the Audrey III, I 3D printed its drop as knobs too.</p>
+    <p>Bringing these together is a personal thing. The trees and brains are not a Synthux thing, but my own quirky visual vocabulary.</p>
+    <p class="by">Jon</p>
+    <button id="play" autofocus>Start sorting</button>
+  </div>
+</dialog>
 <dialog id="menu" aria-labelledby="menuTitle">
   <div class="sheet">
     <div class="bar"><h2 id="menuTitle">Menu</h2><span id="purse"></span><button id="close" aria-label="Close">Close</button></div>
@@ -59,6 +70,7 @@
     <button class="connect">Connect Simple Touch</button>
     <small class="midi"></small>
     <button id="mirror" aria-pressed="true">Show Simple Touch on screen</button>
+    <button id="about">About this game</button>
     <button id="reset">Reset full game</button>
     <div id="sure" role="group" aria-label="Reset full game" hidden><p>Erase all stages, money, scales, your best score and the studio?</p><button id="erase">Erase all</button><button id="keep">Keep playing</button></div>
   </div>
@@ -87,6 +99,7 @@
 <script src="js/device.js"></script>
 <script src="js/midi.js"></script>
 <script src="js/autoplay.js"></script>
+<script src="js/intro.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/main.js"></script>
 </body></html>
