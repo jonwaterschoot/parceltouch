@@ -103,10 +103,11 @@
       }
       $('money').classList.toggle('low', s.money < C.throwOut);
       game.levels.forEach((x, i) => {
-        const past = i < g.level || (i === g.level && g.won);
+        const past = i < g.level || (i === g.level && g.won), waits = !game.isOpen(i);
         $('lv' + i).setAttribute('aria-current', i === g.level);
         $('lv' + i).classList.toggle('past', past);
-        $('lv' + i).setAttribute('aria-label', `Stage ${i + 1}, ${x.name}${past ? ', done' : ''}`);
+        $('lv' + i).classList.toggle('waits', waits);
+        $('lv' + i).setAttribute('aria-label', `Stage ${i + 1}, ${x.name}${past ? ', done' : waits ? `, waits for stage ${i}` : ''}`);
       });
       $('auto').setAttribute('aria-pressed', g.auto);
       $('auto').firstChild.data = g.auto ? 'Take over ' : 'Autoplay ';
@@ -194,13 +195,23 @@
       route: () => `the next stop wants the ${full(g.state.route[g.state.at])}.`,
       stock: () => 'use Throw out to swap a parcel for a new one.',
     };
+    // What a stage waits for, and where to go on: the first stage that has not delivered yet.
+    function waiting(n) {
+      const name = i => 'the ' + game.levels[i].name.toLowerCase();
+      let at = n - 1;
+      while (!game.isOpen(at)) at--;
+      const left = total() - g.state.done.length;
+      const needs = `${name(n)} needs more parcels from ${name(n - 1)}.`;
+      if (g.won && at === g.level + 1) return needs; // the Next stage button is beside it and says the rest
+      return needs + ' ' + (at === g.level && !g.bankrupt ? `${plural(left, unit())} to go in stage ${at + 1}.` : `Finish stage ${at + 1} first.`);
+    }
     const text = {
       level: () => level().intro,
       pick: e => `Holding the ${full(e.parcel)}.`,
       move: () => 'Take your time.',
       cancel: () => 'Put back.',
       undo: () => 'One move back.',
-      nothing: () => 'Nothing to undo.',
+      nothing: e => e.waits ? waiting(e.waits) : 'Nothing to undo.',
       paid: e => e.helped ? 'Undo stops where the creatures began.' : 'Undo stops here. Days and money stay spent.',
       empty: e => `${slotName(e.slot)} is empty. Pick one with parcels.`,
       wrong: e => 'Err0r: ' + why[e.reason](e),
