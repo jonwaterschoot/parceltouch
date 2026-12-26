@@ -51,7 +51,7 @@ make release
 
 ## Run it in a browser
 
-[simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web) runs this firmware without a board. From its folder: `node scripts/build.mjs ../parceltouch/firmware`.
+[simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web) runs this firmware without a board. From its folder: `node scripts/build.mjs ../parceltouch/firmware`. A push to `main` that changes `firmware/` or `engine/` publishes that build on the `simple-touch-web` branch. The [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch) plays the one named under `emulator` in `simple-touch-labels.json`.
 
 ## Files
 
