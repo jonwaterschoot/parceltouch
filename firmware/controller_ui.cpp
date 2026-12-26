@@ -27,6 +27,8 @@ void ControllerUI::Init(DaisySeed& hw, Sound& sound) {
     _midi.Init(config);
     _midi.StartReceive();
     _start = System::GetNow();
+    _alone.Init(sound, _screen);
+    _alone.Enter();
 }
 
 void ControllerUI::Process(DaisySeed& hw) {
@@ -36,8 +38,13 @@ void ControllerUI::Process(DaisySeed& hw) {
         _last_scan = now;
         _oled.WaitIdle(); // the touch chip needs the bus
         _touch.Process();
-        // Not the driver's touch callback: it waits up to 4 scans to measure velocity.
+        // Not the driver's touch callback: it waits up to 4 scans to measure velocity. A game gets no velocity.
         for (uint8_t i = 0; i < kPads; i++) _pad_now[i] = _touch.pads().IsTouched(i);
+        if (!_game && now - _start > 100) { // the pots have settled
+            float velocity[kPads];
+            for (uint8_t i = 0; i < kPads; i++) velocity[i] = _touch.pads().Velocity(i);
+            _alone.Process(_pad_now, velocity, _cc_now, now);
+        }
         if (_oled.Present()) {
             _show_moves(now);
             _screen.Draw(_oled, now);
@@ -55,8 +62,15 @@ void ControllerUI::_receive() {
     while (_midi.HasEvents()) {
         MidiEvent e = _midi.PopEvent();
         if (e.type == ControlChange && e.data[0] == kAskAll) _resend_all();
-        else if (e.type == ControlChange && e.data[0] >= kShowSlots && e.data[0] <= kShowHint) _screen.Message(e.data[0], e.data[1]);
+        else if (e.type == ControlChange && e.data[0] == kBye) {
+            if (_game) _alone.Enter();
+            _game = false;
+        } else if (e.type == ControlChange && e.data[0] >= kShowSlots && e.data[0] <= kShowHint) _screen.Message(e.data[0], e.data[1]);
         else if (e.type == ControlChange) {
+            if (e.data[0] == kParts) { // only a game sends this, as soon as it connects
+                _game = true;
+                _sound->Volume(1.f);
+            }
             _sound->Post(kControl, e.data[0], e.data[1]);
             if (e.data[0] == kCue && e.data[1] == kWrong) _screen.Wrong(System::GetNow());
         } else if (e.type == ProgramChange) {

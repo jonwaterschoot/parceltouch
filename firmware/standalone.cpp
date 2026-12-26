@@ -1,0 +1,171 @@
+#include "standalone.h"
+
+#include <algorithm>
+
+using namespace parceltouch;
+
+// Pads P03 to P09 are keys 1 to 7, as the racks in the game. In the room the first six are the instruments.
+static constexpr uint8_t kFirstKey = 3, kLatchPad = 0, kPatternPad = 2, kBackPad = 10, kNextPad = 11;
+static constexpr uint8_t kMeasured = 5; // scans until the pad driver knows the velocity, 20 ms
+
+void Standalone::Enter() {
+    _sound->Post(kControl, kFade, 5);
+    _sound->Post(kControl, kSong, 0);
+    _sound->Post(kControl, kParts, kTaps);
+    std::fill(_pot, _pot + kPots, kOff); // so that all are sent
+    _release_all();
+    _screen->Leave();
+}
+
+void Standalone::_release_all() {
+    std::fill(_was, _was + kPads, false);
+    std::fill(_scans, _scans + kPads, 0);
+    _down = _set = 0;
+    _at = kOff;
+}
+
+void Standalone::_pots(const uint8_t* controls) {
+    for (uint8_t i = 0; i < kPots; i++) {
+        const uint8_t v = controls[i];
+        if (v == _pot[i]) continue;
+        _pot[i] = v;
+        if (i < 5) _sound->Post(kControl, kFirstPot + i, v);
+        else if (i == 5) {
+            const uint8_t scale = v * 7 / 128;
+            if (scale != _scale) _release_all(); // a held key would go on in the old scale
+            _scale = scale;
+            _sound->Post(kScale, scale, 0);
+            _screen->Scale(scale);
+        } else if (i == 6) {
+            _tempo = 40 + (v * 160 + 63) / 127;
+            _sound->Post(kTempo, _tempo & 127, _tempo >> 7);
+            _screen->Tempo(_tempo);
+        } else {
+            const float x = v / 127.f;
+            _sound->Volume(x * (1.5f - 0.5f * x)); // full is the level in a game, the middle a third less
+        }
+    }
+}
+
+void Standalone::_choose(int instrument) {
+    _instrument = static_cast<uint8_t>((instrument + kInstruments) % kInstruments);
+    _screen->Name();
+}
+
+void Standalone::_press(uint8_t pad) {
+    const int key = pad - kFirstKey;
+    if (_mode == kRoom) return; // a phrase waits for the velocity
+    if (pad == kBackPad) return _choose(_instrument - 1);
+    if (pad == kNextPad) return _choose(_instrument + 1);
+    if (_mode == kArp && pad == kPatternPad) { _pattern = static_cast<Pattern>((_pattern + 1) % kPatterns); return; }
+    if (_mode == kArp && pad == kLatchPad) {
+        _latch = !_latch;
+        if (!_latch) _set = _down;
+        return;
+    }
+    if (key < 0 || key >= kKeys) return;
+    if (_mode == kPlay) { // sounds at once, the length follows when the velocity is known
+        _sound->Post(kKey, _instrument * 8 + key, _octave);
+        return;
+    }
+    if (!_down) { // the first finger starts a new set, on its own beat unless the arp runs
+        if (!_set) { _due = 0; _at = kOff; }
+        _set = 0;
+    }
+    _down |= 1 << key;
+    _set |= 1 << key;
+    _length[key] = 64;
+}
+
+void Standalone::_measured(uint8_t pad, uint8_t length) {
+    const int key = pad - kFirstKey;
+    if (key < 0 || key >= kKeys) return;
+    if (_mode == kRoom) {
+        if (key >= kInstruments) return;
+        _strength = length;
+        _choose(key);
+        const uint8_t notes = 2 + length * 13 / 127; // 2 to 15
+        _sound->Post(kControl, kRiff, key * 16 + notes);
+        return;
+    }
+    _strength = length;
+    _length[key] = length;
+    if (_mode == kPlay) _sound->Post(kLength, _instrument * 8 + key, length);
+}
+
+uint8_t Standalone::_next_key() {
+    if (_pattern == kRandom) {
+        _seed = _seed * 1664525 + 1013904223;
+        int skip = (_seed >> 16) % __builtin_popcount(_set);
+        for (uint8_t k = 0; k < kKeys; k++) if (_set & (1 << k) && skip-- == 0) return k;
+    }
+    const uint8_t low = __builtin_ctz(_set), high = 31 - __builtin_clz(_set);
+    if (_at == kOff) { _rising = _pattern != kDown; return _rising ? low : high; }
+    if (_pattern == kUp) _rising = true;
+    if (_pattern == kDown) _rising = false;
+    if (_pattern == kUpDown && (_rising ? _at >= high : _at <= low)) _rising = !_rising;
+    for (int k = _at + (_rising ? 1 : -1); k >= 0 && k < kKeys; k += _rising ? 1 : -1) if (_set & (1 << k)) return k;
+    return _rising ? low : high;
+}
+
+void Standalone::_arp(uint32_t now) {
+    if (!_latch) _set = _down;
+    if (!_set) return;
+    if (_due && static_cast<int32_t>(now - _due) < 0) return;
+    const uint32_t step = 15000 / _tempo; // four to a beat
+    _due = _due && now - _due < step ? _due + step : now + step;
+    _at = _next_key();
+    _sound->Post(kKey, _instrument * 8 + _at, _octave);
+    _sound->Post(kLength, _instrument * 8 + _at, _length[_at]);
+    _lit_until[kFirstKey + _at] = now + step * 3 / 4;
+}
+
+void Standalone::Process(const bool* pads, const float* velocity, const uint8_t* controls, uint32_t now) {
+    _pots(controls);
+    const Mode mode = static_cast<Mode>(controls[kPots + 1] / 63);
+    if (mode != _mode) {
+        _mode = mode;
+        _release_all();
+        std::copy(pads, pads + kPads, _was); // a pad that is held stays silent until the next touch
+        _latch = false;
+    }
+    _octave = controls[kPots] / 63;
+    for (uint8_t i = 0; i < kPads; i++) {
+        if (pads[i] && !_was[i]) {
+            _seed += now;
+            _scans[i] = 1;
+            _press(i);
+        } else if (_scans[i]) _scans[i]++;
+        // A tap that is shorter than the measurement counts with what there is.
+        if (_scans[i] >= kMeasured || (_scans[i] > 1 && !pads[i])) {
+            _scans[i] = 0;
+            // A light tap measures about 0.25, a firm one 0.85.
+            const float v = std::clamp((velocity[i] - 0.25f) / 0.6f, 0.f, 1.f);
+            _measured(i, static_cast<uint8_t>(v * 127.f));
+            _lit_until[i] = now + 200;
+        }
+        const int key = i - kFirstKey;
+        if (!pads[i] && _was[i] && key >= 0 && key < kKeys) _down &= ~(1 << key);
+        _was[i] = pads[i];
+    }
+    if (_mode == kArp) _arp(now);
+    _show(now);
+}
+
+void Standalone::_show(uint32_t now) {
+    static const char* const patterns[] = { "up", "down", "up+down", "random" };
+    uint8_t lit = 0;
+    for (uint8_t k = 0; k < kKeys; k++) {
+        const uint8_t pad = kFirstKey + k;
+        if (static_cast<int32_t>(_lit_until[pad] - now) > 0 || (_mode != kArp && _was[pad])) lit |= 1 << k;
+    }
+    Screen::Keys& k = _screen->keys;
+    k.room = _mode == kRoom;
+    k.instrument = _instrument;
+    k.detail = _mode == kArp ? patterns[_pattern] : nullptr;
+    k.latch = _mode == kArp && _latch;
+    k.lit = lit;
+    k.set = _mode == kArp ? _set : 0;
+    k.octave = _octave;
+    k.strength = _strength;
+}

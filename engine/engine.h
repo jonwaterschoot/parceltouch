@@ -33,10 +33,11 @@ public:
 
     // Hz of a degree of a scale. 0 is the root, others continue in the next octaves.
     static float Degree(uint8_t scale, int degree);
+    static int Semitone(uint8_t scale, int degree); // above the root
 
 private:
     enum Kind : uint8_t { TREE, DROP, BRAIN, PAD, GLITCH, KINDS };
-    static constexpr uint8_t kTuned = 4, kNotes = 64, kSongSlots = 4;
+    static constexpr uint8_t kTuned = 4, kNotes = 64, kSongSlots = 4, kNoKey = 255, kRiffKey = 128;
 
     struct Note {
         const int16_t* data;
@@ -46,6 +47,9 @@ private:
         float gain;
         Kind kind;
         int8_t song;     // -1 for a tap
+        uint8_t key;     // what stops it, kNoKey for nothing
+        uint32_t hold;   // samples until it fades out, UINT32_MAX for never
+        float fade;      // per sample, once hold is over
     };
     struct Song {
         uint8_t kinds;   // one bit each
@@ -69,6 +73,10 @@ private:
     void _cue(uint8_t cue);
     void _phrase(uint8_t instrument, float wait);
     void _unwrap(uint8_t instrument);
+    void _key_down(uint8_t key, uint8_t octave);
+    void _key_length(uint8_t key, uint8_t length);
+    void _riff(uint8_t instrument, uint8_t count);
+    void _stop(uint8_t key);
     int _wander(int from, int lo, int hi);
     int _chord_tone(int degree) const;
 
@@ -95,6 +103,7 @@ private:
     Note _notes[kNotes] = {};
     Song _songs[kSongSlots] = {};
     int8_t _now = 0; // the song that is not on its way out
+    uint8_t _key = kNoKey; // for the notes that start now
     int _melody = 2; // the last degree a tap played, so taps in a row form a line
 
     uint8_t _scale = 0, _parts = kTaps | kSongs;

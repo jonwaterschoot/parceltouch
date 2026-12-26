@@ -69,6 +69,24 @@ Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer
 | P10 | Hint | Shows the next step | Note 46 |
 | P11 | Next | Next stage, or send a mixed load | Note 47 |
 
+### Without the game
+
+While no game is connected, the Simple Touch plays the instruments of the studio by itself. The right switch picks how. It goes back to choosing the sound when a game connects.
+
+| Control | Up: Room | Centre: Play | Down: Arp |
+|---|---|---|---|
+| P03–P09 | Six instruments, one phrase each. P09 does nothing | Notes 1 to 7 of the scale | The same. Held pads play in turn |
+| P10, P11 | None | Previous, next instrument | Same |
+| P02 | None | None | Order: up, down, up and down, random |
+| P00 | None | None | Hold: goes on after you let go. Again to stop |
+| Left switch | None | Octave: low, middle, high | Same |
+| S30–S36 | As in the game, with all scales | Same | Same |
+| S37 | Volume | Same | Same |
+
+- **Harder taps last longer:** 2 to 15 notes of a phrase in the room, 0.06 to 2.7 seconds for a note. They do not get louder.
+- **Room picks the instrument:** the last one you tapped is loaded in Play and Arp.
+- **After the game:** close the page and the device plays by itself again. If it stays silent, press RESET.
+
 ### OLED
 
 Optional: a 128 × 32 SSD1306 screen on D11 (SCL) and D12 (SDA). It shows the racks, stage, money and days, and names the control you move. [Wiring and what the shapes mean](firmware/README.md#oled-optional).
@@ -81,7 +99,7 @@ Optional: a 128 × 32 SSD1306 screen on D11 (SCL) and D12 (SDA). It shows the ra
 
 The audio input is on in the centre and lower positions, also for other sound from the computer. It is off in the upper position. If you hear a hum, power the Simple Touch from another USB source than the computer, or try a ground loop isolator. A phone needs a USB-C adapter with both data and audio.
 
-Without a game connected, the Simple Touch is silent. Sound off in the Menu silences the game on both sides.
+Sound off in the Menu silences the game on both sides.
 
 The game sends CC 119 to ask for all positions. Tone, echo and loop level are not saved: a connected device sends its own.
 

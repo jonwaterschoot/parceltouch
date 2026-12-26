@@ -19,6 +19,15 @@ public:
     void Pot(uint8_t pot, uint8_t value, uint32_t now); // value: 0 to 127
     void Switch(bool right, uint8_t position, uint32_t now); // position: 0 to 2
 
+    // For play without a game. Written by Standalone on every scan.
+    struct Keys {
+        bool room, latch;
+        uint8_t instrument, octave, lit, set, strength; // lit, set: one bit per key
+        const char* detail;
+    } keys = {};
+    void Leave() { _game = false; }
+    void Name() { _moved = kNothing; } // the instrument changed, so its name replaces that of a knob
+
     void Draw(synthux::Oled& o, uint32_t now);
 
 private:
@@ -29,6 +38,7 @@ private:
     struct Slot { uint8_t type, wants, count, parcel[kHigh]; };
 
     void _top(synthux::Oled& o, uint32_t now);
+    void _keys(synthux::Oled& o);
     void _slot(synthux::Oled& o, const Slot& s, int x, bool lifted);
     static void _parcel(synthux::Oled& o, uint8_t parcel, int x, int y, bool faint);
 

@@ -40,6 +40,7 @@ const good = (r, what) => check(r.finite && r.peak > 0.02 && r.peak <= 1, `${wha
   check(start().run(1).peak === 0, 'nothing plays before the first message');
   const each = (a, from, to, name) => { for (let b = from; b <= to; b++) { const e = start(); e.say(a, b); good(e.run(2.6), `${name} ${b}`); } };
   each(50, 0, 11, 'pick'); each(51, 0, 11, 'place'); each(52, 0, 11, 'listen'); each(53, 0, 11, 'cue'); each(54, 0, 6, 'try scale'); each(55, 0, 5, 'unwrap'); each(55, 127, 127, 'unwrap without a phrase'); each(56, 0, 5, 'studio');
+  for (let kind = 0; kind < 6; kind++) for (const notes of [1, 15]) { const e = start(); e.say(57, kind * 16 + notes); good(e.run(4), `riff ${kind}, ${notes} notes`); }
   each(42, 16, 20, 'reward');
   for (const bits of [1, 2, 4, 8, 15]) { const e = start(); e.say(42, bits); good(e.run(14), `loops ${bits}`); }
 }
@@ -52,6 +53,16 @@ for (const rate of [22050, 44100, 48000, 96000, 192000]) for (const [knob, bpm] 
   let r = e.run(3);
   for (let i = 0; i < 40; i++) { e.x.message(SCALE, i % 7, 0); e.say(50, i % 12); e.say(53, i % 10); const s = e.run(0.05); r = { finite: r.finite && s.finite, peak: Math.max(r.peak, s.peak) }; }
   good(r, `${rate} Hz, knobs at ${knob}, ${bpm} beats per minute`);
+}
+// The keys: every one sounds, a short one stops soon, and a long one goes on.
+for (let key = 0; key < 48; key++) for (const octave of [0, 1, 2]) {
+  if (key % 8 === 7) continue;
+  const e = start();
+  e.x.message(TEMPO, 200, 1); e.say(20, 0); e.run(0.4); // no echo
+  e.x.message(0x90, key, octave); e.x.message(0xa0, key, 127);
+  good(e.run(0.3), `key ${key}, octave ${octave}`);
+  e.x.message(0x90, key, octave); e.x.message(0xa0, key, 0); e.run(0.7);
+  if (key >> 3 !== 2) check(e.run(0.2).peak < 0.002, `key ${key}, octave ${octave} goes on after a short tap`);
 }
 // Parts: taps and loops can each be silent, and 0 silences what still rings.
 {

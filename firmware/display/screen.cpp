@@ -1,5 +1,6 @@
 #include "screen.h"
 #include "../config.h"
+#include "../../engine/engine.h"
 
 #include <algorithm>
 #include <cstring>
@@ -20,6 +21,13 @@ static const char* const kPotNames[] = { "Echo", "Tree tone", "Drop tone", "Brai
 static const char* const kScaleNames[] = { "Major pentatonic", "Minor pentatonic", "Dorian", "Lydian", "Hirajoshi", "Phrygian", "Whole tone" };
 static const char* const kLeftNames[] = { "Pads play", "Pads push over", "Pads listen" };
 static const char* const kRightNames[] = { "Sound: device", "Taps here, loops PC", "Sound: computer" };
+// Without a game.
+static const char* const kOctaveNames[] = { "Octave: low", "Octave: middle", "Octave: high" };
+static const char* const kModeNames[] = { "Room", "Play", "Arp" };
+// The same order as js/collection.js.
+static const char* const kInstrumentNames[] = { "Audrey III", "Simple Touch", "Spotykach", "DIY kit", "Guitar", "Rhythm box" };
+static const char* const kShortNames[] = { "Aud", "Tch", "Spo", "Kit", "Gtr", "Rhy" };
+static const char* const kNoteNames[] = { "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "C", "C#" }; // from the root, D
 
 // Writes a number and returns the end. No printf: it would take more flash than the whole screen.
 static char* Number(char* to, unsigned n) {
@@ -62,15 +70,21 @@ void Screen::_top(Oled& o, uint32_t now) {
     const bool hint = static_cast<int32_t>(_hint_until - now) > 0;
     if (tall && (_moved != kNothing || hint)) o.ClearTop();
     if (_moved != kNothing) {
-        if (_moved == kLeft) { o.Text(0, 0, kLeftNames[_value]); return; }
-        if (_moved == kRight) { o.Text(0, 0, kRightNames[_value]); return; }
-        if (_moved == 5 && _game) { o.Text(0, 0, kScaleNames[std::min<uint8_t>(_scale, 6)]); return; }
-        o.Text(0, 0, kPotNames[_moved]);
-        Number(text, _moved == 6 && _game ? _tempo : (_value * 100 + 63) / 127);
+        if (_moved == kLeft) { o.Text(0, 0, (_game ? kLeftNames : kOctaveNames)[_value]); return; }
+        if (_moved == kRight) { o.Text(0, 0, (_game ? kRightNames : kModeNames)[_value]); return; }
+        if (_moved == 5) { o.Text(0, 0, kScaleNames[std::min<uint8_t>(_scale, 6)]); return; }
+        o.Text(0, 0, _moved == 7 && !_game ? "Volume" : kPotNames[_moved]);
+        Number(text, _moved == 6 ? _tempo : (_value * 100 + 63) / 127);
         o.Text(Right(text), 0, text);
         return;
     }
-    if (!_game) { o.Text(0, 0, "ParcelTouch"); return; }
+    if (!_game) {
+        o.Text(0, 0, kInstrumentNames[keys.instrument]);
+        const char* detail = keys.room ? "Room" : keys.detail ? keys.detail : "Play";
+        o.Text(Right(detail) - (keys.latch ? 9 : 0), 0, detail);
+        if (keys.latch) for (int i = 0; i < 6; i++) for (int j = 0; j < 6; j++) o.Pixel(122 + i, j, true); // the arp holds
+        return;
+    }
     if (_state == kSorting && hint) {
         const uint8_t from = _hint >> 3, to = _hint & 7;
         char* end = Number(text, from + 1);
@@ -122,11 +136,28 @@ void Screen::_slot(Oled& o, const Slot& s, int x, bool lifted) {
     if (s.type & 4) o.Invert(x, kBase - kPitch * s.count - 1, x + 14, kBase);
 }
 
+// The pads as boxes: instruments in the room, else the notes of the scale. Below them how hard the last tap
+// was, which is how long it plays.
+void Screen::_keys(Oled& o) {
+    const int count = keys.room ? 6 : 7, w = 126 / count;
+    for (int i = 0; i < count; i++) {
+        const char* name = keys.room ? kShortNames[i] : kNoteNames[(Engine::Semitone(_scale, i) + 120) % 12];
+        const int x = 1 + i * w;
+        if (!keys.room && keys.instrument == 5) { // the rhythm box has sounds, not notes
+            const char number[2] = { static_cast<char>('1' + i), 0 };
+            o.Text(x + (w - 7) / 2, 14, number);
+        } else o.Text(x + (w - 1 - static_cast<int>(std::strlen(name)) * Oled::kCharW + 1) / 2, 14, name);
+        if (keys.lit & (1 << i)) o.Invert(x, 11, x + w - 2, 23);
+        else if (keys.set & (1 << i)) for (int c = 0; c < w - 1; c++) o.Pixel(x + c, 23, true);
+    }
+    for (int x = 0; x < 2 + keys.strength; x++) o.Pixel(x, 29, true), o.Pixel(x, 30, true);
+}
+
 void Screen::Draw(Oled& o, uint32_t now) {
     o.Clear();
     if (_new_hint) { _new_hint = false; _hint_until = now + 4000; }
     if (_moved != kNothing && static_cast<int32_t>(_until - now) <= 0) _moved = kNothing;
-    if (!_game) o.Text(0, 16, "Waiting for the game");
+    if (!_game) _keys(o);
     else if (_state == kStudio) {
         for (int i = 0; i < _count; i++) { // one box per instrument that has a pad
             const int x = i * 16;

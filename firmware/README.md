@@ -1,6 +1,6 @@
 # ParcelTouch firmware
 
-Turns a Synthux Simple Touch with a Daisy Seed into a USB MIDI controller for ParcelTouch that also makes the game's sound.
+Turns a Synthux Simple Touch with a Daisy Seed into a USB MIDI controller for ParcelTouch that also makes the game's sound. Without a game it is an instrument by itself.
 
 Install steps and the controls are in the [main README](../README.md#play-on-a-simple-touch).
 
@@ -28,6 +28,8 @@ A 128 × 32 SSD1306 on I2C, wired as for [TouchSpore](https://github.com/jonwate
 | Inverted | A packed rack |
 | Rows that slip | That parcel does not go there |
 
+Without a game: the instrument and mode on top, the pads as boxes, and a bar for how hard the last tap was. In Arp, a line under a note means it is in the set, and a square at the top right means Hold is on.
+
 ## Build
 
 Needs the [Daisy toolchain](https://github.com/electro-smith/DaisyToolchain). On Windows, run these in Git Bash, inside `firmware/`:
@@ -42,14 +44,14 @@ make release
 
 ## Limits
 
-- **Flash:** 128 KB, 88 % used. The voices are calculated at startup, so they take no flash. `spi_stub.cpp` keeps libDaisy's SPI code out, which saves 8 KB.
+- **Flash:** 128 KB, 91 % used. The voices are calculated at startup, so they take no flash. `spi_stub.cpp` keeps libDaisy's SPI code out, which saves 8 KB.
 - **SDRAM:** 2 MB for the voices and the echo.
 - **Startup:** the voices are calculated first, and only then does the board show up over USB.
 - **USB audio:** not included. It needs no other bootloader, but libDaisy runs one USB function at a time. Audio next to MIDI needs its own USB descriptors and code that keeps both clocks together.
 
 ## Run it in a browser
 
-[simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web) runs this firmware without a board. From its folder: `node scripts/build.mjs ../parceltouch/firmware`. It plays only what a game sends over MIDI.
+[simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web) runs this firmware without a board. From its folder: `node scripts/build.mjs ../parceltouch/firmware`.
 
 ## Files
 
@@ -58,6 +60,7 @@ make release
 | `config.h` | MIDI numbers, the same as in `js/midi.js` |
 | `controller_ui.*` | Reads the controls and sends them over MIDI |
 | `sound.*` | Runs the sound engine from [`../engine`](../engine/README.md) and mixes in the audio input |
+| `standalone.*` | Room, Play and Arp, while no game is connected |
 | `display/screen.*` | What the OLED shows |
 | `display/oled.*` | Sends it to the OLED, from [TouchSpore](https://github.com/jonwaterschoot/TouchSpore) |
 | `spi_stub.cpp` | Leaves out libDaisy's SPI code |

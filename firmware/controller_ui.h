@@ -6,12 +6,13 @@
 #include "display/screen.h"
 #include "nocopy.h"
 #include "sound.h"
+#include "standalone.h"
 #include "touch/touch.h"
 
 namespace parceltouch {
 
 // Sends every pad, knob, fader and switch over USB MIDI. Hands what the game sends to the
-// sound and to the optional OLED.
+// sound and to the optional OLED. Without a game, the pads play instruments, see standalone.h.
 class ControllerUI {
 public:
     ControllerUI() {}
@@ -37,6 +38,8 @@ private:
     synthux::Touch _touch;
     synthux::Oled _oled;
     Screen _screen;
+    Standalone _alone;
+    bool _game = false; // connected, so it decides what the pads do
     daisy::MidiUsbHandler _midi;
     daisy::AnalogControl* _pot[kPots] = {};
 
