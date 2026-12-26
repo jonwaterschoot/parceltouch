@@ -310,5 +310,18 @@
         }
       }
     ]
-  }
+  },
+  "drawing": "img/drawing.svg",
+  "design": {
+    "v": 2,
+    "size1": 28,
+    "themes": {
+      "dark": {
+        "phone": { "box": "#454d2b", "text": "#f3ead6", "line": "#8f9180", "ref": "#f0a9a4", "padBox": "#12130f", "padText": "#f3ead6" },
+        "desktop": { "box": "#454d2b", "text": "#f3ead6", "line": "#8f9180", "ref": "#f0a9a4", "padBox": "#12130f", "padText": "#f3ead6" },
+        "panel": { "drawing": "own", "frame": "#12130f", "leader": "#8f9180" }
+      }
+    }
+  },
+  "view": { "theme": "dark" }
 }
