@@ -13,7 +13,7 @@ for (const l of levels) {
   const s = R.create(l), all = s.slots.flatMap(x => x.items), n = {};
   all.forEach(p => { n[p] = (n[p] || 0) + 1; });
   assert(free(s) >= l.height, `${l.name}: needs one rack of free space, or a pushed rack may not empty`);
-  assert(s.slots.length - 1 <= 10, `${l.name}: more than 10 slots`);
+  assert(s.slots.length - 1 <= 8, `${l.name}: more than 8 slots`);
   if (l.route) assert.deepEqual(all.slice().sort(), s.route.slice().sort(), `${l.name}: racks and route differ`);
   assert(!s.slots.some((_, i) => R.canSend(s, i)), `${l.name}: starts with a rack that could already leave`);
   for (const [p, c] of Object.entries(n)) {

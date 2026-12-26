@@ -8,7 +8,7 @@ Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` i
 
 | Action | Pointer or touch | Keyboard |
 |---|---|---|
-| Pick up or place a parcel | Tap a rack or vehicle, or drag | `1` to `9`, `0` is the tenth, or arrows and `Enter` |
+| Pick up or place a parcel | Tap a rack or vehicle, or drag | `1` to `8`, or arrows and `Enter` |
 | Put it back | Tap the same rack | `Esc` |
 | Undo a move | Undo | `Z` |
 | Push a rack or vehicle over | Push over, then tap it | `P`, then a number |
@@ -49,9 +49,12 @@ Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer
 | S37 | Loop level | Silent to twice the usual level | CC 27 |
 | Left switch | What the pads do | Left: play. Centre: push over. Right: listen | CC 28: 0, 64, 127 |
 | Right switch | Sound | No effect yet. Up: device. Centre: both. Down: computer | CC 29: 0, 64, 127 |
-| P00–P09 | Racks and vehicles 1 to 10 | Tap one to pick up, another to place | Notes 36 to 45 |
-| P10 | Undo | One move back | Note 46 |
-| P11 | Next | Next stage, send a mixed load, or hint | Note 47 |
+| P03–P09 | Racks and vehicles 1 to 7 | Tap one to pick up, another to place | Notes 39 to 45 |
+| P00 | Rack or vehicle 8 | Same | Note 36 |
+| P01 | None | Hard to touch, so not used | Note 37 |
+| P02 | Undo | One move back | Note 38 |
+| P10 | Hint | Shows the next step | Note 46 |
+| P11 | Next | Next stage, or send a mixed load | Note 47 |
 
 The game sends CC 119 to ask for all positions. Tone, echo and loop level are not saved: a connected device sends its own.
 
@@ -91,7 +94,7 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 
 - After stage 5 the owl knocks and the door opens on an artist's studio. Open the door, open the parcel, order again: all three are the Next button, `N` or P11.
 - Each run brings one instrument: Audrey III, Simple Touch, Spotykach, then a DIY kit. They stay in the studio. From the fifth run on, the instrument walks on to a friend.
-- Tap an instrument to hear it, or use `1` to `4`, or pads 1 to 4 on the Simple Touch.
+- Tap an instrument to hear it, or use `1` to `4`, or pads P03 to P06 on the Simple Touch.
 - With reduced motion set on the device, the parcel opens without the scene.
 - The instruments are drawn by a fan. Their sounds are made up for the game, not recorded from the real ones.
 
@@ -119,7 +122,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 
 `rules.js`, `solver.js`, `levels.js`, `scales.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Money is the exception: it moves in steps of €0.50, so count half euros there.
 
-A controller calls the same commands as the keyboard. No stage has more than 10 racks and vehicles, one for each lower pad on the Simple Touch. Try it in the browser console:
+A controller calls the same commands as the keyboard. No stage has more than 8 racks and vehicles, so each has its own pad on the Simple Touch. Try it in the browser console:
 
 ```js
 PT.game.send('press', 0)   // rack 1
