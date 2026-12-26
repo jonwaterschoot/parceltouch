@@ -4,12 +4,26 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+**Flash again** for sound from the Simple Touch. Older firmware still works as a controller, and the sound then stays on the computer.
+
+### Game
+
 - Added a studio behind the last door. Open the parcel there and an instrument walks out: Audrey III, Simple Touch, Spotykach or a DIY kit, one per run.
 - Added playing the instruments in the studio: tap one, press `1` to `8`, or use the rack pads. Reset full game empties the studio.
 - Added visits to the studio at any time: tap the red door, press `D` or use the Menu. The stage waits as you left it.
 - Added a growing collection: a guitar, a rhythm box and doubles of every instrument. They fill three tables, stack up and hang on the wall, up to 20.
 - Changed the boxes, labels and houses in stages 3 to 5: more pixels, so the drop, tree, brain and pad keep their shape at the same size.
+- Added a compressor over all sounds, so many at once no longer get loud or distort.
 - Changed the stage buttons: a stage waits until the one before it has delivered. Tap a waiting stage to read what it needs. Finished stages stay open until you order again.
+
+### Simple Touch
+
+- Added sound from the device. Right switch up: device. Centre: taps from the device, loops from the computer. Down: computer.
+- Added the audio input: sound from the computer is mixed in while the right switch is in the centre or down.
+
+### Working on the code
+
+- Changed the sound to one C++ engine in `engine/` for the browser and the firmware. Run `npm run engine` after a change there.
 
 ## 0.1.0 (2026-12-26)
 

@@ -1,0 +1,561 @@
+#include "engine.h"
+#include "fastmath.h"
+
+using namespace parceltouch;
+
+static constexpr float kMakeUp = 5.3f; // dB, what the compressor takes away at full level
+static constexpr float kFull = 0.45f; // peak level where overlapping sounds start to be held back, 1 is full scale. One tap stays below
+static constexpr float kRoot = 146.83f; // D3, in Hz. PT.ROOT in js/scales.js
+
+// The same scales as js/scales.js, in semitones above the root.
+struct Scale { uint8_t length; int8_t steps[7]; };
+static constexpr Scale kScales[] = {
+    { 5, { 0, 2, 4, 7, 9 } },         // Major pentatonic
+    { 5, { 0, 3, 5, 7, 10 } },        // Minor pentatonic
+    { 7, { 0, 2, 3, 5, 7, 9, 10 } },  // Dorian
+    { 7, { 0, 2, 4, 6, 7, 9, 11 } },  // Lydian
+    { 5, { 0, 2, 3, 7, 8 } },         // Hirajoshi
+    { 7, { 0, 1, 3, 5, 7, 8, 10 } },  // Phrygian
+    { 6, { 0, 2, 4, 6, 8, 10 } },     // Whole tone
+};
+static constexpr uint8_t kScaleCount = sizeof(kScales) / sizeof(kScales[0]);
+
+// Attacks stay under 15 ms, or a tap feels late.
+struct Voice { int8_t octave; uint32_t length; float pan, level; };
+static constexpr Voice kVoices[] = {
+    { 1, 91200, -0.35f, 0.42f },  // tree
+    { 2, 28800, 0.35f, 0.34f },   // drop
+    { 1, 115200, 0.12f, 0.36f },  // brain
+    { 0, 62400, 0.f, 0.5f },      // pad
+    { 0, 20160, 0.f, 0.2f },      // glitch, one pitch only
+};
+
+// Loop rhythms: the steps in a bar on which a kind plays, bit n is step n.
+template <typename... T> static constexpr uint16_t Steps(T... n) { return static_cast<uint16_t>((0 | ... | (1 << n))); }
+struct Rhythm { uint8_t count; uint16_t steps[5]; };
+static constexpr Rhythm kRhythms[] = {
+    { 4, { Steps(0), Steps(0, 8), Steps(4), Steps(0, 12) } },
+    { 5, { Steps(2, 5, 8, 11, 14), Steps(0, 3, 6, 12), Steps(4, 6, 8, 14), Steps(2, 10), Steps(3, 5, 7) } },
+    { 5, { Steps(6), Steps(2, 10), Steps(12, 14), 0, Steps(4, 7) } },
+    { 4, { Steps(0, 6, 12), Steps(0, 8), Steps(0, 6, 10), Steps(0, 3, 8) } },
+};
+static constexpr int8_t kChords[4] = { 0, 3, 4, 2 }; // the scale degree each bar is built on
+
+// For a finished stage: all four voices, chords of its own and a tune on the brain.
+// tune: step, degree above the chord, played over two bars.
+struct Reward { int8_t chords[4]; uint8_t count; int8_t tune[8][2]; };
+static constexpr Reward kRewards[] = {
+    { { 0, 3, 4, 0 }, 7, { { 0, 2 }, { 3, 4 }, { 6, 5 }, { 10, 4 }, { 16, 2 }, { 19, 1 }, { 22, 0 } } },
+    { { 0, 4, 3, 1 }, 8, { { 0, 4 }, { 2, 5 }, { 4, 4 }, { 8, 2 }, { 16, 4 }, { 18, 5 }, { 20, 7 }, { 26, 5 } } },
+    { { 3, 4, 0, 0 }, 6, { { 0, 0 }, { 4, 2 }, { 8, 4 }, { 12, 7 }, { 18, 5 }, { 24, 4 } } },
+    { { 0, 1, 3, 4 }, 7, { { 2, 5 }, { 5, 4 }, { 8, 2 }, { 11, 4 }, { 18, 5 }, { 21, 7 }, { 24, 4 } } },
+    { { 0, 3, 1, 4 }, 8, { { 0, 7 }, { 3, 5 }, { 6, 4 }, { 8, 5 }, { 14, 2 }, { 16, 4 }, { 22, 2 }, { 24, 0 } } },
+};
+static constexpr uint8_t kRewardCount = sizeof(kRewards) / sizeof(kRewards[0]);
+
+static int SemitoneOf(uint8_t scale, int degree) {
+    const Scale& s = kScales[scale];
+    int octave = degree / s.length, step = degree % s.length;
+    if (step < 0) { step += s.length; octave--; }
+    return s.steps[step] + 12 * octave;
+}
+
+float Engine::Degree(uint8_t scale, int degree) {
+    return kRoot * Exp2(static_cast<float>(SemitoneOf(scale, degree)) / 12.f);
+}
+
+// ---------------------------------------------------------------- voices
+
+static float Attack(float t, float s) { return 1.f - Exp(-t / s); }
+
+void Engine::_render(Kind k, uint8_t pitch, int16_t* out) {
+    static constexpr float kTurn = 1.f / 6.2831853f;
+    const Voice& v = kVoices[k];
+    const float hz = kRoot * Exp2(static_cast<float>(v.octave) + 0.5f * pitch);
+    const uint32_t fade = kTableRate * 3 / 100;
+    for (uint32_t i = 0; i < v.length; i++) {
+        const float t = static_cast<float>(i) / kTableRate;
+        // Turns of the wave so far, without the whole ones: a float is too coarse for a long note.
+        const auto turns = [&](float ratio) {
+            const double x = static_cast<double>(hz * ratio) * i / kTableRate;
+            return static_cast<float>(x - static_cast<double>(static_cast<uint32_t>(x)));
+        };
+        const float p = turns(1.f);
+        float y = 0.f;
+        switch (k) {
+            case TREE: { // a breathy reed that sways
+                const float q = p + 0.012f * kTurn * hz * Min(t, 0.6f) / 4.5f * Sin(4.5f * t);
+                const float air = (_chance() * 2.f - 1.f) * 0.12f * Exp(-t * 14.f);
+                y = (Sin(q) + 0.32f * Sin(2 * q) + 0.2f * Sin(3 * q) + 0.06f * Sin(5 * q) + air)
+                    * Attack(t, 0.004f) * (0.55f + 0.45f * Attack(t, 0.09f)) * Exp(-t * 2.4f);
+                break;
+            }
+            case DROP: { // a short drip with a bent start
+                const float bend = hz * 0.004f * Exp(-t * 70.f);
+                y = (Sin(p - bend) + 0.22f * Sin(turns(2.76f) - 2.76f * bend) * Exp(-t * 30.f)) * Attack(t, 0.0015f) * Exp(-t * 10.f);
+                break;
+            }
+            case BRAIN: // a soft electric piano, no sharp overtones
+                y = (Sin(p + 0.55f * kTurn * Exp(-t * 5.f) * Sin(p)) + 0.6f * Sin(turns(1.0035f))) * 0.62f * Attack(t, 0.005f) * Exp(-t * 2.1f);
+                break;
+            case PAD: { // a warm, round bass. The overtones keep it audible on phone speakers
+                const float q = p + 1.5f * kTurn * (1.f - Exp(-t * 45.f));
+                y = (Sin(q) + 0.5f * Sin(2 * q) + 0.18f * Sin(3 * q)) * Attack(t, 0.003f) * Exp(-t * 3.6f);
+                break;
+            }
+            default: { // a stuttering, coarse square
+                static constexpr float notes[6] = { 110.f, 104.f, 147.f, 0.f, 98.f, 0.f };
+                const uint32_t cut = i / 3360; // 70 ms
+                if (notes[cut] > 0.f) y = (Sin(notes[cut] * t) < 0.f ? -0.5f : 0.5f) * Exp(-static_cast<float>(i % 3360) / kTableRate * 16.f);
+            }
+        }
+        const float end = Min(1.f, static_cast<float>(v.length - i) / fade);
+        out[i] = static_cast<int16_t>(Max(-1.f, Min(1.f, y * v.level * end)) * 32767.f);
+    }
+}
+
+void Engine::Init(float rate, int16_t* tables, float* echo_a, float* echo_b, size_t echo_size) {
+    _rate = rate;
+    _echo_a = echo_a;
+    _echo_b = echo_b;
+    _echo_size = echo_size;
+    // Three pitches for each voice, half an octave apart, so that no note is stretched far.
+    for (uint8_t k = 0; k < KINDS; k++) {
+        for (uint8_t i = 0; i < (k == GLITCH ? 1 : 3); i++) {
+            _render(static_cast<Kind>(k), i, tables);
+            _table[k][i] = tables;
+            tables += kVoices[k].length;
+        }
+    }
+    for (uint8_t k = 0; k < kTuned; k++) {
+        _tone[k] = _tone_to[k] = 0.5f;
+        _tune(k);
+    }
+    _echo_time = _step_time() * 1.5f;
+    // Low-pass at 1800 Hz in the echo, 1 dB of resonance.
+    const float w = 1800.f / rate, a = Sin(w) / (2.f * 1.122f), c = Sin(w + 0.25f), n = 1.f / (1.f + a);
+    _dull = { (1.f - c) * 0.5f * n, (1.f - c) * n, (1.f - c) * 0.5f * n, -2.f * c * n, (1.f - a) * n };
+    _new_song(-1);
+}
+
+// ---------------------------------------------------------------- notes
+
+// semitone counts from the root in the voice's own octave.
+void Engine::_play(Kind k, int semitone, float wait, float gain, int8_t song) {
+    if (!(_parts & (song < 0 ? kTaps : kSongs))) return;
+    // A free place, or the one that is closest to its end.
+    Note* n = &_notes[0];
+    uint32_t least = UINT32_MAX;
+    for (Note& x : _notes) {
+        const uint32_t left = x.data ? x.wait + x.length - static_cast<uint32_t>(x.at >> 32) : 0;
+        if (left < least) { least = left; n = &x; }
+    }
+    const int near = k == GLITCH || semitone < 3 ? 0 : semitone < 9 ? 1 : 2;
+    const float speed = k == GLITCH ? 1.f : Exp2(static_cast<float>(semitone - 6 * near) / 12.f);
+    n->data = _table[k][near];
+    n->length = kVoices[k].length;
+    n->wait = static_cast<uint32_t>(Max(0.f, wait));
+    n->at = 0;
+    n->step = static_cast<uint64_t>(speed * (kTableRate / _rate) * 4294967296.f);
+    n->gain = gain / 32768.f;
+    n->kind = k;
+    n->song = song;
+}
+
+// degree counts from the root in the voice's own octave.
+void Engine::_note(Kind k, int degree, float seconds, float gain, int8_t song) {
+    _play(k, SemitoneOf(_scale, degree), seconds * _rate, gain, song);
+}
+
+void Engine::_line(Kind k, const int8_t* degrees, uint8_t count, float gap, float wait, float gain) {
+    for (uint8_t i = 0; i < count; i++) _note(k, degrees[i], wait + i * gap, gain);
+}
+
+// Steps through the scale, and turns back before it leaves the range.
+int Engine::_wander(int from, int lo, int hi) {
+    static constexpr int8_t steps[] = { -2, -1, -1, 1, 1, 2 };
+    const int n = from + _pick(steps);
+    return n < lo ? lo + 1 : n > hi ? hi - 1 : n;
+}
+
+int Engine::_chord_tone(int degree) const {
+    const Song& x = _songs[_now];
+    const int c = x.chords[x.bar % 4], tones[4] = { c, c + 2, c + 4, c - 3 };
+    int best = tones[0];
+    for (int t : tones) if (Abs(t - degree) < Abs(best - degree)) best = t;
+    return best;
+}
+
+// The kind sets the voice. A star label answers upwards, a moon downwards, a heart not at all.
+void Engine::_parcel(uint8_t parcel, int degree, float seconds) {
+    static constexpr int8_t tails[3] = { 0, 2, -3 };
+    const Kind k = static_cast<Kind>(parcel / 3 % kTuned);
+    const int tail = tails[parcel % 3];
+    _note(k, degree, seconds);
+    if (k == DROP) {
+        _note(k, degree + 1, seconds + 0.11f, 0.5f);
+        _note(k, degree + 2, seconds + 0.22f, 0.25f);
+    }
+    if (tail) _note(k == DROP ? BRAIN : k, degree + tail, seconds + 0.26f, 0.45f);
+}
+
+void Engine::_cue(uint8_t cue) {
+    static constexpr int8_t fall[] = { 5, 4, 3, 1, 0 }, drip[] = { 2, 0 }, twice[] = { 0, 0 }, chord[] = { 0, 2, 4 },
+        sad[] = { 4, 3, 1, 0 }, up[] = { 0, 1, 2, 3, 4, 5 }, open[] = { 0, 2, 4, 5, 7, 9 }, in[] = { 0, 4 }, out[] = { 4, 0 };
+    static constexpr float knocks[] = { 0.32f, 0.7f, 1.12f };
+    switch (cue) {
+        case kBack:     _note(PAD, 4, 0.f, 0.6f); break;
+        case kNothing:  _note(PAD, 0, 0.f, 0.6f); break;
+        case kWrong:    _play(GLITCH, 0, 0.f, 1.f, -1); break;
+        case kPush:     _line(PAD, fall, 5, 0.09f, 0.f, 0.7f); break;
+        case kThrow:    _line(DROP, drip, 2, 0.12f, 0.f, 1.f); break;
+        case kSend:     _line(PAD, twice, 2, 0.3f, 0.f, 1.f); break;
+        case kPacked:   _line(BRAIN, chord, 3, 0.12f, 0.3f, 0.7f); break;
+        case kBankrupt: _line(TREE, sad, 4, 0.35f, 0.3f, 1.f); break;
+        case kNewScale: _line(BRAIN, up, 6, 0.13f, 0.f, 1.f); break;
+        case kArrived:
+            // Three knocks, then the door opens. The times match SCENES in js/view.js.
+            for (float t : knocks) _play(PAD, -5, t * _rate, 0.9f, -1);
+            _line(BRAIN, open, 6, 0.2f, 1.7f, 1.f);
+            break;
+        case kVisit:    _line(BRAIN, in, 2, 0.12f, 0.f, 0.6f); break;
+        case kLeave:    _line(BRAIN, out, 2, 0.12f, 0.f, 0.6f); break;
+        default: break;
+    }
+}
+
+// What each instrument in the studio plays: a swelling chord, plucks, a loop that comes round, first beeps, a strum, a beat.
+void Engine::_phrase(uint8_t instrument, float wait) {
+    static constexpr int8_t swell[] = { 0, 4, 2, 7 }, pluck[] = { 0, 2, 4, 5, 4, 7 }, loop[] = { 0, 4, 2, 0, 4, 2, 0, 4 }, beeps[] = { 0, 0, 3, 0, 5 },
+        strum[] = { 0, 2, 4, 7, 9 }, kick[] = { 0, 0, 0, 0 }, tick[] = { 7, 7, 7 };
+    if (instrument == 0) _line(TREE, swell, 4, 0.22f, wait, 0.8f);
+    if (instrument == 1) _line(PAD, pluck, 6, 0.15f, wait, 0.8f);
+    if (instrument == 2) _line(BRAIN, loop, 8, 0.17f, wait, 0.7f);
+    if (instrument == 3) _line(DROP, beeps, 5, 0.2f, wait, 0.8f);
+    if (instrument == 4) _line(TREE, strum, 5, 0.06f, wait, 0.7f);
+    if (instrument == 5) {
+        _line(PAD, kick, 4, 0.36f, wait, 0.8f);
+        _line(DROP, tick, 3, 0.36f, wait + 0.18f, 0.4f);
+    }
+}
+
+// Shake, tape, pop, leap, steps to its place, then its first phrase. Times match SCENES.unwrap in js/view.js.
+void Engine::_unwrap(uint8_t instrument) {
+    static constexpr int8_t shake[] = { 0, 0, 0 }, tape[] = { 4, 5, 6, 7 }, pop[] = { 0, 4, 7 }, walk[] = { 0, 2, 0, 2, 0, 2, 0 };
+    _line(PAD, shake, 3, 0.3f, 0.2f, 0.5f);
+    _line(DROP, tape, 4, 0.12f, 1.15f, 0.4f);
+    _line(BRAIN, pop, 3, 0.08f, 1.9f, 1.f);
+    _note(PAD, 0, 2.8f, 0.8f);
+    _line(DROP, walk, 7, 0.25f, 3.5f, 0.35f);
+    _phrase(instrument, 6.f);
+}
+
+// ---------------------------------------------------------------- songs
+
+void Engine::_new_song(int8_t reward) {
+    _now = (_now + 1) % kSongSlots;
+    // Notes of the song that had this place would get the volume of the new one.
+    for (Note& n : _notes) if (n.data && n.song == _now) n.data = nullptr;
+    Song& x = _songs[_now];
+    x = {};
+    x.reward = reward;
+    x.chords = reward < 0 ? kChords : kRewards[reward].chords;
+    x.gain = 1.f;
+    _new_phrases(x);
+}
+
+void Engine::_fade(float seconds) {
+    _songs[_now].fade = 1.f / (Max(0.1f, seconds) * _rate);
+}
+
+void Engine::_set_song(uint8_t value) {
+    const int8_t reward = value < 16 ? -1 : static_cast<int8_t>((value - 16) % kRewardCount);
+    if (reward != _songs[_now].reward) {
+        _fade(1.2f);
+        _new_song(reward);
+    }
+    Song& x = _songs[_now];
+    x.kinds = reward < 0 ? value : 15;
+    if (x.kinds && !x.started) {
+        x.started = true;
+        x.next = (reward < 0 ? 0.6f : 0.9f) * _rate;
+    }
+}
+
+// Keeps the loops in step with the ones on the other side. Small differences are only
+// nudged, because a message can be a few ms late.
+void Engine::_follow(uint8_t bar) {
+    Song& x = _songs[_now];
+    const float step = _step_time();
+    float ahead = x.step * step - x.next; // since this side's bar began
+    if (ahead > 8 * step) ahead -= 16 * step;
+    if (x.started && Abs(ahead) < step * 0.5f) {
+        x.next += ahead * 0.25f;
+        x.bar = ahead < 0.f && x.step ? (bar + 127) % 128 : bar;
+        return;
+    }
+    x.bar = bar % 128;
+    x.step = 0;
+    x.next = 0.f;
+}
+
+void Engine::_new_phrases(Song& x) {
+    for (uint8_t k = 0; k < kTuned; k++)
+        for (uint16_t& p : x.phrase[k]) p = kRhythms[k].steps[_random() % kRhythms[k].count];
+}
+
+// Plays one step of a song.
+void Engine::_compose(int8_t slot, float wait) {
+    Song& x = _songs[slot];
+    const int length = kScales[_scale].length;
+    // Eight bars on the same phrases, played A A B A, then new ones.
+    if (x.step == 0 && x.bar % 8 == 0) _new_phrases(x);
+    const uint8_t b = x.bar % 4 == 2 ? 1 : 0;
+    const int c = x.chords[x.bar % 4], down = c > 2 ? length : 0;
+    const float at = wait / _rate + (x.step % 2 ? 0.02f : 0.f);
+    for (uint8_t i = 0; i < kTuned; i++) {
+        if (!(x.kinds & (1 << i))) continue;
+        const Kind k = static_cast<Kind>(i);
+        const float gain = 0.75f + _chance() * 0.25f;
+        if (x.reward >= 0 && k == BRAIN) { // the tune, joined by a soft octave from the fifth bar
+            const Reward& r = kRewards[x.reward];
+            for (uint8_t j = 0; j < r.count; j++) {
+                if (r.tune[j][0] != x.step + x.bar % 2 * 16) continue;
+                _note(k, c + r.tune[j][1] - down, at, gain, slot);
+                if (x.bar > 3) _note(k, c + r.tune[j][1] - down + length, at, gain * 0.3f, slot);
+            }
+            continue;
+        }
+        const uint16_t phrase = x.phrase[k][b];
+        if (!(phrase & (1 << x.step)) || _chance() < 0.08f) continue;
+        const bool first = !(phrase & ((1 << x.step) - 1));
+        if (k == PAD) {
+            const int8_t bass[] = { 0, 0, 2, 4 };
+            _note(k, c + (x.step == 0 ? 0 : _pick(bass)) - down, at, gain, slot);
+        }
+        if (k == TREE) {
+            const int8_t chord[] = { 0, 2, 4 };
+            const int n = c + _pick(chord) - down;
+            _note(k, n, at, gain * 0.8f, slot);
+            if (x.reward >= 0) _note(k, n + 2, at, gain * 0.5f, slot);
+        }
+        if (k == DROP) {
+            x.run = first ? c : _wander(x.run, c - 2, c + 5);
+            _note(k, x.run - down, at, gain * 0.7f, slot);
+        }
+        if (k == BRAIN) {
+            const int8_t high[] = { 2, 4, 5 };
+            _note(k, c + _pick(high), at, gain * 0.7f, slot);
+        }
+    }
+}
+
+void Engine::_run_songs(size_t size) {
+    _since_beat += size;
+    for (int8_t i = 0; i < kSongSlots; i++) {
+        Song& x = _songs[i];
+        if (!x.started || x.gain <= 0.f) continue;
+        while (x.next < size) {
+            const float wait = Max(0.f, x.next);
+            _compose(i, wait);
+            if (i == _now && x.step % 4 == 0) {
+                _beats++;
+                _since_beat = static_cast<uint32_t>(size - wait);
+                _beat = x.step / 4;
+                _beat_bar = x.bar;
+            }
+            x.next += _step_time();
+            // Bars go 0 to 127 as in a message, then on from 8, which is the same place in the phrases.
+            if (++x.step == 16) { x.step = 0; x.bar = x.bar == 127 ? 8 : x.bar + 1; }
+        }
+        x.next -= size;
+        x.gain = Max(0.f, x.gain - x.fade * size);
+    }
+}
+
+// ---------------------------------------------------------------- messages
+
+void Engine::Message(uint8_t status, uint8_t a, uint8_t b) {
+    if ((status & 0xF0) == kScale) { _scale = Min<uint8_t>(a, kScaleCount - 1); return; }
+    if ((status & 0xF0) == kTempo) { _tempo = Max(40.f, Min(200.f, static_cast<float>(a | (b << 7)))); return; }
+    if ((status & 0xF0) != kControl) return;
+    // 64 is exactly the middle, although there are fewer steps above it.
+    const float knob = b <= 64 ? b / 128.f : 0.5f + (b - 64) / 126.f;
+    if (a >= kTone && a < kTone + kTuned) _tone_to[a - kTone] = knob;
+    switch (a) {
+        case kEcho:  _echo_to = knob; break;
+        case kLoops: _loops_to = knob; break;
+        case kParts: _parts = b; break;
+        case kFade:
+            _fade(b * 0.1f);
+            _new_song(-1);
+            break;
+        case kSong:  _set_song(b); break;
+        case kBar:   _follow(b); break;
+        case kPick:
+            _melody = _wander(_melody, 0, kScales[_scale].length);
+            _parcel(b, _melody, 0.f);
+            break;
+        case kPlace:
+            _melody = _chord_tone(_melody);
+            _parcel(b, _melody, 0.f);
+            break;
+        case kListen: _parcel(b % 12, 0, b / 12 * 0.8f); break;
+        case kCue:   _cue(b); break;
+        case kUnwrap: _unwrap(b); break;
+        case kJam:   _phrase(b, 0.f); break;
+        case kTry: {
+            const uint8_t scale = Min<uint8_t>(b, kScaleCount - 1);
+            for (int i = 0; i <= kScales[scale].length; i++) _play(BRAIN, SemitoneOf(scale, i), i * 0.17f * _rate, 1.f, -1);
+            break;
+        }
+        default: break;
+    }
+}
+
+// ---------------------------------------------------------------- sound
+
+// Two filters behind a voice: the lower half of the knob dulls it, the upper half lifts its overtones.
+void Engine::_tune(uint8_t k) {
+    const float base = kRoot * static_cast<float>(1 << kVoices[k].octave), v = _tone[k];
+    const float shut = base * 0.8f, open = 16000.f / shut;
+    {
+        const float hz = v < 0.5f ? shut * Exp2(Log2(open) * v * 2.f) : 20000.f;
+        const float w = Min(hz / _rate, 0.45f), a = Sin(w) / (2.f * 1.122f), c = Sin(w + 0.25f), n = 1.f / (1.f + a);
+        _low[k] = { (1.f - c) * 0.5f * n, (1.f - c) * n, (1.f - c) * 0.5f * n, -2.f * c * n, (1.f - a) * n };
+    }
+    {
+        const float db = Max(0.f, v - 0.5f) * 26.f, g = Exp2(db / 40.f * 3.3219281f);
+        const float w = base * 2.8284271f / _rate, c = Sin(w + 0.25f), s = Sin(w) * 1.4142136f * __builtin_sqrtf(g);
+        const float p = g + 1.f, m = g - 1.f, n = 1.f / (p - m * c + s);
+        _high[k] = { g * (p + m * c + s) * n, -2.f * g * (m + p * c) * n, g * (p + m * c - s) * n, 2.f * (m - p * c) * n, (p - m * c - s) * n };
+    }
+}
+
+void Engine::_filter(const Filter& f, State& s, float* x, size_t size) {
+    float z1 = s.z1, z2 = s.z2;
+    for (size_t i = 0; i < size; i++) {
+        const float in = x[i], out = f.b0 * in + z1;
+        z1 = f.b1 * in - f.a1 * out + z2;
+        z2 = f.b2 * in - f.a2 * out;
+        x[i] = out;
+    }
+    // Numbers near zero are slow to calculate with, so silence is made exact.
+    s.z1 = Abs(z1) < 1e-9f ? 0.f : z1;
+    s.z2 = Abs(z2) < 1e-9f ? 0.f : z2;
+}
+
+void Engine::Process(float* left, float* right, size_t size) {
+    _run_songs(size);
+
+    bool used[KINDS][2] = {};
+    for (Note& n : _notes) {
+        if (!n.data) continue;
+        size_t i = 0;
+        if (n.wait) {
+            if (n.wait >= size) { n.wait -= size; continue; }
+            i = n.wait;
+            n.wait = 0;
+        }
+        const uint8_t to = n.song < 0 ? 0 : 1;
+        const float gain = n.song < 0 ? n.gain : n.gain * _songs[n.song].gain;
+        float* bus = _bus[n.kind][to];
+        if (!used[n.kind][to]) {
+            used[n.kind][to] = true;
+            for (size_t j = 0; j < size; j++) bus[j] = 0.f;
+        }
+        for (; i < size; i++) {
+            const uint32_t at = static_cast<uint32_t>(n.at >> 32);
+            if (at + 1 >= n.length) { n.data = nullptr; break; }
+            const float part = static_cast<float>(static_cast<uint32_t>(n.at)) * (1.f / 4294967296.f);
+            bus[i] += (n.data[at] + (n.data[at + 1] - n.data[at]) * part) * gain;
+            n.at += n.step;
+        }
+    }
+
+    float tl[kMaxBlock] = {}, tr[kMaxBlock] = {}, sl[kMaxBlock] = {}, sr[kMaxBlock] = {};
+    const float glide = Min(1.f, size / (0.03f * _rate)); // settles in about 0.1 s
+    for (uint8_t k = 0; k < KINDS; k++) {
+        if (k < kTuned && Abs(_tone_to[k] - _tone[k]) > 0.0005f) { _glide(_tone[k], _tone_to[k], glide); _tune(k); }
+        const float pan = (kVoices[k].pan + 1.f) * 0.125f, gl = Sin(pan + 0.25f), gr = Sin(pan);
+        for (uint8_t to = 0; to < 2; to++) {
+            float* bus = _bus[k][to];
+            if (!used[k][to]) {
+                if (k == GLITCH || (_low_z[k][to].z1 == 0.f && _high_z[k][to].z1 == 0.f)) continue;
+                for (size_t j = 0; j < size; j++) bus[j] = 0.f;
+            }
+            if (k < kTuned) {
+                _filter(_low[k], _low_z[k][to], bus, size);
+                _filter(_high[k], _high_z[k][to], bus, size);
+            }
+            float* l = to ? sl : tl;
+            float* r = to ? sr : tr;
+            if (k == GLITCH) continue; // goes past the echo, so it is added at the end
+            for (size_t j = 0; j < size; j++) { l[j] += bus[j] * gl; r[j] += bus[j] * gr; }
+        }
+    }
+
+    _glide(_taps_on, _parts & kTaps ? 1.f : 0.f, glide);
+    _glide(_songs_on, _parts & kSongs ? 1.f : 0.f, glide);
+    _glide(_echo_on, _parts & (kTaps | kSongs) ? 1.f : 0.f, glide);
+    _glide(_echo, _echo_to, glide);
+    _glide(_loops, _loops_to, glide);
+    const float echo_to = Max(1.f, Min(_step_time() * 1.5f, static_cast<float>(_echo_size - 2)));
+    const float send = _echo * 0.6f * 0.7071f, loops = _loops * _songs_on, turn = 5.f / _rate;
+    static constexpr float kNear = 0.4755f, kFar = 0.1545f; // the two echoes sit left and right, at half volume
+
+    // Only the loops and the echo are compressed.
+    float peak = 0.f;
+    for (size_t i = 0; i < size; i++) {
+        // The echo follows the loop fader too, or loops would stay audible in it.
+        const float in = (tl[i] + tr[i]) * _taps_on * send + (sl[i] + sr[i]) * loops * 2.f * send;
+        _echo_time += (echo_to - _echo_time) * turn;
+        const uint32_t whole = static_cast<uint32_t>(_echo_time);
+        const float part = _echo_time - whole;
+        const auto read = [&](const float* line) {
+            const size_t p = _echo_at + _echo_size - whole, q = p - 1;
+            const float x = line[p >= _echo_size ? p - _echo_size : p], y = line[q >= _echo_size ? q - _echo_size : q];
+            return x + (y - x) * part;
+        };
+        const float a = read(_echo_a), b = read(_echo_b);
+        float mix = in + b * 0.42f;
+        const float out = _dull.b0 * mix + _dull_z.z1;
+        _dull_z.z1 = _dull.b1 * mix - _dull.a1 * out + _dull_z.z2;
+        _dull_z.z2 = _dull.b2 * mix - _dull.a2 * out;
+        _echo_a[_echo_at] = Abs(out) < 1e-9f ? 0.f : out;
+        _echo_b[_echo_at] = a;
+        if (++_echo_at == _echo_size) _echo_at = 0;
+
+        sl[i] = sl[i] * loops + (a * kNear + b * kFar) * _echo_on;
+        sr[i] = sr[i] * loops + (a * kFar + b * kNear) * _echo_on;
+        peak = Max(peak, Max(Abs(sl[i]), Abs(sr[i])));
+    }
+    if (Abs(_dull_z.z1) < 1e-9f) _dull_z.z1 = 0.f;
+    if (Abs(_dull_z.z2) < 1e-9f) _dull_z.z2 = 0.f;
+
+    // From -24 dB on, louder loops gain less and less.
+    _glide(_level, peak, Min(1.f, size / ((peak > _level ? 0.003f : 0.25f) * _rate)));
+    const float over = _level > 0.0631f ? Min(30.f, 6.0206f * Log2(_level) + 24.f) : 0.f;
+    const float squeeze = Exp2((kMakeUp - over * over * 0.01528f) / 6.0206f), change = (squeeze - _squeeze) / size;
+    float loudest = 0.f;
+    for (size_t i = 0; i < size; i++) {
+        _squeeze += change;
+        float l = tl[i], r = tr[i];
+        if (used[GLITCH][0]) { l += _bus[GLITCH][0][i] * 0.7071f; r += _bus[GLITCH][0][i] * 0.7071f; }
+        left[i] = l * _taps_on + sl[i] * _squeeze;
+        right[i] = r * _taps_on + sr[i] * _squeeze;
+        loudest = Max(loudest, Max(Abs(left[i]), Abs(right[i])));
+    }
+
+    // Compresses everything together when many sounds overlap: about 3 to 1 above kFull. Down
+    // within 16 samples, back up in about half a second. The soft clip only catches what is faster.
+    const float allowed = loudest > kFull ? (kFull + (loudest - kFull) * 0.3f) / loudest : 1.f;
+    const float limit = allowed < _limit ? allowed : _limit + (allowed - _limit) * Min(1.f, size / (0.15f * _rate));
+    const size_t ramp = limit < _limit ? Min<size_t>(16, size) : size;
+    const float slope = (limit - _limit) / ramp;
+    for (size_t i = 0; i < size; i++) {
+        if (i < ramp) _limit += slope;
+        left[i] = SoftClip(left[i] * _limit);
+        right[i] = SoftClip(right[i] * _limit);
+    }
+}

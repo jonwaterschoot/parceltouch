@@ -5,7 +5,8 @@
   "license": "MIT",
   "scripts": {
     "dev": "node tools/dev.js",
-    "test": "node test/levels.test.js",
+    "test": "node test/levels.test.js && node test/sound.test.js",
+    "engine": "node tools/build-engine.js",
     "flash:check": "dfu-util -l -d ,0483:df11",
     "flash": "dfu-util -a 0 -s 0x08000000:leave -D firmware/parceltouch-controller.bin -d ,0483:df11"
   }

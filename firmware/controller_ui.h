@@ -3,23 +3,24 @@
 #include "config.h"
 #include "daisy_seed.h"
 #include "nocopy.h"
+#include "sound.h"
 #include "touch/touch.h"
 
 namespace parceltouch {
 
-// Sends every pad, knob, fader and switch over USB MIDI.
+// Sends every pad, knob, fader and switch over USB MIDI. Hands what the game sends to the sound.
 class ControllerUI {
 public:
     ControllerUI() {}
 
-    void Init(daisy::DaisySeed& hw);
+    void Init(daisy::DaisySeed& hw, Sound& sound);
     // Call every ms: the knob smoothing and the one message per call depend on it.
     void Process(daisy::DaisySeed& hw);
 
 private:
     NOCOPY(ControllerUI)
 
-    static constexpr uint8_t kControls = kPots + 2; // pots, then the left and right switch
+    static constexpr uint8_t kControls = kPots + 3; // pots, the left and right switch, kHasSound
 
     void _receive();
     void _read_pots();
@@ -28,6 +29,7 @@ private:
     void _show_led(daisy::DaisySeed& hw, uint32_t now);
     void _resend_all();
 
+    Sound* _sound = nullptr;
     synthux::Touch _touch;
     daisy::MidiUsbHandler _midi;
     daisy::AnalogControl* _pot[kPots] = {};

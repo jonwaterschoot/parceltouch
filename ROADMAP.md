@@ -4,7 +4,6 @@ Plans for ParcelTouch, without dates. Finished work moves to the [changelog](CHA
 
 ## In progress
 
-- **Sound engine:** one engine in C++ for the Daisy and, as WebAssembly, for the browser.
 - **Pixel panels:** find a way to use the pixel art Simple Touch in the [label designer](https://jonwaterschoot.github.io/simple-touch-labels/editor.html).
 
 ## Next
@@ -14,14 +13,12 @@ Plans for ParcelTouch, without dates. Finished work moves to the [changelog](CHA
 
 ## Later
 
-- Sound from the Simple Touch itself, with the right switch choosing device, computer or both.
-- Computer sound mixed in on the device, first with a cable into the audio input.
 - The whole game as firmware, without a computer.
 
 ## Open questions
 
-- Audio over USB: libDaisy does not seem to include it, so it would have to be written and run beside MIDI.
-- Flash space: the controller firmware leaves about 30 % free, so a sound engine has to stay small.
+- Audio over USB: libDaisy brings ST's USB audio code but does not use it. It would have to run beside MIDI.
+- Flash space: the firmware with sound leaves about 15 % free, which limits the whole game as firmware.
 
 ## Stays as it is
 

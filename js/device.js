@@ -5,7 +5,6 @@
   const MODES = ['press', 'push', 'listen'], MODE_NAMES = ['Pads play', 'Pads push over', 'Pads listen'];
   // Pads by what they do. P01 is hard to touch, so it does nothing. P03 to P09 follow the racks from left to right.
   const SLOT_PADS = [3, 4, 5, 6, 7, 8, 9, 0], UNDO = 2, HINT = 10, NEXT = 11;
-  const PLACES = ['Simple Touch', 'both', 'computer'];
 
   PT.createDevice = function (game, sound, view, input) {
     const g = game.state, R = PT.rules, B = PT.board, T = PT.TEMPO;
@@ -21,7 +20,7 @@
       { name: 'Tempo', turn: v => game.send('tempo', tempoAt(v)), text: () => `${g.tempo} beats per minute` },
       { name: 'Loops', what: ' level', turn: v => sound.loops(v) },
     ];
-    const state = { pads: new Array(12).fill('off'), pots: [0.5, 0.5, 0.5, 0.5, 0.5, 0, tempoPot(), 0.5], switches: [0, 2], on: false };
+    const state = { pads: new Array(12).fill('off'), pots: [0.5, 0.5, 0.5, 0.5, 0.5, 0, tempoPot(), 0.5], switches: [0, 2], on: false, sounds: false };
     const said = i => pots[i].text ? pots[i].text() : Math.round(state.pots[i] * 100);
 
     let queued = false;
@@ -37,11 +36,18 @@
         state.pads = hit.map((on, pad) => on ? 'hit' : pad in use ? use[pad] ? 'idle' : 'off' : look(SLOT_PADS.indexOf(pad)));
         B.draw(canvas, state);
         $('confirm').textContent = !over && game.sendable() >= 0 ? 'Send' : 'Next';
-        $('modes').textContent = `${MODE_NAMES[state.switches[0]]}. Sound from the computer.`;
+        $('modes').textContent = `${MODE_NAMES[state.switches[0]]}. ${soundFrom()}.`;
         knobs.forEach((el, i) => { el.setAttribute('aria-valuenow', Math.round(state.pots[i] * 100)); el.setAttribute('aria-valuetext', said(i)); });
       });
     }
     function tell(text) { $('dial').textContent = text; }
+    // Until a Simple Touch says that it has the sound engine, all sound stays on the computer.
+    function soundFrom() {
+      const at = state.switches[1];
+      if (at === 2 || !state.on) return at === 2 ? 'Sound from the computer' : 'Sound from the computer until a Simple Touch is connected';
+      if (!state.sounds) return 'Sound from the computer: update the firmware for sound from the Simple Touch';
+      return at === 1 ? 'Taps from the Simple Touch, loops from the computer' : 'Sound from the Simple Touch';
+    }
 
     const device = {
       pad(n, on) {
@@ -65,11 +71,20 @@
       },
       turnSwitch(i, at) {
         state.switches[i] = at;
-        if (i === 0) input.base(MODES[at]);
-        tell(i === 0 ? MODE_NAMES[at] : at === 2 ? 'Sound from the computer' : `Sound from ${PLACES[at]}: comes with the next firmware`);
+        if (i === 0) input.base(MODES[at]); else sound.place(at);
+        tell(i === 0 ? MODE_NAMES[at] : soundFrom());
+        draw();
+      },
+      // The connected one has the sound engine. send gives it MIDI bytes.
+      canSound(send) {
+        if (state.sounds) return;
+        state.sounds = true;
+        sound.device(send);
         draw();
       },
       connected(on) {
+        state.sounds = false;
+        sound.device(null);
         const lost = state.on && !on;
         state.on = on;
         if (!on) hit.fill(false);
