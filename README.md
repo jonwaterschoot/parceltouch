@@ -4,6 +4,18 @@ A calm parcel sorting puzzle for the browser, played while you wait for an order
 
 Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. The pixel fonts load from Google Fonts and fall back to a monospace font offline.
 
+## The parcel world
+
+You run the depot. Somewhere among the parcels is your own order, and it starts out a day late.
+
+It is normal to look forward to a parcel. It is also fine if it takes a while. Nobody has to work on a Sunday to bring it, so the game has no clock. Only mixed loads and pushed racks add days.
+
+At the other end is a small shop that makes synths. You can pay other companies to do much of the work, but everything costs money. Parcels go missing, parts come back faulty and customers get unhappy. Then there are new packaging laws and emission rules. It is hard to be a maker in a logical, practical world, so throwing a parcel out costs you too.
+
+Most parcels still arrive. That is a small miracle, and it is what you play for.
+
+The shop is invented and does not stand for a real one.
+
 ## Controls
 
 | Action | Pointer or touch | Keyboard |
@@ -121,11 +133,29 @@ PT.game.send('push', 1)    // rack 2
 PT.game.send('undo')
 ```
 
+## Versions and plans
+
+- [Changelog](CHANGELOG.md): what changed, and when to flash the firmware again.
+- [Roadmap](ROADMAP.md): what is being worked on and what may come later.
+- [Update checklist](doc/updating.md): what to check with every change and every new version.
+
+## Links
+
+| Link | What it is |
+|---|---|
+| [Synthux Academy](https://www.synthux.academy/) | Makers of the Simple Touch. Their code is on [GitHub](https://github.com/Synthux-Academy) |
+| [Simple Touch labels](https://jonwaterschoot.github.io/simple-touch-labels/) | Control maps and manuals, with a designer for your own. Unofficial, [source](https://github.com/jonwaterschoot/simple-touch-labels) |
+| [simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web) | Runs Simple Touch firmware in a browser. The switch pins were checked against it |
+
 ## Licence and credits
 
 MIT, see [LICENSE](LICENSE). The firmware reads the controls with code from [TouchMIDI](https://github.com/Synthux-Academy/TouchMIDI) by Synthux Academy (MIT). Its `.bin` also contains [libDaisy](https://github.com/Synthux-Academy/libDaisy) and [DaisySP](https://github.com/electro-smith/DaisySP) (MIT), and the STM32 libraries that come with libDaisy, under their own licences.
 
 Pad outlines and control places come from [simple-touch-labels](https://github.com/jonwaterschoot/simple-touch-labels), traced there from the panel drawing by Roey Tsemah / Synthux Academy, adapted by Fabio Bartali. All rights to the original Simple Touch panel artwork and hardware design remain with Roey Tsemah / Synthux Academy.
+
+The fonts are [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) and [DM Mono](https://fonts.google.com/specimen/DM+Mono), both under the SIL Open Font License.
+
+The owl and the other creatures are drawn after photos from Jon Waterschoot.
 
 ## Run it locally
 
