@@ -142,6 +142,37 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 - Tap the scene or press any key to skip it. With reduced motion set on the device, no scene plays.
 - On Android, Bluetooth adds delay the game cannot remove. The Menu shows the delay the browser reports.
 
+### What the sounds are
+
+The instrument names are a loose nod, not a claim. The sounds are small synth recipes made up for this game, not recordings or emulations. The real instruments sound different and do far more.
+
+Everything starts from five voices. The first four belong to the parcels:
+
+| Voice | Sounds like | Built from |
+|---|---|---|
+| Tree | Breathy reed | Four sines (overtones 1, 2, 3, 5), slow vibrato, a puff of noise at the start |
+| Drop | Drip | Sine that starts sharp and falls to its note, with a short metallic overtone at 2.76 times the pitch |
+| Brain | Soft electric piano | Sine that modulates its own phase, plus a slightly sharp second sine |
+| Pad | Round pluck or bass | Three sines (overtones 1, 2, 3) that start a little sharp |
+| Glitch | Stuttering error | Square wave in 70 ms pieces, with gaps |
+
+The studio instruments are combinations of those voices. Only the Audrey III has a sound of its own:
+
+| Instrument | The loose idea | One key on the Simple Touch, without a game |
+|---|---|---|
+| Audrey III | Feedback that takes over | A plucked string in a feedback loop. Hums first, then sings a higher overtone. Harder taps last longer and mix in a wilder version |
+| Simple Touch | A touch that plucks | Pad, with a quiet drop two octaves higher |
+| Spotykach | A loop that comes round | Brain, repeated twice, softer each time |
+| DIY kit | First beeps | Drop, twice, 70 ms apart |
+| Guitar | A strum | Pad for the lowest string and three trees above it, 22 ms apart |
+| Rhythm box | A drum machine | Seven hits: two low pads, the glitch, a high brain and three drops |
+
+In the game's studio they play short phrases, mostly on one voice.
+
+The Audrey III comes closest to its namesake, because both build on a string with feedback. For the real thing, see Synthux Academy's code for its predecessor, the [Audrey II](https://github.com/Synthux-Academy/Audrey-II).
+
+To build on them in your own firmware, start with the [recipes](engine/README.md#recipes): pitch, levels, attack and decay of every voice, and how to use the engine itself. The code is MIT.
+
 ## The parcel and the studio
 
 - After stage 5 the owl knocks and the door opens on an artist's studio. Open the door, open the parcel, order again: all three are the Next button, `N` or P11.
@@ -150,7 +181,7 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 - The room is wider than the screen. Swipe, scroll or drag it sideways.
 - Tap an instrument to hear it. `1` to `8`, or the rack pads on the Simple Touch, play the first eight.
 - With reduced motion set on the device, the parcel opens without the scene.
-- The instruments are drawn by a fan. Their sounds are made up for the game, not recorded from the real ones.
+- The instruments are drawn by a fan. Their sounds are only loosely inspired by the real ones: [how they are made](#what-the-sounds-are).
 
 ## Costs
 

@@ -29,6 +29,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ### Working on the code
 
+- Added how every sound is built, for use in your own firmware: an overview in the README, the numbers in `engine/README.md`.
 - Changed the sound to one C++ engine in `engine/` for the browser and the firmware. Run `npm run engine` after a change there.
 
 ## 0.1.0 (2026-12-26)
