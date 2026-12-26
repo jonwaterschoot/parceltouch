@@ -4,11 +4,23 @@ A calm parcel sorting puzzle for the browser, played while you wait for an order
 
 Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. The pixel fonts load from Google Fonts and fall back to a monospace font offline.
 
+## The parcel world
+
+You run the depot. Somewhere among the parcels is your own order, and it starts out a day late.
+
+It is normal to look forward to a parcel. It is also fine if it takes a while. Nobody has to work on a Sunday to bring it, so the game has no clock. Only mixed loads and pushed racks add days.
+
+At the other end is a small shop that makes synths. You can pay other companies to do much of the work, but everything costs money. Parcels go missing, parts come back faulty and customers get unhappy. Then there are new packaging laws and emission rules. It is hard to be a maker in a logical, practical world, so throwing a parcel out costs you too.
+
+Most parcels still arrive. That is a small miracle, and it is what you play for.
+
+The shop is invented and does not stand for a real one.
+
 ## Controls
 
 | Action | Pointer or touch | Keyboard |
 |---|---|---|
-| Pick up or place a parcel | Tap a rack or vehicle, or drag | `1` to `9`, `0` is the tenth, or arrows and `Enter` |
+| Pick up or place a parcel | Tap a rack or vehicle, or drag | `1` to `8`, or arrows and `Enter` |
 | Put it back | Tap the same rack | `Esc` |
 | Undo a move | Undo | `Z` |
 | Push a rack or vehicle over | Push over, then tap it | `P`, then a number |
@@ -49,9 +61,12 @@ Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer
 | S37 | Loop level | Silent to twice the usual level | CC 27 |
 | Left switch | What the pads do | Left: play. Centre: push over. Right: listen | CC 28: 0, 64, 127 |
 | Right switch | Sound | No effect yet. Up: device. Centre: both. Down: computer | CC 29: 0, 64, 127 |
-| P00–P09 | Racks and vehicles 1 to 10 | Tap one to pick up, another to place | Notes 36 to 45 |
-| P10 | Undo | One move back | Note 46 |
-| P11 | Next | Next stage, send a mixed load, or hint | Note 47 |
+| P03–P09 | Racks and vehicles 1 to 7 | Tap one to pick up, another to place | Notes 39 to 45 |
+| P00 | Rack or vehicle 8 | Same | Note 36 |
+| P01 | None | Hard to touch, so not used | Note 37 |
+| P02 | Undo | One move back | Note 38 |
+| P10 | Hint | Shows the next step | Note 46 |
+| P11 | Next | Next stage, or send a mixed load | Note 47 |
 
 The game sends CC 119 to ask for all positions. Tone, echo and loop level are not saved: a connected device sends its own.
 
@@ -110,7 +125,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 
 `rules.js`, `solver.js`, `levels.js`, `scales.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Money is the exception: it moves in steps of €0.50, so count half euros there.
 
-A controller calls the same commands as the keyboard. No stage has more than 10 racks and vehicles, one for each lower pad on the Simple Touch. Try it in the browser console:
+A controller calls the same commands as the keyboard. No stage has more than 8 racks and vehicles, so each has its own pad on the Simple Touch. Try it in the browser console:
 
 ```js
 PT.game.send('press', 0)   // rack 1
@@ -118,11 +133,29 @@ PT.game.send('push', 1)    // rack 2
 PT.game.send('undo')
 ```
 
+## Versions and plans
+
+- [Changelog](CHANGELOG.md): what changed, and when to flash the firmware again.
+- [Roadmap](ROADMAP.md): what is being worked on and what may come later.
+- [Update checklist](doc/updating.md): what to check with every change and every new version.
+
+## Links
+
+| Link | What it is |
+|---|---|
+| [Synthux Academy](https://www.synthux.academy/) | Makers of the Simple Touch. Their code is on [GitHub](https://github.com/Synthux-Academy) |
+| [Simple Touch labels](https://jonwaterschoot.github.io/simple-touch-labels/) | Control maps and manuals, with a designer for your own. Unofficial, [source](https://github.com/jonwaterschoot/simple-touch-labels) |
+| [simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web) | Runs Simple Touch firmware in a browser. The switch pins were checked against it |
+
 ## Licence and credits
 
 MIT, see [LICENSE](LICENSE). The firmware reads the controls with code from [TouchMIDI](https://github.com/Synthux-Academy/TouchMIDI) by Synthux Academy (MIT). Its `.bin` also contains [libDaisy](https://github.com/Synthux-Academy/libDaisy) and [DaisySP](https://github.com/electro-smith/DaisySP) (MIT), and the STM32 libraries that come with libDaisy, under their own licences.
 
 Pad outlines and control places come from [simple-touch-labels](https://github.com/jonwaterschoot/simple-touch-labels), traced there from the panel drawing by Roey Tsemah / Synthux Academy, adapted by Fabio Bartali. All rights to the original Simple Touch panel artwork and hardware design remain with Roey Tsemah / Synthux Academy.
+
+The fonts are [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) and [DM Mono](https://fonts.google.com/specimen/DM+Mono), both under the SIL Open Font License.
+
+The owl and the other creatures are drawn after photos from Jon Waterschoot.
 
 ## Run it locally
 
