@@ -4,8 +4,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-- Added the parcel world to the README and the text below the game.
-- Added this changelog, a roadmap and an update checklist.
+Nothing yet.
 
 ## 0.1.0 (2026-12-26)
 
@@ -23,12 +22,15 @@ First numbered version. It covers everything since the start on 2026-12-25.
 - Added autoplay: the creatures finish the stage, and clean loads then earn half.
 - Added a tempo slider, 40 to 200 beats per minute.
 - Added Reset full game in the Menu. It asks before it erases.
+- Changed the loading dock: 4 racks and 6 loads, so no stage has more than 8 racks and vehicles.
+- Added the parcel world to the README and the text below the game.
 
 ### Simple Touch
 
 - Added a drawn Simple Touch beside the game on screens of 1180 pixels and wider.
 - Added play over USB MIDI, with controller firmware for the Daisy Seed. The device makes no sound yet.
 - Added a label file for the Simple Touch library.
+- Changed the pads: racks and vehicles 1 to 7 on P03 to P09, number 8 on P00. P02 is Undo, P10 Hint, P11 Next or Send. P01 does nothing. This needs no new firmware.
 - Changed the firmware to the Synthux libDaisy fork and TouchMIDI's touch code. The board shows up as ParcelTouch over USB. MIDI numbers stay the same.
 - Changed the touch chip handling: it is set up again after a power dip or lost connection.
 - Fixed the right switch: up and down were swapped.
@@ -37,3 +39,4 @@ First numbered version. It covers everything since the start on 2026-12-25.
 ### Working on the code
 
 - Added `npm run dev` and `npm run flash`, which work offline.
+- Added this changelog, a roadmap and an update checklist.

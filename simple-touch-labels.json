@@ -3,10 +3,10 @@
   "firmware": {
     "name": "ParcelTouch",
     "author": "Jon Waterschoot",
-    "version": "0.1",
+    "version": "0.1.0",
     "description": "USB MIDI controller for ParcelTouch, a calm parcel sorting game in the browser. Makes no sound yet.",
     "repo": "https://github.com/jonwaterschoot/parceltouch",
-    "notes": "Play at [jonwaterschoot.github.io/parceltouch](https://jonwaterschoot.github.io/parceltouch/) and press **Connect by USB**.\n\n- **P00–P09**: racks and vehicles 1 to 10\n- **P11**: next stage, send a mixed load, or hint\n- **S07/S08**: has no effect until the device makes sound"
+    "notes": "Play at [jonwaterschoot.github.io/parceltouch](https://jonwaterschoot.github.io/parceltouch/) and press **Connect by USB**.\n\n- **P03–P09**: racks and vehicles 1 to 7\n- **P00**: rack or vehicle 8\n- **P11**: next stage, or send a mixed load\n- **S07/S08**: has no effect until the device makes sound"
   },
   "modifiers": [],
   "labels": {
@@ -55,47 +55,46 @@
       "midi": "CC 29"
     },
     "P00": {
-      "main": "Rack 1",
+      "main": "Rack 8",
       "midi": "note 36"
     },
     "P01": {
-      "main": "Rack 2",
-      "midi": "note 37"
+      "main": "-"
     },
     "P02": {
-      "main": "Rack 3",
+      "main": "Undo",
       "midi": "note 38"
     },
     "P03": {
-      "main": "Rack 4",
+      "main": "Rack 1",
       "midi": "note 39"
     },
     "P04": {
-      "main": "Rack 5",
+      "main": "Rack 2",
       "midi": "note 40"
     },
     "P05": {
-      "main": "Rack 6",
+      "main": "Rack 3",
       "midi": "note 41"
     },
     "P06": {
-      "main": "Rack 7",
+      "main": "Rack 4",
       "midi": "note 42"
     },
     "P07": {
-      "main": "Rack 8",
+      "main": "Rack 5",
       "midi": "note 43"
     },
     "P08": {
-      "main": "Rack 9",
+      "main": "Rack 6",
       "midi": "note 44"
     },
     "P09": {
-      "main": "Rack 10",
+      "main": "Rack 7",
       "midi": "note 45"
     },
     "P10": {
-      "main": "Undo",
+      "main": "Hint",
       "midi": "note 46"
     },
     "P11": {

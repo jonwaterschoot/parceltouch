@@ -6,13 +6,12 @@ Plans for ParcelTouch, without dates. Finished work moves to the [changelog](CHA
 
 - **Icons in stages 3 to 5:** keep the shapes of parcels and vehicles readable at small sizes.
 - **Ending:** decide what is behind the door after the last delivery.
-- **Pads:** racks on P00 and P03 to P09, Undo on P02. P01 is hard to reach and stays free. This lowers the limit per stage from 10 to 8 slots.
 - **Sound engine:** one engine in C++ for the Daisy and, as WebAssembly, for the browser.
 - **Pixel panels:** find a way to use the pixel art Simple Touch in the [label designer](https://jonwaterschoot.github.io/simple-touch-labels/editor.html).
 
 ## Next
 
-- GitHub release with the controller `.bin`.
+- GitHub release 0.1.0 with the controller `.bin`.
 - Entry in the community directory, so the game shows up in the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/).
 
 ## Later

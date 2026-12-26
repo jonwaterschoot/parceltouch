@@ -3,6 +3,8 @@
   const PT = root.PT = root.PT || {};
   const $ = id => document.getElementById(id);
   const MODES = ['press', 'push', 'listen'], MODE_NAMES = ['Pads play', 'Pads push over', 'Pads listen'];
+  // Pads by what they do. P01 is hard to touch, so it does nothing. P03 to P09 follow the racks from left to right.
+  const SLOT_PADS = [3, 4, 5, 6, 7, 8, 9, 0], UNDO = 2, HINT = 10, NEXT = 11;
   const PLACES = ['Simple Touch', 'both', 'computer'];
 
   PT.createDevice = function (game, sound, view, input) {
@@ -30,9 +32,11 @@
         queued = false;
         if (!canvas.offsetWidth) return; // hidden, or a small screen
         const s = g.state, last = R.stockOf(s), over = g.won || g.bankrupt, hints = view.hints();
-        state.pads = hit.map((on, n) => on ? 'hit' : n >= 10 ? 'idle' : n >= last || over ? 'off' : g.held === n ? 'held' : s.slots[n].sealed ? 'done' : hints.includes(n) ? 'hint' : 'idle');
+        const look = n => n < 0 || n >= last || over ? 'off' : g.held === n ? 'held' : s.slots[n].sealed ? 'done' : hints.includes(n) ? 'hint' : 'idle';
+        const use = { [UNDO]: !over && (g.acts.length > 0 || g.held >= 0), [HINT]: !over, [NEXT]: over || game.sendable() >= 0 };
+        state.pads = hit.map((on, pad) => on ? 'hit' : pad in use ? use[pad] ? 'idle' : 'off' : look(SLOT_PADS.indexOf(pad)));
         B.draw(canvas, state);
-        $('confirm').textContent = over ? 'Next' : game.sendable() >= 0 ? 'Send' : 'Hint';
+        $('confirm').textContent = !over && game.sendable() >= 0 ? 'Send' : 'Next';
         $('modes').textContent = `${MODE_NAMES[state.switches[0]]}. Sound from the computer.`;
         knobs.forEach((el, i) => { el.setAttribute('aria-valuenow', Math.round(state.pots[i] * 100)); el.setAttribute('aria-valuetext', said(i)); });
       });
@@ -47,9 +51,11 @@
         if (!on || $('menu').open) return;
         if (view.skip()) return;
         const over = g.won || g.bankrupt;
-        if (n === 10) return game.send('undo');
-        if (n === 11) return game.send(over ? 'next' : game.sendable() >= 0 ? 'send' : 'hint');
-        if (n < R.stockOf(g.state) && !over) input.slot(n);
+        if (n === UNDO) return game.send('undo');
+        if (n === HINT) return game.send('hint');
+        if (n === NEXT) return game.send(over ? 'next' : 'send'); // send does nothing without a mixed load
+        const i = SLOT_PADS.indexOf(n);
+        if (i >= 0 && i < R.stockOf(g.state) && !over) input.slot(i);
       },
       pot(i, v) {
         state.pots[i] = Math.max(0, Math.min(1, v));
@@ -98,7 +104,7 @@
       el.addEventListener('click', () => device.turnSwitch(i, (state.switches[i] + 1) % 3));
     });
     B.middle.forEach(([x, y], n) => {
-      const el = at(make('b', { textContent: n < 10 ? n + 1 : 'Undo', id: n === 11 ? 'confirm' : '' }), x - 10, y - 4, 20, 8);
+      const el = at(make('b', { textContent: { [UNDO]: 'Undo', [HINT]: 'Hint', [NEXT]: 'Next' }[n] || SLOT_PADS.indexOf(n) + 1 || '', id: n === NEXT ? 'confirm' : '' }), x - 10, y - 4, 20, 8);
       el.setAttribute('aria-hidden', true);
     });
     const pressed = new Map();

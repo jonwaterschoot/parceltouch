@@ -13,7 +13,7 @@ A push to `main` publishes the game right away, with or without a new version nu
 
 ## Controls or MIDI numbers
 
-- [ ] Change these together: `simple-touch-labels.json`, the controls table in the README, `firmware/config.h`, `js/midi.js`.
+- [ ] Change these together: `simple-touch-labels.json`, the controls table in the README, `firmware/config.h`, `js/midi.js`. What each pad does is in `js/device.js`.
 - [ ] Update the Simple Touch line in the text below the game, in `index.html`.
 
 ## Firmware
@@ -41,6 +41,6 @@ The game and the firmware share one number, `major.minor.patch`.
 ## New version
 
 - [ ] Rename **Unreleased** in the changelog to the number and date, and add an empty **Unreleased** above it.
-- [ ] Set the same number in `package.json`.
+- [ ] Set the same number in `package.json` and `simple-touch-labels.json`.
 - [ ] Merge to `main` and check the [live game](https://jonwaterschoot.github.io/parceltouch/).
 - [ ] Make a GitHub release with the tag `v` and the number, such as `v0.2.0`. Paste the changelog part and attach `parceltouch-controller.bin`.

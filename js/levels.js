@@ -3,7 +3,7 @@
    match  what has to be the same to stack parcels: 'kind' or 'label'
    vans   vehicles that each take one kind and come back empty after leaving
    route  delivery stops in order, first to last
-   The Simple Touch has 10 lower pads, so racks, vans and route together stay at 10 or fewer.
+   The Simple Touch plays 8 slots (pads P03 to P09, then P00), so racks, vans and route together stay at 8 or fewer.
    Run "node test/levels.test.js" after every change. */
 (function (root) {
   const PT = root.PT = root.PT || {};
@@ -16,7 +16,7 @@
       racks: ['d3d1t2t2', 'd3b2b3t1', 'd3t2t2d3', 't1d1b2d1', 'b3t1d1b2', 'b3t1b3b2', ''] },
     { name: 'Loading dock', match: 'kind', height: 5, won: 'Your order is on its way.',
       intro: 'Pads go by car, trees by truck, brains by plane, drops by boat. One label per load.',
-      racks: ['b1b2p2p1d2', 't2p1t1b1p2', 't2d1t1t2d1', 't1b2d1d2d2', ''],
+      racks: ['t1d1b2d2p1', 'd1b2p2d2d1', 't1p1d2p2t1', ''],
       vans: [{ kind: 'p', cap: 2 }, { kind: 't', cap: 3 }, { kind: 'b', cap: 2 }, { kind: 'd', cap: 3 }] },
     { name: 'Sorting centre', match: 'label', height: 4, won: 'Your order is out for delivery.',
       intro: 'Here the labels must match. Keep one kind to a rack to stay on time.',
