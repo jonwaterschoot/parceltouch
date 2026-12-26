@@ -1,0 +1,101 @@
+#include "controller_ui.h"
+
+#include <algorithm>
+#include <cmath>
+
+using namespace daisy;
+using namespace parceltouch;
+
+static constexpr uint8_t kUnsent = 0xFF; // no MIDI value, so the next pass sends the real one
+static constexpr uint8_t kChannelBits = kMidiChannel - 1;
+
+void ControllerUI::Init(DaisySeed& hw) {
+    _touch.Init(hw);
+
+    auto& k = _touch.knobs();
+    AnalogControl* pots[kPots] = { &k.s30(), &k.s31(), &k.s32(), &k.s33(), &k.s34(), &k.s35(), &k.s36(), &k.s37() };
+    std::copy(pots, pots + kPots, _pot);
+
+    // Start at the real positions, or every pot would sweep up from 0.
+    System::Delay(20);
+    for (uint8_t i = 0; i < kPots; i++) _smooth[i] = _pot[i]->GetRawFloat();
+    _resend_all();
+
+    MidiUsbHandler::Config config; // the Daisy's own USB port
+    _midi.Init(config);
+    _midi.StartReceive();
+}
+
+void ControllerUI::Process(DaisySeed& hw) {
+    const uint32_t now = System::GetNow();
+    _receive();
+    if (now - _last_scan >= kPadScanMs) {
+        _last_scan = now;
+        _touch.Process();
+        // Not the driver's touch callback: it waits up to 4 scans to measure velocity.
+        for (uint8_t i = 0; i < kPads; i++) _pad_now[i] = _touch.pads().IsTouched(i);
+    }
+    _read_pots();
+    _read_switches();
+    _send_next();
+    _show_led(hw, now);
+}
+
+void ControllerUI::_receive() {
+    _midi.Listen();
+    while (_midi.HasEvents()) {
+        MidiEvent e = _midi.PopEvent();
+        if (e.type == ControlChange && e.AsControlChange().control_number == kAskAll) _resend_all();
+    }
+}
+
+void ControllerUI::_resend_all() {
+    std::fill(_cc_sent, _cc_sent + kControls, kUnsent);
+}
+
+void ControllerUI::_read_pots() {
+    for (uint8_t i = 0; i < kPots; i++) {
+        // AnalogControl's own smoothing does nothing at this rate, so it happens here.
+        _smooth[i] += 0.08f * (_pot[i]->GetRawFloat() - _smooth[i]);
+        // Pots rarely reach the very ends, so stretch the range by 1 % on both sides.
+        const float v = std::clamp((_smooth[i] - 0.01f) / 0.98f, 0.f, 1.f) * 127.f;
+        // Moves only after 0.7 steps, or noise would flip between two values all the time.
+        if (fabsf(v - _cc_now[i]) > 0.7f) _cc_now[i] = static_cast<uint8_t>(v + 0.5f);
+    }
+}
+
+void ControllerUI::_read_switches() {
+    // B is the left switch. It lies flat: the driver's "up" is right.
+    const int left = _touch.switches().B(), right = _touch.switches().A();
+    _cc_now[kPots]     = left == Switch3::POS_DOWN ? 0 : left == Switch3::POS_UP ? 127 : 64;
+    _cc_now[kPots + 1] = right == Switch3::POS_UP ? 0 : right == Switch3::POS_DOWN ? 127 : 64;
+}
+
+// Sends one change per call. Messages sent back to back can get lost while USB is busy.
+void ControllerUI::_send_next() {
+    static constexpr uint8_t switches[2] = { kLeftSwitch, kRightSwitch };
+    for (uint8_t i = 0; i < kPads; i++) {
+        if (_pad_now[i] == _pad_sent[i]) continue;
+        uint8_t msg[3] = { static_cast<uint8_t>((_pad_now[i] ? 0x90 : 0x80) | kChannelBits),
+                           static_cast<uint8_t>(kFirstNote + i),
+                           _pad_now[i] ? kVelocity : uint8_t(0) };
+        _midi.SendMessage(msg, 3);
+        _pad_sent[i] = _pad_now[i];
+        return;
+    }
+    for (uint8_t i = 0; i < kControls; i++) {
+        if (_cc_now[i] == _cc_sent[i]) continue;
+        uint8_t msg[3] = { static_cast<uint8_t>(0xB0 | kChannelBits),
+                           i < kPots ? static_cast<uint8_t>(kFirstPot + i) : switches[i - kPots],
+                           _cc_now[i] };
+        _midi.SendMessage(msg, 3);
+        _cc_sent[i] = _cc_now[i];
+        return;
+    }
+}
+
+// On while a pad is touched, 2 blinks when the touch chip does not answer.
+void ControllerUI::_show_led(DaisySeed& hw, uint32_t now) {
+    const uint32_t t = now % 1200;
+    hw.SetLed(_touch.pads().Answers() ? _touch.pads().HasTouch() : t < 120 || (t > 240 && t < 360));
+}

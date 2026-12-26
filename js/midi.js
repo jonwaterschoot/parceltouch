@@ -1,4 +1,4 @@
-/* USB MIDI from a Simple Touch with the firmware in firmware/. Message numbers are listed in firmware/main.cpp. */
+/* USB MIDI from a Simple Touch with the firmware in firmware/. Message numbers are listed in firmware/config.h. */
 (function (root) {
   const PT = root.PT = root.PT || {};
   const NOTE = 36, POT = 20, SWITCH = 28, ASK_ALL = 119;
@@ -14,7 +14,9 @@
     }
     // Runs after connecting and each time something is plugged in or out.
     function find() {
-      const mine = ports => [...ports.values()].find(p => /daisy/i.test(p.name) && p.state === 'connected');
+      // The first firmware called itself "Daisy Seed Built In", and Windows may keep showing that name after an update.
+      const named = (ports, name) => [...ports.values()].find(p => name.test(p.name) && p.state === 'connected');
+      const mine = ports => named(ports, /parceltouch/i) || named(ports, /daisy/i);
       const next = mine(access.inputs) || null;
       if (next === input) return;
       if (input) input.onmidimessage = null;
