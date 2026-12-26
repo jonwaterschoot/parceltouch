@@ -7,6 +7,7 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - `npm run dev`: serves the game at http://localhost:8080.
 - `npm test`: run after every change to the game code.
 - `npm run engine`: run after every change in `engine/`, and rebuild the firmware.
+- `npm run panel`: run after every change to `js/board.js` or the colours in `js/art.js`. It writes `img/drawing.svg`.
 - A push to `main` publishes the live site.
 - Before merging, go through [doc/updating.md](doc/updating.md). It covers the changelog and version numbers.
 

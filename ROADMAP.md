@@ -2,10 +2,6 @@
 
 Plans for ParcelTouch, without dates. Finished work moves to the [changelog](CHANGELOG.md). The longer notes behind this list are in [doc/notes.md](doc/notes.md).
 
-## In progress
-
-- **Pixel panels:** find a way to use the pixel art Simple Touch in the [label designer](https://jonwaterschoot.github.io/simple-touch-labels/editor.html).
-
 ## Next
 
 - GitHub release 0.1.0 with the controller `.bin`.

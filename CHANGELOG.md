@@ -17,6 +17,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the stage buttons: a stage waits until the one before it has delivered. Tap a waiting stage to read what it needs. Finished stages stay open until you order again.
 - Added an intro on the first visit: what the game is, and where its trees, brains and drops come from. Read it again with About this game in the Menu.
 - Changed the sound of the Audrey III: a plucked string that feedback slowly takes over, like a scream from the next room. Without a game, soft taps hum and hard ones turn wilder.
+- Fixed a slight crackle in the Audrey III when several long notes sound together.
 
 ### Simple Touch
 
@@ -24,6 +25,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added play without a game: the instruments of the studio as phrases, as seven notes, or as an arp. Harder taps last longer, and the Audrey III goes from a hum to a wild scream.
 - Added an optional OLED, 128 × 32: racks, parcels, stage, money, days, hints and the control you moved last.
 - Added a browser build of the firmware, so the Simple Touch library can play it without a board.
+- Added the pixel art Simple Touch to the label file: the library shows it in Moss colours in the Dark theme.
 - Added the audio input: sound from the computer is mixed in while the right switch is in the centre or down.
 
 ### Working on the code

@@ -85,6 +85,20 @@ for (const [knob, most] of [[64, 0.7], [127, 0.9]]) {
   for (let i = 0; i < 200; i++) { e.say(51, i * 5 % 12); peak = Math.max(peak, e.run(0.1).peak); }
   check(peak < most, `200 fast taps, knobs at ${knob}: peak ${peak.toFixed(2)}`);
 }
+// Long low notes on top of each other, in the block size of the Simple Touch. When the compressor pulls the
+// level down too fast, every wave gets an edge that crackles. The fourth difference shows edges, not notes.
+{
+  const e = start(), last = [0, 0, 0, 0, 0];
+  let edge = 0;
+  for (let i = 0; i < 24; i++) {
+    e.x.message(0x90, i % 7, 1); e.x.message(0xa0, i % 7, 127);
+    for (let k = 0; k < 200; k++) for (const v of new Float32Array(e.x.memory.buffer, e.x.process(48), 48)) {
+      last.unshift(v); last.pop();
+      edge = Math.max(edge, Math.abs(last[0] - 4 * last[1] + 6 * last[2] - 4 * last[3] + last[4]));
+    }
+  }
+  check(edge < 0.005, `long notes of the Audrey III crackle: ${edge.toFixed(4)}`);
+}
 // The tempo is exact, and a second engine falls in step with the first.
 {
   const a = start(), b = start();
