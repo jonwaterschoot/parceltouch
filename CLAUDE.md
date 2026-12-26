@@ -1,0 +1,32 @@
+# ParcelTouch
+
+Parcel sorting puzzle for the browser, without a build step or dependencies. Controls, rules and the file list are in [README.md](README.md).
+
+## Commands
+
+- `npm run dev`: serves the game at http://localhost:8080.
+- `npm test`: run after every change to the game code.
+- A push to `main` publishes the live site.
+
+## Keep
+
+- Calm sorting. No clock, countdown or race.
+- A community project. Never present it as an official Synthux product.
+- Web app first, and simple. The Simple Touch is a controller first; its own sound comes later.
+- Look: dark pixel art in the Moss colours, quirky animations, glitches on errors.
+
+## Code
+
+- All input goes through `game.send()`: pointer, keyboard, MIDI and autoplay.
+- `rules.js`, `solver.js`, `levels.js`, `scales.js` and `game.js` make no browser calls, so they can be ported to C++.
+- At most 10 slots per stage, one for each of the pads P00 to P09.
+- Change these together: `simple-touch-labels.json`, the controls table in `README.md`, `firmware/config.h`, `js/midi.js`.
+- Firmware builds on the Synthux libDaisy fork, a submodule at the commit TouchMIDI uses. `firmware/touch/` comes from TouchMIDI: mark every change in its header comment.
+- Pads are read with `IsTouched()`. The touch callback in `firmware/touch/` waits up to 16 ms to measure velocity.
+- Sound must stay smooth on Android phones. Voices are rendered once into buffers, never built per note.
+- Firefox for Android and iPhones have no Web MIDI.
+
+## Related repos
+
+- [simple-touch-labels](https://github.com/jonwaterschoot/simple-touch-labels): panel outlines and the label format.
+- [simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web): switch pins, and runs firmware in a browser.

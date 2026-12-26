@@ -120,9 +120,22 @@ PT.game.send('undo')
 
 ## Licence and credits
 
-MIT, see [LICENSE](LICENSE). The firmware file also contains [libDaisy](https://github.com/electro-smith/libDaisy) (MIT) and the STM32 libraries that come with it, under their own licences.
+MIT, see [LICENSE](LICENSE). The firmware reads the controls with code from [TouchMIDI](https://github.com/Synthux-Academy/TouchMIDI) by Synthux Academy (MIT). Its `.bin` also contains [libDaisy](https://github.com/Synthux-Academy/libDaisy) and [DaisySP](https://github.com/electro-smith/DaisySP) (MIT), and the STM32 libraries that come with libDaisy, under their own licences.
 
 Pad outlines and control places come from [simple-touch-labels](https://github.com/jonwaterschoot/simple-touch-labels), traced there from the panel drawing by Roey Tsemah / Synthux Academy, adapted by Fabio Bartali. All rights to the original Simple Touch panel artwork and hardware design remain with Roey Tsemah / Synthux Academy.
+
+## Run it locally
+
+Needs [Node.js](https://nodejs.org/), and nothing from npm. Works offline.
+
+| Command | Function |
+|---|---|
+| `npm run dev` | Serves the game at http://localhost:8080. Reload after an edit |
+| `npm test` | Runs the test below |
+| `npm run flash:check` | Lists a Daisy in DFU mode |
+| `npm run flash` | Writes the controller firmware. Needs `dfu-util` and a Daisy in DFU mode |
+
+`npm run flash` overwrites the program in the Daisy's internal flash, and the Daisy bootloader if there is one.
 
 ## Test
 
