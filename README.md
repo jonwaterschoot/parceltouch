@@ -78,9 +78,10 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 | P03–P09 | Six instruments, one phrase each. P09 does nothing | Notes 1 to 7 of the scale | The same. Held pads play in turn |
 | P10, P11 | None | Previous, next instrument | Same |
 | P02 | None | None | Order: up, down, up and down, random |
+| S36 | Tempo of the phrases | None | Tempo: two notes to a beat |
 | P00 | None | None | Hold: goes on after you let go. Again to stop |
 | Left switch | None | Octave: low, middle, high | Same |
-| S30–S36 | As in the game, with all scales | Same | Same |
+| S30–S35 | As in the game, with all scales | Same | Same |
 | S37 | Volume | Same | Same |
 
 - **Harder taps last longer:** 2 to 15 notes of a phrase in the room, 0.06 to 2.7 seconds for a note. They do not get louder.

@@ -112,7 +112,7 @@ void Standalone::_arp(uint32_t now) {
     if (!_latch) _set = _down;
     if (!_set) return;
     if (_due && static_cast<int32_t>(now - _due) < 0) return;
-    const uint32_t step = 15000 / _tempo; // four to a beat
+    const uint32_t step = 30000 / _tempo; // eighth notes: two to a beat
     _due = _due && now - _due < step ? _due + step : now + step;
     _at = _next_key();
     _sound->Post(kKey, _instrument * 8 + _at, _octave);
