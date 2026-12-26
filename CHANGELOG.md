@@ -16,11 +16,12 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added a compressor over all sounds, so many at once no longer get loud or distort.
 - Changed the stage buttons: a stage waits until the one before it has delivered. Tap a waiting stage to read what it needs. Finished stages stay open until you order again.
 - Added an intro on the first visit: what the game is, and where its trees, brains and drops come from. Read it again with About this game in the Menu.
+- Changed the sound of the Audrey III: a plucked string that feedback slowly takes over, like a scream from the next room.
 
 ### Simple Touch
 
 - Added sound from the device. Right switch up: device. Centre: taps from the device, loops from the computer. Down: computer.
-- Added play without a game: the instruments of the studio as phrases, as seven notes, or as an arp. Harder taps last longer.
+- Added play without a game: the instruments of the studio as phrases, as seven notes, or as an arp. Harder taps last longer, and let the Audrey III reach its scream.
 - Added an optional OLED, 128 × 32: racks, parcels, stage, money, days, hints and the control you moved last.
 - Added the audio input: sound from the computer is mixed in while the right switch is in the centre or down.
 

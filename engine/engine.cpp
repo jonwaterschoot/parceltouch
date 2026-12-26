@@ -21,13 +21,15 @@ static constexpr Scale kScales[] = {
 static constexpr uint8_t kScaleCount = sizeof(kScales) / sizeof(kScales[0]);
 
 // Attacks stay under 15 ms, or a tap feels late.
-struct Voice { int8_t octave; uint32_t length; float pan, level; };
+// It is calculated at three pitches: low, and two more that are apart, in semitones from the root.
+struct Voice { int8_t octave; uint32_t length; float pan, level; int8_t low, apart; };
 static constexpr Voice kVoices[] = {
-    { 1, 91200, -0.35f, 0.42f },  // tree
-    { 2, 28800, 0.35f, 0.34f },   // drop
-    { 1, 115200, 0.12f, 0.36f },  // brain
-    { 0, 62400, 0.f, 0.5f },      // pad
-    { 0, 20160, 0.f, 0.2f },      // glitch, one pitch only
+    { 1, 91200, -0.35f, 0.42f, 0, 6 },  // tree
+    { 2, 28800, 0.35f, 0.34f, 0, 6 },   // drop
+    { 1, 115200, 0.12f, 0.36f, 0, 6 },  // brain
+    { 0, 62400, 0.f, 0.5f, 0, 6 },      // pad
+    { 0, 20160, 0.f, 0.2f, 0, 6 }, // glitch, one pitch only
+    { 0, 220800, -0.35f, 0.5f, -6, 12 }, // scream
 };
 
 // Loop rhythms: the steps in a bar on which a kind plays, bit n is step n.
@@ -73,7 +75,8 @@ static float Attack(float t, float s) { return 1.f - Exp(-t / s); }
 void Engine::_render(Kind k, uint8_t pitch, int16_t* out) {
     static constexpr float kTurn = 1.f / 6.2831853f;
     const Voice& v = kVoices[k];
-    const float hz = kRoot * Exp2(static_cast<float>(v.octave) + 0.5f * pitch);
+    const float hz = kRoot * Exp2(static_cast<float>(v.octave) + (v.low + v.apart * pitch) / 12.f);
+    if (k == SCREAM) return _render_scream(hz, out);
     const uint32_t fade = kTableRate * 3 / 100;
     for (uint32_t i = 0; i < v.length; i++) {
         const float t = static_cast<float>(i) / kTableRate;
@@ -116,12 +119,82 @@ void Engine::_render(Kind k, uint8_t pitch, int16_t* out) {
     }
 }
 
+// The Audrey III: a plucked string in a loop with feedback, as heard from the next room. The feedback starts
+// late and grows until the string sings one overtone by itself, then climbs to a higher one.
+struct Overtone {
+    float times;        // of the pitch of the string: 1 is the note itself
+    float from, grow;   // seconds until it starts, and until its feedback is at full strength
+    float loud;         // where it stops growing
+};
+struct Scream {
+    Overtone low, high;
+    float leave;        // how much of the low one goes when the high one comes, 1 is all
+    float push, ring;   // how fast the feedback grows and how fast the string decays, per second
+    float wobble;       // of the pitch, 0.01 is 17 cents
+    float wall;         // Hz, what is higher stays in the other room
+    float drive;        // rounds the peaks off
+    float level;        // evens out the versions
+};
+#ifdef AUDREY_WILD // the other version, until one is chosen
+static constexpr Scream kScream = { { 2.f, 0.12f, 0.3f, 0.26f }, { 3.f, 0.8f, 0.5f, 0.32f }, 0.85f, 16.f, 3.f, 0.006f, 2600.f, 3.f, 0.72f };
+#else
+static constexpr Scream kScream = { { 1.f, 0.2f, 0.5f, 0.24f }, { 2.f, 0.6f, 0.7f, 0.3f }, 0.75f, 11.f, 2.4f, 0.0035f, 1500.f, 1.f, 1.f };
+#endif
+
+static float Ramp(float x) { x = Max(0.f, Min(1.f, x)); return x * x * (3.f - 2.f * x); }
+
+void Engine::_render_scream(float hz, int16_t* out) {
+    static constexpr uint32_t kLine = 1024; // room for 47 Hz
+    static constexpr float kNarrow = 0.15f; // how close to an overtone the feedback listens
+    const Voice& v = kVoices[SCREAM];
+    const Scream& s = kScream;
+    const float period = kTableRate / hz, loss = 1.f - s.ring / hz, gain = (s.push + s.ring) / hz;
+    float line[kLine] = {};
+    // Plucked at a quarter of its length, without an offset.
+    const uint32_t whole = static_cast<uint32_t>(period);
+    for (uint32_t i = 0; i < whole; i++) {
+        const float x = i / period;
+        line[kLine - whole + i] = 0.7f * ((x < 0.25f ? 4.f * x : (1.f - x) * 1.3333f) - 0.5f);
+    }
+    struct Band { const Overtone& o; float turn, low, band; } bands[] = {
+        { s.low, 6.2831853f * s.low.times * hz / kTableRate, 0.f, 0.f }, { s.high, 6.2831853f * s.high.times * hz / kTableRate, 0.f, 0.f } };
+    float a = 0.f, b = 0.f, wall = 0.f, far = 0.f;
+    const float shade = 1.f - Exp(-6.2831853f * s.wall / kTableRate);
+    for (uint32_t i = 0; i < v.length; i++) {
+        const float t = static_cast<float>(i) / kTableRate;
+        // The string, one period ago.
+        const float back = period * (1.f + s.wobble * Ramp(t - s.low.from) * Sin(5.2f * t)) - 1.f;
+        const uint32_t n = static_cast<uint32_t>(back), at = i + 2 * kLine - n;
+        const float now = line[at % kLine], before = line[(at - 1) % kLine], x = now + (before - now) * (back - n);
+        const float dull = 0.25f * (x + b) + 0.5f * a; // a delay of one sample, counted in back
+        b = a;
+        a = x;
+        // What comes back from the room: only near the overtones, and never more than the string loses at that level.
+        const float climb = Ramp((t - s.high.from) / s.high.grow), strength[] = { Ramp((t - s.low.from) / s.low.grow) * (1.f - s.leave * climb), climb };
+        float room = 0.f;
+        for (int k = 0; k < 2; k++) {
+            Band& f = bands[k];
+            f.low += f.turn * f.band;
+            f.band += f.turn * (dull - f.low - kNarrow * f.band);
+            const float most = f.o.loud * s.ring / (s.push + s.ring), heard = kNarrow * f.band;
+            room += heard / (1.f + Abs(heard) / most) * strength[k];
+        }
+        line[i % kLine] = dull * loss + room * gain;
+        // Through the wall.
+        const float bent = dull * (1.f + s.drive) / (1.f + s.drive * Abs(dull));
+        wall += shade * (bent - wall);
+        far += shade * (wall - far);
+        const float end = Attack(t, 0.003f) * Ramp((v.length - i) / (0.9f * kTableRate));
+        out[i] = static_cast<int16_t>(Max(-1.f, Min(1.f, far * v.level * s.level * end)) * 32767.f);
+    }
+}
+
 void Engine::Init(float rate, int16_t* tables, float* echo_a, float* echo_b, size_t echo_size) {
     _rate = rate;
     _echo_a = echo_a;
     _echo_b = echo_b;
     _echo_size = echo_size;
-    // Three pitches for each voice, half an octave apart, so that no note is stretched far.
+    // Three pitches for each voice, so that no note is stretched far.
     for (uint8_t k = 0; k < KINDS; k++) {
         for (uint8_t i = 0; i < (k == GLITCH ? 1 : 3); i++) {
             _render(static_cast<Kind>(k), i, tables);
@@ -152,19 +225,23 @@ void Engine::_play(Kind k, int semitone, float wait, float gain, int8_t song) {
         const uint32_t left = x.data ? x.wait + x.length - static_cast<uint32_t>(x.at >> 32) : 0;
         if (left < least) { least = left; n = &x; }
     }
-    const int near = k == GLITCH || semitone < 3 ? 0 : semitone < 9 ? 1 : 2;
-    const float speed = k == GLITCH ? 1.f : Exp2(static_cast<float>(semitone - 6 * near) / 12.f);
+    const Voice& v = kVoices[k];
+    const int above = semitone - v.low + v.apart / 2;
+    const int near = k == GLITCH || above < v.apart ? 0 : above < 2 * v.apart ? 1 : 2;
+    const float speed = k == GLITCH ? 1.f : Exp2(static_cast<float>(semitone - v.low - v.apart * near) / 12.f);
     n->data = _table[k][near];
-    n->length = kVoices[k].length;
+    n->length = v.length;
     n->wait = static_cast<uint32_t>(Max(0.f, wait));
     n->at = 0;
     n->step = static_cast<uint64_t>(speed * (kTableRate / _rate) * 4294967296.f);
     n->gain = gain / 32768.f;
-    n->kind = k;
+    n->kind = k == SCREAM ? TREE : k;
     n->song = song;
     n->key = _key;
-    n->hold = UINT32_MAX;
+    // A scream holds on by itself, so it always gets an end.
+    n->hold = k == SCREAM ? static_cast<uint32_t>(1.3f * _rate) : UINT32_MAX;
     n->fade = 0.f;
+    n->sink = k == SCREAM ? 0.5f : 0.12f;
 }
 
 // degree counts from the root in the voice's own octave.
@@ -233,7 +310,7 @@ void Engine::_cue(uint8_t cue) {
 void Engine::_phrase(uint8_t instrument, float wait) {
     static constexpr int8_t swell[] = { 0, 4, 2, 7 }, pluck[] = { 0, 2, 4, 5, 4, 7 }, loop[] = { 0, 4, 2, 0, 4, 2, 0, 4 }, beeps[] = { 0, 0, 3, 0, 5 },
         strum[] = { 0, 2, 4, 7, 9 }, kick[] = { 0, 0, 0, 0 }, tick[] = { 7, 7, 7 };
-    if (instrument == 0) _line(TREE, swell, 4, 0.22f, wait, 0.8f);
+    if (instrument == 0) _line(SCREAM, swell, 4, 0.22f, wait, 0.8f);
     if (instrument == 1) _line(PAD, pluck, 6, 0.15f, wait, 0.8f);
     if (instrument == 2) _line(BRAIN, loop, 8, 0.17f, wait, 0.7f);
     if (instrument == 3) _line(DROP, beeps, 5, 0.2f, wait, 0.8f);
@@ -264,6 +341,8 @@ void Engine::_stop(uint8_t key) {
         if (n.wait) n.data = nullptr;
         n.key = kNoKey;
         n.hold = 0;
+        n.fade = 0.f; // a scream that sinks slowly goes faster now
+        n.sink = 0.12f;
     }
 }
 
@@ -274,9 +353,8 @@ void Engine::_key_down(uint8_t key, uint8_t octave) {
     _stop(key);
     _key = key;
     switch (instrument) {
-        case 0: // Audrey III: a reed with a slow glow under it
-            _note(TREE, d, 0.f, 0.8f);
-            _note(BRAIN, d - kScales[_scale].length, 0.f, 0.45f);
+        case 0: // Audrey III: a string that feedback takes over
+            _note(SCREAM, d, 0.f, 1.05f);
             break;
         case 1: // Simple Touch: a pluck
             _note(PAD, d, 0.f, 0.9f);
@@ -308,13 +386,18 @@ void Engine::_key_down(uint8_t key, uint8_t octave) {
 
 void Engine::_key_length(uint8_t key, uint8_t length) {
     const float seconds = 0.06f * Exp2(length * (5.5f / 127.f));
-    for (Note& n : _notes) if (n.data && n.key == key) n.hold = static_cast<uint32_t>(seconds * _rate);
+    for (Note& n : _notes) {
+        if (!n.data || n.key != key) continue;
+        n.hold = static_cast<uint32_t>(seconds * _rate);
+        if (key < 8 || key == kRiffKey) n.sink = 0.12f + 0.3f * seconds; // a scream sinks away
+    }
 }
+
 
 // The phrases of the studio, as long as asked. Each round starts two steps of the scale higher.
 void Engine::_riff(uint8_t instrument, uint8_t count) {
     static constexpr struct { Kind kind; uint8_t length, gap; float gain; int8_t notes[8]; } riffs[] = {
-        { TREE, 4, 2, 0.8f, { 0, 4, 2, 7 } },
+        { SCREAM, 4, 2, 0.6f, { 0, 4, 2, 7 } },
         { PAD, 6, 1, 0.8f, { 0, 2, 4, 5, 4, 7 } },
         { BRAIN, 8, 1, 0.9f, { 0, 4, 2, 0, 4, 2, 0, 4 } },
         { DROP, 5, 1, 1.4f, { 0, 0, 3, 0, 5 } },
@@ -332,6 +415,7 @@ void Engine::_riff(uint8_t instrument, uint8_t count) {
         if (instrument == 5 && i % 2) _note(DROP, 7, i * r.gap * step, 0.45f);
         else _note(r.kind, r.notes[i % r.length] + up, i * r.gap * step, r.gain);
     }
+    if (instrument == 0) _key_length(kRiffKey, 40 + 5 * count); // a harder tap also lets the feedback go further
     _key = kNoKey;
 }
 
@@ -536,7 +620,7 @@ void Engine::_filter(const Filter& f, State& s, float* x, size_t size) {
 void Engine::Process(float* left, float* right, size_t size) {
     _run_songs(size);
 
-    bool used[KINDS][2] = {};
+    bool used[kBuses][2] = {};
     for (Note& n : _notes) {
         if (!n.data) continue;
         size_t i = 0;
@@ -550,7 +634,7 @@ void Engine::Process(float* left, float* right, size_t size) {
         if (n.hold > size) n.hold -= n.hold == UINT32_MAX ? 0 : size;
         else {
             n.hold = 0;
-            if (n.fade == 0.f) n.fade = n.gain / (0.12f * _rate);
+            if (n.fade == 0.f) n.fade = n.gain / (n.sink * _rate);
             fade = n.fade;
         }
         float* bus = _bus[n.kind][to];
@@ -574,7 +658,7 @@ void Engine::Process(float* left, float* right, size_t size) {
 
     float tl[kMaxBlock] = {}, tr[kMaxBlock] = {}, sl[kMaxBlock] = {}, sr[kMaxBlock] = {};
     const float glide = Min(1.f, size / (0.03f * _rate)); // settles in about 0.1 s
-    for (uint8_t k = 0; k < KINDS; k++) {
+    for (uint8_t k = 0; k < kBuses; k++) {
         if (k < kTuned && Abs(_tone_to[k] - _tone[k]) > 0.0005f) { _glide(_tone[k], _tone_to[k], glide); _tune(k); }
         const float pan = (kVoices[k].pan + 1.f) * 0.125f, gl = Sin(pan + 0.25f), gr = Sin(pan);
         for (uint8_t to = 0; to < 2; to++) {
