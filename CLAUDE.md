@@ -30,7 +30,7 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - Change these together: `engine/messages.h` and `js/sound.js`. The scales in `engine/engine.cpp` and `js/scales.js`. The knob numbers in `engine/messages.h` and `firmware/config.h`.
 - Change these together: the `Show` numbers in `firmware/config.h` and `js/oled.js`. The scale names in `firmware/display/screen.cpp` and `js/scales.js`.
 - The OLED is optional and shares I2C1 with the touch chip: call `WaitIdle()` before any other transfer. `display/screen.cpp` only draws what it is told and knows no rules.
-- The firmware has 128 KB of flash, 91 % used.
+- The firmware has 128 KB of flash, 92 % used.
 - Firefox for Android and iPhones have no Web MIDI.
 
 ## Related repos
