@@ -23,9 +23,9 @@
       if (cmd === 'listen' || cmd === 'push') { game.send('cancel'); return setMode(mode === cmd ? '' : cmd); }
       setMode('');
       if (app[cmd]) return app[cmd]();
-      if ((cmd === 'next' || cmd === 'press') && view.skip()) return; // a tap during a scene only ends it
+      if (['next', 'press', 'home'].includes(cmd) && view.skip()) return; // a tap during a scene only ends it
       game.send(cmd, n);
-      if (cmd === 'next') $(game.state.arrived ? 'next' : 'slot0').focus({ preventScroll: true });
+      if (cmd === 'next' || cmd === 'home') $(game.state.arrived || game.state.home ? 'next' : 'slot0').focus({ preventScroll: true });
     }
     const slotAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-slot]:not([data-cmd])')?.dataset.slot;
     const slotOf = el => el.id === 'stock' ? stock() : +el.dataset.slot;
@@ -77,7 +77,7 @@
     $('tempo').max = PT.TEMPO.max;
     $('tempo').addEventListener('input', e => game.send('tempo', +e.target.value));
 
-    const keys = { z: 'undo', Backspace: 'undo', p: 'push', t: 'throwOut', s: 'send', k: 'stock', h: 'hint', a: 'auto', l: 'listen', r: 'restart', n: 'next', m: 'menu', Escape: 'cancel' };
+    const keys = { z: 'undo', Backspace: 'undo', p: 'push', t: 'throwOut', s: 'send', k: 'stock', h: 'hint', a: 'auto', l: 'listen', r: 'restart', n: 'next', m: 'menu', d: 'home', Escape: 'cancel' };
     addEventListener('keydown', e => {
       if (e.altKey || e.repeat || $('menu').open) return;
       if (!e.ctrlKey && !e.metaKey && view.skip()) return e.preventDefault(); // the first key only ends a travel scene
@@ -85,7 +85,7 @@
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (e.ctrlKey || e.metaKey) { if (k === 'z') { e.preventDefault(); run('undo'); } return; }
       const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code), n = stock();
-      const closed = game.state.arrived || game.state.bankrupt;
+      const closed = game.state.home || game.state.arrived || game.state.bankrupt;
       if (digit) {
         const i = digit[1] - 1;
         if (closed) return slot(i); // plays an instrument in the studio

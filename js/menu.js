@@ -30,6 +30,7 @@
       if (b.dataset.scale) game.send('scale', +b.dataset.scale);
       if (b.id === 'sound') { sound.mute(!sound.muted); keep(); }
       if (b.id === 'close') box.close();
+      if (b.id === 'visit') { box.close(); if (!g.home) game.send('home'); }
       if (b.id === 'reset') { ask(true); $('keep').focus(); }
       if (b.id === 'keep') { ask(false); $('reset').focus(); }
       if (b.id === 'erase') { game.send('reset'); box.close(); }

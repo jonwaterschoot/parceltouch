@@ -31,6 +31,7 @@ The shop is invented and does not stand for a real one.
 | Hear a rack top to bottom | Listen, then a rack | `L`, then a number, or `Shift` + number |
 | Let the creatures play, or take over | Autoplay, or tap a rack to take over | `A` |
 | Tempo, 40 to 200 beats per minute | Tempo slider | `-`, `+` |
+| Visit the studio, or go back to the stage | Red door at the end of the line, or Menu | `D` |
 | Restart stage, next stage | Restart stage, Next stage | `R`, `N` |
 | Sound on or off, scales, full reset | Menu | `M` |
 
@@ -105,8 +106,10 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 ## The parcel and the studio
 
 - After stage 5 the owl knocks and the door opens on an artist's studio. Open the door, open the parcel, order again: all three are the Next button, `N` or P11.
-- Each run brings one instrument: Audrey III, Simple Touch, Spotykach, then a DIY kit. They stay in the studio. From the fifth run on, the instrument walks on to a friend.
-- Tap an instrument to hear it, or use `1` to `4`, or pads P03 to P06 on the Simple Touch.
+- The studio is open at any time, through the red door or `D`. The stage waits as you left it.
+- Each run brings one instrument: Audrey III, Simple Touch, Spotykach, DIY kit, guitar, rhythm box, and then more of each. They fill three tables, stack up and hang on the wall. The studio holds 20. After that they walk on to a friend.
+- The room is wider than the screen. Swipe, scroll or drag it sideways.
+- Tap an instrument to hear it. `1` to `8`, or the rack pads on the Simple Touch, play the first eight.
 - With reduced motion set on the device, the parcel opens without the scene.
 - The instruments are drawn by a fan. Their sounds are made up for the game, not recorded from the real ones.
 
@@ -124,6 +127,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `js/solver.js` | Finds a solution, for hints and tests |
 | `js/art.js` | Sprites, colours, background. Replace to change the look |
 | `js/studio.js` | The front door, the studio and the instruments in the parcel |
+| `js/collection.js` | Which instruments come, in what order, and where they stand |
 | `js/scales.js` | Scales and their prices |
 | `js/sound.js` | Voices, melody and loops |
 | `js/board.js`, `js/device.js`, `js/midi.js` | Picture of the Simple Touch, what its controls do, USB MIDI |
@@ -132,7 +136,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
 
-`rules.js`, `solver.js`, `levels.js`, `scales.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Money is the exception: it moves in steps of €0.50, so count half euros there.
+`rules.js`, `solver.js`, `levels.js`, `scales.js`, `collection.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Money is the exception: it moves in steps of €0.50, so count half euros there.
 
 A controller calls the same commands as the keyboard. No stage has more than 8 racks and vehicles, so each has its own pad on the Simple Touch. Try it in the browser console:
 
