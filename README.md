@@ -166,6 +166,8 @@ The fonts are [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) a
 
 The owl and the other creatures are drawn after photos from Jon Waterschoot.
 
+The Audrey III, Simple Touch and Spotykach in the studio are fan drawings of instruments by Synthux Academy. All rights to the originals remain with their makers.
+
 ## Run it locally
 
 Needs [Node.js](https://nodejs.org/), and nothing from npm. Works offline.
