@@ -6,13 +6,14 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 
 - `npm run dev`: serves the game at http://localhost:8080.
 - `npm test`: run after every change to the game code.
+- `npm run engine`: run after every change in `engine/`, and rebuild the firmware.
 - A push to `main` publishes the live site.
 
 ## Keep
 
 - Calm sorting. No clock, countdown or race.
 - A community project. Never present it as an official Synthux product.
-- Web app first, and simple. The Simple Touch is a controller first; its own sound comes later.
+- Web app first, and simple. The Simple Touch is a controller first, and makes the same sound as the browser.
 - Look: dark pixel art in the Moss colours, quirky animations, glitches on errors.
 
 ## Code
@@ -24,6 +25,9 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - Firmware builds on the Synthux libDaisy fork, a submodule at the commit TouchMIDI uses. `firmware/touch/` comes from TouchMIDI: mark every change in its header comment.
 - Pads are read with `IsTouched()`. The touch callback in `firmware/touch/` waits up to 16 ms to measure velocity.
 - Sound must stay smooth on Android phones. Voices are rendered once into buffers, never built per note.
+- All sound is made in `engine/`: C++ without heap or C library, for both the browser and the Daisy. `js/sound.js` only sends it messages.
+- Change these together: `engine/messages.h` and `js/sound.js`. The scales in `engine/engine.cpp` and `js/scales.js`. The knob numbers in `engine/messages.h` and `firmware/config.h`.
+- The firmware has 128 KB of flash, 84 % used.
 - Firefox for Android and iPhones have no Web MIDI.
 
 ## Related repos

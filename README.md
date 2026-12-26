@@ -24,7 +24,7 @@ Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` i
 
 ## Play on a Simple Touch
 
-A Synthux Simple Touch with a Daisy Seed plays the game over USB MIDI. It sends its controls and makes no sound yet. On screens of 1180 pixels and wider, a drawn one stands beside the game and works with the mouse.
+A Synthux Simple Touch with a Daisy Seed plays the game over USB MIDI. It makes the game's sound too, with the same engine as the browser. On screens of 1180 pixels and wider, a drawn one stands beside the game and works with the mouse.
 
 ### Install
 
@@ -48,13 +48,23 @@ Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer
 | S36 | Tempo | 40 to 200 beats per minute | CC 26 |
 | S37 | Loop level | Silent to twice the usual level | CC 27 |
 | Left switch | What the pads do | Left: play. Centre: push over. Right: listen | CC 28: 0, 64, 127 |
-| Right switch | Sound | No effect yet. Up: device. Centre: both. Down: computer | CC 29: 0, 64, 127 |
+| Right switch | Sound | Up: device. Centre: taps from the device, loops from the computer. Down: computer | CC 29: 0, 64, 127 |
 | P03–P09 | Racks and vehicles 1 to 7 | Tap one to pick up, another to place | Notes 39 to 45 |
 | P00 | Rack or vehicle 8 | Same | Note 36 |
 | P01 | None | Hard to touch, so not used | Note 37 |
 | P02 | Undo | One move back | Note 38 |
 | P10 | Hint | Shows the next step | Note 46 |
 | P11 | Next | Next stage, or send a mixed load | Note 47 |
+
+### Mix the computer's sound in
+
+1. Connect the headphone output of the computer, tablet or phone to the audio input of the Simple Touch with a stereo cable.
+2. Listen to the output of the Simple Touch.
+3. Put the right switch in the centre. S37 sets the level of the loops.
+
+The audio input is on in the centre and lower positions, also for other sound from the computer. It is off in the upper position. If you hear a hum, power the Simple Touch from another USB source than the computer, or try a ground loop isolator. A phone needs a USB-C adapter with both data and audio.
+
+Without a game connected, the Simple Touch is silent. Sound off in the Menu silences the game on both sides.
 
 The game sends CC 119 to ask for all positions. Tone, echo and loop level are not saved: a connected device sends its own.
 
@@ -86,6 +96,7 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 - Each kind has its own voice and range. A star label answers upwards, a moon downwards.
 - Taps walk through the chosen scale and land on the chord of the loop. Loops write new phrases every 8 bars.
 - Major pentatonic is free. Other scales cost €5 to €12 once, and stay yours after a restart or bankruptcy.
+- The engine is C++, in `engine/`. The browser runs it as WebAssembly, the Simple Touch as part of its firmware.
 - A finished stage plays its own reward piece in the chosen scale. It fades out during the travel scene to the next stage.
 - Tap the scene or press any key to skip it. With reduced motion set on the device, no scene plays.
 - On Android, Bluetooth adds delay the game cannot remove. The Menu shows the delay the browser reports.
@@ -104,9 +115,11 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `js/solver.js` | Finds a solution, for hints and tests |
 | `js/art.js` | Sprites, colours, background. Replace to change the look |
 | `js/scales.js` | Scales and their prices |
-| `js/sound.js` | Voices, melody and loops |
+| `engine/` | Sound engine in C++: voices, melody, loops, echo. [How to build it](engine/README.md) |
+| `js/sound.js` | Tells the engine what happens in the game |
+| `js/engine-wasm.js` | The engine for the browser, built from `engine/`. Do not edit |
 | `js/board.js`, `js/device.js`, `js/midi.js` | Picture of the Simple Touch, what its controls do, USB MIDI |
-| `firmware/` | Controller firmware for the Daisy Seed, [how to build it](firmware/README.md) |
+| `firmware/` | Firmware for the Daisy Seed, [how to build it](firmware/README.md) |
 | `simple-touch-labels.json` | Control labels and MIDI numbers for the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/) |
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
@@ -134,18 +147,21 @@ Needs [Node.js](https://nodejs.org/), and nothing from npm. Works offline.
 | Command | Function |
 |---|---|
 | `npm run dev` | Serves the game at http://localhost:8080. Reload after an edit |
-| `npm test` | Runs the test below |
+| `npm test` | Runs the tests below |
+| `npm run engine` | Builds the sound engine for the browser. Needs clang, see [engine/README.md](engine/README.md) |
 | `npm run flash:check` | Lists a Daisy in DFU mode |
-| `npm run flash` | Writes the controller firmware. Needs `dfu-util` and a Daisy in DFU mode |
+| `npm run flash` | Writes the firmware. Needs `dfu-util` and a Daisy in DFU mode |
 
 `npm run flash` overwrites the program in the Daisy's internal flash, and the Daisy bootloader if there is one.
 
 ## Test
 
 ```
-node test/levels.test.js
+npm test
 ```
 
-Fails when a stage cannot be finished or when hints cannot repair a messy game. Run it after every change to `levels.js` or `rules.js`.
+`test/levels.test.js` fails when a stage cannot be finished or when hints cannot repair a messy game. Run it after every change to `levels.js` or `rules.js`.
 
-Every push to `main` runs the test and then publishes the game to GitHub Pages.
+`test/sound.test.js` fails when a sound is missing or clips, or when `js/engine-wasm.js` is older than `engine/`.
+
+Every push to `main` runs the tests and then publishes the game to GitHub Pages.

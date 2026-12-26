@@ -9,7 +9,8 @@ using namespace parceltouch;
 static constexpr uint8_t kUnsent = 0xFF; // no MIDI value, so the next pass sends the real one
 static constexpr uint8_t kChannelBits = kMidiChannel - 1;
 
-void ControllerUI::Init(DaisySeed& hw) {
+void ControllerUI::Init(DaisySeed& hw, Sound& sound) {
+    _sound = &sound;
     _touch.Init(hw);
 
     auto& k = _touch.knobs();
@@ -45,7 +46,10 @@ void ControllerUI::_receive() {
     _midi.Listen();
     while (_midi.HasEvents()) {
         MidiEvent e = _midi.PopEvent();
-        if (e.type == ControlChange && e.AsControlChange().control_number == kAskAll) _resend_all();
+        if (e.type == ControlChange && e.data[0] == kAskAll) _resend_all();
+        else if (e.type == ControlChange) _sound->Post(kControl, e.data[0], e.data[1]);
+        else if (e.type == ProgramChange) _sound->Post(kScale, e.data[0], 0);
+        else if (e.type == PitchBend) _sound->Post(kTempo, e.data[0], e.data[1]);
     }
 }
 
@@ -69,11 +73,12 @@ void ControllerUI::_read_switches() {
     const int left = _touch.switches().B(), right = _touch.switches().A();
     _cc_now[kPots]     = left == Switch3::POS_DOWN ? 0 : left == Switch3::POS_UP ? 127 : 64;
     _cc_now[kPots + 1] = right == Switch3::POS_UP ? 0 : right == Switch3::POS_DOWN ? 127 : 64;
+    _cc_now[kPots + 2] = 1;
 }
 
 // Sends one change per call. Messages sent back to back can get lost while USB is busy.
 void ControllerUI::_send_next() {
-    static constexpr uint8_t switches[2] = { kLeftSwitch, kRightSwitch };
+    static constexpr uint8_t others[3] = { kLeftSwitch, kRightSwitch, kHasSound };
     for (uint8_t i = 0; i < kPads; i++) {
         if (_pad_now[i] == _pad_sent[i]) continue;
         uint8_t msg[3] = { static_cast<uint8_t>((_pad_now[i] ? 0x90 : 0x80) | kChannelBits),
@@ -86,7 +91,7 @@ void ControllerUI::_send_next() {
     for (uint8_t i = 0; i < kControls; i++) {
         if (_cc_now[i] == _cc_sent[i]) continue;
         uint8_t msg[3] = { static_cast<uint8_t>(0xB0 | kChannelBits),
-                           i < kPots ? static_cast<uint8_t>(kFirstPot + i) : switches[i - kPots],
+                           i < kPots ? static_cast<uint8_t>(kFirstPot + i) : others[i - kPots],
                            _cc_now[i] };
         _midi.SendMessage(msg, 3);
         _cc_sent[i] = _cc_now[i];

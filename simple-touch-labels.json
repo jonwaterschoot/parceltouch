@@ -3,10 +3,10 @@
   "firmware": {
     "name": "ParcelTouch",
     "author": "Jon Waterschoot",
-    "version": "0.1",
-    "description": "USB MIDI controller for ParcelTouch, a calm parcel sorting game in the browser. Makes no sound yet.",
+    "version": "0.2",
+    "description": "USB MIDI controller and sound for ParcelTouch, a calm parcel sorting game in the browser.",
     "repo": "https://github.com/jonwaterschoot/parceltouch",
-    "notes": "Play at [jonwaterschoot.github.io/parceltouch](https://jonwaterschoot.github.io/parceltouch/) and press **Connect by USB**.\n\n- **P03–P09**: racks and vehicles 1 to 7\n- **P00**: rack or vehicle 8\n- **P11**: next stage, or send a mixed load\n- **S07/S08**: has no effect until the device makes sound"
+    "notes": "Play at [jonwaterschoot.github.io/parceltouch](https://jonwaterschoot.github.io/parceltouch/) and press **Connect by USB**.\n\n- **P03–P09**: racks and vehicles 1 to 7\n- **P00**: rack or vehicle 8\n- **P11**: next stage, or send a mixed load\n- **S07/S08**: up, sound from the device. Centre, taps from the device and loops from the computer. Down, sound from the computer\n- **Audio input**: mixed in while S07/S08 is in the centre or down"
   },
   "modifiers": [],
   "labels": {

@@ -1,0 +1,120 @@
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+#include "messages.h"
+
+namespace parceltouch {
+
+// All sounds of the game: voices, taps, loops, rewards, tone, echo.
+// Runs on the Daisy (firmware/sound.cpp) and in the browser (engine/web.cpp). No heap, no C library.
+//
+// Init() calculates every voice once into tables. A note only plays a table back, which costs
+// a phone little enough to stay smooth.
+class Engine {
+public:
+    static constexpr uint32_t kTableRate = 48000;
+    static constexpr size_t kTableSamples = (91200 + 28800 + 115200 + 62400) * 3 + 20160;
+    static constexpr size_t kMaxBlock = 128;
+
+    // echo_size: at least 0.57 s of samples, or slow tempos get a shorter echo.
+    // echo_a and echo_b have to be zero.
+    void Init(float rate, int16_t* tables, float* echo_a, float* echo_b, size_t echo_size);
+    // Call it from the same thread as Process().
+    void Message(uint8_t status, uint8_t a, uint8_t b);
+    // At most kMaxBlock samples.
+    void Process(float* left, float* right, size_t size);
+
+    // For whoever keeps time with the loops.
+    uint32_t Beats() const { return _beats; }       // counts up on each beat
+    uint32_t SinceBeat() const { return _since_beat; } // samples, from the end of the last block
+    uint8_t Beat() const { return _beat; }          // 0 to 3 in the bar
+    uint8_t Bar() const { return _beat_bar; }
+
+    // Hz of a degree of a scale. 0 is the root, others continue in the next octaves.
+    static float Degree(uint8_t scale, int degree);
+
+private:
+    enum Kind : uint8_t { TREE, DROP, BRAIN, PAD, GLITCH, KINDS };
+    static constexpr uint8_t kTuned = 4, kNotes = 64, kSongSlots = 4;
+
+    struct Note {
+        const int16_t* data;
+        uint32_t length;
+        uint32_t wait;   // samples until it starts
+        uint64_t at, step; // 32.32
+        float gain;
+        Kind kind;
+        int8_t song;     // -1 for a tap
+    };
+    struct Song {
+        uint8_t kinds;   // one bit each
+        int8_t reward;   // -1 for the loops while sorting
+        const int8_t* chords;
+        uint8_t step, bar;
+        bool started;
+        float next;      // samples until step
+        uint16_t phrase[kTuned][2]; // bit n is step n
+        int run;
+        float gain, fade; // fade is per sample
+    };
+    struct Filter { float b0, b1, b2, a1, a2; };
+    struct State { float z1, z2; };
+
+    void _render(Kind k, uint8_t pitch, int16_t* out);
+    void _play(Kind k, int semitone, float wait, float gain, int8_t song);
+    void _note(Kind k, int degree, float seconds, float gain = 1.f, int8_t song = -1);
+    void _line(Kind k, const int8_t* degrees, uint8_t count, float gap, float wait, float gain);
+    void _parcel(uint8_t parcel, int degree, float seconds);
+    void _cue(uint8_t cue);
+    void _phrase(uint8_t instrument, float wait);
+    void _unwrap(uint8_t instrument);
+    int _wander(int from, int lo, int hi);
+    int _chord_tone(int degree) const;
+
+    void _new_song(int8_t reward);
+    void _fade(float seconds);
+    void _set_song(uint8_t value);
+    void _follow(uint8_t bar);
+    void _new_phrases(Song& x);
+    void _compose(int8_t slot, float wait);
+    void _run_songs(size_t size);
+
+    void _tune(uint8_t kind);
+    static void _filter(const Filter& f, State& s, float* x, size_t size);
+    static float _glide(float& value, float target, float rate) { return value += (target - value) * rate; }
+
+    uint32_t _random() { _seed ^= _seed << 13; _seed ^= _seed >> 17; _seed ^= _seed << 5; return _seed; }
+    float _chance() { return static_cast<float>(_random() >> 8) * (1.f / 16777216.f); }
+    template <size_t N> int _pick(const int8_t (&x)[N]) { return x[_random() % N]; }
+    float _step_time() const { return 15.f / _tempo * _rate; } // samples. 4 steps make a beat, 16 a bar
+
+    float _rate = 48000.f;
+    uint32_t _seed = 0x9E3779B9;
+    const int16_t* _table[KINDS][3] = {};
+    Note _notes[kNotes] = {};
+    Song _songs[kSongSlots] = {};
+    int8_t _now = 0; // the song that is not on its way out
+    int _melody = 2; // the last degree a tap played, so taps in a row form a line
+
+    uint8_t _scale = 0, _parts = kTaps | kSongs;
+    float _tempo = 72.f;
+    float _tone_to[kTuned] = {}, _tone[kTuned] = {};
+    float _echo_to = 0.5f, _echo = 0.5f, _loops_to = 0.5f, _loops = 0.5f;
+    float _taps_on = 1.f, _songs_on = 1.f, _echo_on = 1.f;
+
+    Filter _low[kTuned] = {}, _high[kTuned] = {}, _dull = {};
+    State _low_z[kTuned][2] = {}, _high_z[kTuned][2] = {}, _dull_z = {}; // [0] taps, [1] loops
+    float* _echo_a = nullptr;
+    float* _echo_b = nullptr;
+    size_t _echo_size = 0, _echo_at = 0;
+    float _echo_time = 0.f;
+    float _level = 0.f, _squeeze = 1.f;
+
+    uint32_t _beats = 0, _since_beat = 0;
+    uint8_t _beat = 0, _beat_bar = 0;
+
+    float _bus[KINDS][2][kMaxBlock];
+};
+
+};

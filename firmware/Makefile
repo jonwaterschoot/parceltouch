@@ -1,5 +1,5 @@
 TARGET = parceltouch-controller
-CPP_SOURCES = $(wildcard *.cpp) $(wildcard touch/*.cpp)
+CPP_SOURCES = $(wildcard *.cpp) $(wildcard touch/*.cpp) ../engine/engine.cpp
 CPP_STANDARD = -std=gnu++17
 OPT = -Os
 

@@ -1,0 +1,86 @@
+/* Runs the browser build of the sound engine without a browser: is it up to date, does every message sound,
+   and is silence silent? Run: node test/sound.test.js */
+require('../js/scales.js');
+require('../js/engine-wasm.js');
+const { sources } = require('../tools/build-engine.js');
+const { PT } = globalThis;
+const RATE = 48000, CONTROL = 0xb0, SCALE = 0xc0, TEMPO = 0xe0;
+let failed = 0;
+const check = (ok, what) => { if (!ok) { failed++; console.error('FAIL ' + what); } };
+
+check(PT.ENGINE.sources === sources(), 'js/engine-wasm.js is older than engine/. Run: npm run engine');
+
+const module_ = new WebAssembly.Module(Buffer.from(PT.ENGINE.wasm, 'base64'));
+function start(rate = RATE) {
+  const x = new WebAssembly.Instance(module_).exports;
+  x.init(rate);
+  const say = (a, b) => x.message(CONTROL, a, b);
+  function run(seconds, size = 128) {
+    let peak = 0, sum = 0, n = 0, finite = true;
+    for (let k = Math.ceil(seconds * rate / size); k > 0; k--) {
+      const at = x.process(size);
+      for (const side of [at, at + 512]) for (const v of new Float32Array(x.memory.buffer, side, size)) {
+        if (!Number.isFinite(v)) finite = false;
+        peak = Math.max(peak, Math.abs(v)); sum += v * v; n++;
+      }
+    }
+    return { peak, rms: Math.sqrt(sum / n), finite };
+  }
+  return { x, say, run };
+}
+
+// The engine and js/scales.js hold the same scales.
+{
+  const { x } = start();
+  PT.SCALES.forEach((s, i) => { for (let n = -9; n < 16; n++) check(Math.abs(x.degree(i, n) / PT.degree(s, n) - 1) < 1e-5, `${s.name}, degree ${n}`); });
+}
+// Every message that plays something, on its own.
+const good = (r, what) => check(r.finite && r.peak > 0.02 && r.peak <= 1, `${what}: peak ${r.peak.toFixed(3)}`);
+{
+  check(start().run(1).peak === 0, 'nothing plays before the first message');
+  const each = (a, from, to, name) => { for (let b = from; b <= to; b++) { const e = start(); e.say(a, b); good(e.run(2.6), `${name} ${b}`); } };
+  each(50, 0, 11, 'pick'); each(51, 0, 11, 'place'); each(52, 0, 11, 'listen'); each(53, 0, 9, 'cue'); each(54, 0, 6, 'try scale'); each(55, 0, 3, 'unwrap'); each(56, 0, 3, 'studio');
+  each(42, 16, 20, 'reward');
+  for (const bits of [1, 2, 4, 8, 15]) { const e = start(); e.say(42, bits); good(e.run(14), `loops ${bits}`); }
+}
+// Everything at once, at the ends of the knobs, tempos and sample rates.
+for (const rate of [22050, 44100, 48000, 96000, 192000]) for (const [knob, bpm] of [[0, 40], [127, 200]]) {
+  const e = start(rate);
+  for (const k of [20, 21, 22, 23, 24, 27]) e.say(k, knob);
+  e.x.message(TEMPO, bpm & 127, bpm >> 7);
+  e.say(42, 15);
+  let r = e.run(3);
+  for (let i = 0; i < 40; i++) { e.x.message(SCALE, i % 7, 0); e.say(50, i % 12); e.say(53, i % 10); const s = e.run(0.05); r = { finite: r.finite && s.finite, peak: Math.max(r.peak, s.peak) }; }
+  good(r, `${rate} Hz, knobs at ${knob}, ${bpm} beats per minute`);
+}
+// Parts: taps and loops can each be silent, and 0 silences what still rings.
+{
+  const e = start();
+  e.say(40, 2); e.say(50, 0);
+  check(e.run(0.5).peak === 0, 'a tap sounds while only loops are on');
+  e.say(40, 1); e.say(42, 15);
+  check(e.run(5).peak === 0, 'loops sound while only taps are on');
+  e.say(50, 0); good(e.run(0.2), 'a tap while only taps are on');
+  e.say(40, 0); e.run(0.4);
+  check(e.run(0.5).peak < 0.0005, 'something sounds with all parts off');
+}
+// The tempo is exact, and a second engine falls in step with the first.
+{
+  const a = start(), b = start();
+  for (const e of [a, b]) { e.x.message(TEMPO, 120, 0); e.say(42, 15); }
+  a.run(0.6); const from = a.x.beats(); a.run(30);
+  check(Math.abs(a.x.beats() - from - 60) <= 1, `${a.x.beats() - from} beats in 30 s at 120 per minute`);
+  b.run(30.83); // runs late
+  let bar = a.x.bar();
+  for (let i = 0; i < 6000; i++) { a.run(0.002); b.run(0.002); if (a.x.bar() !== bar) { bar = a.x.bar(); b.say(43, bar); } }
+  const off = Math.abs((a.x.sinceBeat() - b.x.sinceBeat()) / RATE);
+  check(Math.min(off, 0.5 - off) < 0.006 && a.x.beat() === b.x.beat() && a.x.bar() === b.x.bar(), `two engines are ${off.toFixed(3)} s apart`);
+}
+{
+  const t = performance.now(), e = start(), ready = performance.now() - t;
+  e.x.message(TEMPO, 200 & 127, 1); e.say(42, 16);
+  const s = performance.now(); e.run(20);
+  console.log(`${(Buffer.from(PT.ENGINE.wasm, 'base64').length / 1024).toFixed(1)} KB, ready in ${ready.toFixed(0)} ms, plays a full reward ${(20000 / (performance.now() - s)).toFixed(0)} times faster than real time`);
+}
+if (failed) process.exit(1);
+console.log('Sound engine: ok');
