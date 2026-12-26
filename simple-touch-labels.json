@@ -106,9 +106,9 @@
     }
   },
   "emulator": {
-    "wasm": "https://raw.githubusercontent.com/jonwaterschoot/parceltouch/simple-touch-web/parceltouch-controller-5d3051841390.wasm",
+    "wasm": "https://raw.githubusercontent.com/jonwaterschoot/parceltouch/simple-touch-web/parceltouch-controller-46082b197cbc.wasm",
     "abi": "simple-touch-web/1",
-    "sha256": "5d305184139034420774340de123fa70cad202a61c9054701db5bdbc2d17ca26",
+    "sha256": "46082b197cbc616d9777dc67d2cee9f07b8999a8440c4df8e8c75244384f79f7",
     "embed": "allowed",
     "oled": true
   },
