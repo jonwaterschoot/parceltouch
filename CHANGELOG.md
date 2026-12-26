@@ -4,6 +4,8 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+## 0.2.0 (2026-12-26)
+
 **Flash again** for sound from the Simple Touch, for play without a game and for the OLED. Older firmware still works as a controller, and the sound then stays on the computer.
 
 ### Game

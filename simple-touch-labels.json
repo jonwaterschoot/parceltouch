@@ -3,7 +3,7 @@
   "firmware": {
     "name": "ParcelTouch",
     "author": "Jon Waterschoot",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "Plays the instruments of ParcelTouch by itself, and is the controller and sound for the parcel sorting game in the browser.",
     "repo": "https://github.com/jonwaterschoot/parceltouch",
     "notes": "**By itself:** S07/S08 up is Room, centre is Play, down is Arp. A harder tap lasts longer. S37 is the volume.\n\n**With the game:** play at [jonwaterschoot.github.io/parceltouch](https://jonwaterschoot.github.io/parceltouch/) and press **Connect by USB**.\n\n- **P03–P09**: racks and vehicles 1 to 7\n- **P00**: rack or vehicle 8\n- **P11**: next stage, or send a mixed load\n- **S07/S08**: up, sound from the device. Centre, taps from the device and loops from the computer. Down, sound from the computer\n- **Audio input**: mixed in while S07/S08 is in the centre or down\n- **OLED** (optional): SSD1306, 128 × 32, I2C on D11 (SCL) and D12 (SDA), address 0x3C. It shows the racks, stage, money, days and the control you moved last"
