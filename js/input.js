@@ -86,8 +86,8 @@
       const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code), n = stock();
       const closed = game.state.arrived || game.state.bankrupt;
       if (digit) {
-        const i = (+digit[1] + 9) % 10; // 0 is the tenth slot
-        if (i >= n || closed) return;
+        const i = digit[1] - 1;
+        if (i < 0 || i >= n || closed) return;
         $('slot' + i).focus({ preventScroll: true });
         if (e.shiftKey) game.send('listen', i); else slot(i);
       } else if (k === 'ArrowLeft' || k === 'ArrowRight') {
