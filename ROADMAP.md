@@ -4,7 +4,6 @@ Plans for ParcelTouch, without dates. Finished work moves to the [changelog](CHA
 
 ## Next
 
-- GitHub release 0.1.0 with the controller `.bin`.
 - Entry in the community directory, so the firmware shows up in the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/), playable in the browser.
 
 ## Later
