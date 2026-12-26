@@ -63,7 +63,14 @@
         tell(i === 0 ? MODE_NAMES[at] : at === 2 ? 'Sound from the computer' : `Sound from ${PLACES[at]}: comes with the next firmware`);
         draw();
       },
-      connected(on) { state.on = on; if (!on) hit.fill(false); draw(); },
+      connected(on) {
+        const lost = state.on && !on;
+        state.on = on;
+        if (!on) hit.fill(false);
+        // Small screens hide the drawn switch, so an unplugged device must not leave push or listen on.
+        if (lost && state.switches[0]) device.turnSwitch(0, 0);
+        draw();
+      },
     };
 
     // On screen: knobs and faders are sliders for keyboard and screen readers too.
