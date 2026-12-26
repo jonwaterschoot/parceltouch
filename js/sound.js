@@ -6,7 +6,7 @@
   const PT = root.PT = root.PT || {};
   const CONTROL = 0xb0, SCALE = 0xc0, TEMPO = 0xe0;
   const ECHO = 20, TONE = 21, LOOPS = 27, PARTS = 40, FADE = 41, SONG = 42, BAR = 43, PICK = 50, PLACE = 51, LISTEN = 52, CUE = 53, TRY = 54, UNWRAP = 55, JAM = 56;
-  const CUES = ['back', 'nothing', 'wrong', 'push', 'throwOut', 'send', 'packed', 'bankrupt', 'scale', 'arrived'];
+  const CUES = ['back', 'nothing', 'wrong', 'push', 'throwOut', 'send', 'packed', 'bankrupt', 'scale', 'arrived', 'visit', 'leave'];
   const TAPS = 1, SONGS = 2, INPUT = 4;
   // Which parts sound where, for each place of the right switch: Simple Touch, both, computer.
   // In the last two the Simple Touch passes on what the computer sends into its audio input.
@@ -107,9 +107,10 @@
       if (e.type === 'cancel' || e.type === 'undo') cue('back');
       if (['empty', 'nothing', 'paid', 'nopush', 'nothrow', 'poor'].includes(e.type)) cue('nothing');
       if (['wrong', 'push', 'throwOut', 'send', 'packed', 'bankrupt', 'scale', 'arrived'].includes(e.type)) cue(e.type);
-      // The first time an instrument comes out it plays its phrase. 127 is none.
-      if (e.type === 'unwrap') once(UNWRAP, game.state.opened <= PT.GIFTS ? game.state.opened - 1 : 127);
-      if (e.type === 'jam') once(JAM, e.slot);
+      // An instrument that stays plays its phrase. 127 is none.
+      if (e.type === 'unwrap') once(UNWRAP, e.stays ? e.kind : 127);
+      if (e.type === 'jam') once(JAM, e.kind);
+      if (e.type === 'home') cue(e.on ? 'visit' : 'leave');
       if (e.type === 'listen') s.slots[e.slot].items.slice().reverse().forEach((p, i) => { if (i < 10) once(LISTEN, parcel(p) + 12 * i); });
       sync();
     });

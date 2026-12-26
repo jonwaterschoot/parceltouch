@@ -28,12 +28,12 @@ enum Msg : uint8_t {
     kListen = 52, // the same, plus 12 * its turn in the rack
     kCue    = 53, // see Cue
     kTry    = 54, // plays a scale, its number
-    kUnwrap = 55, // the last parcel opens. 0 to 3: the instrument in it, which then plays. Others: no phrase
-    kJam    = 56, // an instrument in the studio plays its phrase, 0 to 3
+    kUnwrap = 55, // the last parcel opens. 0 to 5: the kind of instrument in it, which then plays. Others: no phrase
+    kJam    = 56, // an instrument in the studio plays its phrase, its kind 0 to 5
 };
 
 enum Part : uint8_t { kTaps = 1, kSongs = 2, kInput = 4 }; // kInput: firmware only
 
-enum Cue : uint8_t { kBack, kNothing, kWrong, kPush, kThrow, kSend, kPacked, kBankrupt, kNewScale, kArrived };
+enum Cue : uint8_t { kBack, kNothing, kWrong, kPush, kThrow, kSend, kPacked, kBankrupt, kNewScale, kArrived, kVisit, kLeave };
 
 };

@@ -1,24 +1,25 @@
 /* One run through the stages: takes commands, changes the state, reports events. No browser calls.
    Commands: press(slot), listen(slot), push(slot), throwOut, send, stock, cancel, undo, restart, hint, level(n), next, scale(n),
+   home (visits the studio, or goes back to the stage),
    auto (creatures take over or stop), autoStep (their next pick or place), tempo(bpm), reset (erases the run).
-   After the last stage, next brings the parcel in, unwraps it and starts a new run. press(slot) then plays an unwrapped instrument.
+   A stage waits until the one before it has delivered in this run. level(n) then only reports what it waits for.
+   After the last stage, next brings the parcel in, unwraps it and starts a new run. In the studio press(slot) plays an instrument.
    Everything that plays the game (pointer, keyboard, later MIDI) goes through send().
 
    The state of a stage is its start plus a list of actions, so undo and saves simply replay the list. */
 (function (root) {
   const PT = root.PT = root.PT || {};
   PT.TEMPO = { min: 40, max: 200, start: 72 }; // beats per minute, for the loops and the creatures
-  PT.GIFTS = 4; // instruments that can be in the parcel, one more each run. js/studio.js draws them.
   PT.createGame = function (levels) {
     const R = PT.rules, listeners = [];
-    const g = { level: 0, state: null, held: -1, acts: [], starts: [], won: false, arrived: false, unwrapped: false, opened: 0, bankrupt: false, best: null, auto: false, tempo: PT.TEMPO.start,
+    const g = { level: 0, state: null, held: -1, acts: [], starts: [], won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, best: null, auto: false, tempo: PT.TEMPO.start,
       scale: 0, owned: PT.SCALES.map((_, i) => i === 0) };
     const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
     const setTempo = n => { g.tempo = Math.max(PT.TEMPO.min, Math.min(PT.TEMPO.max, Math.round(n) || PT.TEMPO.start)); };
     let plan = []; // the rest of the last hint, so following hints never goes round in circles
 
     function begin(n, acts = []) {
-      Object.assign(g, { level: n, state: R.create(levels[n], g.starts[n]), held: -1, acts, arrived: false, unwrapped: false });
+      Object.assign(g, { level: n, state: R.create(levels[n], g.starts[n]), held: -1, acts, arrived: false, unwrapped: false, home: false });
       acts.forEach(a => R[a[0]](g.state, a[1], a[2]));
       g.won = R.isWon(g.state);
       g.bankrupt = R.isBankrupt(g.state);
@@ -31,7 +32,10 @@
       g.starts[g.level] = g.starts[g.level] || { money: R.COST.startMoney, delay: R.COST.startDelay };
       for (let k = 0; k <= g.level; k++) if (g.starts[k]) g.starts[k].money = Math.max(0, g.starts[k].money - paid);
     }
+    // Winning a stage writes what the next one starts with. A new run clears that, so the stages wait again.
+    const isOpen = n => n === 0 || !!g.starts[n];
     const over = () => g.won || g.bankrupt;
+    const inStudio = () => g.home || g.unwrapped, kept = () => Math.min(g.opened, PT.collection.places.length);
     const topOf = i => g.state.slots[i].items.at(-1);
     const sendable = () => g.state.slots.findIndex((_, i) => R.canSend(g.state, i));
     const anyMove = () => sendable() >= 0 || g.state.slots.some((_, a) => g.state.slots.some((_, b) => R.canMove(g.state, a, b)));
@@ -57,7 +61,7 @@
     }
     function press(i) {
       const s = g.state;
-      if (g.unwrapped && i >= 0 && i < Math.min(g.opened, PT.GIFTS)) return emit('jam', { slot: i });
+      if (inStudio()) { if (i >= 0 && i < kept()) emit('jam', { slot: i, kind: PT.collection.kindAt(i) }); return; }
       if (!s.slots[i] || over()) return;
       const isStock = i === R.stockOf(s);
       if (g.held < 0) {
@@ -99,9 +103,10 @@
     }
     const commands = {
       press, cancel,
-      listen(i) { if (g.arrived) return press(i); const x = g.state.slots[i]; if (x) emit(x.items.length ? 'listen' : 'empty', { slot: i }); },
+      listen(i) { if (g.arrived || g.home) return press(i); const x = g.state.slots[i]; if (x) emit(x.items.length ? 'listen' : 'empty', { slot: i }); },
       stock() { press(R.stockOf(g.state)); },
       push(i) {
+        if (inStudio()) return press(i);
         if (over() || !g.state.slots[i]) return;
         g.held = -1;
         if (R.canPush(g.state, i)) act('push', i); else emit('nopush', { slot: i });
@@ -145,6 +150,13 @@
         if (!a) return stopAuto();
         if (a.act === 'move') press(a.from); else act(a.act, a.from);
       },
+      // Into the studio, or back to the stage as it was. After the last stage the player is there already.
+      home() {
+        if (g.arrived) return;
+        cancel();
+        g.home = !g.home;
+        emit('home', { on: g.home });
+      },
       tempo(n) { setTempo(n); emit('tempo'); },
       reset() {
         Object.assign(g, { starts: [], best: null, opened: 0, scale: 0, owned: PT.SCALES.map((_, i) => i === 0) });
@@ -153,15 +165,15 @@
       },
       level(n) {
         if (!levels[n]) return;
+        if (!isOpen(n)) return emit('nothing', { waits: n });
         settleUp();
-        // Skipping ahead takes along the days and money so far.
-        for (let k = 1; k <= n; k++) g.starts[k] = g.starts[k] || { money: g.state.money, delay: g.state.delay };
         begin(n); emit('level');
       },
       next() {
+        if (g.home) return commands.home();
         if (g.won && g.level < levels.length - 1) { settleUp(); begin(g.level + 1); return emit('level', { travel: true }); }
         if (g.won && !g.arrived) { g.arrived = true; return emit('arrived'); }
-        if (g.arrived && !g.unwrapped) { g.unwrapped = true; g.opened++; return emit('unwrap'); }
+        if (g.arrived && !g.unwrapped) { g.unwrapped = true; g.opened++; return emit('unwrap', { kind: PT.collection.kindAt(g.opened - 1), stays: g.opened <= PT.collection.places.length }); }
         if (!over()) return;
         g.starts = [];
         begin(0);
@@ -182,9 +194,10 @@
         emit('scale', { slot: i });
       },
     };
+    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset'];
     begin(0);
     return {
-      state: g, levels, sendable,
+      state: g, levels, sendable, isOpen, kept,
       on: fn => listeners.push(fn),
       send(command, slot) {
         // Any other command takes the game back from the creatures. A tap on a rack does only that.
@@ -192,6 +205,7 @@
           stopAuto();
           if (['press', 'stock', 'cancel'].includes(command)) return;
         }
+        if (g.home && !IN_STUDIO.includes(command)) return; // the stage waits as it is
         commands[command](slot);
       },
       save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, best: g.best, tempo: g.tempo, arrived: g.arrived, unwrapped: g.unwrapped, opened: g.opened,

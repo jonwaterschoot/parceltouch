@@ -201,7 +201,7 @@ void Engine::_parcel(uint8_t parcel, int degree, float seconds) {
 
 void Engine::_cue(uint8_t cue) {
     static constexpr int8_t fall[] = { 5, 4, 3, 1, 0 }, drip[] = { 2, 0 }, twice[] = { 0, 0 }, chord[] = { 0, 2, 4 },
-        sad[] = { 4, 3, 1, 0 }, up[] = { 0, 1, 2, 3, 4, 5 }, open[] = { 0, 2, 4, 5, 7, 9 };
+        sad[] = { 4, 3, 1, 0 }, up[] = { 0, 1, 2, 3, 4, 5 }, open[] = { 0, 2, 4, 5, 7, 9 }, in[] = { 0, 4 }, out[] = { 4, 0 };
     static constexpr float knocks[] = { 0.32f, 0.7f, 1.12f };
     switch (cue) {
         case kBack:     _note(PAD, 4, 0.f, 0.6f); break;
@@ -218,17 +218,25 @@ void Engine::_cue(uint8_t cue) {
             for (float t : knocks) _play(PAD, -5, t * _rate, 0.9f, -1);
             _line(BRAIN, open, 6, 0.2f, 1.7f, 1.f);
             break;
+        case kVisit:    _line(BRAIN, in, 2, 0.12f, 0.f, 0.6f); break;
+        case kLeave:    _line(BRAIN, out, 2, 0.12f, 0.f, 0.6f); break;
         default: break;
     }
 }
 
-// What each instrument in the studio plays: a swelling chord, plucks, a loop that comes round, first beeps.
+// What each instrument in the studio plays: a swelling chord, plucks, a loop that comes round, first beeps, a strum, a beat.
 void Engine::_phrase(uint8_t instrument, float wait) {
-    static constexpr int8_t swell[] = { 0, 4, 2, 7 }, pluck[] = { 0, 2, 4, 5, 4, 7 }, loop[] = { 0, 4, 2, 0, 4, 2, 0, 4 }, beeps[] = { 0, 0, 3, 0, 5 };
+    static constexpr int8_t swell[] = { 0, 4, 2, 7 }, pluck[] = { 0, 2, 4, 5, 4, 7 }, loop[] = { 0, 4, 2, 0, 4, 2, 0, 4 }, beeps[] = { 0, 0, 3, 0, 5 },
+        strum[] = { 0, 2, 4, 7, 9 }, kick[] = { 0, 0, 0, 0 }, tick[] = { 7, 7, 7 };
     if (instrument == 0) _line(TREE, swell, 4, 0.22f, wait, 0.8f);
     if (instrument == 1) _line(PAD, pluck, 6, 0.15f, wait, 0.8f);
     if (instrument == 2) _line(BRAIN, loop, 8, 0.17f, wait, 0.7f);
     if (instrument == 3) _line(DROP, beeps, 5, 0.2f, wait, 0.8f);
+    if (instrument == 4) _line(TREE, strum, 5, 0.06f, wait, 0.7f);
+    if (instrument == 5) {
+        _line(PAD, kick, 4, 0.36f, wait, 0.8f);
+        _line(DROP, tick, 3, 0.36f, wait + 0.18f, 0.4f);
+    }
 }
 
 // Shake, tape, pop, leap, steps to its place, then its first phrase. Times match SCENES.unwrap in js/view.js.

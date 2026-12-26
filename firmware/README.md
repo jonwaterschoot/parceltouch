@@ -25,7 +25,7 @@ make release
 
 ## Limits
 
-- **Flash:** 128 KB, 84 % used. The voices are calculated at startup, so they take no flash.
+- **Flash:** 128 KB, 85 % used. The voices are calculated at startup, so they take no flash.
 - **SDRAM:** 2 MB for the voices and the echo.
 - **Startup:** the voices are calculated first, and only then does the board show up over USB.
 - **USB audio:** not included. It needs no other bootloader, but libDaisy runs one USB function at a time. Audio next to MIDI needs its own USB descriptors and code that keeps both clocks together.
