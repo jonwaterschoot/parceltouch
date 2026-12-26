@@ -201,7 +201,7 @@ void Engine::_parcel(uint8_t parcel, int degree, float seconds) {
 void Engine::_cue(uint8_t cue) {
     static constexpr int8_t fall[] = { 5, 4, 3, 1, 0 }, drip[] = { 2, 0 }, twice[] = { 0, 0 }, chord[] = { 0, 2, 4 },
         sad[] = { 4, 3, 1, 0 }, up[] = { 0, 1, 2, 3, 4, 5 }, open[] = { 0, 2, 4, 5, 7, 9 };
-    static constexpr float knocks[] = { 0.25f, 0.6f, 0.95f };
+    static constexpr float knocks[] = { 0.32f, 0.7f, 1.12f };
     switch (cue) {
         case kBack:     _note(PAD, 4, 0.f, 0.6f); break;
         case kNothing:  _note(PAD, 0, 0.f, 0.6f); break;

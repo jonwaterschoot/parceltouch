@@ -6,6 +6,12 @@ Newest first. The game and the controller firmware share one version number, exp
 
 **Flash again** for sound from the Simple Touch. Older firmware still works as a controller, and the sound then stays on the computer.
 
+### Game
+
+- Added a studio behind the last door. Open the parcel there and an instrument walks out: Audrey III, Simple Touch, Spotykach or a DIY kit, one per run.
+- Added playing the instruments in the studio: tap one, press `1` to `4`, or use pads P03 to P06. Reset full game empties the studio.
+- Changed the boxes, labels and houses in stages 3 to 5: more pixels, so the drop, tree, brain and pad keep their shape at the same size.
+
 ### Simple Touch
 
 - Added sound from the device. Right switch up: device. Centre: taps from the device, loops from the computer. Down: computer.

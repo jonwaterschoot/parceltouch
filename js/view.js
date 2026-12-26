@@ -5,7 +5,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   PT.createView = function (game) {
-    const R = PT.rules, A = PT.art, g = game.state, C = R.COST;
+    const R = PT.rules, A = PT.art, S = PT.studio, g = game.state, C = R.COST;
     const drawn = [];
     let tick = 0, tearing = 0, hintOn = [], scrambling = 0, spot = null;
     const level = () => game.levels[g.level], stock = () => R.stockOf(g.state);
@@ -74,7 +74,7 @@
           drawn[i] = { key, n: x.items.length };
           if (x.type === 'rack') {
             const d = x.sealed && R.sendDelay(s, i) === 0;
-            el.querySelector('.stack').innerHTML = x.sealed ? `<span class="pack">${A.pack(letter(x.items.at(-1)), R.labelOf(x.items.at(-1)), d)}</span>`
+            el.querySelector('.stack').innerHTML = x.sealed ? `<span class="pack">${A.pack(letter(x.items.at(-1)), R.labelOf(x.items.at(-1)), d, g.level > 1)}</span>`
               : x.items.map(p => `<span class="parcel">${item(p)}</span>`).reverse().join('');
           } else if (x.type === 'van') {
             el.querySelector('.cargo').innerHTML = Array.from({ length: x.cap }, (_, k) => `<i>${x.items[k] === undefined ? '' : A.tag(R.labelOf(x.items[k]))}</i>`).join('');
@@ -94,7 +94,7 @@
         if (x.type === 'stock') { el.setAttribute('aria-label', `Stock, ${list || 'empty'}`); el.disabled = !x.items.length; }
       });
       const left = total() - s.done.length;
-      $('order').textContent = g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? l.won : `${l.name}: ${plural(left, unit())} to go`;
+      $('order').textContent = g.unwrapped ? S.gifts[gift()].name : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? l.won : `${l.name}: ${plural(left, unit())} to go`;
       $('courier').style.left = (g.level + s.done.length / total()) * 100 / game.levels.length + '%';
       for (const [id, text] of [['delay', `${plural(s.delay, 'day')} late`], ['money', (s.money < 0 ? '-' : '') + euro(Math.abs(s.money))]]) {
         const el = $(id);
@@ -118,15 +118,14 @@
       $('send').hidden = over || ship < 0;
       if (ship >= 0) $('send').textContent = `Send ${slotName(ship)} mixed, +${plural(R.sendDelay(s, ship), 'day')}`;
       $('next').hidden = !over;
-      $('next').textContent = g.bankrupt ? 'Start over' : g.arrived ? 'Order again' : g.level === game.levels.length - 1 ? 'Open the door' : 'Next stage';
+      $('next').textContent = g.bankrupt ? 'Start over' : g.unwrapped ? 'Order again' : g.arrived ? 'Open the parcel' : g.level === game.levels.length - 1 ? 'Open the door' : 'Next stage';
       const end = g.arrived || g.bankrupt;
       $('racks').hidden = end;
       $('goals').hidden = end || !$('goals').children.length;
-      $('ending').hidden = !end;
-      if (end) {
-        const p = g.arrived ? s.route.at(-1) : 0;
-        $('ending').innerHTML = A.sign(g.arrived ? 'HERE' : 'OOPS') + `<div class="parcel awake">${g.arrived ? A.parcel(letter(p), R.labelOf(p)) : A.courier}</div>`;
-      }
+      $('ending').hidden = !g.bankrupt;
+      if (g.bankrupt) $('ending').innerHTML = A.sign('OOPS') + `<div class="parcel awake">${A.courier}</div>`;
+      $('studio').hidden = !g.arrived;
+      if (g.arrived) furnish();
       return gained;
     }
     function say(text, glitch) {
@@ -221,29 +220,73 @@
       bankrupt: () => 'Too many parcels thrown out. The owl bought the depot.',
       hint: e => e.act === 'push' ? `Knotted. Push ${slotName(e.from)} over.` : e.act === 'send' ? `Send ${slotName(e.from)} as it is.` : `Try ${slotName(e.from)} to ${slotName(e.to)}.`,
       arrived: () => `${plural(g.state.delay, 'day')} late, best so far ${g.best}. Something in the box is humming.`,
+      unwrap: () => repeat() ? `Another ${S.gifts[gift()].name}. This one walks on to a friend.` : S.gifts[gift()].out,
+      jam: e => `${S.gifts[e.slot].name} plays.`,
     };
     // A short scene over the playing field. The next stage is already in place below it.
     let ride = null;
-    const SCENES = { travel: 3600, door: 2400 }; // ms. js/sound.js times its fade and knocks to these.
+    const SCENES = { travel: 3600, door: 3200, enter: 1500, unwrap: 7000, jam: 1800 }; // ms. js/sound.js times its fade, knocks and steps to these.
     function play(leg, title, after) {
       if (still.matches) return after?.();
       stop();
       const box = $('ride'), c = box.querySelector('canvas');
       box.hidden = false;
       box.querySelector('p').textContent = title;
-      const b = box.getBoundingClientRect(), t0 = performance.now(), ms = leg === 4 ? SCENES.door : SCENES.travel;
-      c.width = Math.max(80, Math.min(420, Math.round(120 * b.width / b.height)));
-      c.height = 120;
+      const b = box.getBoundingClientRect(), t0 = performance.now(), atDoor = leg === 4, ms = atDoor ? SCENES.door : SCENES.travel;
+      c.height = atDoor ? S.H : 120;
+      c.width = atDoor ? studioWidth() : Math.max(80, Math.min(420, Math.round(120 * b.width / b.height)));
       let last = -1;
       ride = { after, id: 0 };
       (function frame(now) {
         const t = Math.max(0, (now - t0) / ms), f = Math.floor(t * ms / 60);
         if (t >= 1) return stop();
-        if (f !== last) { last = f; A.journey(c, leg, t); }
+        if (f !== last) { last = f; atDoor ? S.door(c, t, { T: f >> 1, shelf: shelved(), gift: gift() }) : A.journey(c, leg, t); }
         ride.id = requestAnimationFrame(frame);
       })(t0);
     }
+    // The studio behind the door. One picture that keeps moving, with a button on every instrument.
+    let act = { phase: 'shut', t0: 0, ms: 0 }, playing = -1, silent = 0, stands = '';
+    const gift = () => (g.unwrapped ? g.opened - 1 : g.opened) % PT.GIFTS;
+    const repeat = () => (g.unwrapped ? g.opened - 1 : g.opened) >= PT.GIFTS;
+    const shelved = () => Math.min(PT.GIFTS, g.unwrapped ? g.opened - 1 : g.opened); // without the one in the parcel
+    const studioWidth = () => { const b = $('studio').getBoundingClientRect(); return b.height ? Math.max(136, Math.min(640, Math.round(S.H * b.width / b.height))) : 180; };
+    function paint() {
+      if (!g.arrived) return;
+      const now = performance.now(), t = act.ms ? Math.min(1, (now - act.t0) / act.ms) : 1;
+      if (t === 1 && act.phase === 'enter') act = { phase: 'shut', ms: 0 };
+      if (now > silent) playing = -1;
+      S.draw($('studio').firstChild, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, shelf: shelved(), gift: gift(), again: repeat(), jam: playing });
+      return t < 1 || playing >= 0;
+    }
+    let painting = false;
+    function animate() {
+      if (painting) return;
+      painting = true;
+      let last = 0;
+      requestAnimationFrame(function frame(now) {
+        if (now - last > 38) { last = now; if (!paint()) { painting = false; return; } }
+        requestAnimationFrame(frame);
+      });
+    }
+    function perform(phase, ms) {
+      act = { phase, t0: performance.now(), ms: still.matches ? 0 : ms };
+      paint();
+      animate();
+    }
+    function furnish() {
+      const c = $('studio').firstChild, w = studioWidth();
+      if (c.width !== w) c.width = w;
+      if (g.unwrapped !== (act.phase === 'open')) act = { phase: g.unwrapped ? 'open' : 'shut', ms: 0 };
+      const at = (x, y, bw, bh, attrs) => `<button ${attrs} style="left:${(w / 2 + x) / w * 100}%;top:${y / S.H * 100}%;width:${bw / w * 100}%;height:${bh / S.H * 100}%"></button>`;
+      const html = g.unwrapped ? S.gifts.slice(0, Math.min(g.opened, PT.GIFTS)).map((x, i) => at(x.spot[0], x.spot[1] - x.h, x.w, x.h, `data-cmd="press" data-slot="${i}" aria-label="Play the ${x.name}"`)).join('')
+        : at(-22, 134, 44, 32, 'data-cmd="next" aria-label="Open the parcel"');
+      if (stands !== html) $('stands').innerHTML = stands = html; // only when it changed, so focus stays
+      paint();
+    }
+    new ResizeObserver(() => { if (g.arrived) furnish(); }).observe($('studio'));
+
     function stop() {
+      if (act.ms && g.arrived && performance.now() - act.t0 < act.ms) { act.ms = 0; paint(); return true; }
       if (!ride) return false;
       const { id, after } = ride;
       cancelAnimationFrame(id);
@@ -275,7 +318,9 @@
       if (car && !still.matches) car.animate([{ transform: 'none' }, { transform: 'translateX(130%)', offset: 0.5 }, { transform: 'translateX(-130%)', offset: 0.51 }, { transform: 'none' }], { duration: 1600, easing: 'steps(24)' });
       // Only the parcels drop in. The racks stay put, so an early tap hits the right one.
       if (e.type === 'level' && e.travel) play(g.level - 1, `Next: ${level().name}`, () => pop([...document.querySelectorAll('#racks .parcel')], 14, '-60px'));
-      if (e.type === 'arrived') play(4, 'Knock knock', () => pop([...$('ending').children], 120, '-30px'));
+      if (e.type === 'arrived') play(4, 'Knock knock', () => perform('enter', SCENES.enter));
+      if (e.type === 'unwrap') perform('open', SCENES.unwrap);
+      if (e.type === 'jam') { playing = e.slot; silent = performance.now() + SCENES.jam; animate(); }
       if (e.type === 'won') pop([...document.querySelectorAll('.pack, .car, .houses')], 90, '-14%');
       const t = g.auto && ['pick', 'move'].includes(e.type) ? '' : text[e.type](e); // or the line would change on every beat
       if (t) say(e.type === 'wrong' ? t : capital(t), e.type === 'wrong');
@@ -286,16 +331,17 @@
 
     build();
     render();
-    say(g.won ? 'All sorted.' : level().intro);
+    say(g.arrived ? 'Welcome home.' : g.won ? 'All sorted.' : level().intro);
     A.scene($('scene'), 0, 0);
     setInterval(() => {
       if (document.hidden || still.matches) return;
       tick++;
       if (tearing > 0) tearing--;
+      if (g.arrived) return ride || paint(); // the studio covers the garden
       A.scene($('scene'), tick, tearing);
     }, 120);
     // On click, not pointer down: the rest of the tap would reach the rack underneath.
-    $('ride').addEventListener('click', stop);
+    for (const el of [$('ride'), $('studio').firstChild]) el.addEventListener('click', stop);
     return { remember, topParcel, slotEl, skip: stop, hints: () => hintOn };
   };
 })(globalThis);

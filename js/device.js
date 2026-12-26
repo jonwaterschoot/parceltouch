@@ -31,7 +31,7 @@
         queued = false;
         if (!canvas.offsetWidth) return; // hidden, or a small screen
         const s = g.state, last = R.stockOf(s), over = g.won || g.bankrupt, hints = view.hints();
-        const look = n => n < 0 || n >= last || over ? 'off' : g.held === n ? 'held' : s.slots[n].sealed ? 'done' : hints.includes(n) ? 'hint' : 'idle';
+        const look = n => g.unwrapped ? (n >= 0 && n < Math.min(g.opened, PT.GIFTS) ? 'done' : 'off') : n < 0 || n >= last || over ? 'off' : g.held === n ? 'held' : s.slots[n].sealed ? 'done' : hints.includes(n) ? 'hint' : 'idle';
         const use = { [UNDO]: !over && (g.acts.length > 0 || g.held >= 0), [HINT]: !over, [NEXT]: over || game.sendable() >= 0 };
         state.pads = hit.map((on, pad) => on ? 'hit' : pad in use ? use[pad] ? 'idle' : 'off' : look(SLOT_PADS.indexOf(pad)));
         B.draw(canvas, state);
@@ -61,7 +61,7 @@
         if (n === HINT) return game.send('hint');
         if (n === NEXT) return game.send(over ? 'next' : 'send'); // send does nothing without a mixed load
         const i = SLOT_PADS.indexOf(n);
-        if (i >= 0 && i < R.stockOf(g.state) && !over) input.slot(i);
+        if (i >= 0 && (g.unwrapped || (i < R.stockOf(g.state) && !over))) input.slot(i);
       },
       pot(i, v) {
         state.pots[i] = Math.max(0, Math.min(1, v));

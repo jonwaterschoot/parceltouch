@@ -113,9 +113,17 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 - Tap the scene or press any key to skip it. With reduced motion set on the device, no scene plays.
 - On Android, Bluetooth adds delay the game cannot remove. The Menu shows the delay the browser reports.
 
+## The parcel and the studio
+
+- After stage 5 the owl knocks and the door opens on an artist's studio. Open the door, open the parcel, order again: all three are the Next button, `N` or P11.
+- Each run brings one instrument: Audrey III, Simple Touch, Spotykach, then a DIY kit. They stay in the studio. From the fifth run on, the instrument walks on to a friend.
+- Tap an instrument to hear it, or use `1` to `4`, or pads P03 to P06 on the Simple Touch.
+- With reduced motion set on the device, the parcel opens without the scene.
+- The instruments are drawn by a fan. Their sounds are made up for the game, not recorded from the real ones.
+
 ## Costs
 
-Every run starts 1 day late. Reset full game in the Menu erases stages, money, scales and best score. Nothing depends on a clock. Prices and days are in `COST` at the top of `js/rules.js`.
+Every run starts 1 day late. Reset full game in the Menu erases stages, money, scales, best score and the studio. Nothing depends on a clock. Prices and days are in `COST` at the top of `js/rules.js`.
 
 ## Files
 
@@ -126,6 +134,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `js/game.js` | Commands in, events out |
 | `js/solver.js` | Finds a solution, for hints and tests |
 | `js/art.js` | Sprites, colours, background. Replace to change the look |
+| `js/studio.js` | The front door, the studio and the instruments in the parcel |
 | `js/scales.js` | Scales and their prices |
 | `engine/` | Sound engine in C++: voices, melody, loops, echo. [How to build it](engine/README.md) |
 | `js/sound.js` | Tells the engine what happens in the game |
@@ -169,6 +178,8 @@ Pad outlines and control places come from [simple-touch-labels](https://github.c
 The fonts are [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) and [DM Mono](https://fonts.google.com/specimen/DM+Mono), both under the SIL Open Font License.
 
 The owl and the other creatures are drawn after photos from Jon Waterschoot.
+
+The Audrey III, Simple Touch and Spotykach in the studio are fan drawings of instruments by Synthux Academy. All rights to the originals remain with their makers.
 
 ## Run it locally
 

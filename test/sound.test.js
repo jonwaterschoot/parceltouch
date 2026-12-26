@@ -39,7 +39,7 @@ const good = (r, what) => check(r.finite && r.peak > 0.02 && r.peak <= 1, `${wha
 {
   check(start().run(1).peak === 0, 'nothing plays before the first message');
   const each = (a, from, to, name) => { for (let b = from; b <= to; b++) { const e = start(); e.say(a, b); good(e.run(2.6), `${name} ${b}`); } };
-  each(50, 0, 11, 'pick'); each(51, 0, 11, 'place'); each(52, 0, 11, 'listen'); each(53, 0, 9, 'cue'); each(54, 0, 6, 'try scale'); each(55, 0, 3, 'unwrap'); each(56, 0, 3, 'studio');
+  each(50, 0, 11, 'pick'); each(51, 0, 11, 'place'); each(52, 0, 11, 'listen'); each(53, 0, 9, 'cue'); each(54, 0, 6, 'try scale'); each(55, 0, 3, 'unwrap'); each(55, 127, 127, 'unwrap without a phrase'); each(56, 0, 3, 'studio');
   each(42, 16, 20, 'reward');
   for (const bits of [1, 2, 4, 8, 15]) { const e = start(); e.say(42, bits); good(e.run(14), `loops ${bits}`); }
 }
