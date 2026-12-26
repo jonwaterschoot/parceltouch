@@ -218,12 +218,14 @@
     }
     const line = (k, notes, gap, wait = 0, vol = 1) => notes.forEach((n, i) => note(k, n, i || wait ? later(wait + i * gap) : 0, vol));
 
-    // What each instrument in the studio plays: a swelling chord, plucks, a loop that comes round, first beeps.
+    // What each instrument in the studio plays: a swelling chord, plucks, a loop that comes round, first beeps, a strum, a beat.
     function phrase(n, wait = 0) {
       if (n === 0) line('t', [0, 4, 2, 7], 0.22, wait, 0.8);
       if (n === 1) line('p', [0, 2, 4, 5, 4, 7], 0.15, wait, 0.8);
       if (n === 2) line('b', [0, 4, 2, 0, 4, 2, 0, 4], 0.17, wait, 0.7);
       if (n === 3) line('d', [0, 0, 3, 0, 5], 0.2, wait, 0.8);
+      if (n === 4) line('t', [0, 2, 4, 7, 9], 0.06, wait, 0.7);
+      if (n === 5) { line('p', [0, 0, 0, 0], 0.36, wait, 0.8); line('d', [7, 7, 7], 0.36, wait + 0.18, 0.4); }
     }
 
     game.on(e => {
@@ -254,9 +256,10 @@
         line('b', [0, 4, 7], 0.08, 1.9);
         note('p', 0, later(2.8), 0.8);
         line('d', [0, 2, 0, 2, 0, 2, 0], 0.25, 3.5, 0.35);
-        if (game.state.opened <= PT.GIFTS) phrase(game.state.opened - 1, 6);
+        if (e.stays) phrase(e.kind, 6);
       }
-      if (e.type === 'jam') phrase(e.slot);
+      if (e.type === 'jam') phrase(e.kind);
+      if (e.type === 'home') line('b', e.on ? [0, 4] : [4, 0], 0.12, 0, 0.6);
       sync(e.type === 'level' ? (e.travel ? 3.4 : 1) : 0);
     });
 

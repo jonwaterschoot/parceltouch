@@ -94,7 +94,7 @@
         if (x.type === 'stock') { el.setAttribute('aria-label', `Stock, ${list || 'empty'}`); el.disabled = !x.items.length; }
       });
       const left = total() - s.done.length;
-      $('order').textContent = g.unwrapped ? S.gifts[gift()].name : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? l.won : `${l.name}: ${plural(left, unit())} to go`;
+      $('order').textContent = g.home ? `Studio: ${g.opened ? plural(game.kept(), 'instrument') : 'nothing here yet'}` : g.unwrapped ? capital(nameOf(before())) : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? l.won : `${l.name}: ${plural(left, unit())} to go`;
       $('courier').style.left = (g.level + s.done.length / total()) * 100 / game.levels.length + '%';
       for (const [id, text] of [['delay', `${plural(s.delay, 'day')} late`], ['money', (s.money < 0 ? '-' : '') + euro(Math.abs(s.money))]]) {
         const el = $(id);
@@ -118,15 +118,21 @@
       $('hint').disabled = $('listen').disabled = $('push').disabled = $('auto').disabled = over;
       $('send').hidden = over || ship < 0;
       if (ship >= 0) $('send').textContent = `Send ${slotName(ship)} mixed, +${plural(R.sendDelay(s, ship), 'day')}`;
-      $('next').hidden = !over;
-      $('next').textContent = g.bankrupt ? 'Start over' : g.unwrapped ? 'Order again' : g.arrived ? 'Open the parcel' : g.level === game.levels.length - 1 ? 'Open the door' : 'Next stage';
+      $('next').hidden = !over && !g.home;
+      $('next').textContent = g.home ? `Back to stage ${g.level + 1}` : g.bankrupt ? 'Start over' : g.unwrapped ? 'Order again' : g.arrived ? 'Open the parcel' : g.level === game.levels.length - 1 ? 'Open the door' : 'Next stage';
       const end = g.arrived || g.bankrupt;
-      $('racks').hidden = end;
-      $('goals').hidden = end || !$('goals').children.length;
-      $('ending').hidden = !g.bankrupt;
+      $('racks').hidden = end || g.home;
+      $('goals').hidden = end || g.home || !$('goals').children.length;
+      $('ending').hidden = !g.bankrupt || g.home;
       if (g.bankrupt) $('ending').innerHTML = A.sign('OOPS') + `<div class="parcel awake">${A.courier}</div>`;
-      $('studio').hidden = !g.arrived;
-      if (g.arrived) furnish();
+      if (g.home) for (const id of ['undo', 'push', 'throwOut', 'stock', 'hint', 'listen', 'restart', 'auto']) $(id).disabled = true; // the stage waits
+      else $('restart').disabled = false;
+      if (g.home) $('send').hidden = true;
+      $('door').setAttribute('aria-pressed', inRoom());
+      const entering = $('studio').hidden && inRoom();
+      $('studio').hidden = !inRoom();
+      if (inRoom()) furnish();
+      if (entering) lookAt(0);
       return gained;
     }
     function say(text, glitch) {
@@ -231,8 +237,9 @@
       bankrupt: () => 'Too many parcels thrown out. The owl bought the depot.',
       hint: e => e.act === 'push' ? `Knotted. Push ${slotName(e.from)} over.` : e.act === 'send' ? `Send ${slotName(e.from)} as it is.` : `Try ${slotName(e.from)} to ${slotName(e.to)}.`,
       arrived: () => `${plural(g.state.delay, 'day')} late, best so far ${g.best}. Something in the box is humming.`,
-      unwrap: () => repeat() ? `Another ${S.gifts[gift()].name}. This one walks on to a friend.` : S.gifts[gift()].out,
-      jam: e => `${S.gifts[e.slot].name} plays.`,
+      unwrap: e => !e.stays ? `Another ${kinds[e.kind].name}. No room left, so it goes to a friend.` : before() < kinds.length ? kinds[e.kind].out : `Another ${kinds[e.kind].name}. It finds a place.`,
+      jam: e => `The ${kinds[e.kind].name} plays.`,
+      home: e => !e.on ? (g.won ? 'All sorted.' : 'Back to sorting.') : g.opened ? `Tap one to play it. Next: ${g.opened < places.length ? a(nameOf(g.opened)) : 'one for a friend'}.` : 'An empty table. Your first order will stand here.',
     };
     // A short scene over the playing field. The next stage is already in place below it.
     let ride = null;
@@ -245,28 +252,31 @@
       box.querySelector('p').textContent = title;
       const b = box.getBoundingClientRect(), t0 = performance.now(), atDoor = leg === 4, ms = atDoor ? SCENES.door : SCENES.travel;
       c.height = atDoor ? S.H : 120;
-      c.width = atDoor ? studioWidth() : Math.max(80, Math.min(420, Math.round(120 * b.width / b.height)));
+      c.width = atDoor ? viewWidth() : Math.max(80, Math.min(420, Math.round(120 * b.width / b.height)));
       let last = -1;
       ride = { after, id: 0 };
       (function frame(now) {
         const t = Math.max(0, (now - t0) / ms), f = Math.floor(t * ms / 60);
         if (t >= 1) return stop();
-        if (f !== last) { last = f; atDoor ? S.door(c, t, { T: f >> 1, shelf: shelved(), gift: gift() }) : A.journey(c, leg, t); }
+        if (f !== last) { last = f; atDoor ? S.door(c, t, { T: f >> 1, count: before() }) : A.journey(c, leg, t); }
         ride.id = requestAnimationFrame(frame);
       })(t0);
     }
     // The studio behind the door. One picture that keeps moving, with a button on every instrument.
-    let act = { phase: 'shut', t0: 0, ms: 0 }, playing = -1, silent = 0, stands = '';
-    const gift = () => (g.unwrapped ? g.opened - 1 : g.opened) % PT.GIFTS;
-    const repeat = () => (g.unwrapped ? g.opened - 1 : g.opened) >= PT.GIFTS;
-    const shelved = () => Math.min(PT.GIFTS, g.unwrapped ? g.opened - 1 : g.opened); // without the one in the parcel
-    const studioWidth = () => { const b = $('studio').getBoundingClientRect(); return b.height ? Math.max(136, Math.min(640, Math.round(S.H * b.width / b.height))) : 180; };
+    let act = { phase: 'shut', t0: 0, ms: 0 }, playing = -1, silent = 0, stands = '', follow = false;
+    const { kinds, kindAt, places } = PT.collection, inRoom = () => g.arrived || g.home;
+    const before = () => g.opened - (g.unwrapped ? 1 : 0); // parcels opened before the one in this scene
+    const nameOf = n => kinds[kindAt(n)].name, a = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+    const picture = document.querySelector('#studio canvas');
+    const viewWidth = () => { const b = $('studio'); return b.clientHeight ? Math.max(136, Math.min(640, Math.round(S.H * b.clientWidth / b.clientHeight))) : 180; };
     function paint() {
-      if (!g.arrived) return;
+      if (!inRoom()) return;
       const now = performance.now(), t = act.ms ? Math.min(1, (now - act.t0) / act.ms) : 1;
       if (t === 1 && act.phase === 'enter') act = { phase: 'shut', ms: 0 };
       if (now > silent) playing = -1;
-      S.draw($('studio').firstChild, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, shelf: shelved(), gift: gift(), again: repeat(), jam: playing });
+      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? g.opened : before(), jam: playing });
+      if (follow && look !== undefined) lookAt(look); // small screens show a part of the room
+      if (t === 1) follow = false;
       return t < 1 || playing >= 0;
     }
     let painting = false;
@@ -281,23 +291,36 @@
     }
     function perform(phase, ms) {
       act = { phase, t0: performance.now(), ms: still.matches ? 0 : ms };
+      follow = true;
       paint();
       animate();
     }
+    // The room is wider than most screens. x is in studio pixels from the middle.
+    function lookAt(x) {
+      const b = $('studio'), px = b.scrollWidth / picture.width;
+      b.scrollLeft = (picture.width / 2 + x) * px - b.clientWidth / 2;
+    }
     function furnish() {
-      const c = $('studio').firstChild, w = studioWidth();
-      if (c.width !== w) c.width = w;
-      if (g.unwrapped !== (act.phase === 'open')) act = { phase: g.unwrapped ? 'open' : 'shut', ms: 0 };
+      const view = viewWidth(), w = Math.max(view, S.W);
+      if (picture.width !== w) picture.width = w;
+      $('room').style.width = w / view * 100 + '%';
+      const phase = g.home ? 'home' : g.unwrapped ? 'open' : 'shut';
+      if (act.phase !== phase) act = { phase, ms: 0 };
       const at = (x, y, bw, bh, attrs) => `<button ${attrs} style="left:${(w / 2 + x) / w * 100}%;top:${y / S.H * 100}%;width:${bw / w * 100}%;height:${bh / S.H * 100}%"></button>`;
-      const html = g.unwrapped ? S.gifts.slice(0, Math.min(g.opened, PT.GIFTS)).map((x, i) => at(x.spot[0], x.spot[1] - x.h, x.w, x.h, `data-cmd="press" data-slot="${i}" aria-label="Play the ${x.name}"`)).join('')
+      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Play the ${kinds[p.kind].name}"`)).join('')
         : at(-22, 134, 44, 32, 'data-cmd="next" aria-label="Open the parcel"');
       if (stands !== html) $('stands').innerHTML = stands = html; // only when it changed, so focus stays
       paint();
     }
-    new ResizeObserver(() => { if (g.arrived) furnish(); }).observe($('studio'));
+    // A mouse can drag the room sideways. Touch screens scroll it by themselves.
+    let grab = null;
+    picture.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && !e.button) grab = { x: e.clientX, at: $('studio').scrollLeft }; });
+    addEventListener('pointermove', e => { if (grab) $('studio').scrollLeft = grab.at + grab.x - e.clientX; });
+    addEventListener('pointerup', () => { grab = null; });
+    new ResizeObserver(() => { if (inRoom()) furnish(); }).observe($('studio'));
 
     function stop() {
-      if (act.ms && g.arrived && performance.now() - act.t0 < act.ms) { act.ms = 0; paint(); return true; }
+      if (act.ms && inRoom() && performance.now() - act.t0 < act.ms) { act.ms = 0; paint(); return true; }
       if (!ride) return false;
       const { id, after } = ride;
       cancelAnimationFrame(id);
@@ -348,11 +371,11 @@
       if (document.hidden || still.matches) return;
       tick++;
       if (tearing > 0) tearing--;
-      if (g.arrived) return ride || paint(); // the studio covers the garden
+      if (inRoom()) return ride || paint(); // the studio covers the garden
       A.scene($('scene'), tick, tearing);
     }, 120);
     // On click, not pointer down: the rest of the tap would reach the rack underneath.
-    for (const el of [$('ride'), $('studio').firstChild]) el.addEventListener('click', stop);
+    for (const el of [$('ride'), picture]) el.addEventListener('click', stop);
     return { remember, topParcel, slotEl, skip: stop, hints: () => hintOn };
   };
 })(globalThis);

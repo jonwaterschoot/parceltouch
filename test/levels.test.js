@@ -2,7 +2,7 @@
    Plays every stage to the end through the same commands as the browser, then plays badly on purpose. */
 const assert = require('node:assert');
 const path = require('node:path');
-for (const f of ['rules', 'solver', 'levels', 'scales', 'game', 'board']) require(path.join(__dirname, '..', 'js', f + '.js'));
+for (const f of ['rules', 'solver', 'levels', 'scales', 'collection', 'game', 'board']) require(path.join(__dirname, '..', 'js', f + '.js'));
 const { rules: R, levels, solve, createGame, KINDS } = globalThis.PT;
 let seed = 5;
 const rnd = n => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n;
@@ -160,11 +160,29 @@ for (let run = 1; run <= 5; run++) {
   assert(reload().arrived && !reload().unwrapped);
   home.send('next'); assert(o.unwrapped && o.opened === run);
   assert(reload().unwrapped && reload().opened === run, 'a reload must not hand out another instrument');
-  heard.length = 0; for (let i = -1; i < 6; i++) home.send('press', i);
-  assert.equal(heard.filter(x => x === 'jam').length, Math.min(run, globalThis.PT.GIFTS));
+  heard.length = 0; for (let i = -1; i < 30; i++) home.send('press', i);
+  assert.equal(heard.length, run, 'every instrument plays, and nothing else answers');
   home.send('next'); assert(!o.arrived && !o.unwrapped && o.level === 0 && o.opened === run);
 }
+// A visit leaves the stage as it was.
+home.send('press', 0); home.send('press', 4); home.send('press', 1);
+const left = JSON.stringify(o.state), acts = o.acts.length;
+home.send('home'); assert(o.home && o.held < 0);
+for (const c of ['undo', 'throwOut', 'send', 'hint', 'auto', 'restart', 'stock', 'cancel']) home.send(c);
+heard.length = 0; for (const c of ['press', 'push', 'listen']) home.send(c, 0);
+assert.deepEqual(heard, ['jam', 'jam', 'jam']);
+assert(!reload().home && reload().acts.length === acts);
+home.send('next'); assert(!o.home && o.acts.length === acts && JSON.stringify(o.state) === left);
+home.send('home'); home.send('home'); assert(!o.home);
 home.send('reset'); assert.equal(o.opened, 0);
+// No two instruments in the same place, and a pile never floats.
+const { places, kinds } = globalThis.PT.collection;
+const box = p => ({ l: p.x, r: p.x + kinds[p.kind].w, t: p.y - kinds[p.kind].h, b: p.y });
+places.map(box).forEach((p, i, all) => {
+  assert(p.t >= 14 && p.l >= -264 && p.r <= 264, `instrument ${i} leaves the room`);
+  all.slice(0, i).forEach((q, j) => assert(p.r <= q.l || p.l >= q.r || p.b <= q.t || p.t >= q.b, `instruments ${j} and ${i} overlap`));
+  assert([98, 72, 52].includes(p.b) || all.slice(0, i).some(q => q.t === p.b), `instrument ${i} floats`);
+});
 console.log('ok  the studio keeps one more instrument each run');
 
 take.send('scale', 1); startAt(take, 3); take.send('reset');
