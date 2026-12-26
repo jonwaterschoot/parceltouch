@@ -20,14 +20,25 @@
 
   /* The instruments. x is the left, y the bottom of the case. s: walk (legs move), eyes, lit (it plays), T (time). */
   const gifts = [
-    { id: 'audrey', name: 'Audrey III', w: 42, h: 25, spot: [-64, BENCH], out: 'An Audrey III! It was humming all along.', draw(r, x, y, s) {
-      const p = s.lit ? s.T : 0;
+    { id: 'audrey', name: 'Audrey III', w: 48, h: 29, spot: [-66, BENCH], out: 'An Audrey III! It was humming all along.', draw(r, x, y, s) {
       box(r, x, y, this.w, this.h);
-      for (let i = 0; i < 12; i++) knob(r, x + 3 + i % 4 * 5, y + 3 + (i / 4 | 0) * 5);
-      disc(r, x + 29, y + 9, 6, s.lit && p % 4 < 2 ? 'o' : 'h', 4); // the round red light
-      disc(r, x + 29, y + 9, s.lit ? 1 + p % 3 : 1, 'h');
-      r(x + 38, y + 3, 1, 12, 'm'); r(x + 37, y + (s.lit ? 4 + p % 8 : 9), 3, 2, 'l');
-      for (let i = 0; i < 8; i++) r(x + 2 + i * 5, y + 18, 4, 5, s.lit && (p >> 1) % 8 === i ? 'l' : i % 2 ? 'o' : 'h');
+      const ring = (a, b, R, k) => { const n = R * 8; for (let i = 0; i < n; i++) { const u = i / n * Math.PI * 2, c = k(i / n); if (c) r(x + a + Math.cos(u) * R, y + b + Math.sin(u) * R, 1, 1, c); } };
+      const turn = s.lit ? s.T / 9 : 0;
+      ring(12, 11, 7, () => 'm'); // the big Feed dial, with light running between its rings
+      ring(12, 11, 5.4, u => (u + turn) % 0.5 < 0.32 ? 'h' : 'm');
+      ring(12, 11, 3.8, u => (u + 1 - turn % 1) % 0.5 < 0.25 ? 'o' : 'm');
+      ring(24, 19, 4.6, u => u * 24 % 3 < 2 ? 'm' : ''); // Body
+      ring(34, 11, 3.6, u => u * 20 % 2 < 1 ? 'm' : ''); // tape delay
+      for (const [a, b] of [[12, 11], [5, 20], [24, 19], [42, 20]]) { disc(r, x + a, y + b, 2, 'b'); r(x + a, y + b - 2, 1, 2, 'l'); }
+      for (const [a, b] of [[2, 5], [18, 3], [24, 3], [30, 3], [43, 3], [36, 7], [30, 11], [36, 14]]) { r(x + a, y + b, 2, 2, 'b'); r(x + a, y + b, 1, 1, 'l'); }
+      for (let i = 0; i < 5; i++) r(x + 42 + (i >> 1), y + 10 + i, 1, 1, 'm'); // the Decay fader stands at an angle
+      r(x + 41 + (s.lit ? s.T % 4 >> 1 : 0), y + (s.lit ? 10 + s.T % 4 : 11), 3, 1, 'l');
+      r(x + 21, y + 11, 7, 2, 'p'); r(x + 24, y + 10, 1, 1, 'h'); r(x + 23, y + 11, 3, 2, 'h'); // the name, with its drop
+      [5, 11, 17, 31, 37, 43].forEach((a, i) => { // six of the eight touch plates, each with a light
+        const on = s.lit && (s.T >> 1) % 6 === i;
+        r(x + a - 1, y + 24, 2, 2, on ? 'l' : i % 3 ? 'o' : 'h'); r(x + a + 1, y + 26, 1, 1, 'p'); r(x + a - 2, y + 23, 1, 1, 'p');
+      });
+      r(x + 2, y + 13, 1, 2, 'l'); r(x + 2, y + 10, 1, 1, 'p'); r(x + 2, y + 17, 1, 1, 'p'); // the other two, up and down
     } },
     { id: 'touch', name: 'Simple Touch', w: 25, h: 40, spot: [-13, BENCH], out: 'A Simple Touch! It knows its way around parcels.', draw(r, x, y, s) {
       const B = PT.board, on = s.lit ? (s.T >> 1) * 7 % 10 : -1;
