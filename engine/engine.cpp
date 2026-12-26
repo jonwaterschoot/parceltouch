@@ -195,6 +195,7 @@ void Engine::Init(float rate, int16_t* tables, float* echo_a, float* echo_b, siz
     _echo_a = echo_a;
     _echo_b = echo_b;
     _echo_size = echo_size;
+    for (auto& x : _ahead) x[0] = x[1] = 0.f;
     // Three pitches for each voice, so that no note is stretched far.
     for (uint8_t k = 0; k < KINDS; k++) {
         for (uint8_t i = 0; i < (k == GLITCH ? 1 : 3); i++) {
@@ -359,8 +360,8 @@ void Engine::_key_down(uint8_t key, uint8_t octave) {
     _key = key;
     switch (instrument) {
         case 0: // Audrey III: a string that feedback takes over
-            _note(SCREAM, d, 0.f, 1.05f);
-            _note(WILD, d, 0.f, 1.05f);
+            _note(SCREAM, d, 0.f, 0.9f);
+            _note(WILD, d, 0.f, 0.9f);
             break;
         case 1: // Simple Touch: a pluck
             _note(PAD, d, 0.f, 0.9f);
@@ -660,7 +661,7 @@ void Engine::Process(float* left, float* right, size_t size) {
         }
         for (; i < size; i++) {
             const uint32_t at = static_cast<uint32_t>(n.at >> 32);
-            if (at + 1 >= n.length) { n.data = nullptr; break; }
+            if (at + 1 >= n.length || gain < 0.f) { n.data = nullptr; break; }
             const float part = static_cast<float>(static_cast<uint32_t>(n.at)) * (1.f / 4294967296.f);
             bus[i] += (n.data[at] + (n.data[at + 1] - n.data[at]) * part) * gain;
             n.at += n.step;
@@ -747,15 +748,22 @@ void Engine::Process(float* left, float* right, size_t size) {
         loudest = Max(loudest, Max(Abs(left[i]), Abs(right[i])));
     }
 
-    // Compresses everything together when many sounds overlap: about 3 to 1 above kFull. Down
-    // within 16 samples, back up in about half a second. The soft clip only catches what is faster.
-    const float allowed = loudest > kFull ? (kFull + (loudest - kFull) * 0.3f) / loudest : 1.f;
-    const float limit = allowed < _limit ? allowed : _limit + (allowed - _limit) * Min(1.f, size / (0.15f * _rate));
-    const size_t ramp = limit < _limit ? Min<size_t>(16, size) : size;
-    const float slope = (limit - _limit) / ramp;
+    // Compresses everything together when many sounds overlap: about 3 to 1 above kFull. It follows the
+    // loudest peak of the last 30 ms, or it would let go and grab again in every wave of a long low
+    // note, which crackles. Down in about 2 ms, back up in about half a second. The sound itself comes
+    // kAhead samples later, so the level is already going down when a peak arrives.
+    _since_peak += size;
+    if (loudest >= _peak) { _peak = loudest; _since_peak = 0; }
+    else if (_since_peak > 0.03f * _rate) _glide(_peak, loudest, Min(1.f, size / (0.15f * _rate)));
+    const float allowed = _peak > kFull ? (kFull + (_peak - kFull) * 0.3f) / _peak : 1.f;
+    const float slope = (allowed - _limit) * Min(1.f, size / (0.0015f * _rate)) / size;
     for (size_t i = 0; i < size; i++) {
-        if (i < ramp) _limit += slope;
-        left[i] = SoftClip(left[i] * _limit);
-        right[i] = SoftClip(right[i] * _limit);
+        _limit += slope;
+        const float l = _ahead[_ahead_at][0], r = _ahead[_ahead_at][1];
+        _ahead[_ahead_at][0] = left[i];
+        _ahead[_ahead_at][1] = right[i];
+        _ahead_at = (_ahead_at + 1) % kAhead;
+        left[i] = SoftClip(l * _limit);
+        right[i] = SoftClip(r * _limit);
     }
 }

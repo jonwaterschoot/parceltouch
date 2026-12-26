@@ -121,7 +121,11 @@ private:
     float* _echo_b = nullptr;
     size_t _echo_size = 0, _echo_at = 0;
     float _echo_time = 0.f;
-    float _level = 0.f, _squeeze = 1.f, _limit = 1.f;
+    float _level = 0.f, _squeeze = 1.f, _limit = 1.f, _peak = 0.f;
+    uint32_t _since_peak = 0; // samples
+    static constexpr size_t kAhead = 64; // 1.3 ms
+    float _ahead[kAhead][2]; // cleared in Init()
+    size_t _ahead_at = 0;
 
     uint32_t _beats = 0, _since_beat = 0;
     uint8_t _beat = 0, _beat_bar = 0;

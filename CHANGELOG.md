@@ -17,6 +17,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the stage buttons: a stage waits until the one before it has delivered. Tap a waiting stage to read what it needs. Finished stages stay open until you order again.
 - Added an intro on the first visit: what the game is, and where its trees, brains and drops come from. Read it again with About this game in the Menu.
 - Changed the sound of the Audrey III: a plucked string that feedback slowly takes over, like a scream from the next room. Without a game, soft taps hum and hard ones turn wilder.
+- Fixed a slight crackle in the Audrey III when several long notes sound together.
 
 ### Simple Touch
 
