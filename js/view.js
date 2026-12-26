@@ -74,7 +74,7 @@
           drawn[i] = { key, n: x.items.length };
           if (x.type === 'rack') {
             const d = x.sealed && R.sendDelay(s, i) === 0;
-            el.querySelector('.stack').innerHTML = x.sealed ? `<span class="pack">${A.pack(letter(x.items.at(-1)), R.labelOf(x.items.at(-1)), d)}</span>`
+            el.querySelector('.stack').innerHTML = x.sealed ? `<span class="pack">${A.pack(letter(x.items.at(-1)), R.labelOf(x.items.at(-1)), d, g.level > 1)}</span>`
               : x.items.map(p => `<span class="parcel">${item(p)}</span>`).reverse().join('');
           } else if (x.type === 'van') {
             el.querySelector('.cargo').innerHTML = Array.from({ length: x.cap }, (_, k) => `<i>${x.items[k] === undefined ? '' : A.tag(R.labelOf(x.items[k]))}</i>`).join('');
