@@ -48,19 +48,47 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
   const boxed=(k,h)=>runs(20,h,(x,y)=>y<15?head(k,x,y):y==15?'b':x<1||x>18?'':x>15&&(x+y)%2?'m':'b');
   // An open box, 20 by 27: head 0 to 14, box 15 to 23, legs 24 to 26.
   const parcel=(k,label)=>svg('0 0 20 27',boxed(k,24)+sticker(label,4,17)+eyes(eyeRow(k))+legs(24),crisp);
-  // A closed box, 20 by 18: window with a small head, label, legs 15 to 17.
-  const tiny=(k,x,y)=>{
-    const c=head(k,Math.round(x*2.5+1),y*2+1);
-    if(!c||k=='b')return c||'d';
-    if(k=='t')return y%2?'m':'g';
-    if(k=='d')return c=='l'?'l':'h';
-    return y==1||y==6||x<2||x>5||(y>2&&y<5&&x>2&&x<5)?'o':'d';
+  // Stages 3 to 5 show smaller boxes, so their art has twice as many pixels: heads of 18 by 22 and larger labels.
+  // One path per colour keeps a full screen of them light on a phone.
+  const paths=(w,h,f)=>{
+    const by={};
+    for(let y=0;y<h;y++)for(let x=0;x<w;){const c=f(x,y);let n=1;while(x+n<w&&f(x+n,y)===c)n++;if(c)by[c]=(by[c]||'')+`M${x} ${y}h${n}v1.03h-${n}z`;x+=n}
+    return Object.entries(by).map(([c,d])=>`<path d="${d}" fill="var(--${c})"/>`).join('');
   };
-  const small=(k,y0)=>runs(8,7,(x,y)=>tiny(k,x,y)).replace(/x="(\d+)" y="(\d+)"/g,(_,i,j)=>`x="${+i+1}" y="${+j+y0}"`);
-  const front=(k,label,y)=>px(0,y,20,2,'b')+px(0,y+2,20,13,'m')+px(1,y+2,18,12,'b')+px(9,y,2,2,'m')+small(k,y+4)+sticker(label,9,y+4);
-  const crate=(k,label)=>svg('0 0 20 18',front(k,label,0)+legs(15),crisp);
+  const at=(x,y,s,k=1)=>`<g transform="translate(${x} ${y})${k==1?'':` scale(${k})`}">${s}</g>`;
+  // Half the width of each row, top to bottom, and the first row.
+  const fineHalf={
+    d:[0,[1,1,1,2,2,3,3,4,5,5,6,7,7,8,8,9,9,9,9,8,7,5]],
+    t:[0,[1,1,2,2,2,3,3,4,4,4,5,5,6,6,6,7,7,8,8,8,9,9]],
+    b:[2,[3,5,7,7,8,8,9,9,9,9,9,9,8,8,7,7,5,3]],
+    p:[2,[4,6,8,9,9,9,8,8,7,7,8,8,9,9,9,8,8,7]],
+  };
+  const fineFolds=[
+    '.........#........','.........#........','....###..#.###....','...#...#.#....#...','..#..#...#.#..#...','.....#...##...#.#.',
+    '.#...###.#...#..#.','.##....#.#..#...#.','...#.....#..#.##..','#...##...#...#....','#.....#.##.......#','..##..#..#..###...',
+    '.#....#..#.#...#..','.#..##...#.#.#.#..','...#.....#...#....','....###..#.##.....','.........#........','.........#........'];
+  const fine=(k,x,y)=>{
+    const [y0,rows]=fineHalf[k],w=rows[y-y0],d=x-9;
+    if(w===undefined||d<-w||d>=w)return'd';
+    const shade=d>w*.3&&(x+y)%2;
+    if(k=='b')return fineFolds[y-y0][x]=='#'||(d>6&&shade)?'h':'p';
+    if(k=='d')return y>11&&y<18&&d==-w+2||y>13&&y<16&&d==-w+3?'l':shade?'n':'h';
+    if(k=='t')return y%4==3?'n':shade?'m':'g';
+    if(d==-w||d==w-1||y==y0||y==y0+rows.length-1)return'o';
+    return (Math.hypot(d+3,(y-13)*1.2)|0)%4==1?'n':'o';
+  };
+  const fineLabels=[
+    ['..###...###..','.#####.#####.','#############','#############','#############','.###########.','..#########..','...#######...','....#####....','.....###.....','......#......'],
+    ['.......#.......','.......#.......','......###......','......###......','.....#####.....','###############','.#############.','...#########...','....#######....','....#######....','...#########...','...####.####...','..###.....###..','..#.........#..'],
+    ['....#####....','..#####......','.#####.......','.####........','#####........','#####........','#####........','#####........','######.....#.','.#####....##.','.###########.','...#######...'],
+  ];
+  const fineSticker=(n,w,h)=>{const a=fineLabels[n],i=(w-a[0].length)>>1,j=(h-a.length)>>1;return paths(w,h,(x,y)=>a[y-j]?.[x-i]=='#'?labels[n].fg:labels[n].bg)};
+  // The front of a closed box, 40 by 30: lid 0 to 4, window with the head left, label right.
+  const front=(k,label)=>paths(40,30,(x,y)=>y<5?(x>17&&x<22?'m':'b'):x<1||x>38?'':y==5?'m':y>6&&y<29&&x>1&&x<20?fine(k,x-2,y-7):y>6&&y<29&&x>20&&x<38?'':'b')+at(21,7,fineSticker(label,17,22));
+  const crate=(k,label)=>svg('0 0 40 36',front(k,label)+at(0,30,legs(0),2),crisp);
   // A packed rack, 20 by 36. A mixed one gets crossed tape instead of a label.
-  const pack=(k,label,clean)=>svg('0 0 20 36',boxed(k,36)+px(9,16,3,20,'m')+(clean?sticker(label,5,22)
+  // small: the rack comes from a stage with small boxes, so it keeps their label.
+  const pack=(k,label,clean,small)=>svg('0 0 20 36',boxed(k,36)+px(9,16,3,20,'m')+(clean?small?at(4.5,21.5,fineSticker(label,23,17),.5):sticker(label,5,22)
     :Array.from({length:12},(_,i)=>px(4+i,20+i,2,2,'h')+px(15-i,20+i,2,2,'h')).join(''))+eyes(eyeRow(k)),crisp);
   // Vehicles, 26 by 13, in the colour of the kind they take.
   const wheel=x=>[[x,9,4,4,'b'],[x+1,10,2,2,'d']];
@@ -71,10 +99,10 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
     d:{name:'boat',art:[[0,7,26,2,'h'],[2,9,22,2,'h'],[4,11,18,2,'h'],[5,3,9,4,'l'],[6,4,2,2,'n'],[10,4,2,2,'n'],[17,0,1,7,'b'],[18,0,5,3,'o']]},
   };
   const vehicle=k=>svg('0 0 26 13',vehicles[k].art.map(r=>px(...r)).join(''),crisp);
-  // A house, 24 by 25: a roof on top of the box it is waiting for.
-  const house=(k,label,next)=>svg('0 0 24 25',px(17,1,3,5,'b')+Array.from({length:9},(_,y)=>px(11-y*1.35,y,2+y*2.7,1.03,next?'h':'m')).join('')
-    +'<g transform="translate(2 9)">'+front(k,label,0)+'</g>',crisp);
-  const tag=label=>svg('0 0 11 7',sticker(label,0,0),crisp);
+  // A house, 48 by 48: a roof on top of the box it is waiting for.
+  const house=(k,label,next)=>svg('0 0 48 48',paths(48,18,(x,y)=>Math.abs(x-23.5)<2+y*1.27?(next?'h':'m'):x>33&&x<40&&y>1?'b':'')
+    +at(4,18,front(k,label)),crisp);
+  const tag=label=>svg('0 0 23 16',fineSticker(label,23,16),crisp);
 
   // Travel scenes on a canvas 120 pixels high, any width. t runs from 0 to 1.
   // leg: 0 the owl flies a box, 1 truck, 2 plane and 3 car past the houses. The front door is in js/studio.js.

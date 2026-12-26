@@ -4,7 +4,6 @@ Plans for ParcelTouch, without dates. Finished work moves to the [changelog](CHA
 
 ## In progress
 
-- **Icons in stages 3 to 5:** keep the shapes of parcels and vehicles readable at small sizes.
 - **Sound engine:** one engine in C++ for the Daisy and, as WebAssembly, for the browser.
 - **Pixel panels:** find a way to use the pixel art Simple Touch in the [label designer](https://jonwaterschoot.github.io/simple-touch-labels/editor.html).
 
