@@ -23,6 +23,7 @@
       if (cmd === 'listen' || cmd === 'push') { game.send('cancel'); return setMode(mode === cmd ? '' : cmd); }
       setMode('');
       if (app[cmd]) return app[cmd]();
+      if ((cmd === 'next' || cmd === 'press') && view.skip()) return; // a tap during a scene only ends it
       game.send(cmd, n);
       if (cmd === 'next') $(game.state.arrived ? 'next' : 'slot0').focus({ preventScroll: true });
     }
@@ -87,7 +88,8 @@
       const closed = game.state.arrived || game.state.bankrupt;
       if (digit) {
         const i = (+digit[1] + 9) % 10; // 0 is the tenth slot
-        if (i >= n || closed) return;
+        if (closed) return slot(i); // plays an instrument in the studio
+        if (i >= n) return;
         $('slot' + i).focus({ preventScroll: true });
         if (e.shiftKey) game.send('listen', i); else slot(i);
       } else if (k === 'ArrowLeft' || k === 'ArrowRight') {

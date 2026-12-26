@@ -30,7 +30,7 @@
         queued = false;
         if (!canvas.offsetWidth) return; // hidden, or a small screen
         const s = g.state, last = R.stockOf(s), over = g.won || g.bankrupt, hints = view.hints();
-        state.pads = hit.map((on, n) => on ? 'hit' : n >= 10 ? 'idle' : n >= last || over ? 'off' : g.held === n ? 'held' : s.slots[n].sealed ? 'done' : hints.includes(n) ? 'hint' : 'idle');
+        state.pads = hit.map((on, n) => on ? 'hit' : n >= 10 ? 'idle' : g.unwrapped ? (n < Math.min(g.opened, PT.GIFTS) ? 'done' : 'off') : n >= last || over ? 'off' : g.held === n ? 'held' : s.slots[n].sealed ? 'done' : hints.includes(n) ? 'hint' : 'idle');
         B.draw(canvas, state);
         $('confirm').textContent = over ? 'Next' : game.sendable() >= 0 ? 'Send' : 'Hint';
         $('modes').textContent = `${MODE_NAMES[state.switches[0]]}. Sound from the computer.`;
@@ -49,7 +49,7 @@
         const over = g.won || g.bankrupt;
         if (n === 10) return game.send('undo');
         if (n === 11) return game.send(over ? 'next' : game.sendable() >= 0 ? 'send' : 'hint');
-        if (n < R.stockOf(g.state) && !over) input.slot(n);
+        if (g.unwrapped || (n < R.stockOf(g.state) && !over)) input.slot(n);
       },
       pot(i, v) {
         state.pots[i] = Math.max(0, Math.min(1, v));

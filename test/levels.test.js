@@ -126,6 +126,25 @@ take.send('restart'); assert(!k.state.helped);
 take.send('tempo', 999); assert.equal(k.tempo, 200); take.send('tempo', NaN); assert.equal(k.tempo, 72);
 console.log('ok  autoplay finishes every stage for half pay');
 
+// The ending: the parcel comes in, is unwrapped once, and the studio keeps what was in it.
+const home = createGame(levels), o = home.state, reload = () => { const x = createGame(levels); x.load(JSON.parse(JSON.stringify(home.save()))); return x.state; };
+const heard = []; home.on(e => heard.push(e.type));
+for (let run = 1; run <= 5; run++) {
+  home.send('level', levels.length - 1);
+  home.send('auto'); while (o.auto) home.send('autoStep');
+  assert(o.won && !o.arrived);
+  home.send('next'); assert(o.arrived && !o.unwrapped && o.opened === run - 1);
+  heard.length = 0; home.send('press', 0); home.send('listen', 0); assert.deepEqual(heard, [], 'nothing plays before the parcel is open');
+  assert(reload().arrived && !reload().unwrapped);
+  home.send('next'); assert(o.unwrapped && o.opened === run);
+  assert(reload().unwrapped && reload().opened === run, 'a reload must not hand out another instrument');
+  heard.length = 0; for (let i = -1; i < 6; i++) home.send('press', i);
+  assert.equal(heard.filter(x => x === 'jam').length, Math.min(run, globalThis.PT.GIFTS));
+  home.send('next'); assert(!o.arrived && !o.unwrapped && o.level === 0 && o.opened === run);
+}
+home.send('reset'); assert.equal(o.opened, 0);
+console.log('ok  the studio keeps one more instrument each run');
+
 take.send('scale', 1); take.send('level', 3); take.send('reset');
 assert.deepEqual([k.level, k.scale, k.owned.filter(Boolean).length, k.best, k.state.money, k.state.delay, k.acts.length, k.starts.length], [0, 0, 1, null, R.COST.startMoney, R.COST.startDelay, 0, 0]);
 console.log('ok  reset erases the whole run');

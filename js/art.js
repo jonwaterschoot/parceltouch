@@ -77,7 +77,7 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
   const tag=label=>svg('0 0 11 7',sticker(label,0,0),crisp);
 
   // Travel scenes on a canvas 120 pixels high, any width. t runs from 0 to 1.
-  // leg: 0 the owl flies a box, 1 truck, 2 plane, 3 car past the houses, 4 the front door.
+  // leg: 0 the owl flies a box, 1 truck, 2 plane and 3 car past the houses. The front door is in js/studio.js.
   const journey=(c,leg,t)=>{
     const W=c.width,H=120,x=c.getContext('2d'),C=PT.art.colours,f=t*30|0;
     const r=(a,b,w,h,k)=>{x.fillStyle=C[k];x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h))};
@@ -86,7 +86,6 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
     const pine=(a,b,h,k)=>{for(let y=0;y<h;y++){const w=1+(y*.36|0);r(a-w,b-h+y,w*2,1,y%4==3?'n':k)}r(a-1,b,2,3,'b')};
     const box=(a,b)=>{r(a,b,20,4,'b');r(a+1,b+4,18,12,'b');r(a+9,b,2,16,'m');r(a+4,b+6,12,7,'l');heartArt.forEach((q,j)=>[...q].forEach((k,i)=>{if(k=='#')r(a+6+i,b+7+j,1,1,'h')}))};
     r(0,0,W,H,'d');
-    if(leg==4)return door(r,W,t);
     for(let y=6;y<84;y+=8)for(let i=(y/8%2)*4;i<W;i+=8)r(i,y,1,1,'n');
     for(let i=0;i<14;i++)r(((i*53-t*40)%W+W)%W,(i*37)%62+4,1,1,i%3?'o':'l');
     const run=t*(leg==2?420:300),wrap=(a,gap,n)=>((a*gap-run*n)%(Math.ceil(W/gap+2)*gap)+Math.ceil(W/gap+2)*gap)%(Math.ceil(W/gap+2)*gap)-gap;
@@ -102,16 +101,6 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
     if(leg==1||leg==3){const v=vehicles[leg==1?'t':'p'],b=82+bob;grid(owlG.slice(0,12),a+(leg==1?10:14),b-(leg==1?24:20),2);sprite(v.art,a,b,2)}
     if(leg==2){const b=46+Math.sin(t*12)*5;grid(owlG.slice(0,10),a+17,b-14,2);sprite(vehicles.b.art,a,b,2)}
   };
-  // Three knocks shake the door, then it swings open and the light spreads.
-  const door=(r,W,t)=>{
-    const m=W>>1,shake=[.09,.21,.34].some(k=>t>k&&t<k+.05)?1:0,o=Math.max(0,Math.min(1,(t-.55)/.25));
-    r(0,0,W,120,'n');for(let y=0;y<104;y+=8)for(let i=(y/8%2)*8-8;i<W;i+=16)r(i,y,15,7,'m');
-    r(0,104,W,16,'d');r(m-30,16,60,88,'b');r(m-26,20,52,84,'o');
-    const glow=o*W;for(let y=20;y<120;y+=2)for(let i=(y/2%2)*2;i<W;i+=4){const q=Math.abs(i-m)-26,u=y>104?q-(y-104)*2:q;if(o&&u<glow-26&&(q>0||y>104))r(i,y,2,2,q<glow*.4?'l':'o')}
-    r(m-26,20,52,84,o?'l':'o');
-    const w=52*(1-o*.86);r(m-26+shake,20,w,84,'h');for(const y of[28,64])r(m-26+shake+w*.14,y,w*.72,30,'n'),r(m-26+shake+w*.18,y+2,w*.64,26,'h');
-    r(m-26+shake+w*.84,60,Math.max(1,w*.07),5,'l');r(m-34,108,68,6,'g');
-  };
   const heartArt=labels[0].art;
 
   // The two walkers from the background, 7 by 11. They do the work during autoplay.
@@ -123,6 +112,6 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
     colours:{d:'#12130f',l:'#f3ead6',h:'#e2382f',g:'#7f9a2e',p:'#f0a9a4',o:'#e0782a',b:'#8f9180',m:'#454d2b',n:'#25291a'}, // Moss
     // The pad character, labels, vehicles and houses are not on the style page yet.
     kinds:{t:'tree',d:'drop',b:'brain',p:'pad'}, labels, vehicles,
-    parcel, crate, pack, vehicle, house, tag, sign, scene, journey, courier:owl, crew:[walker(walk.t,'g'),walker(walk.r,'p')],
+    head, parcel, crate, pack, vehicle, house, tag, sign, scene, journey, courier:owl, crew:[walker(walk.t,'g'),walker(walk.r,'p')],
   };
 })(globalThis);

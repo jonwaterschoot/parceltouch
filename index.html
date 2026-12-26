@@ -22,6 +22,7 @@
     <div id="goals" role="group" aria-label="Destinations"></div>
     <div id="racks" role="group" aria-label="Racks"></div>
     <div id="ending" hidden></div>
+    <div id="studio" role="group" aria-label="Studio" hidden><canvas width="180" height="180" aria-hidden="true"></canvas><div id="stands"></div></div>
     <div id="crew" aria-hidden="true"></div>
     <div id="ride" hidden><canvas width="120" height="120" aria-hidden="true"></canvas><p></p></div>
   </div>
@@ -58,7 +59,7 @@
     <small class="midi"></small>
     <button id="mirror" aria-pressed="true">Show Simple Touch on screen</button>
     <button id="reset">Reset full game</button>
-    <div id="sure" role="group" aria-label="Reset full game" hidden><p>Erase all stages, money, scales and your best score?</p><button id="erase">Erase all</button><button id="keep">Keep playing</button></div>
+    <div id="sure" role="group" aria-label="Reset full game" hidden><p>Erase all stages, money, scales, your best score and the studio?</p><button id="erase">Erase all</button><button id="keep">Keep playing</button></div>
   </div>
 </dialog>
 <footer>
@@ -67,7 +68,7 @@
 <p><b>Autoplay:</b> the creatures finish the stage in your tempo. From then on, clean loads in that stage earn €0.50. Tap a rack to take over.</p>
 <p><b>Keys:</b> numbers pick racks and vehicles, 0 is the tenth. Arrow keys and Enter work too. Listen, then a rack, plays it top to bottom.</p>
 <p><b>Simple Touch:</b> lower pads are racks and vehicles 1 to 10, the left top pad undoes, the right one goes on. Knobs set the tone of each creature, echo and scale. Faders set tempo and loop level.</p>
-<p>ParcelTouch is a community project, not an official Synthux product. Prototype: prices and sounds are first guesses.</p></footer>
+<p>ParcelTouch is a community project, not an official Synthux product. Audrey III, Simple Touch and Spotykach are instruments by Synthux Academy, drawn here by a fan. Prototype: prices and sounds are first guesses.</p></footer>
 <script src="js/rules.js"></script>
 <script src="js/solver.js"></script>
 <script src="js/levels.js"></script>
@@ -75,6 +76,7 @@
 <script src="js/game.js"></script>
 <script src="js/art.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/studio.js"></script>
 <script src="js/view.js"></script>
 <script src="js/input.js"></script>
 <script src="js/board.js"></script>
