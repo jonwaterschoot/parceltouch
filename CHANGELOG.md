@@ -23,6 +23,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added sound from the device. Right switch up: device. Centre: taps from the device, loops from the computer. Down: computer.
 - Added play without a game: the instruments of the studio as phrases, as seven notes, or as an arp. Harder taps last longer, and let the Audrey III reach its scream.
 - Added an optional OLED, 128 × 32: racks, parcels, stage, money, days, hints and the control you moved last.
+- Added a browser build of the firmware, so the Simple Touch library can play it without a board.
 - Added the audio input: sound from the computer is mixed in while the right switch is in the centre or down.
 
 ### Working on the code

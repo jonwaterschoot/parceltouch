@@ -105,6 +105,13 @@
       "main": "Pad touched"
     }
   },
+  "emulator": {
+    "wasm": "https://raw.githubusercontent.com/jonwaterschoot/parceltouch/simple-touch-web/parceltouch-controller-5d3051841390.wasm",
+    "abi": "simple-touch-web/1",
+    "sha256": "5d305184139034420774340de123fa70cad202a61c9054701db5bdbc2d17ca26",
+    "embed": "allowed",
+    "oled": true
+  },
   "oled": {
     "rows": 32,
     "phone": {

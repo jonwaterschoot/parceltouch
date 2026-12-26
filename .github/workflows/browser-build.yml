@@ -1,0 +1,17 @@
+# Builds the firmware for the browser and adds it to the simple-touch-web branch.
+# The Simple Touch library plays the build that simple-touch-labels.json names under "emulator".
+name: Browser build
+
+on:
+  push:
+    branches: [main]
+    paths: ['firmware/**', 'engine/**', '.github/workflows/browser-build.yml']
+  workflow_dispatch:
+
+jobs:
+  browser:
+    uses: jonwaterschoot/simple-touch-web/.github/workflows/build-firmware.yml@v1
+    with:
+      firmware-dir: firmware
+    permissions:
+      contents: write
