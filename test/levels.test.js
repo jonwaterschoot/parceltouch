@@ -7,6 +7,8 @@ const { rules: R, levels, solve, createGame, KINDS } = globalThis.PT;
 let seed = 5;
 const rnd = n => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n;
 const free = s => s.slots.reduce((n, x) => n + (x.type === 'rack' && !x.sealed ? x.cap - x.items.length : 0), 0);
+// Stages wait for the one before, so tests that start later load a run that got there.
+const startAt = (game, n) => game.load({ v: 2, level: n, acts: [], starts: Array.from({ length: n + 1 }, () => ({ money: R.COST.startMoney, delay: R.COST.startDelay })), opened: game.state.opened });
 const count = s => s.slots.reduce((n, x) => n + x.items.length, 0);
 
 for (const l of levels) {
@@ -43,7 +45,7 @@ levels.forEach((l, n) => {
     const fresh = createGame(levels), f = fresh.state;
     let stuck = 0;
     fresh.on(e => { if (e.type === 'stuck') stuck = 1; });
-    fresh.send('level', n);
+    startAt(fresh, n);
     const total = count(f.state);
     for (let i = 0; i < 80 && !f.won && !f.bankrupt; i++) {
       const r = rnd(40), slot = rnd(f.state.slots.length);
@@ -78,6 +80,25 @@ levels.forEach((l, n) => {
 console.log(`ok  ${tally.games} messy games: ${tally.stuck} got stuck, ${tally.broke} went bankrupt, all others finished on hints alone`);
 console.log(`    ${tally.hints} hints, ${tally.pushes} pushes, ${tally.late} mixed loads, slowest hint ${tally.slowest} ms`);
 
+// A stage opens when the one before it is won, and waits again in a new run.
+const trip = createGame(levels), q = trip.state, said = [], open = () => levels.map((_, i) => +trip.isOpen(i)).join('');
+trip.on(e => said.push(e));
+trip.send('press', 0); trip.send('level', 4);
+assert(q.level === 0 && q.held === 0 && said.at(-1).waits === 4, 'a waiting stage must not change the game');
+trip.send('cancel');
+levels.forEach((l, n) => {
+  assert.equal(open(), '11111'.slice(0, n + 1).padEnd(levels.length, '0'));
+  trip.send('auto'); while (q.auto) trip.send('autoStep');
+  assert(q.won);
+  if (n < levels.length - 1) trip.send('level', n + 1);
+});
+trip.send('level', 1); assert(q.level === 1 && open() === '11111', 'going back closes nothing');
+const kept = createGame(levels); kept.load(JSON.parse(JSON.stringify(trip.save()))); assert(kept.isOpen(4), 'open stages survive a reload');
+trip.send('level', 4); trip.send('auto'); while (q.auto) trip.send('autoStep');
+for (let i = 0; i < 3; i++) trip.send('next');
+assert(q.level === 0 && open() === '10000', 'a new order starts at the depot');
+console.log('ok  stages wait for the one before');
+
 // Money: throwing out until it runs dry.
 const poor = createGame(levels);
 for (let i = 0; i < 4; i++) { poor.send('press', i % 4); poor.send('throwOut'); }
@@ -95,7 +116,8 @@ assert(again.state.owned[1] && again.state.scale === 1 && again.state.state.mone
 shop.send('restart'); assert.equal(eur(), R.COST.startMoney - 5);
 shop.send('scale', 0); shop.send('scale', 1); assert.equal(eur(), R.COST.startMoney - 5, 'choosing an owned scale is free');
 shop.send('scale', 6); assert(!h.owned[6] && h.scale === 1 && eur() >= 0, 'too expensive');
-shop.send('level', 2); assert.equal(eur(), R.COST.startMoney - 5);
+h.starts[1] = { money: eur(), delay: 1 }; // as if the depot had delivered
+shop.send('level', 1); assert(h.level === 1 && eur() === R.COST.startMoney - 5);
 shop.send('level', 0); assert.equal(eur(), R.COST.startMoney - 5);
 console.log('ok  scales are paid once and kept');
 
@@ -130,7 +152,7 @@ console.log('ok  autoplay finishes every stage for half pay');
 const home = createGame(levels), o = home.state, reload = () => { const x = createGame(levels); x.load(JSON.parse(JSON.stringify(home.save()))); return x.state; };
 const heard = []; home.on(e => heard.push(e.type));
 for (let run = 1; run <= 5; run++) {
-  home.send('level', levels.length - 1);
+  startAt(home, levels.length - 1);
   home.send('auto'); while (o.auto) home.send('autoStep');
   assert(o.won && !o.arrived);
   home.send('next'); assert(o.arrived && !o.unwrapped && o.opened === run - 1);
@@ -145,7 +167,7 @@ for (let run = 1; run <= 5; run++) {
 home.send('reset'); assert.equal(o.opened, 0);
 console.log('ok  the studio keeps one more instrument each run');
 
-take.send('scale', 1); take.send('level', 3); take.send('reset');
+take.send('scale', 1); startAt(take, 3); take.send('reset');
 assert.deepEqual([k.level, k.scale, k.owned.filter(Boolean).length, k.best, k.state.money, k.state.delay, k.acts.length, k.starts.length], [0, 0, 1, null, R.COST.startMoney, R.COST.startDelay, 0, 0]);
 console.log('ok  reset erases the whole run');
 

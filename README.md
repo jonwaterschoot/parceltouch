@@ -79,6 +79,7 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 | 4 Sorting centre | Label | Every full rack is packed |
 | 5 Delivery route | Kind | Every house got its parcel, in order |
 
+- **Stages:** a stage waits until the one before it has delivered. Tap it to read what it needs. Earlier stages stay open. A new order or a bankruptcy starts again at the depot.
 - **Clean load:** same kind and same label. It leaves by itself and earns €1.
 - **Mixed load:** leaves only with Send. Adds 1 day per odd parcel.
 - **Push over:** the parcels roll onto the other racks, in turn. Adds 1 day. The pushed rack always ends up empty.

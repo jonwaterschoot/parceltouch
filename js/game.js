@@ -1,6 +1,7 @@
 /* One run through the stages: takes commands, changes the state, reports events. No browser calls.
    Commands: press(slot), listen(slot), push(slot), throwOut, send, stock, cancel, undo, restart, hint, level(n), next, scale(n),
    auto (creatures take over or stop), autoStep (their next pick or place), tempo(bpm), reset (erases the run).
+   A stage waits until the one before it has delivered in this run. level(n) then only reports what it waits for.
    After the last stage, next brings the parcel in, unwraps it and starts a new run. press(slot) then plays an unwrapped instrument.
    Everything that plays the game (pointer, keyboard, later MIDI) goes through send().
 
@@ -31,6 +32,8 @@
       g.starts[g.level] = g.starts[g.level] || { money: R.COST.startMoney, delay: R.COST.startDelay };
       for (let k = 0; k <= g.level; k++) if (g.starts[k]) g.starts[k].money = Math.max(0, g.starts[k].money - paid);
     }
+    // Winning a stage writes what the next one starts with. A new run clears that, so the stages wait again.
+    const isOpen = n => n === 0 || !!g.starts[n];
     const over = () => g.won || g.bankrupt;
     const topOf = i => g.state.slots[i].items.at(-1);
     const sendable = () => g.state.slots.findIndex((_, i) => R.canSend(g.state, i));
@@ -153,9 +156,8 @@
       },
       level(n) {
         if (!levels[n]) return;
+        if (!isOpen(n)) return emit('nothing', { waits: n });
         settleUp();
-        // Skipping ahead takes along the days and money so far.
-        for (let k = 1; k <= n; k++) g.starts[k] = g.starts[k] || { money: g.state.money, delay: g.state.delay };
         begin(n); emit('level');
       },
       next() {
@@ -184,7 +186,7 @@
     };
     begin(0);
     return {
-      state: g, levels, sendable,
+      state: g, levels, sendable, isOpen,
       on: fn => listeners.push(fn),
       send(command, slot) {
         // Any other command takes the game back from the creatures. A tap on a rack does only that.

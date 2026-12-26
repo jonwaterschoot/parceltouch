@@ -21,6 +21,7 @@ h1{font-size:22px;background:var(--d);padding:0 8px;margin-left:-8px}
 nav button{position:absolute;bottom:0;width:44px;height:44px;margin-left:-22px;padding:0;border:0;background:none;display:grid;place-items:center}
 nav b{width:24px;height:24px;line-height:24px;background:var(--b);color:var(--d);font-weight:500}
 nav .past b{background:var(--g)}
+nav .waits b{background:var(--n);color:var(--b);outline:2px dashed var(--b);outline-offset:-2px}
 nav [aria-current=true] b{background:var(--l)}
 .door{position:absolute;right:-9px;bottom:12px;width:18px;height:20px;background:var(--h)}
 #courier{position:absolute;bottom:32px;width:38px;margin-left:-19px;pointer-events:none;transition:left .8s steps(8);animation:step 1s steps(1) infinite}
