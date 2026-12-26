@@ -1,0 +1,43 @@
+# Changelog
+
+Newest first. The game and the controller firmware share one version number, explained in the [update checklist](doc/updating.md#version-numbers). A version that needs new firmware on the Daisy says **Flash again**.
+
+## Unreleased
+
+- Added a studio behind the last door. Open the parcel there and an instrument walks out: Audrey III, Simple Touch, Spotykach or a DIY kit, one per run.
+- Added playing the instruments in the studio: tap one, press `1` to `4`, or use pads P03 to P06. Reset full game empties the studio.
+
+## 0.1.0 (2026-12-26)
+
+First numbered version. It covers everything since the start on 2026-12-25.
+
+**Flash again** if your firmware is from 2026-12-25.
+
+### Game
+
+- Added five stages: two depots, a loading dock, a sorting centre and a delivery route.
+- Added days late and money. Push over, Send mixed and Throw out cost one or the other. Below €0 you are bankrupt.
+- Added hints, undo, and Listen to hear a rack top to bottom.
+- Added seven scales. Major pentatonic is free, the others cost €5 to €12 once.
+- Added a reward piece for each finished stage and a travel scene to the next one. Tap or press a key to skip it.
+- Added autoplay: the creatures finish the stage, and clean loads then earn half.
+- Added a tempo slider, 40 to 200 beats per minute.
+- Added Reset full game in the Menu. It asks before it erases.
+- Changed the loading dock: 4 racks and 6 loads, so no stage has more than 8 racks and vehicles.
+- Added the parcel world to the README and the text below the game.
+
+### Simple Touch
+
+- Added a drawn Simple Touch beside the game on screens of 1180 pixels and wider.
+- Added play over USB MIDI, with controller firmware for the Daisy Seed. The device makes no sound yet.
+- Added a label file for the Simple Touch library.
+- Changed the pads: racks and vehicles 1 to 7 on P03 to P09, number 8 on P00. P02 is Undo, P10 Hint, P11 Next or Send. P01 does nothing. This needs no new firmware.
+- Changed the firmware to the Synthux libDaisy fork and TouchMIDI's touch code. The board shows up as ParcelTouch over USB. MIDI numbers stay the same.
+- Changed the touch chip handling: it is set up again after a power dip or lost connection.
+- Fixed the right switch: up and down were swapped.
+- Fixed unplugging the device: pads go back to play, so taps no longer push racks over.
+
+### Working on the code
+
+- Added `npm run dev` and `npm run flash`, which work offline.
+- Added this changelog, a roadmap and an update checklist.
