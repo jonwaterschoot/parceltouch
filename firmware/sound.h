@@ -16,6 +16,8 @@ public:
     void Init(daisy::DaisySeed& hw);
     // A message from the game, see engine/messages.h. From the main loop only.
     void Post(uint8_t status, uint8_t a, uint8_t b);
+    // 0 to 1. A game always plays at 1.
+    void Volume(float level) { _volume_to = level; }
 
 private:
     NOCOPY(Sound)
@@ -31,6 +33,8 @@ private:
     uint8_t _queue[kQueue][3] = {};
     std::atomic<uint8_t> _head { 0 }, _tail { 0 };
     float _input_to = 0.f, _input = 0.f;
+    volatile float _volume_to = 1.f;
+    float _volume = 0.f;
 };
 
 };

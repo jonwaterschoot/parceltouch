@@ -1,6 +1,6 @@
 # ParcelTouch firmware
 
-Turns a Synthux Simple Touch with a Daisy Seed into a USB MIDI controller for ParcelTouch that also makes the game's sound.
+Turns a Synthux Simple Touch with a Daisy Seed into a USB MIDI controller for ParcelTouch that also makes the game's sound. Without a game it is an instrument by itself.
 
 Install steps and the controls are in the [main README](../README.md#play-on-a-simple-touch).
 
@@ -10,6 +10,25 @@ Install steps and the controls are in the [main README](../README.md#play-on-a-s
 |---|---|
 | On | A pad is touched |
 | 2 blinks | Touch chip does not answer (I2C). Check the MPR121 connection and power-cycle |
+
+## OLED (optional)
+
+A 128 × 32 SSD1306 on I2C, wired as for [TouchSpore](https://github.com/jonwaterschoot/TouchSpore): SCL to D11, SDA to D12, power from 3V3, address 0x3C. It shares the bus with the touch chip. It is found at startup. Without one, the firmware works as before.
+
+| Part | Shows |
+|---|---|
+| Top row, left | Stage, or `+` and the parcels in stock. A hint for 4 seconds. Which pad goes on |
+| Top row, right | Money and days late |
+| Top row, after a move | The knob, fader or switch and its value, for 1.5 seconds |
+| Shapes | Triangle: tree. Small diamond: drop. Two lobes: brain. Striped box: pad |
+| Dots beside a shape | Label. 1: heart, 2: star, 3: moon |
+| Line below | Full: rack. Dashed: vehicle. Dotted: next house |
+| Faint shape | What the vehicle takes, or what the next house waits for |
+| Blinking | The parcel in your hand |
+| Inverted | A packed rack |
+| Rows that slip | That parcel does not go there |
+
+Without a game: the instrument and mode on top, the pads as boxes, and a bar for how hard the last tap was. In Arp, a line under a note means it is in the set, and a square at the top right means Hold is on.
 
 ## Build
 
@@ -25,14 +44,14 @@ make release
 
 ## Limits
 
-- **Flash:** 128 KB, 85 % used. The voices are calculated at startup, so they take no flash.
+- **Flash:** 128 KB, 91 % used. The voices are calculated at startup, so they take no flash. `spi_stub.cpp` keeps libDaisy's SPI code out, which saves 8 KB.
 - **SDRAM:** 2 MB for the voices and the echo.
 - **Startup:** the voices are calculated first, and only then does the board show up over USB.
 - **USB audio:** not included. It needs no other bootloader, but libDaisy runs one USB function at a time. Audio next to MIDI needs its own USB descriptors and code that keeps both clocks together.
 
 ## Run it in a browser
 
-[simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web) runs this firmware without a board. From its folder: `node scripts/build.mjs ../parceltouch/firmware`. It plays only what a game sends over MIDI.
+[simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web) runs this firmware without a board. From its folder: `node scripts/build.mjs ../parceltouch/firmware`.
 
 ## Files
 
@@ -41,13 +60,17 @@ make release
 | `config.h` | MIDI numbers, the same as in `js/midi.js` |
 | `controller_ui.*` | Reads the controls and sends them over MIDI |
 | `sound.*` | Runs the sound engine from [`../engine`](../engine/README.md) and mixes in the audio input |
+| `standalone.*` | Room, Play and Arp, while no game is connected |
+| `display/screen.*` | What the OLED shows |
+| `display/oled.*` | Sends it to the OLED, from [TouchSpore](https://github.com/jonwaterschoot/TouchSpore) |
+| `spi_stub.cpp` | Leaves out libDaisy's SPI code |
 | `main.cpp` | USB name and main loop |
 | `touch/` | Pads, knobs and switches, from [TouchMIDI](https://github.com/Synthux-Academy/TouchMIDI) |
 | `lib/libDaisy` | [Synthux fork of libDaisy](https://github.com/Synthux-Academy/libDaisy), at the commit TouchMIDI uses |
 | `lib/DaisySP` | [DaisySP](https://github.com/electro-smith/DaisySP), needed by the pad driver |
 
-Changes to the TouchMIDI code are listed at the top of `touch/pads.h`.
+Changes to the TouchMIDI code are listed at the top of `touch/pads.h`, those to the TouchSpore code at the top of `display/oled.h`.
 
 ## Licences
 
-`touch/` and `nocopy.h` are MIT, copyright Synthux Academy, see [touch/LICENSE.md](touch/LICENSE.md). `parceltouch-controller.bin` also contains libDaisy and DaisySP (MIT) and the STM32 libraries that come with libDaisy.
+`touch/` and `nocopy.h` are MIT, copyright Synthux Academy, see [touch/LICENSE.md](touch/LICENSE.md). `display/oled.*` and `spi_stub.cpp` are MIT, copyright Jon Waterschoot. `parceltouch-controller.bin` also contains libDaisy and DaisySP (MIT) and the STM32 libraries that come with libDaisy.

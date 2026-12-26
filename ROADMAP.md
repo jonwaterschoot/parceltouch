@@ -18,7 +18,7 @@ Plans for ParcelTouch, without dates. Finished work moves to the [changelog](CHA
 ## Open questions
 
 - Audio over USB: libDaisy brings ST's USB audio code but does not use it. It would have to run beside MIDI.
-- Flash space: the firmware with sound leaves about 15 % free, which limits the whole game as firmware.
+- Flash space: the firmware with sound and the OLED leaves about 9 % free, which limits the whole game as firmware.
 
 ## Stays as it is
 
