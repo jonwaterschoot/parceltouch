@@ -131,6 +131,45 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
   };
   const heartArt=labels[0].art;
 
+  // The picture of the intro, 208 by 92: Jon's custom Audrey, a moss panel with 3D printed knobs. T counts frames of 60 ms.
+  // The tree and brain knobs stand there from the start. The drops fall in, and then the others look up.
+  const KNOBS=[ // kind, middle, foot, height, frame in which it lands (0: there already), eyes
+    ['t',66,45,19,0],['d',110,44,16,14],['b',154,47,20,0,1],['d',186,46,14,38],
+    ['b',34,62,30,0,1],['d',86,59,19,26],['t',126,61,24,0,1],['d',166,64,24,50],['d',62,71,17,62],['t',104,73,18,0]];
+  const knobs=(c,T)=>{
+    const W=c.width,H=c.height,x=c.getContext('2d'),C=PT.art.colours;
+    const r=(a,b,w,h,k)=>{x.fillStyle=C[k];x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h))};
+    r(0,0,W,H,'d');
+    for(let y=4;y<30;y+=6)for(let i=(y/6&1)*4;i<W;i+=8)r(i,y,1,1,'n');
+    // The panel seen from the front and a bit above: moss on top, a wooden front with its grain.
+    const TOP=34,EDGE=76,left=y=>8-(y-TOP)*.12;
+    for(let y=TOP;y<EDGE;y++)for(let i=Math.round(left(y));i<W-left(y);i++){const n=(i*31+y*17+(i*y)%7)%9;r(i,y,1,1,n<1?'g':'m')}
+    for(let y=EDGE;y<EDGE+10;y++)for(let i=3;i<W-3;i++)r(i,y,1,1,y==EDGE?'d':(i+y*13)%29<9&&y%3==1?'m':'b');
+    r(3,EDGE+10,W-6,1,'n');
+    const landed=k=>T>=k[4],ring=(a,b,R,k)=>{for(let i=0;i<R*7;i++){const u=i/(R*7)*Math.PI*2,p=a+Math.cos(u)*R,q=b+Math.sin(u)*R*.42;if(q>TOP&&q<EDGE-1&&i%(R*2)>2)r(p,q,1,1,k)}};
+    for(const k of KNOBS){const w=k[3]*.45;ring(k[1],k[2]-1,w+3,'n');if(k[3]>18)ring(k[1],k[2]-1,w+7,'n');
+      const since=T-k[4];if(k[4]&&since>=0&&since<10)ring(k[1],k[2]-1,w+3+since,since<5?'l':'o')}
+    // A patch cable in the back.
+    for(let i=0;i<=120;i++){const u=i/120*Math.PI;r(118-Math.cos(u)*28,40-Math.sin(u)*32,2,2,'b')}
+    r(89,37,4,6,'b');r(145,37,4,6,'b');
+    const all=KNOBS.every(landed),next=KNOBS.filter(k=>k[4]>T).sort((a,b)=>a[4]-b[4])[0];
+    for(const [k,mid,foot,h,land,eyes] of KNOBS){
+      const since=T-land,w=Math.round(h*18/22);
+      if(since<-9)continue;
+      const y=foot-h-(since<0?(1-(1+since/9)**2)*foot:land&&since<7?[0,3,4,4,3,1,0][since]:0);
+      if(since>=0||!land)r(mid-w*.3,foot-1,w*.6,2,'n');
+      if(k=='t')for(let j=0;j<h;j++){const q=fineHalf.t[1][(j+.5)*22/h|0]*w/18+1;r(mid-q,y+j,q*2,1,'d')} // a dark edge, or the tree is lost in the moss
+      for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+        const p=(i+.5)*18/w|0,q=(j+.5)*22/h|0,f=fine(k,p,q);
+        if(f!='d')r(mid-w/2+i,y+j,1,1,k=='t'&&j%4==3?'n':f);
+      }
+      if(!eyes)continue;
+      const e=h>25?4:3,b=y+h*(k=='t'?.62:.45),look=all?[0,-1,0,1][(T>>4)%4]:next?Math.sign(next[1]-mid):0;
+      for(const s of [-1,1]){const a=mid+s*h*.16-e/2;if((T+mid)%70<3)r(a,b+1,e,1,'n');else{r(a,b,e,e,'l');r(a+1+look*(e>3?1:.6),b+(all?1:0),e>3?2:1,e>3?2:1,'d')}}
+    }
+    for(let i=0;i<12;i++)r((i*53+Math.sin(T/40+i)*4+W)%W,H-1-((i*37+T*(.1+i%3*.05))%H),1,1,i%4?'o':'l');
+  };
+
   // The two walkers from the background, 7 by 11. They do the work during autoplay.
   const walker=(g,f)=>svg('0 0 7 11',runs(7,11,(x,y)=>({'.':'','#':f,e:'l'})[g[y][x]]??'b'),crisp);
   const WORDS={HERE:word,OOPS:['###.###.##..###','#.#.#.#.#.#.#..','#.#.#.#.##..###','#.#.#.#.#.....#','###.###.#...###']};
@@ -140,6 +179,6 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
     colours:{d:'#12130f',l:'#f3ead6',h:'#e2382f',g:'#7f9a2e',p:'#f0a9a4',o:'#e0782a',b:'#8f9180',m:'#454d2b',n:'#25291a'}, // Moss
     // The pad character, labels, vehicles and houses are not on the style page yet.
     kinds:{t:'tree',d:'drop',b:'brain',p:'pad'}, labels, vehicles,
-    head, parcel, crate, pack, vehicle, house, tag, sign, scene, journey, courier:owl, crew:[walker(walk.t,'g'),walker(walk.r,'p')],
+    head, parcel, crate, pack, vehicle, house, tag, sign, scene, journey, knobs, courier:owl, crew:[walker(walk.t,'g'),walker(walk.r,'p')],
   };
 })(globalThis);

@@ -79,7 +79,7 @@
 
     const keys = { z: 'undo', Backspace: 'undo', p: 'push', t: 'throwOut', s: 'send', k: 'stock', h: 'hint', a: 'auto', l: 'listen', r: 'restart', n: 'next', m: 'menu', d: 'home', Escape: 'cancel' };
     addEventListener('keydown', e => {
-      if (e.altKey || e.repeat || $('menu').open) return;
+      if (e.altKey || e.repeat || document.querySelector('dialog[open]')) return;
       if (!e.ctrlKey && !e.metaKey && view.skip()) return e.preventDefault(); // the first key only ends a travel scene
       if (e.target.closest?.('#tempo, [role=slider]') && /^(Arrow|Home|End|Page)/.test(e.key)) return; // a slider's own keys
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;

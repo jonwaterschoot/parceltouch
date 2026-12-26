@@ -7,10 +7,12 @@
   const game = PT.createGame(PT.levels);
   game.load(saved.game);
   const sound = PT.createSound(game), view = PT.createView(game);
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ game: game.save(), muted: sound.muted, hideTouch: document.body.classList.contains('solo') })); } catch {} };
+  let seen = saved.intro === true; // the intro opens by itself only once
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ game: game.save(), muted: sound.muted, hideTouch: document.body.classList.contains('solo'), intro: seen })); } catch {} };
   sound.mute(saved.muted === true);
   PT.createAutoplay(game, sound.untilBeat);
-  const menu = PT.createMenu(game, sound, keep);
+  const intro = PT.createIntro(() => { seen = true; keep(); });
+  const menu = PT.createMenu(game, sound, keep, intro);
   const input = PT.createInput(game, view, { menu: menu.open });
   const device = PT.createDevice(game, sound, view, input, PT.createOled(game));
   const midi = PT.createMidi(device, text => { for (const el of document.querySelectorAll('.midi')) el.textContent = text; });
@@ -21,5 +23,6 @@
     if (e.target.closest('#mirror, #hide')) { solo(!document.body.classList.contains('solo')); keep(); }
   });
   game.on(keep);
+  if (!seen) intro.open();
   PT.game = game; // for trying commands from the browser console
 }
