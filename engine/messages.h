@@ -10,6 +10,9 @@ enum Status : uint8_t {
     kControl = 0xB0, // a Msg below, then its value
     kScale   = 0xC0, // scale number, as in js/scales.js
     kTempo   = 0xE0, // beats per minute: low 7 bits, high 7 bits
+    // The instruments of the studio as keys. Only the firmware uses these, without a game.
+    kKey     = 0x90, // instrument * 8 + step of the scale 0 to 6, then octave 0 to 2. Rings until its length comes
+    kLength  = 0xA0, // the same key, then how long it sounds, 0 to 127: 0.06 to 2.7 s
 };
 
 enum Msg : uint8_t {
@@ -30,6 +33,7 @@ enum Msg : uint8_t {
     kTry    = 54, // plays a scale, its number
     kUnwrap = 55, // the last parcel opens. 0 to 5: the kind of instrument in it, which then plays. Others: no phrase
     kJam    = 56, // an instrument in the studio plays its phrase, its kind 0 to 5
+    kRiff   = 57, // the same in time with the tempo, for as many notes as asked: kind * 16 + 1 to 15
 };
 
 enum Part : uint8_t { kTaps = 1, kSongs = 2, kInput = 4 }; // kInput: firmware only

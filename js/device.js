@@ -6,7 +6,7 @@
   // Pads by what they do. P01 is hard to touch, so it does nothing. P03 to P09 follow the racks from left to right.
   const SLOT_PADS = [3, 4, 5, 6, 7, 8, 9, 0], UNDO = 2, HINT = 10, NEXT = 11;
 
-  PT.createDevice = function (game, sound, view, input) {
+  PT.createDevice = function (game, sound, view, input, oled) {
     const g = game.state, R = PT.rules, B = PT.board, T = PT.TEMPO;
     const canvas = $('board'), hit = new Array(12).fill(false);
     const tempoAt = v => T.min + v * (T.max - T.min), tempoPot = () => (g.tempo - T.min) / (T.max - T.min);
@@ -80,11 +80,13 @@
         if (state.sounds) return;
         state.sounds = true;
         sound.device(send);
+        oled.connect(send); // a board without an OLED ignores it
         draw();
       },
       connected(on) {
         state.sounds = false;
         sound.device(null);
+        oled.connect(null);
         const lost = state.on && !on;
         state.on = on;
         if (!on) hit.fill(false);

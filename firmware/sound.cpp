@@ -22,7 +22,7 @@ void Sound::Init(DaisySeed& hw) {
     std::fill(echo_a, echo_a + kEchoSize, 0.f);
     std::fill(echo_b, echo_b + kEchoSize, 0.f);
     _engine.Init(hw.AudioSampleRate(), tables, echo_a, echo_b, kEchoSize);
-    _engine.Message(kControl, kParts, 0); // silent until a game says otherwise
+    _engine.Message(kControl, kParts, 0); // silent until the standalone part or a game says otherwise
     hw.StartAudio(_callback);
 }
 
@@ -51,7 +51,8 @@ void Sound::_process(const float* const* in, float** out, size_t size) {
     _engine.Process(out[0], out[1], size);
     for (size_t i = 0; i < size; i++) {
         _input += (_input_to - _input) * 0.002f; // about 10 ms, so it never clicks
-        out[0][i] = SoftClip(out[0][i] * kOutputLevel + in[0][i] * _input);
-        out[1][i] = SoftClip(out[1][i] * kOutputLevel + in[1][i] * _input);
+        _volume += (_volume_to - _volume) * 0.002f;
+        out[0][i] = SoftClip(out[0][i] * kOutputLevel * _volume + in[0][i] * _input);
+        out[1][i] = SoftClip(out[1][i] * kOutputLevel * _volume + in[1][i] * _input);
     }
 }

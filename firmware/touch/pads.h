@@ -14,6 +14,7 @@ namespace synthux {
 // Changed for ParcelTouch: Answers(), and a silent chip is retried every 1.2 s instead
 // of every 20 ms, because each setup blocks the main loop for about 85 ms.
 // It is set up again as soon as it replies.
+// Added Bus(), because the optional OLED sits on the same I2C.
 //
 // MPR121 driver that reads raw electrode data instead of only touch bits.
 // Ported from TouchString (touch/pads.*).
@@ -60,6 +61,9 @@ public:
     // False once 5 scans in a row got no reply over I2C, true again after the next reply.
     bool Answers() const {
         return _answers;
+    }
+    daisy::I2CHandle& Bus() {
+        return _i2c;
     }
     bool HasTouch() const {
         return _state > 0;

@@ -60,6 +60,8 @@ static int SemitoneOf(uint8_t scale, int degree) {
     return s.steps[step] + 12 * octave;
 }
 
+int Engine::Semitone(uint8_t scale, int degree) { return SemitoneOf(Min<uint8_t>(scale, kScaleCount - 1), degree); }
+
 float Engine::Degree(uint8_t scale, int degree) {
     return kRoot * Exp2(static_cast<float>(SemitoneOf(scale, degree)) / 12.f);
 }
@@ -160,6 +162,9 @@ void Engine::_play(Kind k, int semitone, float wait, float gain, int8_t song) {
     n->gain = gain / 32768.f;
     n->kind = k;
     n->song = song;
+    n->key = _key;
+    n->hold = UINT32_MAX;
+    n->fade = 0.f;
 }
 
 // degree counts from the root in the voice's own octave.
@@ -248,6 +253,86 @@ void Engine::_unwrap(uint8_t instrument) {
     _note(PAD, 0, 2.8f, 0.8f);
     _line(DROP, walk, 7, 0.25f, 3.5f, 0.35f);
     _phrase(instrument, 6.f);
+}
+
+// ---------------------------------------------------------------- keys
+
+// What still waits is dropped, what sounds fades out.
+void Engine::_stop(uint8_t key) {
+    for (Note& n : _notes) {
+        if (!n.data || n.key != key) continue;
+        if (n.wait) n.data = nullptr;
+        n.key = kNoKey;
+        n.hold = 0;
+    }
+}
+
+// Every instrument is its own mix of the four voices.
+void Engine::_key_down(uint8_t key, uint8_t octave) {
+    const uint8_t instrument = key / 8, step = key % 8;
+    const int d = step + (octave - 1) * kScales[_scale].length;
+    _stop(key);
+    _key = key;
+    switch (instrument) {
+        case 0: // Audrey III: a reed with a slow glow under it
+            _note(TREE, d, 0.f, 0.8f);
+            _note(BRAIN, d - kScales[_scale].length, 0.f, 0.45f);
+            break;
+        case 1: // Simple Touch: a pluck
+            _note(PAD, d, 0.f, 0.9f);
+            _note(DROP, d, 0.f, 0.25f);
+            break;
+        case 2: // Spotykach: comes back twice
+            for (int i = 0; i < 3; i++) _note(BRAIN, d, i * 3 * _step_time() / _rate, 0.8f / (1 + i));
+            break;
+        case 3: // DIY kit: beeps
+            _note(DROP, d, 0.f, 1.5f);
+            _note(DROP, d, 0.07f, 0.7f);
+            break;
+        case 4: { // guitar: a strummed chord
+            static constexpr int8_t chord[] = { 0, 2, 4, 7 };
+            for (int i = 0; i < 4; i++) _note(i ? TREE : PAD, d + chord[i], i * 0.022f, 0.5f);
+            break;
+        }
+        case 5: { // rhythm box: a sound for each key, tuned by the octave
+            static constexpr struct { Kind kind; int8_t semitone; float gain; } hits[] = {
+                { PAD, -7, 1.f }, { PAD, 0, 0.9f }, { GLITCH, 0, 0.5f }, { BRAIN, 12, 0.5f }, { DROP, 0, 0.8f }, { DROP, 7, 0.7f }, { DROP, 14, 0.5f } };
+            const auto& h = hits[Min<uint8_t>(step, 6)];
+            _play(h.kind, h.semitone + (octave - 1) * 5, 0.f, h.gain, -1);
+            break;
+        }
+        default: break;
+    }
+    _key = kNoKey;
+}
+
+void Engine::_key_length(uint8_t key, uint8_t length) {
+    const float seconds = 0.06f * Exp2(length * (5.5f / 127.f));
+    for (Note& n : _notes) if (n.data && n.key == key) n.hold = static_cast<uint32_t>(seconds * _rate);
+}
+
+// The phrases of the studio, as long as asked. Each round starts two steps of the scale higher.
+void Engine::_riff(uint8_t instrument, uint8_t count) {
+    static constexpr struct { Kind kind; uint8_t length, gap; float gain; int8_t notes[8]; } riffs[] = {
+        { TREE, 4, 2, 0.8f, { 0, 4, 2, 7 } },
+        { PAD, 6, 1, 0.8f, { 0, 2, 4, 5, 4, 7 } },
+        { BRAIN, 8, 1, 0.9f, { 0, 4, 2, 0, 4, 2, 0, 4 } },
+        { DROP, 5, 1, 1.4f, { 0, 0, 3, 0, 5 } },
+        { TREE, 8, 1, 0.6f, { 0, 2, 4, 7, 9, 7, 4, 2 } },
+        { PAD, 4, 2, 0.8f, { 0, 0, 0, 0 } },
+    };
+    if (instrument > 5) return;
+    const auto& r = riffs[instrument];
+    const float step = _step_time() / _rate;
+    _stop(kRiffKey + instrument);
+    _key = kRiffKey + instrument;
+    for (uint8_t i = 0; i < count; i++) {
+        const int up = instrument == 5 ? 0 : i / r.length % 3 * 2;
+        // The rhythm box takes turns between a beat and a tick.
+        if (instrument == 5 && i % 2) _note(DROP, 7, i * r.gap * step, 0.45f);
+        else _note(r.kind, r.notes[i % r.length] + up, i * r.gap * step, r.gain);
+    }
+    _key = kNoKey;
 }
 
 // ---------------------------------------------------------------- songs
@@ -378,6 +463,8 @@ void Engine::_run_songs(size_t size) {
 void Engine::Message(uint8_t status, uint8_t a, uint8_t b) {
     if ((status & 0xF0) == kScale) { _scale = Min<uint8_t>(a, kScaleCount - 1); return; }
     if ((status & 0xF0) == kTempo) { _tempo = Max(40.f, Min(200.f, static_cast<float>(a | (b << 7)))); return; }
+    if ((status & 0xF0) == kKey) { _key_down(Min<uint8_t>(a, 47), Min<uint8_t>(b, 2)); return; }
+    if ((status & 0xF0) == kLength) { _key_length(a, b); return; }
     if ((status & 0xF0) != kControl) return;
     // 64 is exactly the middle, although there are fewer steps above it.
     const float knob = b <= 64 ? b / 128.f : 0.5f + (b - 64) / 126.f;
@@ -404,6 +491,7 @@ void Engine::Message(uint8_t status, uint8_t a, uint8_t b) {
         case kCue:   _cue(b); break;
         case kUnwrap: _unwrap(b); break;
         case kJam:   _phrase(b, 0.f); break;
+        case kRiff:  _riff(b / 16, b % 16); break;
         case kTry: {
             const uint8_t scale = Min<uint8_t>(b, kScaleCount - 1);
             for (int i = 0; i <= kScales[scale].length; i++) _play(BRAIN, SemitoneOf(scale, i), i * 0.17f * _rate, 1.f, -1);
@@ -458,7 +546,13 @@ void Engine::Process(float* left, float* right, size_t size) {
             n.wait = 0;
         }
         const uint8_t to = n.song < 0 ? 0 : 1;
-        const float gain = n.song < 0 ? n.gain : n.gain * _songs[n.song].gain;
+        float gain = n.song < 0 ? n.gain : n.gain * _songs[n.song].gain, fade = 0.f;
+        if (n.hold > size) n.hold -= n.hold == UINT32_MAX ? 0 : size;
+        else {
+            n.hold = 0;
+            if (n.fade == 0.f) n.fade = n.gain / (0.12f * _rate);
+            fade = n.fade;
+        }
         float* bus = _bus[n.kind][to];
         if (!used[n.kind][to]) {
             used[n.kind][to] = true;
@@ -470,6 +564,11 @@ void Engine::Process(float* left, float* right, size_t size) {
             const float part = static_cast<float>(static_cast<uint32_t>(n.at)) * (1.f / 4294967296.f);
             bus[i] += (n.data[at] + (n.data[at + 1] - n.data[at]) * part) * gain;
             n.at += n.step;
+            gain -= fade;
+        }
+        if (fade > 0.f) {
+            n.gain = gain;
+            if (gain <= 0.f) n.data = nullptr;
         }
     }
 

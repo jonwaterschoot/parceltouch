@@ -1,7 +1,7 @@
 /* USB MIDI from a Simple Touch with the firmware in firmware/. Message numbers are listed in firmware/config.h. */
 (function (root) {
   const PT = root.PT = root.PT || {};
-  const NOTE = 36, POT = 20, SWITCH = 28, HAS_SOUND = 30, ASK_ALL = 119;
+  const NOTE = 36, POT = 20, SWITCH = 28, HAS_SOUND = 30, BYE = 118, ASK_ALL = 119;
 
   PT.createMidi = function (device, show) {
     let access = null, input = null, output = null;
@@ -37,6 +37,10 @@
       input = undefined; // so find() always reports
       find();
     }
+    // The Simple Touch then plays by itself again.
+    addEventListener('pagehide', () => { if (output?.state === 'connected') output.send([0xb0, BYE, 0]); });
+    // A page that comes back from the browser's memory starts over.
+    addEventListener('pageshow', e => { if (e.persisted && access) { input = undefined; find(); } });
     // Reconnects without a question when it was allowed before.
     navigator.permissions?.query({ name: 'midi' }).then(p => { if (p.state === 'granted') connect(); }, () => {});
     return { connect };
