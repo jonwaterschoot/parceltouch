@@ -64,6 +64,16 @@ for (const rate of [22050, 44100, 48000, 96000, 192000]) for (const [knob, bpm] 
   e.say(40, 0); e.run(0.4);
   check(e.run(0.5).peak < 0.0005, 'something sounds with all parts off');
 }
+// Fast taps over the loops: the compressor keeps the sum below 0.7, where the soft clip starts to colour it.
+// With every knob at its end a short peak may pass that, but never comes near full scale.
+for (const [knob, most] of [[64, 0.7], [127, 0.9]]) {
+  const e = start();
+  for (const k of [20, 21, 22, 23, 24, 27]) e.say(k, knob);
+  e.say(42, 15);
+  let peak = 0;
+  for (let i = 0; i < 200; i++) { e.say(51, i * 5 % 12); peak = Math.max(peak, e.run(0.1).peak); }
+  check(peak < most, `200 fast taps, knobs at ${knob}: peak ${peak.toFixed(2)}`);
+}
 // The tempo is exact, and a second engine falls in step with the first.
 {
   const a = start(), b = start();

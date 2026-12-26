@@ -109,7 +109,7 @@ private:
     float* _echo_b = nullptr;
     size_t _echo_size = 0, _echo_at = 0;
     float _echo_time = 0.f;
-    float _level = 0.f, _squeeze = 1.f;
+    float _level = 0.f, _squeeze = 1.f, _limit = 1.f;
 
     uint32_t _beats = 0, _since_beat = 0;
     uint8_t _beat = 0, _beat_bar = 0;

@@ -1,4 +1,5 @@
 #include "sound.h"
+#include "config.h"
 
 #include <algorithm>
 #include "../engine/fastmath.h"
@@ -50,7 +51,7 @@ void Sound::_process(const float* const* in, float** out, size_t size) {
     _engine.Process(out[0], out[1], size);
     for (size_t i = 0; i < size; i++) {
         _input += (_input_to - _input) * 0.002f; // about 10 ms, so it never clicks
-        out[0][i] = SoftClip(out[0][i] + in[0][i] * _input);
-        out[1][i] = SoftClip(out[1][i] + in[1][i] * _input);
+        out[0][i] = SoftClip(out[0][i] * kOutputLevel + in[0][i] * _input);
+        out[1][i] = SoftClip(out[1][i] * kOutputLevel + in[1][i] * _input);
     }
 }

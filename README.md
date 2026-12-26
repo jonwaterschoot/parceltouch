@@ -72,7 +72,7 @@ Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer
 
 1. Connect the headphone output of the computer, tablet or phone to the audio input of the Simple Touch with a stereo cable.
 2. Listen to the output of the Simple Touch.
-3. Put the right switch in the centre. S37 sets the level of the loops.
+3. Put the right switch in the centre. Start with the computer at half volume: its full volume can clip the audio input. S37 sets the level of the loops.
 
 The audio input is on in the centre and lower positions, also for other sound from the computer. It is off in the upper position. If you hear a hum, power the Simple Touch from another USB source than the computer, or try a ground loop isolator. A phone needs a USB-C adapter with both data and audio.
 
@@ -136,7 +136,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `js/art.js` | Sprites, colours, background. Replace to change the look |
 | `js/studio.js` | The front door, the studio and the instruments in the parcel |
 | `js/scales.js` | Scales and their prices |
-| `engine/` | Sound engine in C++: voices, melody, loops, echo. [How to build it](engine/README.md) |
+| `engine/` | Sound engine in C++: voices, melody, loops, echo, compressor. [How to build it](engine/README.md) |
 | `js/sound.js` | Tells the engine what happens in the game |
 | `js/engine-wasm.js` | The engine for the browser, built from `engine/`. Do not edit |
 | `js/board.js`, `js/device.js`, `js/midi.js` | Picture of the Simple Touch, what its controls do, USB MIDI |

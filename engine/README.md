@@ -23,7 +23,7 @@ npm test
 | File | Holds |
 |---|---|
 | `messages.h` | What the game can tell the engine, as MIDI messages |
-| `engine.*` | Voices, taps, loops, rewards, tone, echo |
+| `engine.*` | Voices, taps, loops, rewards, tone, echo, compressor |
 | `fastmath.h` | Sine and powers of 2, without a C library |
 | `web.cpp` | Functions the browser calls |
 

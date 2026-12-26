@@ -4,6 +4,7 @@
 using namespace parceltouch;
 
 static constexpr float kMakeUp = 5.3f; // dB, what the compressor takes away at full level
+static constexpr float kFull = 0.45f; // peak level where overlapping sounds start to be held back, 1 is full scale. One tap stays below
 static constexpr float kRoot = 146.83f; // D3, in Hz. PT.ROOT in js/scales.js
 
 // The same scales as js/scales.js, in semitones above the root.
@@ -528,11 +529,25 @@ void Engine::Process(float* left, float* right, size_t size) {
     _glide(_level, peak, Min(1.f, size / ((peak > _level ? 0.003f : 0.25f) * _rate)));
     const float over = _level > 0.0631f ? Min(30.f, 6.0206f * Log2(_level) + 24.f) : 0.f;
     const float squeeze = Exp2((kMakeUp - over * over * 0.01528f) / 6.0206f), change = (squeeze - _squeeze) / size;
+    float loudest = 0.f;
     for (size_t i = 0; i < size; i++) {
         _squeeze += change;
         float l = tl[i], r = tr[i];
         if (used[GLITCH][0]) { l += _bus[GLITCH][0][i] * 0.7071f; r += _bus[GLITCH][0][i] * 0.7071f; }
-        left[i] = SoftClip(l * _taps_on + sl[i] * _squeeze);
-        right[i] = SoftClip(r * _taps_on + sr[i] * _squeeze);
+        left[i] = l * _taps_on + sl[i] * _squeeze;
+        right[i] = r * _taps_on + sr[i] * _squeeze;
+        loudest = Max(loudest, Max(Abs(left[i]), Abs(right[i])));
+    }
+
+    // Compresses everything together when many sounds overlap: about 3 to 1 above kFull. Down
+    // within 16 samples, back up in about half a second. The soft clip only catches what is faster.
+    const float allowed = loudest > kFull ? (kFull + (loudest - kFull) * 0.3f) / loudest : 1.f;
+    const float limit = allowed < _limit ? allowed : _limit + (allowed - _limit) * Min(1.f, size / (0.15f * _rate));
+    const size_t ramp = limit < _limit ? Min<size_t>(16, size) : size;
+    const float slope = (limit - _limit) / ramp;
+    for (size_t i = 0; i < size; i++) {
+        if (i < ramp) _limit += slope;
+        left[i] = SoftClip(left[i] * _limit);
+        right[i] = SoftClip(right[i] * _limit);
     }
 }
