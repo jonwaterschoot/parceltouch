@@ -4,7 +4,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-Nothing yet.
+- Changed the boxes, labels and houses in stages 3 to 5: more pixels, so the drop, tree, brain and pad keep their shape at the same size.
 
 ## 0.1.0 (2026-12-26)
 
