@@ -95,7 +95,7 @@
         if (x.type === 'stock') { el.setAttribute('aria-label', `Stock, ${list || 'empty'}`); el.disabled = !x.items.length; }
       });
       const left = total() - s.done.length;
-      $('order').textContent = g.home ? `${g.friend ? 'Friend\'s studio' : 'Studio'}: ${g.mine >= 0 ? nameOf(g.mine) : 'nothing here yet'}` : g.unwrapped ? capital(nameOf(g.mine)) : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? l.won : `${l.name}: ${plural(left, unit())} to go`;
+      $('order').textContent = g.home ? g.mine >= 0 ? capital(nameOf(g.mine)) : 'No instruments yet' : g.unwrapped ? capital(nameOf(g.mine)) : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? l.won : `${l.name}: ${plural(left, unit())} to go`;
       $('courier').style.left = (g.level + s.done.length / total()) * 100 / game.levels.length + '%';
       for (const [id, text] of [['delay', `${plural(s.delay, 'day')} late`], ['money', (s.money < 0 ? '-' : '') + cones(Math.abs(s.money))]]) {
         const el = $(id);
@@ -133,10 +133,10 @@
       if (g.home) $('send').hidden = true;
       const play = g.mine >= 0; // the pads of the instrument take the place of the buttons for the stage
       $('keys').hidden = $('sound-of').hidden = !play;
-      for (const id of ['undo', 'push', 'throwOut', 'stock', 'hint', 'listen', 'restart', 'auto']) $(id).hidden = play;
+      for (const id of ['undo', 'push', 'throwOut', 'stock', 'hint', 'listen', 'restart', 'auto']) $(id).hidden = play || g.home;
+      $('rooms').hidden = !g.home;
+      [...$('rooms').children].forEach((el, i) => el.setAttribute('aria-pressed', g.friend === (i === 1)));
       if (play) {
-        $('friend').hidden = g.arrived || (g.friend && !g.opened);
-        $('friend').firstChild.data = g.friend ? 'Your studio ' : 'Friend\'s studio ';
         faces(g.friend && g.mode === 0);
         $('keys').setAttribute('aria-label', `Notes of the ${nameOf(g.mine)}`);
         $('band').setAttribute('aria-pressed', g.band);
@@ -276,7 +276,7 @@
       knob: () => '',
       band: e => !e.on ? 'Only you play.' : game.others().length ? 'The other instruments play along.' : 'The creatures play along. More instruments join once you have them.',
       octave: () => ['Low notes.', 'Middle notes.', 'High notes.'][g.octave],
-      home: e => g.friend ? (g.opened ? 'Welcome back. Play anything you like.' : 'Your friend has them all already. Nobody knows how.') : !e.on ? (g.won ? 'All sorted.' : 'Back to sorting.') : `Pick an instrument and play. Next: ${g.opened < places.length ? a(nameOf(g.opened)) : 'one for a friend'}.`,
+      home: e => g.friend ? (g.opened ? 'Welcome back. Play anything you like.' : 'Your friend has them all already. Nobody knows how.') : !e.on ? (g.won ? 'All sorted.' : 'Back to sorting.') : !g.opened ? 'An empty table. Your first order will stand here.' : `Pick an instrument and play. Next: ${g.opened < places.length ? a(nameOf(g.opened)) : 'one for a friend'}.`,
     };
     // A short scene over the playing field. The next stage is already in place below it.
     let ride = null;

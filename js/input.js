@@ -26,7 +26,7 @@
       if (cmd === 'listen' || cmd === 'push') { game.send('cancel'); return setMode(mode === cmd ? '' : cmd); }
       setMode('');
       if (app[cmd]) return app[cmd]();
-      if (['next', 'press', 'home', 'band', 'friend'].includes(cmd) && view.skip()) return; // a tap during a scene only ends it
+      if (['next', 'press', 'home', 'band', 'friend', 'room'].includes(cmd) && view.skip()) return; // a tap during a scene only ends it
       game.send(cmd, n);
       if (cmd === 'next' || cmd === 'home' || cmd === 'friend') $(game.state.arrived || game.state.home ? 'next' : 'slot0').focus({ preventScroll: true });
     }

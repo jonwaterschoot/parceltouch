@@ -14,7 +14,7 @@
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ game: game.save(), muted: sound.muted, hideTouch: document.body.classList.contains('solo'), intro: seen })); } catch {} };
   sound.mute(saved.muted === true);
   PT.createAutoplay(game, sound.untilBeat);
-  const intro = PT.createIntro(() => { seen = true; keep(); }, () => { if (!game.state.friend) game.send('friend'); });
+  const intro = PT.createIntro(() => { seen = true; keep(); }, () => { game.send('room', 1); });
   const menu = PT.createMenu(game, sound, keep, intro);
   const input = PT.createInput(game, view, { menu: menu.open });
   const device = PT.createDevice(game, sound, view, input, PT.createOled(game));
@@ -27,6 +27,6 @@
   });
   game.on(e => { if (e.type !== 'keyDown' && e.type !== 'keyUp' && e.type !== 'knob') keep(); });
   // index.html#friend skips the game.
-  if (location.hash === '#friend') game.send('friend'); else if (!seen) intro.open();
+  if (location.hash === '#friend') game.send('room', 1); else if (!seen) intro.open();
   PT.game = game; // for trying commands from the browser console
 }

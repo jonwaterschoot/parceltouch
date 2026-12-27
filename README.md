@@ -44,11 +44,12 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | Let the creatures play, or take over | Autoplay, or tap a rack to take over | `A` |
 | Tempo, 40 to 200 beats per minute | Tempo slider | `-`, `+` |
 | Visit the studio, or go back to the stage | Red door at the end of the line, or Menu | `D` |
+| Switch between your studio and your friend's | My studio, Friend's studio, above the room | `F` |
 | In the studio: pick an instrument | Tap it | `←`, `→` |
 | In the studio: play it | Tap or hold a pad. Higher on the pad is a harder tap | `1` to `7`, with `Shift` for a hard tap |
 | In the studio: octave | Low, Middle, High | `↑`, `↓` |
 | In the studio: the others play along or not | Band | `B` |
-| Visit your friend's studio, or go back to the stage | Skip the game in the intro, or Menu | `F` |
+| Visit your friend's studio from a stage | Skip the game in the intro, or Menu | `F` |
 | At your friend's: what the pads do | Room, Play, Arp | `R`, `P`, `A` |
 | At your friend's, in Arp: keep the notes, change their order | Hold, Order | `H`, `O` |
 | At your friend's: sound, scale and sound input | Sliders and buttons below the pads | Arrow keys on a slider |
@@ -271,7 +272,7 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 
 No instruments yet? Visit your friend with the unlimited budget. Somehow all the toys were delivered there before yours. Luckily your friend is the best, and you are always welcome.
 
-- All 20 instruments are there from the start. While your own studio is empty, the red door leads here. Later, a button in each studio leads to the other.
+- All 20 instruments are there from the start. While your own studio is empty, the red door leads here. The switch above the room goes to your own studio and back, also while yours is empty.
 - **Room** has an instrument on every pad, and a tap plays a phrase. **Play** has seven notes of the instrument in hand. **Arp** plays the pads you hold in turn, in your tempo.
 - The knobs are those of the Simple Touch [without a game](#without-the-game), and all scales are free. When you leave, the game gets its own scale and sound back.
 - **Sound input** takes the microphone or a sound file. Input is its level. Exciter lets it shake strings tuned to your notes. Use headphones with the microphone.
