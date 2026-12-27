@@ -4,21 +4,13 @@ Plans for ParcelTouch, without dates. Finished work moves to the [changelog](CHA
 
 ## Next
 
-- Entry in the community directory, so the firmware shows up in the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/), playable in the browser.
-
-- additional tweak to the Audrey voice, instead of letting it fade out, when held keep the feedback looping, we could cap the polyphony to ensure many held notes cannot get too much
-- In the game we should put an option to switch to the standalone playmode in browser emultating the device in actual standalone mode (the mode we're using in the library as well)
-  - this way the game can serve as the webversion like with other firmwares that hold their own webplayer. 
-  - the designer in simple touch label maker is allowing a download for a webapp, but we won't use that.
-
-Images in an img folder:
-- add images to the readme
-  - both of the general vibe and game
-    - the 'official' labels guide images; we'll have multiple: 
-      - one for the game mode 
-      - and one for the standalone mode, 
-- an image for the social preview. (to be copied in github settings manually)
-
+- **Community directory:** an entry, so the firmware shows up in the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/), playable in the browser.
+- **Audrey III:** a held pad keeps the feedback going instead of fading out. A limit on the notes that sound together keeps many held pads under control.
+- **Standalone mode in the browser:** a switch that swaps the whole game page for one with the virtual Simple Touch in the centre. It plays as the device does without a game, as in the library. ParcelTouch then has its own web player, like other firmwares, so the web app download from the label designer is not needed.
+- **Images**, in `img/`:
+  - The game and its mood, for the README.
+  - Two label guides for the README: one for the game, one for standalone mode.
+  - A social preview, to be set by hand in the GitHub settings.
 
 ## Open questions
 
