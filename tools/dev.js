@@ -2,7 +2,7 @@
    The port stays fixed, because the browser keeps saves and the MIDI permission per address. */
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..'), PORT = +process.env.PORT || 8080;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.ico': 'image/x-icon' };
 
 http.createServer((req, res) => {
   let file;

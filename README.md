@@ -308,6 +308,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `firmware/` | Firmware for the Daisy Seed, [how to build it](firmware/README.md) |
 | `simple-touch-labels.json` | Control labels and MIDI numbers for the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/) |
 | `img/drawing.svg` | The pixel art Simple Touch for that library, drawn from `js/board.js` by `npm run panel`. Do not edit |
+| `favicon.ico` | The owl in the browser tab, drawn by `npm run icon`. Do not edit |
 | `img/*.png` | The pictures in this README and the social preview. Taken by `npm run pictures` from `tools/pictures.html` |
 | `js/full.js` | The full screen button on Android |
 | `js/intro.js` | The intro. Its text is in `index.html`, its picture in `js/art.js` |
@@ -364,6 +365,7 @@ Needs [Node.js](https://nodejs.org/), and nothing from npm. Works offline.
 | `npm test` | Runs the tests below |
 | `npm run engine` | Builds the sound engine for the browser. Needs clang, see [engine/README.md](engine/README.md) |
 | `npm run panel` | Draws `img/drawing.svg` |
+| `npm run icon` | Draws `favicon.ico` |
 | `npm run pictures` | Takes the pictures in `img/`. Needs Chrome or Chromium, and internet |
 | `npm run flash:check` | Lists a Daisy in DFU mode |
 | `npm run flash` | Writes the firmware. Needs `dfu-util` and a Daisy in DFU mode |

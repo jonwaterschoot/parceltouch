@@ -19,6 +19,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the music in the studio: the band replaces the loops of the stage, which come back when you leave.
 - Fixed Autoplay finishing the whole stage in a blink when no loop was playing yet. The creatures now keep your tempo from the first parcel.
 - Added a full screen button on Android, in the game and on the standalone page. iPhones do not allow it.
+- Added the owl as the icon in the browser tab, for the game and the standalone page.
 
 ### Standalone
 
