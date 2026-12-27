@@ -29,8 +29,8 @@ static constexpr Voice kVoices[] = {
     { 1, 115200, 0.12f, 0.36f, 0, 6 },  // brain
     { 0, 62400, 0.f, 0.5f, 0, 6 },      // pad
     { 0, 20160, 0.f, 0.2f, 0, 6 }, // glitch, one pitch only
-    { 0, 220800, -0.35f, 0.5f, -6, 12 }, // scream
-    { 0, 220800, -0.35f, 0.5f, -6, 12 }, // wild scream
+    { 0, 192001, -0.35f, 0.5f, -6, 12 }, // scream. The last second repeats
+    { 0, 192001, -0.35f, 0.5f, -6, 12 }, // wild scream
 };
 
 // Loop rhythms: the steps in a bar on which a kind plays, bit n is step n.
@@ -185,9 +185,31 @@ void Engine::_render_scream(Kind k, float hz, int16_t* out) {
         const float bent = dull * (1.f + s.drive) / (1.f + s.drive * Abs(dull));
         wall += shade * (bent - wall);
         far += shade * (wall - far);
-        const float end = Attack(t, 0.003f) * Ramp((v.length - i) / (0.9f * kTableRate));
-        out[i] = static_cast<int16_t>(Max(-1.f, Min(1.f, far * v.level * s.level * end)) * 32767.f);
+        out[i] = static_cast<int16_t>(Max(-1.f, Min(1.f, far * v.level * s.level * Attack(t, 0.003f))) * 32767.f);
     }
+}
+
+// Makes the end of a scream run on into an earlier part, so it can go on for as long as a key is held.
+// Returns how far back that is: about 5 turns of the wobble, and whole periods of the string.
+uint32_t Engine::_close_loop(int16_t* x, uint32_t end, float period) {
+    static constexpr uint32_t kAbout = static_cast<uint32_t>(5 * kTableRate / 5.2f), kBlend = kTableRate / 10;
+    uint32_t loop = kAbout;
+    float least = 1e30f;
+    const uint32_t half = static_cast<uint32_t>(period * 0.5f) + 1;
+    for (uint32_t back = kAbout - half; back <= kAbout + half; back++) {
+        float off = 0.f;
+        for (uint32_t i = end - 1920; i < end; i += 5) {
+            const float d = static_cast<float>(x[i] - x[i - back]);
+            off += d * d;
+        }
+        if (off < least) { least = off; loop = back; }
+    }
+    for (uint32_t i = 0; i < kBlend; i++) {
+        int16_t& to = x[end - kBlend + i];
+        to = static_cast<int16_t>(to + (x[end - kBlend + i - loop] - to) * (static_cast<float>(i) / kBlend));
+    }
+    x[end] = x[end - loop]; // the sample after the last one, to read in between
+    return loop;
 }
 
 void Engine::Init(float rate, int16_t* tables, float* echo_a, float* echo_b, size_t echo_size) {
@@ -201,6 +223,8 @@ void Engine::Init(float rate, int16_t* tables, float* echo_a, float* echo_b, siz
         for (uint8_t i = 0; i < (k == GLITCH ? 1 : 3); i++) {
             _render(static_cast<Kind>(k), i, tables);
             _table[k][i] = tables;
+            const Voice& v = kVoices[k];
+            if (k >= SCREAM) _loop[k][i] = _close_loop(tables, v.length - 1, kTableRate / (kRoot * Exp2(v.octave + (v.low + v.apart * i) / 12.f)));
             tables += kVoices[k].length;
         }
     }
@@ -224,7 +248,7 @@ void Engine::_play(Kind k, int semitone, float wait, float gain, int8_t song) {
     Note* n = &_notes[0];
     uint32_t least = UINT32_MAX;
     for (Note& x : _notes) {
-        const uint32_t left = x.data ? x.wait + x.length - static_cast<uint32_t>(x.at >> 32) : 0;
+        const uint32_t left = x.data ? x.wait + x.length - (x.loop ? 0 : static_cast<uint32_t>(x.at >> 32)) : 0;
         if (left < least) { least = left; n = &x; }
     }
     const Voice& v = kVoices[k];
@@ -233,6 +257,7 @@ void Engine::_play(Kind k, int semitone, float wait, float gain, int8_t song) {
     const float speed = k == GLITCH ? 1.f : Exp2(static_cast<float>(semitone - v.low - v.apart * near) / 12.f);
     n->data = _table[k][near];
     n->length = v.length;
+    n->loop = _loop[k][near];
     n->wait = static_cast<uint32_t>(Max(0.f, wait));
     n->at = 0;
     n->step = static_cast<uint64_t>(speed * (kTableRate / _rate) * 4294967296.f);
@@ -245,6 +270,9 @@ void Engine::_play(Kind k, int semitone, float wait, float gain, int8_t song) {
     n->hold = k >= SCREAM ? static_cast<uint32_t>(1.3f * _rate) : UINT32_MAX;
     n->fade = 0.f;
     n->sink = k >= SCREAM ? 0.5f : 0.12f;
+    n->held = false;
+    n->wild = 0.f;
+    n->order = _order++;
 }
 
 // degree counts from the root in the voice's own octave.
@@ -341,15 +369,37 @@ void Engine::_unwrap(uint8_t instrument) {
 // ---------------------------------------------------------------- keys
 
 // What still waits is dropped, what sounds fades out.
-void Engine::_stop(uint8_t key) {
+void Engine::_stop(uint8_t key, float sink) {
     for (Note& n : _notes) {
         if (!n.data || n.key != key) continue;
         if (n.wait) n.data = nullptr;
         n.key = kNoKey;
         n.hold = 0;
+        n.held = false;
         n.fade = 0.f; // a scream that sinks slowly goes faster now
-        n.sink = 0.12f;
+        n.sink = sink;
     }
+}
+
+// Screams do not die out, so only a few sound at once. The oldest key makes room, also when it is still held.
+void Engine::_room_for_scream() {
+    uint8_t count = 0;
+    const Note* oldest = nullptr;
+    for (const Note& n : _notes) {
+        if (!n.data || n.kind != SCREAM || n.key >= 8 || (n.hold == 0 && !n.held)) continue;
+        count++;
+        if (!oldest || static_cast<int32_t>(n.order - oldest->order) < 0) oldest = &n;
+    }
+    if (count >= kScreamKeys) _stop(oldest->key, 0.4f);
+}
+
+// Some of the gentle hum stays under the wild one.
+void Engine::_mix_scream(Note& n) {
+    n.to = n.full * (n.kind == WILD ? n.wild : 1.f - 0.8f * n.wild * n.wild);
+}
+
+void Engine::_key_hold(uint8_t key, bool held) {
+    for (Note& n : _notes) if (n.data && n.key == key && n.kind >= SCREAM) n.held = held;
 }
 
 // Every instrument is its own mix of the four voices.
@@ -360,6 +410,7 @@ void Engine::_key_down(uint8_t key, uint8_t octave) {
     _key = key;
     switch (instrument) {
         case 0: // Audrey III: a string that feedback takes over
+            _room_for_scream();
             _note(SCREAM, d, 0.f, 0.9f);
             _note(WILD, d, 0.f, 0.9f);
             break;
@@ -398,10 +449,10 @@ void Engine::_key_length(uint8_t key, uint8_t length) {
         n.hold = static_cast<uint32_t>(seconds * _rate);
         if (n.kind < SCREAM) continue;
         n.sink = 0.12f + 0.3f * seconds; // a scream sinks away
-        // Up to a third of the way it stays gentle, then the wild one comes in. Some of the gentle hum stays under it.
-        const float wild = Max(0.f, (length - 40) / 87.f);
-        if (n.kind == WILD && wild == 0.f && n.gain == 0.f) n.data = nullptr;
-        n.to = n.full * (n.kind == WILD ? wild : 1.f - 0.8f * wild * wild);
+        // Up to a third of the way it stays gentle, then the wild one comes in.
+        n.wild = Max(0.f, (length - 40) / 87.f);
+        if (n.kind == WILD && n.wild == 0.f && n.gain == 0.f && !n.held) n.data = nullptr;
+        _mix_scream(n);
     }
 }
 
@@ -561,6 +612,7 @@ void Engine::Message(uint8_t status, uint8_t a, uint8_t b) {
     if ((status & 0xF0) == kScale) { _scale = Min<uint8_t>(a, kScaleCount - 1); return; }
     if ((status & 0xF0) == kTempo) { _tempo = Max(40.f, Min(200.f, static_cast<float>(a | (b << 7)))); return; }
     if ((status & 0xF0) == kKey) { _key_down(Min<uint8_t>(a, 47), Min<uint8_t>(b, 2)); return; }
+    if ((status & 0xF0) == kHold) { _key_hold(a, b); return; }
     if ((status & 0xF0) == kLength) { _key_length(a, b); return; }
     if ((status & 0xF0) != kControl) return;
     // 64 is exactly the middle, although there are fewer steps above it.
@@ -569,7 +621,10 @@ void Engine::Message(uint8_t status, uint8_t a, uint8_t b) {
     switch (a) {
         case kEcho:  _echo_to = knob; break;
         case kLoops: _loops_to = knob; break;
-        case kParts: _parts = b; break;
+        case kParts:
+            _parts = b;
+            for (Note& n : _notes) n.held = false; // whoever takes over does not know what is held
+            break;
         case kFade:
             _fade(b * 0.1f);
             _new_song(-1);
@@ -645,7 +700,12 @@ void Engine::Process(float* left, float* right, size_t size) {
         const uint8_t to = n.song < 0 ? 0 : 1;
         float gain = n.song < 0 ? n.gain : n.gain * _songs[n.song].gain, fade = 0.f;
         if (n.hold > size) n.hold -= n.hold == UINT32_MAX ? 0 : size;
-        else {
+        else if (n.held) { // turns wild in about 6 seconds
+            n.hold = 0;
+            n.sink = 0.9f;
+            n.wild = Min(1.f, n.wild + size / (6.f * _rate));
+            _mix_scream(n);
+        } else {
             n.hold = 0;
             if (n.fade == 0.f) n.fade = n.gain / (n.sink * _rate);
             fade = n.fade;
@@ -660,7 +720,11 @@ void Engine::Process(float* left, float* right, size_t size) {
             for (size_t j = 0; j < size; j++) bus[j] = 0.f;
         }
         for (; i < size; i++) {
-            const uint32_t at = static_cast<uint32_t>(n.at >> 32);
+            uint32_t at = static_cast<uint32_t>(n.at >> 32);
+            if (n.loop && at + 1 >= n.length) {
+                n.at -= static_cast<uint64_t>(n.loop) << 32;
+                at -= n.loop;
+            }
             if (at + 1 >= n.length || gain < 0.f) { n.data = nullptr; break; }
             const float part = static_cast<float>(static_cast<uint32_t>(n.at)) * (1.f / 4294967296.f);
             bus[i] += (n.data[at] + (n.data[at + 1] - n.data[at]) * part) * gain;

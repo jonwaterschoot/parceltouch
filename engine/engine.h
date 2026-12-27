@@ -14,7 +14,7 @@ namespace parceltouch {
 class Engine {
 public:
     static constexpr uint32_t kTableRate = 48000;
-    static constexpr size_t kTableSamples = (91200 + 28800 + 115200 + 62400 + 2 * 220800) * 3 + 20160;
+    static constexpr size_t kTableSamples = (91200 + 28800 + 115200 + 62400 + 2 * 192001) * 3 + 20160;
     static constexpr size_t kMaxBlock = 128;
 
     // echo_size: at least 0.57 s of samples, or slow tempos get a shorter echo.
@@ -37,11 +37,12 @@ public:
 
 private:
     enum Kind : uint8_t { TREE, DROP, BRAIN, PAD, GLITCH, SCREAM, WILD, KINDS }; // the two screams go through the filters of TREE
-    static constexpr uint8_t kTuned = 4, kBuses = 5, kNotes = 64, kSongSlots = 4, kNoKey = 255, kRiffKey = 128;
+    static constexpr uint8_t kTuned = 4, kBuses = 5, kNotes = 64, kSongSlots = 4, kScreamKeys = 4, kNoKey = 255, kRiffKey = 128;
 
     struct Note {
         const int16_t* data;
         uint32_t length;
+        uint32_t loop;   // how far it jumps back at the end, 0 for a note that ends there
         uint32_t wait;   // samples until it starts
         uint64_t at, step; // 32.32
         float gain, to;  // gain glides to this
@@ -52,6 +53,9 @@ private:
         uint32_t hold;   // samples until it fades out, UINT32_MAX for never
         float fade;      // per sample, once hold is over
         float sink;      // seconds the fade takes
+        bool held;       // goes on after hold
+        float wild;      // 0 to 1, how much of the wild scream a key gets
+        uint32_t order;  // counts up, to find the oldest
     };
     struct Song {
         uint8_t kinds;   // one bit each
@@ -69,6 +73,7 @@ private:
 
     void _render(Kind k, uint8_t pitch, int16_t* out);
     static void _render_scream(Kind k, float hz, int16_t* out);
+    static uint32_t _close_loop(int16_t* x, uint32_t end, float period);
     void _play(Kind k, int semitone, float wait, float gain, int8_t song);
     void _note(Kind k, int degree, float seconds, float gain = 1.f, int8_t song = -1);
     void _line(Kind k, const int8_t* degrees, uint8_t count, float gap, float wait, float gain);
@@ -79,7 +84,10 @@ private:
     void _key_down(uint8_t key, uint8_t octave);
     void _key_length(uint8_t key, uint8_t length);
     void _riff(uint8_t instrument, uint8_t count);
-    void _stop(uint8_t key);
+    void _stop(uint8_t key, float sink = 0.12f);
+    void _key_hold(uint8_t key, bool held);
+    void _room_for_scream();
+    static void _mix_scream(Note& n);
     int _wander(int from, int lo, int hi);
     int _chord_tone(int degree) const;
 
@@ -103,6 +111,8 @@ private:
     float _rate = 48000.f;
     uint32_t _seed = 0x9E3779B9;
     const int16_t* _table[KINDS][3] = {};
+    uint32_t _loop[KINDS][3] = {};
+    uint32_t _order = 0;
     Note _notes[kNotes] = {};
     Song _songs[kSongSlots] = {};
     int8_t _now = 0; // the song that is not on its way out

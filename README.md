@@ -91,6 +91,7 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 | S37 | Volume | Same | Same |
 
 - **Harder taps last longer:** 2 to 15 notes of a phrase in the room, 0.06 to 2.7 seconds for a note. They do not get louder.
+- **The Audrey III goes on while you hold a pad**, in Play. After its length it slowly turns wilder, until you let go. At most four of its notes sound together: a fifth makes the oldest fade out.
 - **Room picks the instrument:** the last one you tapped is loaded in Play and Arp.
 - **After the game:** close the page and the device plays by itself again. If it stays silent, press RESET.
 
@@ -162,7 +163,7 @@ The studio instruments are combinations of those voices. Only the Audrey III has
 
 | Instrument | The loose idea | One key on the Simple Touch, without a game |
 |---|---|---|
-| Audrey III | Feedback that takes over | A plucked string in a feedback loop. Hums first, then sings a higher overtone. Harder taps last longer and mix in a wilder version |
+| Audrey III | Feedback that takes over | A plucked string in a feedback loop. Hums first, then sings a higher overtone. Harder taps last longer and mix in a wilder version. A held pad keeps it going |
 | Simple Touch | A touch that plucks | Pad, with a quiet drop two octaves higher |
 | Spotykach | A loop that comes round | Brain, repeated twice, softer each time |
 | DIY kit | First beeps | Drop, twice, 70 ms apart |
