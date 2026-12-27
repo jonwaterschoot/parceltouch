@@ -108,7 +108,7 @@
           }
           return;
         }
-        if (data.at === undefined) return;
+        if (typeof data.at !== 'number') return; // 'ready' is a string, and strings have a function called at
         beatAt = data.at;
         if (data.beat === 0) { bar = data.bar; rehearse(); }
         if (data.beat === 0) there?.([CONTROL, BAR, data.bar]); // the Simple Touch follows

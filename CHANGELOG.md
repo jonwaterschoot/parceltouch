@@ -12,6 +12,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added a band in the studio: the other instruments take turns playing along, in your tempo and scale. **Band** turns them off, so that only you play.
 - Changed `1` to `7` and the pads P03 to P09 in the studio: they play notes. `←` and `→`, or P00, pick another instrument.
 - Changed the music in the studio: the band replaces the loops of the stage, which come back when you leave.
+- Fixed Autoplay finishing the whole stage in a blink when no loop was playing yet. The creatures now keep your tempo from the first parcel.
 - Added a full screen button on Android, in the game and on the standalone page. iPhones do not allow it.
 
 ### Standalone
