@@ -5,10 +5,12 @@
   const $ = id => document.getElementById(id);
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-  PT.createIntro = function (done) {
+  PT.createIntro = function (done, skip) {
     const box = $('intro'), picture = box.querySelector('canvas');
     let timer = 0;
-    box.addEventListener('click', e => { if (e.target === box || e.target.closest('#play')) box.close(); }); // the backdrop too
+    box.addEventListener('click', e => { if (e.target === box || e.target.closest('#play')) box.close(); // the backdrop too
+      if (e.target.closest('#skip')) { box.close(); skip(); }
+    });
     box.addEventListener('close', () => { clearInterval(timer); done(); });
     return {
       open() {

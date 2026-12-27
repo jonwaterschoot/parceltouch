@@ -28,10 +28,11 @@
     <div id="ride" hidden><canvas width="120" height="120" aria-hidden="true"></canvas><p></p></div>
   </div>
   <div class="say"><p><span id="status" role="status"></span><span id="noise" aria-hidden="true"></span></p><button id="send" data-cmd="send" hidden></button><button id="next" data-cmd="next" hidden>Next stage</button></div>
+  <div id="how" hidden><div id="mode" class="pick" role="group" aria-label="What the pads do"></div><div id="arp" class="pick" role="group" aria-label="Arp"></div></div>
   <div id="keys" role="group" hidden><div id="notes"></div></div>
   <div class="tools">
     <div id="sound-of" hidden><div id="octaves" role="group" aria-label="Octave"><button data-octave="0">Low</button><button data-octave="1">Middle</button><button data-octave="2">High</button></div>
-      <button id="band" data-cmd="band" aria-pressed="true" title="The other instruments play along">Band on <kbd>B</kbd></button></div>
+      <button id="band" data-cmd="band" aria-pressed="true" title="The other instruments play along">Band on <kbd>B</kbd></button><button id="friend" data-cmd="friend">Friend's studio <kbd>F</kbd></button></div>
     <button id="undo" data-cmd="undo">Undo <kbd>Z</kbd></button>
     <button id="push" data-cmd="push" aria-pressed="false">Push over <kbd>P</kbd></button>
     <button id="throwOut" data-cmd="throwOut">Throw out <kbd>T</kbd></button>
@@ -42,6 +43,13 @@
     <button id="music" data-cmd="menu">Menu <kbd>M</kbd></button>
     <button id="auto" data-cmd="auto" aria-pressed="false">Autoplay <small>half pay</small><kbd>A</kbd></button>
     <label id="pace"><span>Tempo <output id="bpm" for="tempo"></output></span><input type="range" id="tempo" step="4"></label>
+  </div>
+  <div id="rig" role="group" aria-label="Knobs" hidden>
+    <div id="knobs"></div>
+    <div class="more"><label><span>Scale</span><select id="scale"></select></label>
+      <div class="hear"><span id="input-name">Sound input</span><div id="source" class="pick" role="group" aria-labelledby="input-name"></div></div></div>
+    <input id="file" type="file" accept="audio/*" hidden>
+    <p id="heard" role="status"></p>
   </div>
 </main>
 <aside id="touch" aria-label="Simple Touch">
@@ -62,13 +70,14 @@
     <p>The game is built on my own universe, where I play with brains and trees. My trees were already the knob caps on my custom Audrey. When Roey launched the Audrey III, I 3D printed its drop as knobs too.</p>
     <p>Bringing these together is a personal thing. The trees and brains are not a Synthux thing, but my own quirky visual vocabulary.</p>
     <p class="by">Jon</p>
-    <button id="play" autofocus>Start sorting</button>
+    <div id="start"><button id="play" autofocus>Start sorting</button><button id="skip">Skip the game, play the instruments</button></div>
   </div>
 </dialog>
 <dialog id="menu" aria-labelledby="menuTitle">
   <div class="sheet">
     <div class="bar"><h2 id="menuTitle">Menu</h2><span id="purse"></span><button id="close" aria-label="Close">Close</button></div>
     <button id="visit">Visit the studio <kbd>D</kbd></button>
+    <button id="visitFriend">Visit your friend's studio <kbd>F</kbd></button>
     <button id="sound" aria-pressed="true">Sound on</button>
     <p id="pretend">Cones <span class="sign"></span> are game money. Nothing here costs real money.</p>
     <ul id="scales"></ul>
@@ -88,6 +97,7 @@
 <p><b>Autoplay:</b> the creatures finish the stage in your tempo. From then on, clean loads in that stage earn half a cone. Tap a rack to take over.</p>
 <p><b>Keys:</b> numbers 1 to 8 pick racks and vehicles. Arrow keys and Enter work too. Listen, then a rack, plays it top to bottom.</p>
 <p><b>Studio:</b> the red door leads to your instruments. Tap one, then play the seven pads or keys 1 to 7. Hold a note of the Audrey III or the Spotykach and it goes on. Band lets the others play along.</p>
+<p><b>Your friend's studio:</b> no instrument yet? A friend with an unlimited budget has them all, delivered before yours. You are always welcome there, also without playing the game. It has the controls of the standalone mode: Room, Play, Arp, the knobs and every scale.</p>
 <p><b>Simple Touch:</b> pads P03 to P09 are racks and vehicles 1 to 7, and P00 is number 8. P02 undoes. The top pads are Hint and Next. Knobs set the tone of each creature, echo and scale. Faders set tempo and loop level. The right switch picks where the sound comes from. In the studio the pads are notes, P00 picks the next instrument, P02 is the band and the left switch the octave.</p>
 <p>ParcelTouch is a community project, not an official Synthux product. Audrey III, Simple Touch and Spotykach are instruments by Synthux Academy, drawn here by a fan. Prototype: prices and sounds are first guesses. <a href="https://github.com/jonwaterschoot/parceltouch">Source, changelog and roadmap on GitHub</a>.</p></footer>
 <script src="js/full.js"></script>
@@ -111,6 +121,7 @@
 <script src="js/midi.js"></script>
 <script src="js/autoplay.js"></script>
 <script src="js/intro.js"></script>
+<script src="js/friend.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/main.js"></script>
 </body></html>

@@ -9,13 +9,15 @@
     // A reset cannot be undone, so it takes a second tap.
     const ask = on => { $('reset').hidden = on; $('sure').hidden = !on; };
     function render() {
+      $('visit').hidden = !g.opened;
+      $('visitFriend').hidden = g.arrived;
       $('sound').textContent = sound.muted ? 'Sound off' : 'Sound on';
       $('sound').setAttribute('aria-pressed', !sound.muted);
       PT.art.write($('purse'), $('money').dataset.text);
       const ms = sound.delay();
       $('lag').textContent = ms === null ? '' : `Sound delay on this device: about ${ms} ms. Bluetooth can add more.`;
       for (const el of $('scales').querySelectorAll('[data-scale]')) {
-        const i = +el.dataset.scale, s = PT.SCALES[i], mine = g.owned[i], on = g.scale === i;
+        const i = +el.dataset.scale, s = PT.SCALES[i], mine = game.owns(i), on = game.scale() === i;
         PT.art.write(el, on ? 'Playing' : mine ? 'Use' : `Trade ¤${s.price}`);
         el.disabled = !mine && (g.bankrupt || g.state.money < s.price);
         el.setAttribute('aria-pressed', on);
@@ -30,7 +32,8 @@
       if (b.dataset.scale) game.send('scale', +b.dataset.scale);
       if (b.id === 'sound') { sound.mute(!sound.muted); keep(); }
       if (b.id === 'close') box.close();
-      if (b.id === 'visit') { box.close(); if (!g.home) game.send('home'); }
+      if (b.id === 'visit') { box.close(); if (g.friend && g.opened) game.send('friend'); else if (!g.home) game.send('home'); }
+      if (b.id === 'visitFriend') { box.close(); if (!g.friend) game.send('friend'); }
       if (b.id === 'about') { box.close(); return intro.open(); }
       if (b.id === 'reset') { ask(true); $('keep').focus(); }
       if (b.id === 'keep') { ask(false); $('reset').focus(); }

@@ -205,12 +205,78 @@
     return still;
   }
 
-  // The lamp grid on the wall spells HERE once the parcel is open.
+  /* The friend's studio: the same tables and hooks, so js/collection.js fits both. Everything else cost more.
+     A garden window, a tiled floor, a wall of speakers, and what all of it came in. */
+  const rich = document.createElement('canvas');
+  function richRoom(W) {
+    if (rich.width === W && rich.height === H) return rich;
+    rich.width = W; rich.height = H;
+    const r = pen(rich), m = W >> 1;
+    r(0, 0, W, H, 'd');
+    for (let x = m % 16 - 16; x < W; x += 16) r(x, 0, 8, FLOOR, 'n'); // striped wallpaper with drops
+    for (let y = 20, k = 0; y < 92; y += 24, k++) for (let x = m % 32 - 32 + k % 2 * 16; x < W; x += 32) { r(x + 11, y, 1, 1, 'm'); r(x + 10, y + 1, 3, 2, 'm'); r(x + 11, y + 3, 1, 1, 'm'); }
+    r(0, 104, W, FLOOR - 104, 'm'); r(0, 102, W, 2, 'o'); for (let x = m % 22 - 22; x < W; x += 22) { r(x, 107, 18, 14, 'n'); r(x + 1, 108, 16, 12, 'm'); } // panelling
+    r(0, FLOOR - 3, W, 3, 'o'); r(0, FLOOR - 1, W, 1, 'd');
+    for (let y = FLOOR; y < H; y++) for (let x = 0; x < W; x++) { // tiles that get wider towards you
+      const v = (y - FLOOR) / 54, row = Math.floor(Math.sqrt(v) * 5), col = Math.floor((x - m) / (14 + v * 12) + 100);
+      r(x, y, 1, 1, (row + col) % 2 ? 'b' : (x + y) % 2 && y < FLOOR + 6 ? 'd' : 'n');
+    }
+    const pine = (a, b, h) => { for (let y = 0; y < h; y++) { const w = 1 + y * 0.34 | 0; r(a - w, b - h + y, w * 2, 1, y % 4 === 3 ? 'n' : 'g'); } r(a - 1, b, 2, 2, 'b'); };
+    const drop = (a, b, h, k = 'h') => { for (let y = 0; y < h; y++) { const w = y < h * 0.6 ? Math.ceil(y * 0.5) : Math.ceil((h - y) * 0.7 + 0.6); r(a - w, b - h + y, w * 2, 1, k); } r(a - 1, b - h * 0.4, 1, 2, 'p'); };
+    const arch = (x, y, w, h) => { // a tall round window on the garden
+      const R = w / 2;
+      for (let j = -3; j < h + 3; j++) { const d = j < R ? Math.sqrt(Math.max(0, (R + 3) ** 2 - (R - j) ** 2)) : R + 3; r(x + R - d, y + j, d * 2, 1, 'o'); }
+      for (let j = 0; j < h; j++) { const d = j < R ? Math.sqrt(R * R - (R - j) ** 2) : R; r(x + R - d, y + j, d * 2, 1, 'd'); }
+      for (let i = 0; i < 12; i++) r(x + 5 + i * 17 % (w - 9), y + 8 + i * 13 % (h - 28), 1, 1, i % 3 ? 'b' : 'l');
+      disc(r, x + w * 0.66 | 0, y + 14, 4, 'l');
+      r(x, y + h - 8, w, 8, 'm'); pine(x + 6, y + h - 5, 17); drop(x + w - 7, y + h - 3, 10); pine(x + (w >> 1), y + h - 3, 10);
+      r(x + R - 1, y, 2, h, 'o'); r(x - 5, y + h + 3, w + 10, 2, 'l');
+    };
+    // An opened parcel, any size. Its label says who it was for.
+    const carton = (x, y, w, h) => { r(x, y - h, w, h, 'b'); r(x + (w >> 1) - 2, y - h, 4, h, 'm'); r(x + w - 3, y - h, 3, h, 'm'); r(x, y - 1, w, 1, 'm'); r(x + 3, y - h + 4, 6, 4, 'l'); r(x + 5, y - h + 5, 2, 2, 'h'); };
+    const flaps = (x, y, w) => { for (let i = 0; i < 5; i++) { r(x - 1 - i, y + i, 2, 2, 'b'); r(x + w - 1 + i, y + i, 2, 2, 'm'); } for (let i = 2; i < w - 2; i += 3) r(x + i, y - 2 - i % 2, 2, 3, i % 2 ? 'l' : 'p'); };
+    arch(m - 63, 12, 30, 48);
+    r(m + 32, 52, 34, 3, 'o'); r(m + 32, 55, 34, 1, 'd'); // the shelf
+    r(m + 34, 14, 30, 2, 'o'); [['p', 9], ['h', 14], ['o', 7], ['g', 12], ['l', 10]].forEach(([k, s], i) => cable(r, m + 35 + i * 6, 16, m + 39 + i * 6, 16, s, k));
+    const table = (x, w) => { r(x, BENCH, w, 4, 'o'); r(x, BENCH + 4, w, 2, 'd'); for (const a of [5, w - 9]) { r(x + a, BENCH + 6, 4, 28, 'l'); r(x + a + 3, BENCH + 6, 1, 28, 'b'); } };
+    table(m - 68, 136); table(m + 134, 86); table(m - 260, 86);
+    carton(m - 40, 130, 26, 18); flaps(m - 40, 112, 26); carton(m - 10, 130, 20, 12); carton(m + 14, 130, 22, 22); flaps(m + 14, 108, 22);
+    for (const a of [-240, 154]) { carton(m + a, 130, 24, 20); carton(m + a + 27, 130, 18, 13); flaps(m + a + 27, 117, 18); }
+    // Rug: a brain's worth of rings.
+    for (let y = -17; y <= 17; y++) for (let x = -64; x < 64; x++) { const d = Math.hypot(x / 64, y / 17); if (d < 1) r(m + x, 158 + y, 1, 1, d > 0.93 ? 'l' : d > 0.8 ? 'o' : d > 0.72 ? 'd' : d > 0.4 ? 'p' : d > 0.3 ? 'd' : 'h'); }
+
+    // From here on, only wider screens show it.
+    const speaker = (x, y, w, h) => { r(x, y - h, w, h, 'b'); r(x + 1, y - h + 1, w - 2, h - 2, 'd'); disc(r, x + (w >> 1), y - (h * 0.33 | 0), w * 0.36 | 0, 'b'); disc(r, x + (w >> 1), y - (h * 0.33 | 0), w * 0.28 | 0, 'n'); disc(r, x + (w >> 1), y - (h * 0.33 | 0), 2, 'o'); disc(r, x + (w >> 1), y - (h * 0.76 | 0), w * 0.18 | 0, 'b'); };
+    for (const [y, h] of [[128, 42], [86, 42]]) { speaker(m - 124, y, 26, h); speaker(m - 98, y, 26, h); }
+    drop(m - 111, 44, 16); drop(m - 86, 44, 12, 'o'); // too good for the garden
+    carton(m - 170, 130, 38, 30); carton(m - 164, 100, 28, 22); flaps(m - 164, 78, 28);
+    carton(m + 72, 130, 40, 34); carton(m + 78, 96, 30, 24); carton(m + 82, 72, 20, 16); flaps(m + 82, 56, 20); carton(m + 113, 130, 18, 14);
+    for (const a of [-148, 226, 247]) r(m + a, 14, 5, 2, 'o'); // hooks for guitars
+    for (const a of [-236, 160]) arch(m + a, 12, 34, 50);
+    for (let a = 290; a < m + 40; a += 60) { arch(m - a - 30, 12, 34, 50); arch(m + a - 4, 12, 34, 50); carton(m - a - 34, 130, 34, 28); carton(m + a, 130, 34, 28); }
+    return rich;
+  }
+  // Drop head, sunglasses, indoors, at night. T moves them down for a look now and then.
+  function friend(r, x, y, s) {
+    resident(r, 'd', x, y, s);
+    const top = y - 38 + (s.bob ? 1 : 0) + 6 + (s.T % 60 < 8 && !s.cheer ? 3 : 0);
+    r(x + 1, top, 18, 1, 'd'); for (const a of [2, 11]) { r(x + a, top, 7, 4, 'd'); r(x + a + 1, top + 1, 2, 1, 'l'); }
+    r(x + 9, top + 14, 2, 2, 'o'); r(x + 7, top + 12, 1, 1, 'o'); r(x + 12, top + 12, 1, 1, 'o'); // a chain
+  }
+  // A mirror ball. It turns while something plays.
+  function ball(r, x, T, lit) {
+    r(x, 0, 1, 8, 'b'); disc(r, x, 15, 7, 'b');
+    for (let j = -6; j <= 6; j += 2) for (let i = -6; i <= 6; i += 2) if (i * i + j * j < 44) r(x + i, 15 + j, 1, 1, (i + j * 3 + (lit ? T : 0) + 60) % 7 < 2 ? 'l' : (i + j + 60) % 4 ? 'd' : 'p');
+    if (lit) for (let i = 0; i < 16; i++) { const u = i * 0.79 + T / 14; r(x + Math.cos(u) * (40 + i * 37 % 150), 62 + Math.sin(u * 1.3) * (20 + i * 11 % 36), 2, 1, 'lpo'[i % 3]); }
+  }
+
+  // The lamp grid on the wall spells HERE once the parcel is open, and TOYS at the friend's.
   const HERE = ['#.#.###.##..###', '#.#.#...#.#.#..', '###.##..##..##.', '#.#.#...#.#.#..', '#.#.###.#.#.###'];
+  const TOYS = ['###.###.#.#.###', '.#..#.#.#.#.#..', '.#..#.#..#..###', '.#..#.#..#....#', '.#..###..#..###'];
   function lamps(r, m, s) {
     r(m - 28, 8, 55, 25, 'm');
     for (let y = 0; y < 7; y++) for (let x = 0; x < 17; x++) {
-      const on = s.on > x / 17 && HERE[y - 1]?.[x - 1] === '#', wave = s.lit && (x + s.T) % 17 === y;
+      const on = s.on > x / 17 && (s.word || HERE)[y - 1]?.[x - 1] === '#', wave = s.lit && (x + s.T) % 17 === y;
       r(m - 26 + x * 3, 10 + y * 3, 2, 2, on ? 'h' : wave ? 'b' : 'd');
     }
   }
@@ -218,22 +284,29 @@
   /* The studio. s:
      phase  'home' (a visit), 'empty', 'enter' (the owl brings the parcel), 'shut', 'open' (it is being unwrapped)
      t      0 to 1, how far that phase is
+     friend the friend's studio instead, for a visit
      count  how many parcels were unwrapped before this one. js/collection.js knows where those instruments stand
      on     the instruments that sound now, by their place. T: time in steps of 120 ms
      Returns where to look, in pixels from the middle. */
   function draw(c, s) {
     const W = c.width, m = W >> 1, T = s.T, r = pen(c), ctx = c.getContext('2d'), { places, kindAt } = PT.collection;
-    ctx.drawImage(room(W), 0, 0);
+    ctx.drawImage(s.friend ? richRoom(W) : room(W), 0, 0);
     for (let i = 0; i < W / 14; i++) { const y = 3 + Math.sin(i / 2.2) * 2; r(i * 14, y, 14, 1, 'd'); r(i * 14 + 6, y + 1, 2, 2, (i + (T >> 3)) % 4 ? 'o' : 'l'); } // string lights
-    for (let i = 0; i < 12; i++) if ((i * 7 + (T >> 2)) % 5 < 2) r(m - 115 + i % 6 * 6, 58 + (i / 6 | 0) * 40, 1, 1, i % 2 ? 'h' : 'l'); // the modular blinks
+    if (!s.friend) for (let i = 0; i < 12; i++) if ((i * 7 + (T >> 2)) % 5 < 2) r(m - 115 + i % 6 * 6, 58 + (i / 6 | 0) * 40, 1, 1, i % 2 ? 'h' : 'l'); // the modular blinks
     // place is where the new one goes. In a full room it has none and walks on to a friend.
     const n = s.count, place = places[n], again = !place, g = gifts[kindAt(n)];
     const t = s.phase === 'open' ? s.t : 0, done = t >= 1, home = part(t, 0.84, 0.86) === 1;
     const on = t > 0.86 && t < 1 && !again ? [...s.on, n] : s.on;
-    lamps(r, m, { on: s.phase === 'home' ? +(n > 0) : part(t, 0.86, 0.96), lit: on.length > 0, T });
+    lamps(r, m, { on: s.phase === 'home' ? +(n > 0) : part(t, 0.86, 0.96), lit: on.length > 0, T, word: s.friend && TOYS });
+    if (s.friend) ball(r, m + 76, T, on.length > 0);
     places.slice(0, n + (home ? 1 : 0)).forEach((p, i) => gift(r, p.kind, m + p.x, p.y - (on.includes(i) && T % 2 ? 1 : 0), { T, lit: on.includes(i) }));
     const cheer = on.length > 0, bob = T % 8 < 4;
     const quiet = s.phase === 'empty' || s.phase === 'home', walkX = part(t, 0.5, 0.75);
+    if (s.friend) {
+      friend(r, m - 66, 146, { T, bob, cheer });
+      owl(r, m + 46, 148 - (cheer && T % 4 < 2 ? 2 : 0)); // knows where it all came from
+      return 0;
+    }
     resident(r, 't', m - 66, 146, { T, bob, cheer, look: quiet ? 0 : 1 });
     resident(r, 'b', m + 46, 146, { T: T + 13, bob: !bob, cheer, look: quiet ? 0 : -1 });
     if (quiet) return 0;

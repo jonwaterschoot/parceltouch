@@ -77,7 +77,10 @@ void ControllerUI::_receive() {
                 _game = true;
                 _sound->Volume(1.f);
             }
-            _sound->Post(kControl, e.data[0], e.data[1]);
+            if (e.data[0] == kVolume) {
+                const float x = e.data[1] / 127.f;
+                _sound->Volume(x * (1.5f - 0.5f * x)); // as in standalone.cpp
+            } else _sound->Post(kControl, e.data[0], e.data[1]);
             if (e.data[0] == kCue && e.data[1] == kWrong) _screen.Wrong(System::GetNow());
         } else if (e.type == ProgramChange) {
             _sound->Post(kScale, e.data[0], 0);
