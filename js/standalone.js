@@ -7,7 +7,7 @@
   const ROOM = 0, PLAY = 1, ARP = 2;
   const MODES = [
     ['Room', 'Six instruments, a phrase each. The last one you tap is loaded in Play and Arp.'],
-    ['Play', 'Seven notes of the scale on one instrument. The top pads pick another one.'],
+    ['Play', 'Seven notes of the scale on one instrument. The top pads pick another one. The Audrey III goes on for as long as you hold a pad.'],
     ['Arp', 'Hold pads and they play in turn. Hold goes on after you let go, Order changes the direction.'],
   ];
   const POTS = [['Echo'], ['Tree', ' tone'], ['Drop', ' tone'], ['Brain', ' tone'], ['Pad', ' tone'], ['Scale'], ['Tempo'], ['Volume']].map(([name, what]) => ({ name, what }));

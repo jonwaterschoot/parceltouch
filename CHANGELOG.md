@@ -4,9 +4,15 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+**Flash again** to hold notes of the Audrey III. On older firmware they fade out while you hold the pad.
+
 ### Standalone
 
 - Added a standalone page: **Standalone** at the top swaps the game for a playable Simple Touch in the middle of the screen, with the real firmware, the OLED and the instruments. Your game waits as you left it.
+
+### Simple Touch
+
+- Added holding notes of the Audrey III, in Play without a game: the feedback goes on until you let go, and slowly turns wilder. At most four notes sound together, a fifth makes the oldest fade out.
 
 ## 0.2.0 (2026-12-26)
 

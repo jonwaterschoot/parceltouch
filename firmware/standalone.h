@@ -33,6 +33,7 @@ private:
     void _press(uint8_t pad);
     void _measured(uint8_t pad, uint8_t length);
     void _release_all();
+    void _let_go(uint8_t key);
     void _choose(int instrument);
     void _arp(uint32_t now);
     uint8_t _next_key();
@@ -48,6 +49,7 @@ private:
     bool _was[kPads] = {};
     uint8_t _scans[kPads] = {};      // since the touch, until its velocity is known
     uint8_t _length[kKeys] = {};     // of each key, from its last velocity
+    uint8_t _held[kKeys] = { kOff, kOff, kOff, kOff, kOff, kOff, kOff }; // the engine's key that a pad holds
     uint8_t _strength = 0;           // the last one, for the bar on the OLED
 
     uint8_t _down = 0, _set = 0;     // one bit per key: touched, and played by the arp
