@@ -12,7 +12,7 @@ enum Status : uint8_t {
     kTempo   = 0xE0, // beats per minute: low 7 bits, high 7 bits
     // The instruments of the studio as keys. Only the firmware uses these, without a game.
     kKey     = 0x90, // instrument * 8 + step of the scale 0 to 6, then octave 0 to 2. Rings until its length comes
-    kHold    = 0xD0, // the same key, then 1: a scream goes on after its length, until 0. The others die out by themselves
+    kHold    = 0xD0, // the same key, then 1: a scream or loop goes on after its length, until 0. The others die out by themselves
     kLength  = 0xA0, // the same key, then how long it sounds, 0 to 127: 0.06 to 2.7 s
 };
 
@@ -21,6 +21,14 @@ enum Msg : uint8_t {
     kEcho  = 20,
     kTone  = 21, // 21 to 24: tree, drop, brain, pad
     kLoops = 27,
+    // The same four knobs without a game: one job each, on every instrument. kParts sets them back.
+    kBright = 30, // all voices from dark to bright, at an even level. 64 is the sound as designed
+    kLong   = 31, // notes die out sooner or later. 64 as designed
+    kDrift  = 32, // 0 is steady. Then pitch sways and wanders, and slices come at random
+    kGrit   = 33, // 0 is clean. The lower half warms, the upper half crushes
+    // Sound from outside, 0 is off. Only without a game: kParts turns both off.
+    kLineIn = 34, // it goes through the same knobs and the echo
+    kExcite = 35, // it shakes strings that are tuned to the keys, and drives the screams
 
     kParts = 40, // which parts sound here, see Part. The rest stays silent
     kFade  = 41, // the running loops fade out, value in tenths of a second

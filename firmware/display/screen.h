@@ -23,6 +23,7 @@ public:
     struct Keys {
         bool room, latch;
         uint8_t instrument, octave, lit, set, strength; // lit, set: one bit per key
+        uint8_t layer, level; // of the left fader: 0 volume, 1 input, 2 exciter
         const char* detail;
     } keys = {};
     void Leave() { _game = false; }

@@ -44,8 +44,8 @@ make release
 
 ## Limits
 
-- **Flash:** 128 KB, 93 % used. The voices are calculated at startup, so they take no flash. `spi_stub.cpp` keeps libDaisy's SPI code out, which saves 8 KB.
-- **SDRAM:** 4.4 MB for the voices and the echo.
+- **Flash:** 128 KB, 88 % used. The voices are calculated at startup, so they take no flash. `stubs.cpp` keeps out libDaisy's code for SPI, UART and USB host, which saves 24 KB.
+- **SDRAM:** 5.1 MB for the voices, the echo and the audio input.
 - **Startup:** the voices are calculated first, and only then does the board show up over USB.
 - **USB audio:** not included. It needs no other bootloader, but libDaisy runs one USB function at a time. Audio next to MIDI needs its own USB descriptors and code that keeps both clocks together.
 
@@ -63,7 +63,7 @@ make release
 | `standalone.*` | Room, Play and Arp, while no game is connected |
 | `display/screen.*` | What the OLED shows |
 | `display/oled.*` | Sends it to the OLED, from [TouchSpore](https://github.com/jonwaterschoot/TouchSpore) |
-| `spi_stub.cpp` | Leaves out libDaisy's SPI code |
+| `stubs.cpp` | Leaves out libDaisy's code for SPI, UART and USB host |
 | `main.cpp` | USB name and main loop |
 | `touch/` | Pads, knobs and switches, from [TouchMIDI](https://github.com/Synthux-Academy/TouchMIDI) |
 | `lib/libDaisy` | [Synthux fork of libDaisy](https://github.com/Synthux-Academy/libDaisy), at the commit TouchMIDI uses |

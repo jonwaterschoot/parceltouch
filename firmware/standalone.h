@@ -29,12 +29,13 @@ private:
     enum Pattern : uint8_t { kUp, kDown, kUpDown, kRandom, kPatterns };
     static constexpr uint8_t kKeys = 7, kInstruments = 6, kOff = 255;
 
-    void _pots(const uint8_t* controls);
+    void _pots(const uint8_t* controls, uint32_t now);
     void _press(uint8_t pad);
     void _measured(uint8_t pad, uint8_t length);
     void _release_all();
     void _let_go(uint8_t key);
-    void _choose(int instrument);
+    void _fader(uint8_t v, uint32_t now);
+    void _mod(uint8_t layer, bool down, uint32_t now);
     void _arp(uint32_t now);
     uint8_t _next_key();
     void _show(uint32_t now);
@@ -46,6 +47,12 @@ private:
     uint8_t _instrument = 0, _octave = 1, _scale = 0;
     uint16_t _tempo = 72;
     uint8_t _pot[kPots] = {};
+    // What the left fader sets: the volume, or while a mod pad is held the input or the exciter. 0 to 127.
+    enum Layer : uint8_t { kVolumeLayer, kInputLayer, kExciteLayer, kLayers };
+    float _level[kLayers] = {};
+    uint8_t _layer = kVolumeLayer;
+    bool _tapped = false;            // the mod stays on without a finger, until _mod_until
+    uint32_t _mod_at = 0, _mod_until = 0;
     bool _was[kPads] = {};
     uint8_t _scans[kPads] = {};      // since the touch, until its velocity is known
     uint8_t _length[kKeys] = {};     // of each key, from its last velocity

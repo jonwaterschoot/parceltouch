@@ -3,21 +3,21 @@
 {
   const PT = globalThis.PT, B = PT.board, S = PT.studio, $ = id => document.getElementById(id);
   const make = (tag, props) => Object.assign(document.createElement(tag), props);
-  const KEYS = [3, 4, 5, 6, 7, 8, 9], HOLD = 0, ORDER = 2, BACK = 10, NEXT = 11; // as in firmware/standalone.cpp
+  const KEYS = [3, 4, 5, 6, 7, 8, 9], HOLD = 0, ORDER = 2, INPUT = 10, EXCITER = 11; // as in firmware/standalone.cpp
   const ROOM = 0, PLAY = 1, ARP = 2;
   const MODES = [
-    ['Room', 'Six instruments, a phrase each. The last one you tap is loaded in Play and Arp.'],
-    ['Play', 'Seven notes of the scale on one instrument. The top pads pick another one. The Audrey III goes on for as long as you hold a pad.'],
+    ['Room', 'Six instruments, a phrase each. The last one you tap is the one that Play and Arp use.'],
+    ['Play', 'Seven notes of the scale on one instrument. The Audrey III and the Spotykach go on for as long as you hold a pad.'],
     ['Arp', 'Hold pads and they play in turn. Hold goes on after you let go, Order changes the direction.'],
   ];
-  const POTS = [['Echo'], ['Tree', ' tone'], ['Drop', ' tone'], ['Brain', ' tone'], ['Pad', ' tone'], ['Scale'], ['Tempo'], ['Volume']].map(([name, what]) => ({ name, what }));
+  const POTS = ['Echo', 'Tone', 'Length', 'Drift', 'Grit', 'Scale', 'Volume', 'Tempo'].map(name => ({ name }));
   const kinds = PT.collection.kinds;
-  const pots = [0.35, 0.5, 0.5, 0.5, 0.5, 0, 0.5, 0.8], switches = [1, ROOM], hit = new Array(12).fill(false);
+  const pots = [0.35, 0.5, 0.5, 0.25, 0, 0, 0.8, 0.5], switches = [1, ROOM], hit = new Array(12).fill(false);
   let firmware = null, instrument = 0, led = false, loud = 0, tick = 0;
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const mode = () => switches[1];
-  const uses = n => mode() === ROOM ? KEYS.indexOf(n) >= 0 && KEYS.indexOf(n) < kinds.length : KEYS.includes(n) || n === BACK || n === NEXT || (mode() === ARP && (n === HOLD || n === ORDER));
+  const uses = n => n === INPUT || n === EXCITER || (mode() === ROOM ? KEYS.indexOf(n) >= 0 && KEYS.indexOf(n) < kinds.length : KEYS.includes(n) || (mode() === ARP && (n === HOLD || n === ORDER)));
 
   const panel = PT.createPanel($('controls'), $('board'), {
     pots: POTS, value: i => pots[i], said: i => `${Math.round(pots[i] * 100)}`, pot, pad,
@@ -37,10 +37,8 @@
     if (hit[n] === on) return;
     hit[n] = on;
     firmware?.pad(n, on, force);
-    if (on && firmware) { // the firmware keeps the same count, but only shows it on its screen
-      if (mode() === ROOM && uses(n)) instrument = KEYS.indexOf(n);
-      if (mode() !== ROOM && (n === BACK || n === NEXT)) instrument = (instrument + (n === NEXT ? 1 : kinds.length - 1)) % kinds.length;
-    }
+    // The firmware keeps the same choice, but only shows it on its screen.
+    if (on && firmware && mode() === ROOM && kinds[KEYS.indexOf(n)]) instrument = KEYS.indexOf(n);
     draw();
   }
   function pot(i, v) {
@@ -63,8 +61,8 @@
       B.draw($('board'), { pads: hit.map((on, n) => !uses(n) ? 'off' : on ? 'hit' : 'idle'), pots, switches, on: led });
       panel.labels.forEach((el, n) => {
         const key = KEYS.indexOf(n);
-        if (mode() === ROOM) el.replaceChildren(...(uses(n) ? [pictures[key]] : []));
-        else el.textContent = !uses(n) ? '' : key >= 0 ? key + 1 : { [BACK]: 'Back', [NEXT]: 'Next', [HOLD]: 'Hold', [ORDER]: 'Order' }[n];
+        if (mode() === ROOM && key >= 0) el.replaceChildren(...(uses(n) ? [pictures[key]] : []));
+        else el.textContent = !uses(n) ? '' : key >= 0 ? key + 1 : { [INPUT]: 'Input', [EXCITER]: 'Exciter', [HOLD]: 'Hold', [ORDER]: 'Order' }[n];
       });
       panel.show();
       picks.forEach((list, i) => list.forEach((el, at) => el.setAttribute('aria-pressed', switches[i] === at)));
@@ -89,10 +87,10 @@
   }
 
   // Keys by place, so that they also work on a French or Belgian keyboard.
-  const keyPad = e => { const d = /^(?:Digit|Numpad)([1-7])$/.exec(e.code); return d ? KEYS[d[1] - 1] : { h: HOLD, o: ORDER, ArrowLeft: BACK, ArrowRight: NEXT }[e.key.length === 1 ? e.key.toLowerCase() : e.key] ?? -1; };
+  const keyPad = e => { const d = /^(?:Digit|Numpad)([1-7])$/.exec(e.code); return d ? KEYS[d[1] - 1] : { h: HOLD, o: ORDER, i: INPUT, e: EXCITER }[e.key.toLowerCase()] ?? -1; };
   const down = new Map();
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey || (/^Arrow/.test(e.key) && e.target.closest?.('[role=slider]'))) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || (/^Arrow/.test(e.key) && e.target.closest?.('[role=slider],[type=radio]'))) return;
     const m = 'rpa'.indexOf(e.key.toLowerCase()), n = keyPad(e), up = { ArrowUp: 1, ArrowDown: -1 }[e.key];
     if (n < 0 && m < 0 && !up) return;
     e.preventDefault();
@@ -104,6 +102,27 @@
   const release = () => { down.clear(); hit.forEach((_, n) => pad(n, false, 0)); };
   for (const x of ['blur', 'pagehide']) addEventListener(x, release);
   document.addEventListener('visibilitychange', release);
+
+  // Sound for the audio input of the firmware.
+  const sources = ['Off', 'Microphone', 'File'].map((textContent, i) => {
+    const el = make('button', { textContent, disabled: true });
+    el.setAttribute('aria-pressed', !i);
+    el.addEventListener('click', () => i === 2 ? $('file').click() : listen(i, i ? () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }) : () => null));
+    $('source').append(el);
+    return el;
+  });
+  $('file').addEventListener('change', e => { const file = e.target.files[0]; e.target.value = ''; if (file) listen(2, () => file.arrayBuffer()); });
+  async function listen(at, get) {
+    const show = (on, text) => { sources.forEach((el, i) => el.setAttribute('aria-pressed', i === on)); $('heard').textContent = text; };
+    try {
+      await firmware.input(await get());
+      show(at, at ? 'Hold Input or Exciter and move the left fader up. With a mouse, tap the pad first.' + (at === 1 ? ' Use headphones, or it feeds back.' : '') : '');
+    } catch (e) {
+      console.warn(e);
+      await firmware.input(null);
+      show(0, at === 1 ? 'No microphone. Allow it for this page in the browser, then try again.' : 'This file does not play here. Try a WAV or MP3.');
+    }
+  }
 
   // The board fills the height that is left, in whole screen pixels, so its pixels stay square.
   function fit() {
@@ -128,6 +147,7 @@
     error: text => say(`The firmware stopped: ${text}`),
   }).then(f => {
     firmware = f;
+    sources.forEach(el => { el.disabled = false; });
     pots.forEach((v, i) => f.pot(i, v)); // moved while it loaded
     switches.forEach((at, i) => f.flip(i, at));
     if (!shown) say('Tap a pad to switch it on');

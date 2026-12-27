@@ -4,16 +4,24 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-**Flash again** to hold notes of the Audrey III. On older firmware they fade out while you hold the pad.
+**Flash again** to hold notes of the Audrey III, and for the new Spotykach and the knobs S31 to S34 without a game. On older firmware held notes fade out, and those knobs each change one voice only. The new audio input and faders need it too.
 
 ### Standalone
 
 - Added a standalone page: **Standalone** at the top swaps the game for a playable Simple Touch in the middle of the screen, with the real firmware, the OLED and the instruments. Your game waits as you left it.
 - Added a light vibration when you touch a pad on an Android phone. Fixed the whole Simple Touch turning blue and the phone's own vibration when you hold a pad.
+- Added a sound input to the standalone page: the microphone, or a sound file that goes round.
 
 ### Simple Touch
 
 - Added holding notes of the Audrey III, in Play without a game: the feedback goes on until you let go, and slowly turns wilder. At most four notes sound together, a fifth makes the oldest fade out.
+- Changed S31 to S34 without a game: Tone, Length, Drift and Grit, the same on every instrument. With the game they still set the tone of one voice each.
+- Added the audio input without a game: outside sound goes through Echo, Tone, Length, Drift and Grit. Hold P10 and move the left fader for its level.
+- Added an exciter: outside sound shakes strings tuned to the notes you play, and drives the Audrey III wilder. Hold P11 and move the left fader.
+- Changed the faders without a game: left is the volume, right the tempo. With the game they stay tempo and loops.
+- Changed P10 and P11 without a game: they no longer pick the instrument. Room does.
+- Changed the Spotykach: a loop of slices in the tempo, some backwards, that goes on while you hold a pad. Drift adds random slices, octaves and grains. Its noise is soft, and different each time.
+- Fixed the Simple Touch instrument being too loud and distorting when notes overlap. The guitar and the low drums are softer too, and the compressor reacts before a peak instead of after it.
 
 ### README
 

@@ -6,9 +6,9 @@
     "version": "0.2.0",
     "description": "Plays the instruments of ParcelTouch by itself, and is the controller and sound for the parcel sorting game in the browser.",
     "repo": "https://github.com/jonwaterschoot/parceltouch",
-    "notes": "**By itself:** S07/S08 up is Room, centre is Play, down is Arp. A harder tap lasts longer. S37 is the volume.\n\n**With the game:** play at [jonwaterschoot.github.io/parceltouch](https://jonwaterschoot.github.io/parceltouch/) and press **Connect by USB**.\n\n- **P03–P09**: racks and vehicles 1 to 7\n- **P00**: rack or vehicle 8\n- **P11**: next stage, or send a mixed load\n- **S07/S08**: up, sound from the device. Centre, taps from the device and loops from the computer. Down, sound from the computer\n- **Audio input**: mixed in while S07/S08 is in the centre or down\n- **OLED** (optional): SSD1306, 128 × 32, I2C on D11 (SCL) and D12 (SDA), address 0x3C. It shows the racks, stage, money, days and the control you moved last"
+    "notes": "**By itself:** S07/S08 up is Room, centre is Play, down is Arp. A harder tap lasts longer. The left fader is the volume, the right one the tempo. Hold **P10** and move the left fader for the level of the audio input, or **P11** for the exciter: outside sound then shakes strings tuned to your notes, and drives the Audrey III. A tap on P10 or P11 keeps it on for 4 seconds.\n\n**With the game:** play at [jonwaterschoot.github.io/parceltouch](https://jonwaterschoot.github.io/parceltouch/) and press **Connect by USB**.\n\n- **P03–P09**: racks and vehicles 1 to 7\n- **P00**: rack or vehicle 8\n- **P11**: next stage, or send a mixed load\n- **S07/S08**: up, sound from the device. Centre, taps from the device and loops from the computer. Down, sound from the computer\n- **Audio input**: mixed in while S07/S08 is in the centre or down\n- **OLED** (optional): SSD1306, 128 × 32, I2C on D11 (SCL) and D12 (SDA), address 0x3C. It shows the racks, stage, money, days and the control you moved last"
   },
-  "modifiers": [],
+  "modifiers": ["P10", "P11"],
   "labels": {
     "S30": {
       "main": "Echo",
@@ -106,9 +106,9 @@
     }
   },
   "emulator": {
-    "wasm": "https://raw.githubusercontent.com/jonwaterschoot/parceltouch/simple-touch-web/parceltouch-controller-c6d9c6052a9c.wasm",
+    "wasm": "https://raw.githubusercontent.com/jonwaterschoot/parceltouch/simple-touch-web/parceltouch-controller-87b50192b263.wasm",
     "abi": "simple-touch-web/1",
-    "sha256": "c6d9c6052a9c19fdf330f640da8d4d346d861cbab37b199b1be5c981210d1b31",
+    "sha256": "87b50192b2637a1b2966fc32c69ea8fd91c64b9359e102bdda6329131624656b",
     "embed": "allowed",
     "oled": true
   },
@@ -132,12 +132,37 @@
         "pos": "up",
         "name": "Room",
         "labels": {
+          "S31": {
+            "main": "Tone",
+            "main_2": "dark to bright"
+          },
+          "S32": {
+            "main": "Length",
+            "main_2": "short to long"
+          },
+          "S33": {
+            "main": "Drift",
+            "main_2": "steady to random"
+          },
+          "S34": {
+            "main": "Grit",
+            "main_2": "clean to crushed"
+          },
           "S35": {
             "main": "Scale",
             "main_2": "seven scales"
           },
+          "S36": {
+            "main": "Volume",
+            "m_P10": "Input level",
+            "m_P11": "Exciter level"
+          },
           "S37": {
-            "main": "Volume"
+            "main": "Tempo",
+            "main_2": "40 to 200 BPM"
+          },
+          "IN": {
+            "main": "Sound input"
           },
           "S07_S08": {
             "main": "Mode",
@@ -177,10 +202,12 @@
             "main": "-"
           },
           "P10": {
-            "main": "-"
+            "main": "Input",
+            "main_2": "+ left fader"
           },
           "P11": {
-            "main": "-"
+            "main": "Exciter",
+            "main_2": "+ left fader"
           },
           "S09_S10": {
             "main": "-"
@@ -191,12 +218,37 @@
         "pos": "centre",
         "name": "Play",
         "labels": {
+          "S31": {
+            "main": "Tone",
+            "main_2": "dark to bright"
+          },
+          "S32": {
+            "main": "Length",
+            "main_2": "short to long"
+          },
+          "S33": {
+            "main": "Drift",
+            "main_2": "steady to random"
+          },
+          "S34": {
+            "main": "Grit",
+            "main_2": "clean to crushed"
+          },
           "S35": {
             "main": "Scale",
             "main_2": "seven scales"
           },
+          "S36": {
+            "main": "Volume",
+            "m_P10": "Input level",
+            "m_P11": "Exciter level"
+          },
           "S37": {
-            "main": "Volume"
+            "main": "Tempo",
+            "main_2": "40 to 200 BPM"
+          },
+          "IN": {
+            "main": "Sound input"
           },
           "S07_S08": {
             "main": "Mode",
@@ -207,10 +259,12 @@
             "main_2": "low / middle / high"
           },
           "P10": {
-            "main": "Previous"
+            "main": "Input",
+            "main_2": "+ left fader"
           },
           "P11": {
-            "main": "Next"
+            "main": "Exciter",
+            "main_2": "+ left fader"
           },
           "P03": {
             "main": "Note 1",
@@ -252,12 +306,37 @@
         "pos": "down",
         "name": "Arp",
         "labels": {
+          "S31": {
+            "main": "Tone",
+            "main_2": "dark to bright"
+          },
+          "S32": {
+            "main": "Length",
+            "main_2": "short to long"
+          },
+          "S33": {
+            "main": "Drift",
+            "main_2": "steady to random"
+          },
+          "S34": {
+            "main": "Grit",
+            "main_2": "clean to crushed"
+          },
           "S35": {
             "main": "Scale",
             "main_2": "seven scales"
           },
+          "S36": {
+            "main": "Volume",
+            "m_P10": "Input level",
+            "m_P11": "Exciter level"
+          },
           "S37": {
-            "main": "Volume"
+            "main": "Tempo",
+            "main_2": "40 to 200 BPM"
+          },
+          "IN": {
+            "main": "Sound input"
           },
           "S07_S08": {
             "main": "Mode",
@@ -268,10 +347,12 @@
             "main_2": "low / middle / high"
           },
           "P10": {
-            "main": "Previous"
+            "main": "Input",
+            "main_2": "+ left fader"
           },
           "P11": {
-            "main": "Next"
+            "main": "Exciter",
+            "main_2": "+ left fader"
           },
           "P03": {
             "main": "Note 1",

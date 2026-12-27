@@ -22,6 +22,8 @@ static const char* const kScaleNames[] = { "Major pentatonic", "Minor pentatonic
 static const char* const kLeftNames[] = { "Pads play", "Pads push over", "Pads listen" };
 static const char* const kRightNames[] = { "Sound: device", "Taps here, loops PC", "Sound: computer" };
 // Without a game.
+static const char* const kAlonePotNames[] = { "Echo", "Tone", "Length", "Drift", "Grit", "Scale", "", "Tempo" };
+static const char* const kFaderNames[] = { "Volume", "Input", "Exciter" };
 static const char* const kOctaveNames[] = { "Octave: low", "Octave: middle", "Octave: high" };
 static const char* const kModeNames[] = { "Room", "Play", "Arp" };
 // The same order as js/collection.js.
@@ -69,12 +71,18 @@ void Screen::_top(Oled& o, uint32_t now) {
     const bool tall = _state == kSorting && std::any_of(_slots, _slots + _count, [](const Slot& s) { return s.count == kHigh; });
     const bool hint = static_cast<int32_t>(_hint_until - now) > 0;
     if (tall && (_moved != kNothing || hint)) o.ClearTop();
+    if (!_game && (_moved == 6 || (_moved == kNothing && keys.layer))) {
+        o.Text(0, 0, kFaderNames[keys.layer]);
+        Number(text, (keys.level * 100 + 63) / 127);
+        o.Text(Right(text), 0, text);
+        return;
+    }
     if (_moved != kNothing) {
         if (_moved == kLeft) { o.Text(0, 0, (_game ? kLeftNames : kOctaveNames)[_value]); return; }
         if (_moved == kRight) { o.Text(0, 0, (_game ? kRightNames : kModeNames)[_value]); return; }
         if (_moved == 5) { o.Text(0, 0, kScaleNames[std::min<uint8_t>(_scale, 6)]); return; }
-        o.Text(0, 0, _moved == 7 && !_game ? "Volume" : kPotNames[_moved]);
-        Number(text, _moved == 6 ? _tempo : (_value * 100 + 63) / 127);
+        o.Text(0, 0, (_game ? kPotNames : kAlonePotNames)[_moved]);
+        Number(text, _moved == (_game ? 6 : 7) ? _tempo : (_value * 100 + 63) / 127);
         o.Text(Right(text), 0, text);
         return;
     }
