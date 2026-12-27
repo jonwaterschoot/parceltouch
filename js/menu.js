@@ -9,8 +9,7 @@
     // A reset cannot be undone, so it takes a second tap.
     const ask = on => { $('reset').hidden = on; $('sure').hidden = !on; };
     function render() {
-      $('visit').hidden = !g.opened;
-      $('visitFriend').hidden = g.arrived;
+      $('visit').hidden = $('visitFriend').hidden = g.arrived;
       $('sound').textContent = sound.muted ? 'Sound off' : 'Sound on';
       $('sound').setAttribute('aria-pressed', !sound.muted);
       PT.art.write($('purse'), $('money').dataset.text);
@@ -32,8 +31,8 @@
       if (b.dataset.scale) game.send('scale', +b.dataset.scale);
       if (b.id === 'sound') { sound.mute(!sound.muted); keep(); }
       if (b.id === 'close') box.close();
-      if (b.id === 'visit') { box.close(); if (g.friend && g.opened) game.send('friend'); else if (!g.home) game.send('home'); }
-      if (b.id === 'visitFriend') { box.close(); if (!g.friend) game.send('friend'); }
+      if (b.id === 'visit') { box.close(); game.send('room', 0); }
+      if (b.id === 'visitFriend') { box.close(); game.send('room', 1); }
       if (b.id === 'about') { box.close(); return intro.open(); }
       if (b.id === 'reset') { ask(true); $('keep').focus(); }
       if (b.id === 'keep') { ask(false); $('reset').focus(); }

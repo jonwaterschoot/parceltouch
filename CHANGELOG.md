@@ -11,6 +11,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the money from euros to cones, with their own sign. They only exist in the game, and the intro, the Menu and the text below the game say that there is nothing to buy. Prices and saved games stay the same.
 - Changed the story: you help out at the depot while your own order is stuck there.
 - Added your friend's studio, to play all instruments without playing the game first. Your friend has an unlimited budget and every toy, delivered before yours. Get in with **Skip the game** in the intro, the Menu, `F`, or the red door while you have no instruments yet.
+- Added a switch above the room, **My studio** and **Friend's studio**, to walk from one to the other, also while yours is still empty. `F` does the same.
 - Added the controls of the standalone mode there: Room, Play and Arp, hold and order, echo, tone, length, drift, grit, volume, a sound input with exciter, and every scale for free. They stay in that room: your game keeps its own scale and sound.
 - Added playing the instruments in the studio: pick one and play its seven notes in three octaves, with the sounds of the standalone mode. Hold a note of the Audrey III or the Spotykach and it goes on.
 - Added a band in the studio: the other instruments take turns playing along, in your tempo and scale. **Band** turns them off, so that only you play.

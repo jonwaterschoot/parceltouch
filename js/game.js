@@ -4,9 +4,10 @@
    auto (creatures take over or stop), autoStep (their next pick or place), tempo(bpm), reset (erases the run).
    A stage waits until the one before it has delivered in this run. level(n) then only reports what it waits for.
    After the last stage, next brings the parcel in, unwraps it and starts a new run.
-   friend goes to the friend's studio, which has every instrument from the start, and back. There the standalone controls work too:
+   room(0 or 1) goes to your own studio, also an empty one, or to the friend's, which has every instrument from the start.
+   friend goes from one to the other. At the friend's the standalone controls work too:
    mode(0 to 2) for Room, Play and Arp, hold and order for the arp, knob(name, 0 to 1), and every scale for free.
-   home leads there as well while there is no instrument of your own.
+   home leads to the friend as well while there is no instrument of your own.
    In the studio press(slot) picks an instrument and plays its phrase, swap(1 or -1) picks the next or previous one,
    keyDown(0 to 6, length) and keyUp(0 to 6) play its notes, octave(0 to 2) moves them, band turns the other instruments on or off.
    Everything that plays the game (pointer, keyboard, later MIDI) goes through send().
@@ -184,11 +185,8 @@
         if (g.arrived) return;
         walk(!g.home, !g.home && !g.opened);
       },
-      friend() {
-        if (g.arrived) return;
-        if (g.friend && !g.opened) return commands.home();
-        walk(true, !g.friend);
-      },
+      friend() { commands.room(g.friend ? 0 : 1); },
+      room(n) { if (!g.arrived && (!g.home || g.friend !== (n === 1))) walk(true, n === 1); },
       mode(n) {
         if (!g.friend || ![ROOM, PLAY, ARP].includes(n) || n === g.mode) return;
         g.mode = n;
@@ -273,7 +271,7 @@
         emit('scale', { slot: i });
       },
     };
-    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'mode', 'hold', 'order', 'knob'];
+    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'room', 'mode', 'hold', 'order', 'knob'];
     begin(0);
     return {
       state: g, levels, sendable, isOpen, kept, others,
