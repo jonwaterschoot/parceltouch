@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ParcelTouch</title>
-<meta name="claude:search" content="ParcelTouch, a calm pixel art sorting puzzle played in the browser. Parcels are sorted by kind and label over five stages: two depots, a loading dock with car, truck, plane and boat, a sorting centre and a delivery route. Mixed loads make the order later, and throwing parcels out costs money. No timer, with undo and hints. Also: colour sort, water sort, solitaire, parcel game, prototype.">
+<meta name="claude:search" content="ParcelTouch, a calm pixel art sorting puzzle played in the browser. Parcels are sorted by kind and label over five stages: two depots, a loading dock with car, truck, plane and boat, a sorting centre and a delivery route. Mixed loads make the order later, and throwing parcels out costs cones, a pretend currency that only exists in the game. No timer, with undo and hints. Also: colour sort, water sort, solitaire, parcel game, prototype.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Pixelify+Sans:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head><body>
@@ -12,7 +12,7 @@
   <header>
     <h1>ParcelTouch</h1>
     <nav class="swap" aria-label="Mode"><a href="index.html" title="Game" aria-current="page"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 3h10v8H1zM3 1h6v1H3z"/><path class="in" d="M5 3h2v3H5z"/></svg><span>Game</span></a><a href="standalone.html" title="Standalone" aria-label="Standalone"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 0h8v12H2z"/><path class="in" d="M3 2h2v2H3zM7 2h2v2H7zM3 6h2v5H3zM6 6h3v2H6zM6 9h3v2H6z"/></svg><span>Standalone</span></a></nav>
-    <p class="stats"><span id="delay"></span><span id="money"></span></p>
+    <p class="stats"><span id="delay"></span><span id="money" title="Cones: game money"></span></p>
   </header>
   <div class="trip">
     <nav id="levels" aria-label="Stages"></nav>
@@ -66,7 +66,8 @@
   <div class="sheet">
     <h2 id="introTitle">ParcelTouch</h2>
     <p>A calm parcel sorting puzzle, for while you wait for an order.</p>
-    <p>It is built on my own universe, where I play with brains and trees. My trees were already the knob caps on my custom Audrey. When Roey launched the Audrey III, I 3D printed its drop as knobs too.</p>
+    <p>Your own order is stuck somewhere in the depot, so you help sort until it turns up. The depot runs on cones <span class="sign"></span>. They only exist in the game, and there is nothing to buy.</p>
+    <p>The game is built on my own universe, where I play with brains and trees. My trees were already the knob caps on my custom Audrey. When the Synthux team launched the Audrey III, I 3D printed its drop as knobs too.</p>
     <p>Bringing these together is a personal thing. The trees and brains are not a Synthux thing, but my own quirky visual vocabulary.</p>
     <p class="by">Jon</p>
     <div id="start"><button id="play" autofocus>Start sorting</button><button id="skip">Skip the game, play the instruments</button></div>
@@ -78,6 +79,7 @@
     <button id="visit">Visit the studio <kbd>D</kbd></button>
     <button id="visitFriend">Visit your friend's studio <kbd>F</kbd></button>
     <button id="sound" aria-pressed="true">Sound on</button>
+    <p id="pretend">Cones <span class="sign"></span> are game money. Nothing here costs real money.</p>
     <ul id="scales"></ul>
     <small id="lag"></small>
     <button class="connect">Connect Simple Touch</button>
@@ -85,14 +87,14 @@
     <button id="mirror" aria-pressed="true">Show Simple Touch on screen</button>
     <button id="about">About this game</button>
     <button id="reset">Reset full game</button>
-    <div id="sure" role="group" aria-label="Reset full game" hidden><p>Erase all stages, money, scales, your best score and the studio?</p><button id="erase">Erase all</button><button id="keep">Keep playing</button></div>
+    <div id="sure" role="group" aria-label="Reset full game" hidden><p>Erase all stages, cones, scales, your best score and the studio?</p><button id="erase">Erase all</button><button id="keep">Keep playing</button></div>
   </div>
 </dialog>
 <footer>
 <p><b>The parcel world:</b> nobody has to work on a Sunday to bring you a parcel. Small makers have enough on their plate, and most parcels do arrive. That is a small miracle.</p>
 <p><b>Late:</b> every parcel starts 1 day late. A mixed load adds 1 day per odd parcel, and pushing a rack over adds 1 day. There is no clock.</p>
-<p><b>Money:</b> throwing a parcel out costs €6 and a new one waits in Stock. A clean load earns €1. Below €0 you are bankrupt. Scales in the Menu cost money too, and you keep them.</p>
-<p><b>Autoplay:</b> the creatures finish the stage in your tempo. From then on, clean loads in that stage earn €0.50. Tap a rack to take over.</p>
+<p><b>Cones <span class="sign"></span>:</b> the depot's game money. They only exist here, and there is nothing to buy. Throwing a parcel out costs 6 cones and a new one waits in Stock. A clean load earns 1. Below 0 the depot is bankrupt. Scales in the Menu cost cones too, and you keep them.</p>
+<p><b>Autoplay:</b> the creatures finish the stage in your tempo. From then on, clean loads in that stage earn half a cone. Tap a rack to take over.</p>
 <p><b>Keys:</b> numbers 1 to 8 pick racks and vehicles. Arrow keys and Enter work too. Listen, then a rack, plays it top to bottom.</p>
 <p><b>Studio:</b> the red door leads to your instruments. Tap one, then play the seven pads or keys 1 to 7. Hold a note of the Audrey III or the Spotykach and it goes on. Band lets the others play along.</p>
 <p><b>Your friend's studio:</b> no instrument yet? A friend with an unlimited budget has them all, delivered before yours. You are always welcome there, also without playing the game. It has the controls of the standalone mode: Room, Play, Arp, the knobs and every scale.</p>

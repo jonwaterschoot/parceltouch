@@ -37,7 +37,7 @@ enum Show : uint8_t {
     kShowParcel,     // one more parcel on top
     kShowHeld,       // the slot of the parcel in hand, 127 for none
     kShowStage,      // from 1
-    kShowMoney,      // in steps of 0.5
+    kShowMoney,      // cones, in steps of 0.5
     kShowDays,
     kShowState,      // see ShowState
     kShowStock,      // parcels in stock

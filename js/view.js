@@ -12,7 +12,7 @@
     const letter = p => PT.KINDS[R.kindOf(p)], kindName = p => A.kinds[letter(p)], labelName = p => A.labels[R.labelOf(p)].name;
     const full = p => `${labelName(p)} ${kindName(p)}`;
     const plural = (n, w) => `${n} ${n === 1 ? w : w + 's'}`;
-    const euro = n => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
+    const cones = n => `¤${Number.isInteger(n) ? n : n.toFixed(2)}`;
     const slotEl = i => i === stock() ? $('stock') : $('slot' + i);
     const slotName = i => { const x = g.state.slots[i]; return x.type === 'van' ? 'the ' + A.vehicles[PT.KINDS[x.only]].name : x.type === 'route' ? 'the route' : x.type === 'stock' ? 'the stock' : `rack ${i + 1}`; };
     const unit = () => level().route ? 'stop' : level().vans ? 'load' : 'rack';
@@ -27,6 +27,7 @@
     const item = p => sprites[(g.level < 2) + '-' + p] ??= (g.level < 2 ? A.parcel : A.crate)(letter(p), R.labelOf(p));
 
     $('courier').innerHTML = A.courier;
+    document.querySelectorAll('.sign').forEach(el => A.write(el, '¤'));
     $('crew').innerHTML = [...A.crew, A.courier].map(x => `<i hidden>${x}</i>`).join('');
     $('levels').innerHTML = game.levels.map((l, i) => `<button id="lv${i}" data-cmd="level" data-slot="${i}" style="left:${i * 100 / game.levels.length}%"><b>${i + 1}</b></button>`).join('');
     Object.entries(A.colours).forEach(([k, v]) => document.documentElement.style.setProperty('--' + k, v));
@@ -96,10 +97,12 @@
       const left = total() - s.done.length;
       $('order').textContent = g.home ? `${g.friend ? 'Friend\'s studio' : 'Studio'}: ${g.mine >= 0 ? nameOf(g.mine) : 'nothing here yet'}` : g.unwrapped ? capital(nameOf(g.mine)) : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? l.won : `${l.name}: ${plural(left, unit())} to go`;
       $('courier').style.left = (g.level + s.done.length / total()) * 100 / game.levels.length + '%';
-      for (const [id, text] of [['delay', `${plural(s.delay, 'day')} late`], ['money', (s.money < 0 ? '-' : '') + euro(Math.abs(s.money))]]) {
+      for (const [id, text] of [['delay', `${plural(s.delay, 'day')} late`], ['money', (s.money < 0 ? '-' : '') + cones(Math.abs(s.money))]]) {
         const el = $(id);
-        if (el.textContent !== text && el.textContent && !still.matches) el.animate([{ transform: 'translateY(-6px)' }, { transform: 'none' }], { duration: 400, easing: 'steps(3)' });
-        el.textContent = text;
+        if (el.dataset.text === text) continue;
+        if (el.dataset.text && !still.matches) el.animate([{ transform: 'translateY(-6px)' }, { transform: 'none' }], { duration: 400, easing: 'steps(3)' });
+        el.dataset.text = text;
+        A.write(el, text);
       }
       $('money').classList.toggle('low', s.money < C.throwOut);
       game.levels.forEach((x, i) => {
@@ -165,7 +168,7 @@
     }
     function say(text, glitch) {
       const el = $('status'), run = ++scrambling;
-      el.textContent = text;
+      A.write(el, text);
       const box = $('noise');
       box.textContent = '';
       el.classList.remove('off');
@@ -246,18 +249,18 @@
       cancel: () => 'Put back.',
       undo: () => 'One move back.',
       nothing: e => e.waits ? waiting(e.waits) : 'Nothing to undo.',
-      paid: e => e.helped ? 'Undo stops where the creatures began.' : 'Undo stops here. Days and money stay spent.',
+      paid: e => e.helped ? 'Undo stops where the creatures began.' : 'Undo stops here. Days and cones stay spent.',
       empty: e => `${slotName(e.slot)} is empty. Pick one with parcels.`,
       wrong: e => 'Err0r: ' + why[e.reason](e),
       listen: e => `${slotName(e.slot)}, top to bottom.`,
-      packed: e => !e.clean ? 'Sent mixed. That takes a detour.' : level().route ? 'Delivered.' : level().vans ? `The ${A.vehicles[PT.KINDS[e.kind]].name} leaves, all ${A.labels[e.label].name}s.` : `Packed: all ${A.labels[e.label].name} ${A.kinds[PT.KINDS[e.kind]]}s. ${euro(R.pay(g.state))} earned.`,
+      packed: e => !e.clean ? 'Sent mixed. That takes a detour.' : level().route ? 'Delivered.' : level().vans ? `The ${A.vehicles[PT.KINDS[e.kind]].name} leaves, all ${A.labels[e.label].name}s.` : `Packed: all ${A.labels[e.label].name} ${A.kinds[PT.KINDS[e.kind]]}s. ${cones(R.pay(g.state))} earned.`,
       push: () => `Timber! The parcels rolled onto the other racks. +${plural(C.push, 'day')}.`,
       nopush: e => `${slotName(e.slot)} has nothing to push over.`,
-      throwOut: () => `Thrown out for €${C.throwOut}. A new one waits in Stock.`,
+      throwOut: () => `Thrown out for ¤${C.throwOut}. A new one waits in Stock.`,
       nothrow: e => e.fromStock ? 'That one is new. Put it on a rack.' : 'Lift a parcel first, then throw it out.',
       send: () => '',
       scale: e => `Now playing in ${PT.SCALES[e.slot].name}.`,
-      poor: e => `${PT.SCALES[e.slot].name} costs €${PT.SCALES[e.slot].price}. Clean loads earn money.`,
+      poor: e => `${PT.SCALES[e.slot].name} costs ¤${PT.SCALES[e.slot].price}. Clean loads earn cones.`,
       auto: e => e.on ? 'The creatures take over. This stage now pays half.' : 'Your turn again.',
       tempo: () => '',
       won: () => 'All sorted.',

@@ -17,6 +17,7 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - Calm sorting. No clock, countdown or race.
 - A community project. Never present it as an official Synthux product.
 - Web app first, and simple. The Simple Touch is a controller while a game is connected, and an instrument by itself without one (`firmware/standalone.cpp`).
+- The money is cones: pretend, and never written with a real currency sign. The player helps out at the depot and does not own it.
 - Look: dark pixel art in the Moss colours, quirky animations, glitches on errors.
 
 ## Code
@@ -34,6 +35,7 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - CC 30 tells the game what the firmware can play (`kSoundVersion` in `firmware/config.h`): 2 is the keys of the studio. With 1, the studio sounds from the computer. 3 is also the volume and the screen of the friend's studio.
 - The friend's studio (`g.friend`) copies the standalone mode on the game's engine: `js/friend.js`, `friendPots` in `js/device.js`, `PT.KNOBS` in `js/game.js`, the arp in `js/sound.js`. Change it together with `firmware/standalone.cpp`. Nothing there is saved or paid, and leaving it gives the game its scale, echo and tones back.
 - Change these together: `engine/messages.h` and `js/sound.js`. The scales in `engine/engine.cpp` and `js/scales.js`. The knob numbers in `engine/messages.h` and `firmware/config.h`. The names of S31 to S34 without a game are in `firmware/display/screen.cpp`, `js/standalone.js`, `simple-touch-labels.json`, `tools/pictures.html` and the README.
+- Change these together: the cone sign in `js/art.js` and `firmware/display/screen.cpp`.
 - Change these together: the `Show` numbers in `firmware/config.h` and `js/oled.js`. The scale names in `firmware/display/screen.cpp` and `js/scales.js`.
 - A page can follow the board (`kFollow` in `firmware/config.h`, `FOLLOW` in `js/oled.js`): the firmware then sends its screen, also without an OLED. This must never end play without a game. Only a game sends `kParts`.
 - The OLED is optional and shares I2C1 with the touch chip: call `WaitIdle()` before any other transfer. `display/screen.cpp` only draws what it is told and knows no rules.

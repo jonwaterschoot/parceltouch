@@ -18,7 +18,7 @@ A 128 × 32 SSD1306 on I2C, wired as for [TouchSpore](https://github.com/jonwate
 | Part | Shows |
 |---|---|
 | Top row, left | Stage, or `+` and the parcels in stock. A hint for 4 seconds. Which pad goes on |
-| Top row, right | Money and days late |
+| Top row, right | Cones and days late |
 | Top row, after a move | The knob, fader or switch and its value, for 1.5 seconds |
 | Shapes | Triangle: tree. Small diamond: drop. Two lobes: brain. Striped box: pad |
 | Dots beside a shape | Label. 1: heart, 2: star, 3: moon |

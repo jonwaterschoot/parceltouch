@@ -4,10 +4,12 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-**Flash again** to hear the studio's notes from the Simple Touch. With older firmware they sound from the computer. Your friend's studio needs it too, for the volume and the names on the OLED.
+**Flash again** to hear the studio's notes from the Simple Touch, and for the cone sign on the OLED. With older firmware the notes sound from the computer, and the OLED still shows a euro sign. Your friend's studio needs it too, for the volume and the names on the OLED.
 
 ### Game
 
+- Changed the money from euros to cones, with their own sign. They only exist in the game, and the intro, the Menu and the text below the game say that there is nothing to buy. Prices and saved games stay the same.
+- Changed the story: you help out at the depot while your own order is stuck there.
 - Added your friend's studio, to play all instruments without playing the game first. Your friend has an unlimited budget and every toy, delivered before yours. Get in with **Skip the game** in the intro, the Menu, `F`, or the red door while you have no instruments yet.
 - Added the controls of the standalone mode there: Room, Play and Arp, hold and order, echo, tone, length, drift, grit, volume, a sound input with exciter, and every scale for free. They stay in that room: your game keeps its own scale and sound.
 - Added playing the instruments in the studio: pick one and play its seven notes in three octaves, with the sounds of the standalone mode. Hold a note of the Audrey III or the Spotykach and it goes on.
