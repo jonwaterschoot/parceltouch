@@ -163,7 +163,7 @@
       $('controls').inert = on;
       $('display').hidden = !on;
       if (on) $('display').prepend($('oled')); else $('controls').append($('oled'));
-      if (!on && document.fullscreenElement) document.exitFullscreen();
+      if (!on && document.fullscreenElement === $('display')) document.exitFullscreen();
       firmware?.rest(on);
       $('status').hidden = on;
       if (on) {
@@ -186,7 +186,7 @@
     try { lock = await navigator.wakeLock?.request('screen'); if (!following) awake(); } catch { /* battery saver: the phone may go dark */ }
   }
   document.addEventListener('visibilitychange', () => { if (following && !document.hidden) awake(); });
-  const midi = PT.createMidi(real, text => { if (asked || following) tell(following ? 'This page follows your Simple Touch. The sound comes out of the Simple Touch. Tap the big screen for full screen.' : text); }, true);
+  const midi = PT.createMidi(real, text => { if (asked || following) tell(following ? 'This page follows your Simple Touch. The sound comes out of the Simple Touch. Tap the big screen to see only that.' : text); }, true);
   const places = ['Browser', 'My Simple Touch'].map((textContent, i) => {
     const el = make('button', { textContent });
     el.addEventListener('click', () => {
@@ -200,7 +200,7 @@
   });
   const where = () => places.forEach((el, i) => el.setAttribute('aria-pressed', following === !!i));
   where();
-  $('display').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else $('display').requestFullscreen?.().catch(() => {}); });
+  $('display').addEventListener('click', () => { if (document.fullscreenElement === $('display')) document.exitFullscreen(); else $('display').requestFullscreen?.().catch(() => {}); });
 
   const say = text => { $('status').textContent = text; };
   let shown = false;

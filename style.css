@@ -19,6 +19,7 @@ header h1{margin-right:auto}
 .swap a+a{border-left:0}
 .swap [aria-current]{background:var(--l);color:var(--d)}
 .swap svg{width:24px;fill:currentColor;shape-rendering:crispEdges}.swap .in{fill:var(--d)}.swap [aria-current] .in{fill:var(--l)}
+#full{flex:none;width:44px;height:44px;padding:0;border:2px solid var(--l);background:var(--d);display:grid;place-items:center}#full svg{width:20px;fill:currentColor;shape-rendering:crispEdges}
 .stats{display:flex;gap:8px;font-weight:500;font-size:18px}
 .stats span{display:block;background:var(--d);padding:2px 10px;border:2px solid var(--h)}
 .stats #money{border-color:var(--g)}.stats #money.low{background:var(--h);color:#fff;border-color:var(--h)}
@@ -153,6 +154,9 @@ footer a{color:inherit}footer b{font-weight:500;color:var(--p)}footer{padding:20
 .flip{border:0;background:none;padding:0}
 @container(max-width:980px){.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#stock{min-width:0}#auto,#pace{grid-column:span 2}}
 @media(max-width:720px){kbd{display:none}.tools button{padding:4px 2px;font-size:15px;line-height:1.1}.trip{height:78px}header{padding-block:8px}.stats{font-size:14px;gap:6px}.stats span{padding:2px 7px;white-space:nowrap}h1{font-size:19px}header{flex-wrap:nowrap;gap:8px}.swap{flex:none}.game .swap a{padding:4px 8px}.game .swap span,.game .swap [aria-current]{display:none}.game .swap a+a{border-left:2px solid var(--l)}.say{height:92px;line-height:1.35;flex-wrap:nowrap}#send{flex:0 1 150px;line-height:1.1}.cargo i{width:20px;height:14px}.van{padding-inline:2px}}
+/* The full screen button needs the room of the title on a narrow phone. */
+@media(max-width:480px){.can-fill .game h1{font-size:15px;padding-right:2px}}
+@media(max-width:400px){.can-fill .game h1{position:absolute;clip-path:inset(50%)}.can-fill .stats{margin-left:auto}}
 @media(max-width:380px){.game h1{font-size:16px;padding-right:2px}}
 @keyframes step{50%{transform:translateY(-2px)}}
 @keyframes sway{50%{transform:translateY(-4%)}}
