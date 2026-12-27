@@ -4,6 +4,10 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+### Standalone
+
+- Added a standalone page: **Standalone** at the top swaps the game for a playable Simple Touch in the middle of the screen, with the real firmware, the OLED and the instruments. Your game waits as you left it.
+
 ## 0.2.0 (2026-12-26)
 
 **Flash again** for sound from the Simple Touch, for play without a game and for the OLED. Older firmware still works as a controller, and the sound then stays on the computer.

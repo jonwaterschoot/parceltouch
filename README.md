@@ -4,7 +4,7 @@ A calm parcel sorting puzzle for the browser, played while you wait for an order
 
 I'm Jon, aka **jonwtr** on socials and on Discord. ParcelTouch is my own community project, not an official Synthux product.
 
-Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. The pixel fonts load from Google Fonts and fall back to a monospace font offline.
+Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. **Standalone** at the top swaps the game for a [playable Simple Touch](#standalone-in-the-browser). The pixel fonts load from Google Fonts and fall back to a monospace font offline.
 
 ## The parcel world
 
@@ -93,6 +93,20 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 - **Harder taps last longer:** 2 to 15 notes of a phrase in the room, 0.06 to 2.7 seconds for a note. They do not get louder.
 - **Room picks the instrument:** the last one you tapped is loaded in Play and Arp.
 - **After the game:** close the page and the device plays by itself again. If it stays silent, press RESET.
+
+### Standalone in the browser
+
+[The standalone page](https://jonwaterschoot.github.io/parceltouch/standalone.html) does the same without a board: it runs the real firmware. **Game** and **Standalone** at the top swap the pages, and your game is kept.
+
+| Action | Pointer or touch | Keyboard |
+|---|---|---|
+| Play | Tap or hold a pad. Higher on the pad is a harder tap | `1` to `7`, with `Shift` for a hard tap |
+| Room, Play, Arp | Buttons, or the right switch | `R`, `P`, `A` |
+| Octave | Buttons, or the left switch | `↑`, `↓` |
+| Previous, next instrument | Back, Next | `←`, `→` |
+| Hold and order of the arp | Hold, Order | `H`, `O` |
+
+The page needs an internet connection. It loads the same build as the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch): the one under `emulator` in `simple-touch-labels.json`.
 
 ### OLED
 
@@ -205,7 +219,11 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `js/sound.js` | Tells the engine what happens in the game |
 | `js/engine-wasm.js` | The engine for the browser, built from `engine/`. Do not edit |
 | `js/oled.js` | Tells the optional OLED of a Simple Touch what to show |
-| `js/board.js`, `js/device.js`, `js/midi.js` | Picture of the Simple Touch, what its controls do, USB MIDI |
+| `js/board.js`, `js/panel.js` | Picture of the Simple Touch, and how you touch it. Used by both pages |
+| `js/device.js`, `js/midi.js` | What its controls do in the game, USB MIDI |
+| `standalone.html`, `standalone.css`, `js/standalone.js` | The standalone page |
+| `js/firmware.js` | Loads the browser build of the firmware and passes on what you touch |
+| `js/simple-touch-web.js` | Runs that build. Copied from [simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web), do not edit |
 | `firmware/` | Firmware for the Daisy Seed, [how to build it](firmware/README.md) |
 | `simple-touch-labels.json` | Control labels and MIDI numbers for the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/) |
 | `img/drawing.svg` | The pixel art Simple Touch for that library, drawn from `js/board.js` by `npm run panel`. Do not edit |
@@ -235,7 +253,7 @@ PT.game.send('undo')
 |---|---|
 | [Synthux Academy](https://www.synthux.academy/) | Makers of the Simple Touch. Their code is on [GitHub](https://github.com/Synthux-Academy) |
 | [Simple Touch labels](https://jonwaterschoot.github.io/simple-touch-labels/) | My control maps and manuals, with a designer for your own. Unofficial, [source](https://github.com/jonwaterschoot/simple-touch-labels) |
-| [simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web) | My project to run Simple Touch firmware in a browser. The switch pins were checked against it |
+| [simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web) | My project to run Simple Touch firmware in a browser. The standalone page uses it |
 
 ## Licence and credits
 

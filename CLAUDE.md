@@ -25,6 +25,7 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - At most 8 slots per stage: pads P03 to P09 are slots 1 to 7, P00 is slot 8. P02 is Undo, P10 Hint, P11 Next. P01 is hard to touch and stays unused.
 - Change these together: `simple-touch-labels.json`, the controls table in `README.md`, `firmware/config.h`, `js/midi.js`. What a pad does is in `js/device.js`: the firmware only sends pad numbers. What it does without a game is in `firmware/standalone.cpp`.
 - Firmware builds on the Synthux libDaisy fork, a submodule at the commit TouchMIDI uses. `firmware/touch/` comes from TouchMIDI: mark every change in its header comment.
+- The standalone page runs the build named under `emulator` in `simple-touch-labels.json`, so a firmware change reaches it only when that build is approved. It must send every pad release: some notes last as long as their pad.
 - Pads are read with `IsTouched()`. The touch callback in `firmware/touch/` waits up to 16 ms to measure velocity. Without a game, a note starts at once and gets its length when the velocity is known.
 - Sound must stay smooth on Android phones. Voices are rendered once into buffers, never built per note.
 - All sound is made in `engine/`: C++ without heap or C library, for both the browser and the Daisy. `js/sound.js` only sends it messages.
