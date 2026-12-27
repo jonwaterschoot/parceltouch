@@ -44,7 +44,7 @@ const GUIDES = {
     pads: ['8', '', 'Undo', '1', '2', '3', '4', '5', '6', '7', 'Hint', 'Next'].map(t => t && (+t ? `<b class="n">${t}</b>` : `<b>${t}</b>`)),
     left: ['Left switch', '<b>Left</b> Pads play', '<b>Centre</b> Pads push over', '<b>Right</b> Pads listen'],
     right: ['Right switch', '<b>Up</b> Sound from the device', '<b>Centre</b> Taps from the device, loops from the computer', '<b>Down</b> Sound from the computer'],
-    notes: [['Pads 1 to 8', 'The racks and vehicles, from left to right. Tap one to pick up, another to place.'], ['Next', 'Next stage. Sends a mixed load when one is ready.']],
+    notes: [['Pads 1 to 8', 'The racks and vehicles, from left to right. Tap one to pick up, another to place.'], ['Next', 'Next stage. Sends a mixed load when one is ready.'], ['In the studio', '1 to 7: notes. 8: swap. Undo: band. Left switch: octave.']],
   },
   'guide-standalone': {
     title: 'Without a game', pots: ['Echo', 'Tone', 'Length', 'Drift', 'Grit', 'Scale'], faders: ['Volume', 'Tempo'],
@@ -78,7 +78,7 @@ function guide(g) {
   const lines = `M240 ${edge}H${X(lx)}V${Y(ly) - 18}M800 ${edge}H${X(rx)}V${Y(ry) - 32}`;
   add(`<svg><path d="${lines}"/><path d="${lines}"/></svg>`, page);
   box(g.left, 12, edge - 60); box(g.right, 796, edge - 60);
-  g.notes.forEach((n, i) => box(n, i ? 796 : 12, 180));
+  g.notes.forEach((n, i) => box(n, i ? 796 : 12, i > 1 ? 316 : 180));
 }
 
 /* Pictures of the game itself, in a frame that this page plays. A fresh browser profile keeps saves out of the way. */
@@ -102,7 +102,7 @@ const PICTURES = {
   },
   studio() {
     const c = add('<canvas width="528" height="180" style="width:1056px"></canvas>');
-    S.draw(c, { phase: 'home', t: 1, T: 5, count: 9, jam: -1 });
+    S.draw(c, { phase: 'home', t: 1, T: 5, count: 9, on: [] });
   },
   // One phrase of the Spotykach, taken while it sounds. The firmware is ready when it has cleared its message.
   async standalone() {

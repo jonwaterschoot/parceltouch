@@ -3,7 +3,9 @@
    home (visits the studio, or goes back to the stage),
    auto (creatures take over or stop), autoStep (their next pick or place), tempo(bpm), reset (erases the run).
    A stage waits until the one before it has delivered in this run. level(n) then only reports what it waits for.
-   After the last stage, next brings the parcel in, unwraps it and starts a new run. In the studio press(slot) plays an instrument.
+   After the last stage, next brings the parcel in, unwraps it and starts a new run.
+   In the studio press(slot) picks an instrument and plays its phrase, swap(1 or -1) picks the next or previous one,
+   keyDown(0 to 6, length) and keyUp(0 to 6) play its notes, octave(0 to 2) moves them, band turns the other instruments on or off.
    Everything that plays the game (pointer, keyboard, later MIDI) goes through send().
 
    The state of a stage is its start plus a list of actions, so undo and saves simply replay the list. */
@@ -13,13 +15,15 @@
   PT.createGame = function (levels) {
     const R = PT.rules, listeners = [];
     const g = { level: 0, state: null, held: -1, acts: [], starts: [], won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, best: null, auto: false, tempo: PT.TEMPO.start,
-      scale: 0, owned: PT.SCALES.map((_, i) => i === 0) };
+      scale: 0, owned: PT.SCALES.map((_, i) => i === 0),
+      mine: -1, octave: 1, band: true }; // the instrument in hand, by its place in the studio, or -1
     const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
     const setTempo = n => { g.tempo = Math.max(PT.TEMPO.min, Math.min(PT.TEMPO.max, Math.round(n) || PT.TEMPO.start)); };
+    const down = new Array(7).fill(false); // the notes that are held
     let plan = []; // the rest of the last hint, so following hints never goes round in circles
 
     function begin(n, acts = []) {
-      Object.assign(g, { level: n, state: R.create(levels[n], g.starts[n]), held: -1, acts, arrived: false, unwrapped: false, home: false });
+      Object.assign(g, { level: n, state: R.create(levels[n], g.starts[n]), held: -1, acts, arrived: false, unwrapped: false, home: false, mine: -1 });
       acts.forEach(a => R[a[0]](g.state, a[1], a[2]));
       g.won = R.isWon(g.state);
       g.bankrupt = R.isBankrupt(g.state);
@@ -36,6 +40,12 @@
     const isOpen = n => n === 0 || !!g.starts[n];
     const over = () => g.won || g.bankrupt;
     const inStudio = () => g.home || g.unwrapped, kept = () => Math.min(g.opened, PT.collection.places.length);
+    // Some notes last as long as their key, so whatever changes the sound lets go of them first.
+    function letGo() { down.forEach((on, n) => { if (on) commands.keyUp(n); }); }
+    // The kinds of instrument in the studio, without the one in hand.
+    const others = () => [...new Set(Array.from({ length: kept() }, (_, i) => PT.collection.kindAt(i)))].filter(k => g.mine < 0 || k !== PT.collection.kindAt(g.mine));
+    // The newest one is ready to play.
+    function takeSeat() { g.mine = inStudio() ? kept() - 1 : -1; }
     const topOf = i => g.state.slots[i].items.at(-1);
     const sendable = () => g.state.slots.findIndex((_, i) => R.canSend(g.state, i));
     const anyMove = () => sendable() >= 0 || g.state.slots.some((_, a) => g.state.slots.some((_, b) => R.canMove(g.state, a, b)));
@@ -61,7 +71,7 @@
     }
     function press(i) {
       const s = g.state;
-      if (inStudio()) { if (i >= 0 && i < kept()) emit('jam', { slot: i, kind: PT.collection.kindAt(i) }); return; }
+      if (inStudio()) { if (i >= 0 && i < kept()) { g.mine = i; emit('jam', { slot: i, kind: PT.collection.kindAt(i) }); } return; }
       if (!s.slots[i] || over()) return;
       const isStock = i === R.stockOf(s);
       if (g.held < 0) {
@@ -155,9 +165,25 @@
         if (g.arrived) return;
         cancel();
         g.home = !g.home;
+        takeSeat();
         emit('home', { on: g.home });
       },
       tempo(n) { setTempo(n); emit('tempo'); },
+      swap(by) { if (inStudio() && kept()) press((g.mine + by + kept()) % kept()); },
+      // length: 0 to 127, from 0.06 to 2.7 seconds.
+      keyDown(n, length = 64) {
+        if (g.mine < 0 || !(n in down)) return;
+        commands.keyUp(n);
+        down[n] = true;
+        emit('keyDown', { key: n, kind: PT.collection.kindAt(g.mine), octave: g.octave, length });
+      },
+      keyUp(n) {
+        if (!down[n]) return;
+        down[n] = false;
+        emit('keyUp', { key: n, kind: PT.collection.kindAt(g.mine) });
+      },
+      octave(n) { if ([0, 1, 2].includes(n) && n !== g.octave) { g.octave = n; emit('octave'); } },
+      band() { if (inStudio()) { g.band = !g.band; emit('band', { on: g.band }); } },
       reset() {
         Object.assign(g, { starts: [], best: null, opened: 0, scale: 0, owned: PT.SCALES.map((_, i) => i === 0) });
         begin(0);
@@ -173,7 +199,7 @@
         if (g.home) return commands.home();
         if (g.won && g.level < levels.length - 1) { settleUp(); begin(g.level + 1); return emit('level', { travel: true }); }
         if (g.won && !g.arrived) { g.arrived = true; return emit('arrived'); }
-        if (g.arrived && !g.unwrapped) { g.unwrapped = true; g.opened++; return emit('unwrap', { kind: PT.collection.kindAt(g.opened - 1), stays: g.opened <= PT.collection.places.length }); }
+        if (g.arrived && !g.unwrapped) { g.unwrapped = true; g.opened++; takeSeat(); return emit('unwrap', { kind: PT.collection.kindAt(g.opened - 1), stays: g.opened <= PT.collection.places.length }); }
         if (!over()) return;
         g.starts = [];
         begin(0);
@@ -194,21 +220,22 @@
         emit('scale', { slot: i });
       },
     };
-    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset'];
+    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band'];
     begin(0);
     return {
-      state: g, levels, sendable, isOpen, kept,
+      state: g, levels, sendable, isOpen, kept, others,
       on: fn => listeners.push(fn),
-      send(command, slot) {
+      send(command, slot, value) {
+        if (!['keyDown', 'keyUp', 'tempo', 'band'].includes(command)) letGo();
         // Any other command takes the game back from the creatures. A tap on a rack does only that.
         if (g.auto && !['auto', 'autoStep', 'tempo', 'scale'].includes(command)) {
           stopAuto();
           if (['press', 'stock', 'cancel'].includes(command)) return;
         }
         if (g.home && !IN_STUDIO.includes(command)) return; // the stage waits as it is
-        commands[command](slot);
+        commands[command](slot, value);
       },
-      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, best: g.best, tempo: g.tempo, arrived: g.arrived, unwrapped: g.unwrapped, opened: g.opened,
+      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, best: g.best, tempo: g.tempo, arrived: g.arrived, unwrapped: g.unwrapped, opened: g.opened, band: g.band,
         scale: PT.SCALES[g.scale].id, owned: PT.SCALES.filter((_, i) => g.owned[i]).map(s => s.id) }),
       // Checks every saved action, so a save from changed levels stops at the first one that no longer fits.
       load(d) {
@@ -233,6 +260,8 @@
         g.opened = Number.isInteger(d.opened) && d.opened > 0 ? d.opened : 0;
         g.arrived = g.won && d.level === levels.length - 1 && d.arrived === true;
         g.unwrapped = g.arrived && d.unwrapped === true && g.opened > 0;
+        g.band = d.band !== false;
+        takeSeat();
       },
     };
   };

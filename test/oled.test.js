@@ -54,7 +54,7 @@ levels.forEach((l, n) => {
 });
 assert.equal(screen.kShowState, 3, 'at the door');
 game.send('next');
-assert(screen.kShowState === 4 && screen.kShowSlots === 1, 'the studio with one instrument');
+assert(screen.kShowState === 4 && screen.kShowSlots === 7, 'the studio with the notes of an instrument');
 game.send('next');
 same('a new run');
 game.send('press', 0); game.send('throwOut');

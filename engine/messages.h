@@ -10,9 +10,10 @@ enum Status : uint8_t {
     kControl = 0xB0, // a Msg below, then its value
     kScale   = 0xC0, // scale number, as in js/scales.js
     kTempo   = 0xE0, // beats per minute: low 7 bits, high 7 bits
-    // The instruments of the studio as keys. Only the firmware uses these, without a game.
+    // The instruments of the studio as keys. The firmware without a game, and the studio in the game.
     kKey     = 0x90, // instrument * 8 + step of the scale 0 to 6, then octave 0 to 2. Rings until its length comes
-    kHold    = 0xD0, // the same key, then 1: a scream or loop goes on after its length, until 0. The others die out by themselves
+    kHold    = 0xD0, // the same key, then 1: a scream or loop goes on after its length, until 0. The others die out by themselves.
+                     // Over USB this message has one byte of data: the key, plus 64 for 1
     kLength  = 0xA0, // the same key, then how long it sounds, 0 to 127: 0.06 to 2.7 s
 };
 

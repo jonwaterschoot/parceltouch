@@ -7,6 +7,7 @@
   const game = PT.createGame(PT.levels);
   game.load(saved.game);
   const sound = PT.createSound(game), view = PT.createView(game);
+  sound.onBand(view.light);
   let seen = saved.intro === true; // the intro opens by itself only once
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ game: game.save(), muted: sound.muted, hideTouch: document.body.classList.contains('solo'), intro: seen })); } catch {} };
   sound.mute(saved.muted === true);
@@ -22,7 +23,7 @@
     if (e.target.closest('.connect')) midi.connect();
     if (e.target.closest('#mirror, #hide')) { solo(!document.body.classList.contains('solo')); keep(); }
   });
-  game.on(keep);
+  game.on(e => { if (e.type !== 'keyDown' && e.type !== 'keyUp') keep(); });
   if (!seen) intro.open();
   PT.game = game; // for trying commands from the browser console
 }

@@ -2,7 +2,7 @@
    Plays every stage to the end through the same commands as the browser, then plays badly on purpose. */
 const assert = require('node:assert');
 const path = require('node:path');
-for (const f of ['rules', 'solver', 'levels', 'scales', 'collection', 'game', 'board']) require(path.join(__dirname, '..', 'js', f + '.js'));
+for (const f of ['rules', 'solver', 'levels', 'scales', 'collection', 'band', 'game', 'board']) require(path.join(__dirname, '..', 'js', f + '.js'));
 const { rules: R, levels, solve, createGame, KINDS } = globalThis.PT;
 let seed = 5;
 const rnd = n => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n;
@@ -175,6 +175,27 @@ assert(!reload().home && reload().acts.length === acts);
 home.send('next'); assert(!o.home && o.acts.length === acts && JSON.stringify(o.state) === left);
 home.send('home'); home.send('home'); assert(!o.home);
 home.send('reset'); assert.equal(o.opened, 0);
+// Playing in the studio: notes only with an instrument in hand, and none of them stays on.
+{
+  const x = createGame(levels), p = x.state, log = [];
+  x.on(e => log.push(e.type + (e.key ?? '')));
+  const does = (want, ...cmd) => { log.length = 0; x.send(...cmd); assert.deepEqual(log, want, cmd.join()); };
+  does([], 'keyDown', 0); does([], 'band'); does([], 'swap', 1);
+  x.send('home'); assert.equal(p.mine, -1); does([], 'keyDown', 0); does([], 'swap', 1); x.send('home');
+  x.load({ ...JSON.parse(JSON.stringify(x.save())), opened: 3 });
+  assert.equal(p.mine, -1); assert(p.band);
+  x.send('home'); assert.equal(p.mine, 2, 'the newest one is in hand');
+  does(['keyDown0'], 'keyDown', 0, 50); does(['keyUp0', 'keyDown0'], 'keyDown', 0); does(['keyDown6'], 'keyDown', 6);
+  does([], 'keyDown', 7); does([], 'keyUp', 3); does(['band'], 'band'); assert(!p.band && !x.save().band);
+  does(['keyUp0', 'keyUp6', 'jam'], 'swap', 1); assert.equal(p.mine, 0); assert.deepEqual(x.others(), [1, 2]);
+  does(['octave'], 'octave', 2); does([], 'octave', 3); does([], 'octave', 2);
+  x.send('keyDown', 1); does(['keyUp1', 'home'], 'home'); assert.equal(p.mine, -1); does([], 'keyDown', 1);
+  // The band stays on the keys that there are, in every scale.
+  for (const size of [5, 6, 7]) for (let bar = 0; bar < 128; bar++) for (const n of globalThis.PT.bandBar([0, 1, 2, 3, 4, 5], bar, size))
+    assert(n.step >= 0 && n.step < 16 && n.key >= 0 && n.key < 7 && n.octave < 3 && n.length <= 127);
+  assert.deepEqual(globalThis.PT.bandBar([], 1, 5), []);
+}
+console.log('ok  notes and the band in the studio');
 // No two instruments in the same place, and a pile never floats.
 const { places, kinds } = globalThis.PT.collection;
 const box = p => ({ l: p.x, r: p.x + kinds[p.kind].w, t: p.y - kinds[p.kind].h, b: p.y });

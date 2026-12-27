@@ -167,7 +167,7 @@ void Screen::Draw(Oled& o, uint32_t now) {
     if (_moved != kNothing && static_cast<int32_t>(_until - now) <= 0) _moved = kNothing;
     if (!_game) _keys(o);
     else if (_state == kStudio) {
-        for (int i = 0; i < _count; i++) { // one box per instrument that has a pad
+        for (int i = 0; i < _count; i++) { // one box per note
             const int x = i * 16;
             const char number[2] = { static_cast<char>('1' + i), 0 };
             o.Text(x + 5, 16, number);

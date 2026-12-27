@@ -33,7 +33,7 @@
       if (!send) return;
       const s = g.state, last = R.stockOf(s), studio = g.home || g.unwrapped;
       group('state', [[STATE, studio ? STUDIO : g.arrived ? AT_DOOR : g.bankrupt ? BANKRUPT : g.won ? DONE : SORTING]]);
-      group('slots', [[SLOTS, studio ? Math.min(8, game.kept()) : last]]);
+      group('slots', [[SLOTS, studio ? g.mine < 0 ? 0 : 7 : last]]);
       group('stage', [[STAGE, g.level + 1]]);
       group('money', [[MONEY, top(s.money * 2)]]);
       group('days', [[DAYS, top(s.delay)]]);

@@ -219,7 +219,7 @@
      phase  'home' (a visit), 'empty', 'enter' (the owl brings the parcel), 'shut', 'open' (it is being unwrapped)
      t      0 to 1, how far that phase is
      count  how many parcels were unwrapped before this one. js/collection.js knows where those instruments stand
-     jam    the instrument that plays, or -1.   T: time in steps of 120 ms
+     on     the instruments that sound now, by their place. T: time in steps of 120 ms
      Returns where to look, in pixels from the middle. */
   function draw(c, s) {
     const W = c.width, m = W >> 1, T = s.T, r = pen(c), ctx = c.getContext('2d'), { places, kindAt } = PT.collection;
@@ -229,10 +229,10 @@
     // place is where the new one goes. In a full room it has none and walks on to a friend.
     const n = s.count, place = places[n], again = !place, g = gifts[kindAt(n)];
     const t = s.phase === 'open' ? s.t : 0, done = t >= 1, home = part(t, 0.84, 0.86) === 1;
-    const playing = s.jam >= 0 ? s.jam : t > 0.86 && t < 1 && !again ? n : -1;
-    lamps(r, m, { on: s.phase === 'home' ? +(n > 0) : part(t, 0.86, 0.96), lit: playing >= 0, T });
-    places.slice(0, n + (home ? 1 : 0)).forEach((p, i) => gift(r, p.kind, m + p.x, p.y - (playing === i && T % 2 ? 1 : 0), { T, lit: playing === i }));
-    const cheer = playing >= 0, bob = T % 8 < 4;
+    const on = t > 0.86 && t < 1 && !again ? [...s.on, n] : s.on;
+    lamps(r, m, { on: s.phase === 'home' ? +(n > 0) : part(t, 0.86, 0.96), lit: on.length > 0, T });
+    places.slice(0, n + (home ? 1 : 0)).forEach((p, i) => gift(r, p.kind, m + p.x, p.y - (on.includes(i) && T % 2 ? 1 : 0), { T, lit: on.includes(i) }));
+    const cheer = on.length > 0, bob = T % 8 < 4;
     const quiet = s.phase === 'empty' || s.phase === 'home', walkX = part(t, 0.5, 0.75);
     resident(r, 't', m - 66, 146, { T, bob, cheer, look: quiet ? 0 : 1 });
     resident(r, 'b', m + 46, 146, { T: T + 13, bob: !bob, cheer, look: quiet ? 0 : -1 });
@@ -290,7 +290,7 @@
     r(D.x - 2, 160, D.w + 4, 5, 'g'); r(D.x - 2, 164, D.w + 4, 1, 'm');
     if (open) {
       if (behind.width !== W) { behind.width = W; behind.height = H; }
-      draw(behind, { ...s, phase: 'empty', t: 0, jam: -1 });
+      draw(behind, { ...s, phase: 'empty', t: 0, on: [] });
       const g = Math.round(grow * 12) / 12, a = Math.round(D.x * (1 - g)), b = Math.round(D.y * (1 - g)), w = Math.round(D.w + (W - D.w) * g), h = Math.round(D.h + (H - D.h) * g);
       c.getContext('2d').drawImage(behind, a, b, w, h, a, b, w, h);
       if (grow) { r(a - 4, b, 4, h, 'b'); r(a + w, b, 4, h, 'b'); r(a - 4, b - 4, w + 8, 4, 'b'); }

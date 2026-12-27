@@ -82,6 +82,12 @@ void ControllerUI::_receive() {
         } else if (e.type == ProgramChange) {
             _sound->Post(kScale, e.data[0], 0);
             _screen.Scale(e.data[0]);
+        } else if (e.type == NoteOn || e.type == NoteOff) { // the keys. libDaisy calls a note with octave 0 a NoteOff, and a game sends no real ones
+            _sound->Post(kKey, e.data[0], e.type == NoteOn ? e.data[1] : 0);
+        } else if (e.type == ChannelPressure) {
+            _sound->Post(kHold, e.data[0] & 63, e.data[0] >> 6);
+        } else if (e.type == PolyphonicKeyPressure) {
+            _sound->Post(kLength, e.data[0], e.data[1]);
         } else if (e.type == PitchBend) {
             _sound->Post(kTempo, e.data[0], e.data[1]);
             _screen.Tempo(e.data[0] | e.data[1] << 7);
@@ -118,7 +124,7 @@ void ControllerUI::_read_switches() {
     const int left = _touch.switches().B(), right = _touch.switches().A();
     _cc_now[kPots]     = left == Switch3::POS_DOWN ? 0 : left == Switch3::POS_UP ? 127 : 64;
     _cc_now[kPots + 1] = right == Switch3::POS_UP ? 0 : right == Switch3::POS_DOWN ? 127 : 64;
-    _cc_now[kPots + 2] = 1;
+    _cc_now[kPots + 2] = kSoundVersion;
     _cc_now[kPots + 3] = _alone.Instrument();
 }
 

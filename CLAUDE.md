@@ -22,14 +22,16 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 ## Code
 
 - All input goes through `game.send()`: pointer, keyboard, MIDI and autoplay.
-- `rules.js`, `solver.js`, `levels.js`, `scales.js`, `collection.js` and `game.js` make no browser calls, so they can be ported to C++.
-- At most 8 slots per stage: pads P03 to P09 are slots 1 to 7, P00 is slot 8. P02 is Undo, P10 Hint, P11 Next. P01 is hard to touch and stays unused.
+- `rules.js`, `solver.js`, `levels.js`, `scales.js`, `collection.js`, `band.js` and `game.js` make no browser calls, so they can be ported to C++.
+- At most 8 slots per stage: pads P03 to P09 are slots 1 to 7, P00 is slot 8. P02 is Undo, P10 Hint, P11 Next. P01 is hard to touch and stays unused. In the studio P03 to P09 are notes, P00 is the next instrument, P02 the band.
 - Change these together: `simple-touch-labels.json`, the controls table in `README.md`, `firmware/config.h`, `js/midi.js`. What a pad does is in `js/device.js`: the firmware only sends pad numbers. What it does without a game is in `firmware/standalone.cpp`.
 - Firmware builds on the Synthux libDaisy fork, a submodule at the commit TouchMIDI uses. `firmware/touch/` comes from TouchMIDI: mark every change in its header comment.
 - The standalone page runs the build named under `emulator` in `simple-touch-labels.json`, so a firmware change reaches it only when that build is approved. It must send every pad release: some notes last as long as their pad.
 - Pads are read with `IsTouched()`. The touch callback in `firmware/touch/` waits up to 16 ms to measure velocity. Without a game, a note starts at once and gets its length when the velocity is known.
 - Sound must stay smooth on Android phones. Voices are rendered once into buffers, never built per note.
 - All sound is made in `engine/`: C++ without heap or C library, for both the browser and the Daisy. `js/sound.js` only sends it messages.
+- The band in the studio is timed in the worklet in `js/sound.js`, on the engine's beats. Its chords in `js/band.js` are `kChords` in `engine/engine.cpp`: change them together.
+- CC 30 tells the game what the firmware can play (`kSoundVersion` in `firmware/config.h`): 2 is the keys of the studio. With 1, the studio sounds from the computer.
 - Change these together: `engine/messages.h` and `js/sound.js`. The scales in `engine/engine.cpp` and `js/scales.js`. The knob numbers in `engine/messages.h` and `firmware/config.h`. The names of S31 to S34 without a game are in `firmware/display/screen.cpp`, `js/standalone.js`, `simple-touch-labels.json`, `tools/pictures.html` and the README.
 - Change these together: the `Show` numbers in `firmware/config.h` and `js/oled.js`. The scale names in `firmware/display/screen.cpp` and `js/scales.js`.
 - A page can follow the board (`kFollow` in `firmware/config.h`, `FOLLOW` in `js/oled.js`): the firmware then sends its screen, also without an OLED. This must never end play without a game. Only a game sends `kParts`.
