@@ -22,7 +22,7 @@
   const panel = PT.createPanel($('controls'), $('board'), {
     pots: POTS, value: i => pots[i], said: i => `${Math.round(pots[i] * 100)}`, pot, pad,
     switches: ['Left switch: octave', 'Right switch: room, play or arp'],
-    flip: i => flip(i, (switches[i] + 1) % 3),
+    flip: i => flip(i, (switches[i] + 1) % 3), buzz: uses,
   });
   // In the room each pad shows its instrument.
   const pictures = kinds.map((k, i) => {

@@ -7,6 +7,7 @@
   // o.pots: 8 of { name, what }, S30 to S37. o.switches: what the left and right switch do, for screen readers.
   // o.value(i): where a pot is, from 0 to 1. o.said(i): the same in words.
   // o.pot(i, value), o.flip(i) and o.pad(n, on, force) are called when someone plays. force is 0 to 1, higher on a pad is harder.
+  // o.buzz(n), optional: whether a finger on this pad should feel a light vibration. iPhones have none.
   PT.createPanel = function (host, canvas, o) {
     const B = PT.board;
     const at = (el, x, y, w, h) => { el.style.cssText = `left:${x / B.W * 100}%;top:${y / B.H * 100}%;width:${w / B.W * 100}%;height:${h / B.H * 100}%`; host.append(el); return el; };
@@ -38,11 +39,15 @@
     });
     const reach = B.middle.map(() => [B.H, 0]); // top and bottom of each pad
     for (let y = 0; y < B.H; y++) for (let x = 0; x < B.W; x++) { const r = reach[B.padAt(x, y)]; if (r) { r[0] = Math.min(r[0], y); r[1] = Math.max(r[1], y); } }
+    // On a phone, a long press belongs to the pad: no selection, menu or vibration from the browser. The switches still need their click.
+    host.addEventListener('touchstart', e => { if (e.cancelable && !e.target.closest('button')) e.preventDefault(); }, { passive: false });
+    host.addEventListener('contextmenu', e => e.preventDefault());
     const pressed = new Map();
     canvas.addEventListener('pointerdown', e => {
       const b = canvas.getBoundingClientRect(), y = (e.clientY - b.top) / b.height * B.H, n = B.padAt((e.clientX - b.left) / b.width * B.W, y);
       if (n < 0 || e.button > 0) return;
       pressed.set(e.pointerId, n);
+      if (e.pointerType === 'touch' && o.buzz?.(n)) navigator.vibrate?.(12);
       o.pad(n, true, Math.max(0.05, 1 - (y - reach[n][0]) / (reach[n][1] - reach[n][0])));
     });
     for (const x of ['pointerup', 'pointercancel']) addEventListener(x, e => {

@@ -9,6 +9,7 @@ Newest first. The game and the controller firmware share one version number, exp
 ### Standalone
 
 - Added a standalone page: **Standalone** at the top swaps the game for a playable Simple Touch in the middle of the screen, with the real firmware, the OLED and the instruments. Your game waits as you left it.
+- Added a light vibration when you touch a pad on an Android phone. Fixed the whole Simple Touch turning blue and the phone's own vibration when you hold a pad.
 - Added a sound input to the standalone page: the microphone, or a sound file that goes round.
 
 ### Simple Touch
