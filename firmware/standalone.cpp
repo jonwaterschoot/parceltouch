@@ -5,7 +5,8 @@
 using namespace parceltouch;
 
 // Pads P03 to P09 are keys 1 to 7, as the racks in the game. In the room the first six are the instruments.
-static constexpr uint8_t kFirstKey = 3, kLatchPad = 0, kPatternPad = 2, kBackPad = 10, kNextPad = 11;
+static constexpr uint8_t kFirstKey = 3, kLatchPad = 0, kPatternPad = 2, kFirstMod = 10, kFader = 6;
+static constexpr uint32_t kTap = 300, kStay = 4000; // ms: the longest tap, and how long a mod stays on after one
 static constexpr uint8_t kMeasured = 5; // scans until the pad driver knows the velocity, 20 ms
 
 void Standalone::Enter() {
@@ -13,6 +14,10 @@ void Standalone::Enter() {
     _sound->Post(kControl, kSong, 0);
     _sound->Post(kControl, kParts, kTaps);
     std::fill(_pot, _pot + kPots, kOff); // so that all are sent
+    _layer = kVolumeLayer;
+    _tapped = false;
+    _sound->Post(kControl, kLineIn, static_cast<uint8_t>(_level[kInputLayer] + 0.5f));
+    _sound->Post(kControl, kExcite, static_cast<uint8_t>(_level[kExciteLayer] + 0.5f));
     _release_all();
     _screen->Leave();
 }
@@ -30,39 +35,59 @@ void Standalone::_let_go(uint8_t key) {
     _held[key] = kOff;
 }
 
-void Standalone::_pots(const uint8_t* controls) {
+// One fader for three levels. After a change of layer it is not where the level is, so the level does not jump
+// there: it moves along with the fader, and the two meet at the ends.
+void Standalone::_fader(uint8_t v, uint32_t now) {
+    float& level = _level[_layer];
+    const float was = _pot[kFader];
+    if (_pot[kFader] == kOff) level = v; // at the start it is the volume
+    else level += v > was ? (127.f - level) * (v - was) / (127.f - was) : level * (v - was) / was;
+    _mod_until = now + kStay;
+    if (_layer == kVolumeLayer) {
+        const float x = level / 127.f;
+        _sound->Volume(x * (1.5f - 0.5f * x)); // full is the level in a game, the middle a third less
+    } else _sound->Post(kControl, _layer == kInputLayer ? kLineIn : kExcite, static_cast<uint8_t>(level + 0.5f));
+}
+
+// Held, the pad works for as long as it is down. A tap keeps it on for a while, for one hand or a mouse.
+void Standalone::_mod(uint8_t layer, bool down, uint32_t now) {
+    if (down) {
+        const bool again = _tapped && _layer == layer;
+        _tapped = false;
+        _layer = again ? static_cast<uint8_t>(kVolumeLayer) : layer;
+        _mod_at = _mod_until = now;
+    } else if (_layer == layer) {
+        _tapped = now - _mod_at < kTap && _mod_until == _mod_at; // not when the fader has moved
+        if (!_tapped) _layer = kVolumeLayer;
+        _mod_until = now + kStay;
+    }
+}
+
+void Standalone::_pots(const uint8_t* controls, uint32_t now) {
     for (uint8_t i = 0; i < kPots; i++) {
         const uint8_t v = controls[i];
         if (v == _pot[i]) continue;
+        if (i == kFader) _fader(v, now);
         _pot[i] = v;
-        if (i < 5) _sound->Post(kControl, kFirstPot + i, v);
+        if (i == 0) _sound->Post(kControl, kEcho, v);
+        else if (i < 5) _sound->Post(kControl, kBright + i - 1, v); // tone, length, drift, grit
         else if (i == 5) {
             const uint8_t scale = v * 7 / 128;
             if (scale != _scale) _release_all(); // a held key would go on in the old scale
             _scale = scale;
             _sound->Post(kScale, scale, 0);
             _screen->Scale(scale);
-        } else if (i == 6) {
+        } else if (i == 7) {
             _tempo = 40 + (v * 160 + 63) / 127;
             _sound->Post(kTempo, _tempo & 127, _tempo >> 7);
             _screen->Tempo(_tempo);
-        } else {
-            const float x = v / 127.f;
-            _sound->Volume(x * (1.5f - 0.5f * x)); // full is the level in a game, the middle a third less
         }
     }
-}
-
-void Standalone::_choose(int instrument) {
-    _instrument = static_cast<uint8_t>((instrument + kInstruments) % kInstruments);
-    _screen->Name();
 }
 
 void Standalone::_press(uint8_t pad) {
     const int key = pad - kFirstKey;
     if (_mode == kRoom) return; // a phrase waits for the velocity
-    if (pad == kBackPad) return _choose(_instrument - 1);
-    if (pad == kNextPad) return _choose(_instrument + 1);
     if (_mode == kArp && pad == kPatternPad) { _pattern = static_cast<Pattern>((_pattern + 1) % kPatterns); return; }
     if (_mode == kArp && pad == kLatchPad) {
         _latch = !_latch;
@@ -91,7 +116,8 @@ void Standalone::_measured(uint8_t pad, uint8_t length) {
     if (_mode == kRoom) {
         if (key >= kInstruments) return;
         _strength = length;
-        _choose(key);
+        _instrument = key;
+        _screen->Name();
         const uint8_t notes = 2 + length * 13 / 127; // 2 to 15
         _sound->Post(kControl, kRiff, key * 16 + notes);
         return;
@@ -129,7 +155,8 @@ void Standalone::_arp(uint32_t now) {
 }
 
 void Standalone::Process(const bool* pads, const float* velocity, const uint8_t* controls, uint32_t now) {
-    _pots(controls);
+    if (_tapped && static_cast<int32_t>(now - _mod_until) > 0) { _tapped = false; _layer = kVolumeLayer; }
+    _pots(controls, now);
     const Mode mode = static_cast<Mode>(controls[kPots + 1] / 63);
     if (mode != _mode) {
         _mode = mode;
@@ -152,6 +179,7 @@ void Standalone::Process(const bool* pads, const float* velocity, const uint8_t*
             _measured(i, static_cast<uint8_t>(v * 127.f));
             _lit_until[i] = now + 200;
         }
+        if (i >= kFirstMod && pads[i] != _was[i]) _mod(i - kFirstMod + kInputLayer, pads[i], now);
         const int key = i - kFirstKey;
         if (!pads[i] && _was[i] && key >= 0 && key < kKeys) {
             _down &= ~(1 << key);
@@ -179,4 +207,6 @@ void Standalone::_show(uint32_t now) {
     k.set = _mode == kArp ? _set : 0;
     k.octave = _octave;
     k.strength = _strength;
+    k.layer = _layer;
+    k.level = static_cast<uint8_t>(_level[_layer] + 0.5f);
 }

@@ -30,10 +30,10 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - Pads are read with `IsTouched()`. The touch callback in `firmware/touch/` waits up to 16 ms to measure velocity. Without a game, a note starts at once and gets its length when the velocity is known.
 - Sound must stay smooth on Android phones. Voices are rendered once into buffers, never built per note.
 - All sound is made in `engine/`: C++ without heap or C library, for both the browser and the Daisy. `js/sound.js` only sends it messages.
-- Change these together: `engine/messages.h` and `js/sound.js`. The scales in `engine/engine.cpp` and `js/scales.js`. The knob numbers in `engine/messages.h` and `firmware/config.h`.
+- Change these together: `engine/messages.h` and `js/sound.js`. The scales in `engine/engine.cpp` and `js/scales.js`. The knob numbers in `engine/messages.h` and `firmware/config.h`. The names of S31 to S34 without a game are in `firmware/display/screen.cpp`, `js/standalone.js`, `simple-touch-labels.json`, `tools/pictures.html` and the README.
 - Change these together: the `Show` numbers in `firmware/config.h` and `js/oled.js`. The scale names in `firmware/display/screen.cpp` and `js/scales.js`.
 - The OLED is optional and shares I2C1 with the touch chip: call `WaitIdle()` before any other transfer. `display/screen.cpp` only draws what it is told and knows no rules.
-- The firmware has 128 KB of flash, 93 % used.
+- The firmware has 128 KB of flash, 88 % used. `firmware/stubs.cpp` leaves out libDaisy's SPI, UART and USB host: remove a stub before you use that part.
 - Firefox for Android and iPhones have no Web MIDI.
 
 ## Related repos

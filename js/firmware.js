@@ -51,11 +51,28 @@
         if (m.type === 'error') { fail(new Error(m.message)); on.error(m.message); }
       };
     });
+    let playing = null;
     node.connect(new GainNode(ac, { gain: LOUDER })).connect(new DynamicsCompressorNode(ac, { threshold: -3, knee: 0, ratio: 20, attack: 0.001, release: 0.1 })).connect(ac.destination);
     await ready;
     return {
       pot(i, value) { send({ type: 'adc', index: i, value }); },
       flip(i, at) { for (const [index, level] of pins(i, at)) send({ type: 'pin', index, level }); },
+      // What goes into the audio input: a MediaStream, the bytes of a sound file that then goes round, or null for nothing.
+      async input(from) {
+        playing?.stop();
+        playing = null;
+        if (!from) return;
+        if (from instanceof ArrayBuffer) {
+          const source = new AudioBufferSourceNode(ac, { buffer: await ac.decodeAudioData(from), loop: true });
+          source.connect(node);
+          source.start();
+          playing = { stop() { source.stop(); source.disconnect(); } };
+        } else {
+          const source = new MediaStreamAudioSourceNode(ac, { mediaStream: from });
+          source.connect(node);
+          playing = { stop() { source.disconnect(); from.getTracks().forEach(t => t.stop()); } };
+        }
+      },
       pad(index, down, force) { const m = { type: 'pad', index, down, force }; if (waiting) waiting.push(m); else send(m); },
     };
   };

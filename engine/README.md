@@ -29,10 +29,11 @@ npm test
 
 ## How it works
 
-- Every voice is calculated once, at three pitches, into 4.1 MB of memory. A note only plays that back.
+- Every voice is calculated once, at three pitches, into 4.8 MB of memory. A note only plays that back.
 - The Audrey III is a plucked string in a feedback loop, [described below](#audrey-iii). It hums first and climbs to a scream after 1 to 2 seconds. How long a note lasts decides how far it gets. There is a gentle and a wild one, both started by every key: the harder the tap, the more of the wild one is heard.
 - The browser and the Simple Touch get the same messages. Message 40 says which parts each of them plays: taps, loops, audio input.
 - Both engines follow the same bars. The browser sends message 43 on every bar, and the Simple Touch shifts by up to a few ms to match.
+- Without a game, four knobs work on all instruments: tone, length, drift and grit, [described below](#knobs-without-a-game). Message 40 sets them back, so a game always gets the clean sound.
 - Loops pick their notes at random, so two engines do not play the same phrases.
 
 ## Recipes
@@ -75,6 +76,40 @@ A key starts both versions. Its length sets the mix: gentle only up to about a t
 
 **Limit:** at most four keys at once, `kScreamKeys` in `engine.h`. The next one fades out the oldest, also when it is still held.
 
+### Spotykach
+
+A loop of slices, after the slice and drift modes of the real one. Nothing is recorded: the tape is calculated at startup, like the other voices.
+
+1. **Tape:** four slices of 0.45 s on the same pitch, in `_render()`. A struck key, a bowed note that opens up, a bell an octave higher, a tone in puffs. A fifth slice holds air: dull noise that lies over the puffs. Its level (10 to 45 %), attack (40 to 160 ms) and release (100 to 350 ms) are different each time.
+2. **Loop:** `_run_decks()` plays one slice every two sixteenth notes, in order, until the length of the key is over or a held key is let go.
+3. **Backwards:** every second slice. It starts late enough to swell up to its loud end just before the next one.
+4. **Chance:** `_slice()` rolls for another slice and direction, for an octave up or down, and for 2 to 4 short grains from random places. Drift sets the odds: at full every slice is random, 40 % jump an octave and 60 % become grains. The first slice always stays plain, so a tap answers at once.
+
+### Knobs without a game
+
+| Message | Knob | Works on | How |
+|---|---|---|---|
+| 30 | Tone | Lower half: all filters. Upper half: each note | A low-pass closes to the left. To the right each note goes through a sine folder, which adds overtones, and a high shelf of up to 5 dB. The level stays about even |
+| 31 | Length | Each note | Changes the decay of the level, and makes the length of a key up to four times shorter or longer |
+| 32 | Drift | Each note | Detunes by up to 35 cents, and sways by up to 50 cents at 2.5 to 5.5 Hz. More for some: drums change pitch, the second beep of the DIY kit picks another note, a strum gets looser, the Spotykach cuts at random |
+| 33 | Grit | The sum of all notes, before the echo | Lower half: saturation at an even level. Upper half: also down to 3.4 kHz and 5 bits |
+
+The glitch has no filter in the game. In an instrument it goes through that of the brain, so the knobs reach it too.
+
+### Sound from outside
+
+Only the firmware passes it to `Process()`, and only without a game. The game's engine has the code too, but no input.
+
+**Input**, message 34, in `_outside()`:
+
+1. **Level:** up to 3 times, without what is below 20 Hz.
+2. **Tone:** a low-pass and high shelf of its own.
+3. **Length:** follows how far the sound has died down since its last peak. Short lets it die down faster, long lifts the tail by up to 14 dB.
+4. **Drift:** the last 0.7 s stay in memory. The pitch sways, and pieces of up to 0.25 s come back: backwards, at half or double speed, or late.
+5. **Grit, echo and compressor:** together with the instruments.
+
+**Exciter**, message 35, in `_shake_strings()`: up to four strings, one for each of the last keys. Each is a delay line as long as its note, and rings for 2 seconds, or 6 with the Audrey III, which also saturates. The input is all that drives them. They are damped when the key ends. The loudness of the input also mixes in more of the wild scream.
+
 ### Instruments
 
 What one key plays is in `_key_down()`. The phrases are in `_phrase()` (studio in the game) and `_riff()` (Room on the Simple Touch). Levels are before the level of the voice.
@@ -82,17 +117,17 @@ What one key plays is in `_key_down()`. The phrases are in `_phrase()` (studio i
 | Instrument | Key |
 |---|---|
 | Audrey III | Gentle and wild string together |
-| Simple Touch | Pad (0.9), drop on the same step (0.25) |
-| Spotykach | Brain three times, 3 sixteenth notes apart (0.8, 0.4, 0.27) |
+| Simple Touch | Pad (0.55), drop on the same step (0.2) |
+| Spotykach | Slices of tape (0.65), 2 sixteenth notes apart |
 | DIY kit | Drop (1.5), again after 70 ms (0.7) |
-| Guitar | Pad, then trees 2, 4 and 7 scale steps up, in the tree's own octave, 22 ms apart (0.5 each) |
-| Rhythm box | Pad 7 semitones below the root, pad on the root, glitch, brain an octave up, drops at 0, 7 and 14 semitones |
+| Guitar | Pad, then trees 2, 4 and 7 scale steps up, in the tree's own octave, 22 ms apart (0.4 each) |
+| Rhythm box | Pad 7 semitones below the root (0.7), pad on the root (0.65), glitch, brain an octave up, drops at 0, 7 and 14 semitones |
 
 ### After the voices
 
-1. **Tone, per voice:** a resonant low-pass for the lower half of the knob, a high shelf of up to 13 dB for the upper half. The Audrey III shares the one of the tree, the glitch has none.
+1. **Tone, per voice:** a resonant low-pass for the lower half of the knob, a high shelf of up to 13 dB for the upper half. The Audrey III shares the one of the tree, the Spotykach that of the brain, the glitch has none.
 2. **Echo:** 1.5 sixteenth notes long, alternating left and right, with a low-pass at 1800 Hz. The glitch skips it.
-3. **Compressors:** one for loops and echo, then one for everything, about 3 to 1. A soft clip catches what is left.
+3. **Compressors:** one for loops and echo, then one for everything, about 3 to 1. It hears a sound 3 ms before you do, so it is down in time. A soft clip catches what is left.
 
 ### Use them in your own firmware
 
