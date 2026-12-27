@@ -26,7 +26,7 @@ I made the shop up. It does not stand for a real one.
 
 ## Where the shapes come from
 
-The trees and brains are my own quirky visual vocabulary, not a Synthux thing. My trees were already the knob caps on my custom Audrey. When Roey Tsemah launched the Audrey III, I 3D printed its drop as knobs too. The game brings them together, and the intro shows that panel. It opens on the first visit, and later from **About this game** in the Menu.
+The trees and brains are my own quirky visual vocabulary, not a Synthux thing. My trees were already the knob caps on my custom Audrey. When the Synthux team launched the Audrey III, I 3D printed its drop as knobs too. The game brings them together, and the intro shows that panel. It opens on the first visit, and later from **About this game** in the Menu.
 
 ## Controls
 
