@@ -4,7 +4,7 @@ Plans for ParcelTouch, without dates. Finished work moves to the [changelog](CHA
 
 ## Next
 
-- **Community directory:** an entry, so the firmware shows up in the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/), playable in the browser.
+Nothing planned right now.
 
 ## Open questions
 
