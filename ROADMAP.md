@@ -5,10 +5,6 @@ Plans for ParcelTouch, without dates. Finished work moves to the [changelog](CHA
 ## Next
 
 - **Community directory:** an entry, so the firmware shows up in the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/), playable in the browser.
-- **Images**, in `img/`:
-  - The game and its mood, for the README.
-  - Two label guides for the README: one for the game, one for standalone mode.
-  - A social preview, to be set by hand in the GitHub settings.
 
 ## Open questions
 

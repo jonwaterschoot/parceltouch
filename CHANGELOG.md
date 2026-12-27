@@ -14,6 +14,10 @@ Newest first. The game and the controller firmware share one version number, exp
 
 - Added holding notes of the Audrey III, in Play without a game: the feedback goes on until you let go, and slowly turns wilder. At most four notes sound together, a fifth makes the oldest fade out.
 
+### README
+
+- Added pictures of the game, the studio and the standalone page, and two label guides for the Simple Touch: one with the game, one without.
+
 ## 0.2.0 (2026-12-26)
 
 **Flash again** for sound from the Simple Touch, for play without a game and for the OLED. Older firmware still works as a controller, and the sound then stays on the computer.
