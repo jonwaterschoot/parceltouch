@@ -26,9 +26,10 @@
   // pots: 8 values from 0 to 1. switches: left and right, 0 to 2. on: { oled(ram), led(on), level(peak), error(text) }
   PT.startFirmware = async function (pots, switches, on) {
     const ac = new (root.AudioContext || root.webkitAudioContext)({ sampleRate: 48000, latencyHint: 'interactive' });
-    const wake = () => { if (ac.state !== 'running' && !document.hidden) ac.resume(); };
+    let resting = false;
+    const wake = () => { if (ac.state !== 'running' && !document.hidden && !resting) ac.resume(); };
     for (const x of ['pointerdown', 'pointerup', 'keydown']) addEventListener(x, wake, { capture: true });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) ac.suspend(); else ac.resume(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) ac.suspend(); else wake(); });
     // A data: address also loads when the page is opened from a file.
     const [wasm] = await Promise.all([build(), ac.audioWorklet.addModule('data:text/javascript,' + encodeURIComponent(`(${PT.simpleTouchWeb})()`))]);
     const pins = (i, at) => Object.entries(CONTACTS[i]).map(([place, pin]) => [pin, +place === at ? 0 : -1]);
@@ -55,6 +56,8 @@
     node.connect(new GainNode(ac, { gain: LOUDER })).connect(new DynamicsCompressorNode(ac, { threshold: -3, knee: 0, ratio: 20, attack: 0.001, release: 0.1 })).connect(ac.destination);
     await ready;
     return {
+      // Stands still and is silent, while a real Simple Touch plays.
+      rest(on) { resting = on; if (on) ac.suspend(); else wake(); },
       pot(i, value) { send({ type: 'adc', index: i, value }); },
       flip(i, at) { for (const [index, level] of pins(i, at)) send({ type: 'pin', index, level }); },
       // What goes into the audio input: a MediaStream, the bytes of a sound file that then goes round, or null for nothing.

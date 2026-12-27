@@ -8,6 +8,17 @@
   const ANY = 3 << 3; // stands in for the label where only the kind counts
   const top = n => Math.max(0, Math.min(127, Math.round(n)));
 
+  // The other way round: the firmware sends what is on the screen, 64 columns of 8 rows at a time, and this puts
+  // them in ram as the OLED has them. The format is in firmware/display/oled.h. False when it is another message.
+  PT.FOLLOW = [0xf0, 0x7d, 0x50, 0x54, 0x01, 0x7e, 0xf7]; // asks for it, kFollow in firmware/config.h
+  PT.oledPart = function (data, ram) {
+    if (![0xf0, 0x7d, 0x53, 0x4f, 0x01].every((b, i) => data[i] === b)) return false;
+    let at = data[5] * 128 + data[6];
+    for (let i = 7; i < data.length - 1; i += 8)
+      for (let j = 0; j < 7 && i + 1 + j < data.length - 1; j++, at++) if (at < ram.length) ram[at] = data[i + 1 + j] | (data[i] >> j & 1) << 7;
+    return true;
+  };
+
   PT.createOled = function (game) {
     const R = PT.rules, g = game.state;
     let send = null, sent = new Map();

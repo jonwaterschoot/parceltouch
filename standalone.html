@@ -13,26 +13,33 @@
   <nav class="swap" aria-label="Mode"><a href="index.html" title="Game"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 3h10v8H1zM3 1h6v1H3z"/><path class="in" d="M5 3h2v3H5z"/></svg><span>Game</span></a><a href="standalone.html" title="Standalone" aria-current="page"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 0h8v12H2z"/><path class="in" d="M3 2h2v2H3zM7 2h2v2H7zM3 6h2v5H3zM6 6h3v2H6zM6 9h3v2H6z"/></svg><span>Standalone</span></a></nav>
 </header>
 <main>
+  <button id="display" aria-label="Screen of your Simple Touch. Press for full screen" hidden><span>Tap for full screen</span></button>
   <section id="player">
     <canvas id="portrait" width="60" height="72" aria-hidden="true"></canvas>
     <h2 id="name"></h2>
     <p id="status" role="status">Loading the firmware</p>
   </section>
-  <div id="controls"><canvas id="board" width="100" height="160" aria-hidden="true"></canvas><canvas id="oled" width="512" height="128" role="img" aria-label="OLED screen"></canvas></div>
+  <div id="controls"><canvas id="board" width="100" height="160" aria-hidden="true"></canvas><canvas id="oled" width="1024" height="256" role="img" aria-label="OLED screen"></canvas></div>
   <section id="side">
+    <p id="place-name">Play on</p>
+    <div class="pick two" id="place" role="group" aria-labelledby="place-name"></div>
+    <p id="linked" role="status"></p>
     <div class="pick" id="mode" role="group" aria-label="Right switch"></div>
     <p id="what"></p>
     <div class="pick" id="octave" role="group" aria-label="Left switch"></div>
-    <p id="input-name">Sound input</p>
-    <div class="pick" id="source" role="group" aria-labelledby="input-name"></div>
-    <input id="file" type="file" accept="audio/*" hidden>
-    <p id="heard" role="status"></p>
-    <p>Harder taps last longer. The higher on a pad, the harder the tap.</p>
-    <p class="keys"><kbd>1</kbd> to <kbd>7</kbd> pads, with <kbd>Shift</kbd> for a hard tap. <kbd>R</kbd> <kbd>P</kbd> <kbd>A</kbd> room, play, arp. <kbd>I</kbd> <kbd>E</kbd> input, exciter. <kbd>↑</kbd> <kbd>↓</kbd> octave. <kbd>H</kbd> hold. <kbd>O</kbd> order.</p>
+    <div class="here">
+      <p id="input-name">Sound input</p>
+      <div class="pick" id="source" role="group" aria-labelledby="input-name"></div>
+      <input id="file" type="file" accept="audio/*" hidden>
+      <p id="heard" role="status"></p>
+    </div>
+    <p class="here">Harder taps last longer. The higher on a pad, the harder the tap.</p>
+    <p class="keys here"><kbd>1</kbd> to <kbd>7</kbd> pads, with <kbd>Shift</kbd> for a hard tap. <kbd>R</kbd> <kbd>P</kbd> <kbd>A</kbd> room, play, arp. <kbd>I</kbd> <kbd>E</kbd> input, exciter. <kbd>↑</kbd> <kbd>↓</kbd> octave. <kbd>H</kbd> hold. <kbd>O</kbd> order.</p>
   </section>
 </main>
 <footer>
 <p><b>What this is:</b> the firmware of the real Simple Touch, running in your browser. It does the same on a board while no game is connected.</p>
+<p><b>Your phone as the screen:</b> connect your Simple Touch to an Android phone or a computer with a USB data cable, open this page in Chrome and press My Simple Touch. The page then shows what an OLED on the board would show. An iPhone or iPad cannot connect: use Chrome on a PC or Mac.</p>
 <p><b>On your own board:</b> <a href="https://github.com/jonwaterschoot/parceltouch#install">install the firmware</a>, or see every control in the <a href="https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch">Simple Touch library</a>.</p>
 <p>ParcelTouch is a community project, not an official Synthux product. Audrey III, Simple Touch and Spotykach are instruments by Synthux Academy, drawn here by a fan. The sounds are made up, not recorded from them. <a href="https://github.com/jonwaterschoot/parceltouch">Source on GitHub</a>.</p>
 </footer>
@@ -43,5 +50,7 @@
 <script src="js/panel.js"></script>
 <script src="js/simple-touch-web.js"></script>
 <script src="js/firmware.js"></script>
+<script src="js/oled.js"></script>
+<script src="js/midi.js"></script>
 <script src="js/standalone.js"></script>
 </body></html>

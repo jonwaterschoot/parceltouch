@@ -4,12 +4,14 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-**Flash again** to hold notes of the Audrey III, and for the new Spotykach and the knobs S31 to S34 without a game. On older firmware held notes fade out, and those knobs each change one voice only. The new audio input and faders need it too.
+**Flash again** to use your phone as the screen, to hold notes of the Audrey III, and for the new Spotykach and the knobs S31 to S34 without a game. On older firmware held notes fade out, and those knobs each change one voice only. The new audio input and faders need it too.
 
 ### Standalone
 
 - Added a standalone page: **Standalone** at the top swaps the game for a playable Simple Touch in the middle of the screen, with the real firmware, the OLED and the instruments. Your game waits as you left it.
 - Added a sound input to the standalone page: the microphone, or a sound file that goes round.
+- Added your phone or computer as the screen of a real Simple Touch: connect it by USB and press **My Simple Touch**. The page shows what an OLED would show, full screen if you like, and follows the pads, knobs and switches. The Simple Touch keeps playing by itself, and does not need an OLED.
+- Added a hint for iPhones and iPads, which cannot connect: use Chrome on a PC or Mac.
 
 ### Simple Touch
 

@@ -18,6 +18,7 @@ constexpr uint8_t kRightSwitch = 29; // S07/S08: 0 up, 64 centre, 127 down
 
 // Tells the game that this firmware has the sound engine, value 1. Older ones do not send it.
 constexpr uint8_t kHasSound = 30;
+constexpr uint8_t kInstrument = 31; // the one that Play and Arp use, 0 to 5 as in js/collection.js
 
 // What the game sends for the sound is in ../engine/messages.h.
 // Level of the engine at the audio output, 1 is as loud as in the browser. The output of the
@@ -46,6 +47,11 @@ enum ShowState : uint8_t { kSorting, kDone, kBankrupt, kAtDoor, kStudio };
 constexpr uint8_t kAskAll = 119;
 // Received: the page with the game closes. The Simple Touch then plays by itself again.
 constexpr uint8_t kBye = 118;
+
+// Received as SysEx, without F0 and F7: a page wants to see the screen and the controls. It asks again
+// every second. The frames that come back are in display/oled.h. The game may be connected or not.
+constexpr uint8_t kFollow[5] = { 0x7D, 0x50, 0x54, 0x01, 0x7E };
+constexpr uint32_t kFollowMs = 10000; // without a new request, it stops after this time
 
 // The pad driver counts scans for its debounce and recovery, and is tuned for this time.
 constexpr uint32_t kPadScanMs = 4;
