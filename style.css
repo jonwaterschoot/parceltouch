@@ -148,6 +148,8 @@ footer a{color:inherit}footer b{font-weight:500;color:var(--p)}footer{padding:20
 #controls>*:not(canvas){position:absolute}
 #controls>b{display:grid;place-items:center;font-weight:500;font-size:15px;line-height:1;pointer-events:none;text-shadow:2px 0 var(--d),-2px 0 var(--d),0 2px var(--d),0 -2px var(--d),2px 2px var(--d),-2px -2px var(--d)}
 .knob{cursor:ns-resize}.knob span{position:absolute;top:100%;left:50%;transform:translate(-50%,-2px);font-size:13px;line-height:1.1;background:var(--d);padding:0 2px}
+/* The faders are at the edges: their names stay on the board. */
+.knob[aria-orientation=vertical] span{left:max(50%,2em)}.knob[aria-orientation=vertical]+.knob[aria-orientation=vertical] span{left:min(50%,100% - 2em)}
 .flip{border:0;background:none;padding:0}
 @container(max-width:980px){.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#stock{min-width:0}#auto,#pace{grid-column:span 2}}
 @media(max-width:720px){kbd{display:none}.tools button{padding:4px 2px;font-size:15px;line-height:1.1}.trip{height:78px}header{padding-block:8px}.stats{font-size:14px;gap:6px}.stats span{padding:2px 7px;white-space:nowrap}h1{font-size:19px}header{flex-wrap:nowrap;gap:8px}.swap{flex:none}.game .swap a{padding:4px 8px}.game .swap span,.game .swap [aria-current]{display:none}.game .swap a+a{border-left:2px solid var(--l)}.say{height:92px;line-height:1.35;flex-wrap:nowrap}#send{flex:0 1 150px;line-height:1.1}.cargo i{width:20px;height:14px}.van{padding-inline:2px}}

@@ -14,6 +14,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added a light vibration when you touch a pad on an Android phone. Fixed the whole Simple Touch turning blue and the phone's own vibration when you hold a pad.
 - Added a sound input to the standalone page: the microphone, or a sound file that goes round.
 - Added your phone or computer as the screen of a real Simple Touch: connect it by USB and press **My Simple Touch**. The page shows what an OLED would show, full screen if you like, and follows the pads, knobs and switches. The Simple Touch keeps playing by itself, and does not need an OLED.
+- Changed that view on a phone: the big screen and the whole Simple Touch now fit in one view, with the instrument between the knobs. The names of the faders stay inside the frame.
 - Added a hint for iPhones and iPads, which cannot connect: use Chrome on a PC or Mac.
 
 ### Simple Touch
