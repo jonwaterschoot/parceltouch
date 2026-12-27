@@ -1,6 +1,8 @@
 # ParcelTouch
 
-A calm parcel sorting puzzle for the browser, played while you wait for an order. Community project, not an official Synthux product.
+A calm parcel sorting puzzle for the browser, played while you wait for an order.
+
+I'm Jon, aka **jonwtr** on socials and on Discord. ParcelTouch is my own community project, not an official Synthux product.
 
 Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. The pixel fonts load from Google Fonts and fall back to a monospace font offline.
 
@@ -10,15 +12,15 @@ You run the depot. Somewhere among the parcels is your own order, and it starts 
 
 It is normal to look forward to a parcel. It is also fine if it takes a while. Nobody has to work on a Sunday to bring it, so the game has no clock. Only mixed loads and pushed racks add days.
 
-At the other end is a small shop that makes synths. You can pay other companies to do much of the work, but everything costs money. Parcels go missing, parts come back faulty and customers get unhappy. Then there are new packaging laws and emission rules. It is hard to be a maker in a logical, practical world, so throwing a parcel out costs you too.
+At the other end is a small shop that makes synths. You can pay other companies to do much of the work, but everything costs money. Parcels go missing, parts come back faulty and customers get unhappy. Then there are new packaging laws and emission rules. I think it is hard to be a maker in a logical, practical world, so throwing a parcel out costs you too.
 
-Most parcels still arrive. That is a small miracle, and it is what you play for.
+Most parcels still arrive. To me that is a small miracle, and it is what you play for.
 
-The shop is invented and does not stand for a real one.
+I made the shop up. It does not stand for a real one.
 
 ## Where the shapes come from
 
-The trees and brains are Jon Waterschoot's own visual vocabulary, not a Synthux thing. Jon's trees were already the knob caps on a custom Audrey. When Roey Tsemah launched the Audrey III, Jon 3D printed its drop as knobs too. The game brings them together, and the intro shows that panel. It opens on the first visit, and later from **About this game** in the Menu.
+The trees and brains are my own quirky visual vocabulary, not a Synthux thing. My trees were already the knob caps on my custom Audrey. When Roey Tsemah launched the Audrey III, I 3D printed its drop as knobs too. The game brings them together, and the intro shows that panel. It opens on the first visit, and later from **About this game** in the Menu.
 
 ## Controls
 
@@ -181,7 +183,7 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 - The room is wider than the screen. Swipe, scroll or drag it sideways.
 - Tap an instrument to hear it. `1` to `8`, or the rack pads on the Simple Touch, play the first eight.
 - With reduced motion set on the device, the parcel opens without the scene.
-- The instruments are drawn by a fan. Their sounds are only loosely inspired by the real ones: [how they are made](#what-the-sounds-are).
+- The instruments are fan drawings. Their sounds are only loosely inspired by the real ones: [how they are made](#what-the-sounds-are).
 
 ## Costs
 
@@ -232,20 +234,24 @@ PT.game.send('undo')
 | Link | What it is |
 |---|---|
 | [Synthux Academy](https://www.synthux.academy/) | Makers of the Simple Touch. Their code is on [GitHub](https://github.com/Synthux-Academy) |
-| [Simple Touch labels](https://jonwaterschoot.github.io/simple-touch-labels/) | Control maps and manuals, with a designer for your own. Unofficial, [source](https://github.com/jonwaterschoot/simple-touch-labels) |
-| [simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web) | Runs Simple Touch firmware in a browser. The switch pins were checked against it |
+| [Simple Touch labels](https://jonwaterschoot.github.io/simple-touch-labels/) | My control maps and manuals, with a designer for your own. Unofficial, [source](https://github.com/jonwaterschoot/simple-touch-labels) |
+| [simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web) | My project to run Simple Touch firmware in a browser. The switch pins were checked against it |
 
 ## Licence and credits
 
 MIT, see [LICENSE](LICENSE). The firmware reads the controls with code from [TouchMIDI](https://github.com/Synthux-Academy/TouchMIDI) by Synthux Academy (MIT). Its `.bin` also contains [libDaisy](https://github.com/Synthux-Academy/libDaisy) and [DaisySP](https://github.com/electro-smith/DaisySP) (MIT), and the STM32 libraries that come with libDaisy, under their own licences.
 
-Pad outlines and control places come from [simple-touch-labels](https://github.com/jonwaterschoot/simple-touch-labels), traced there from the panel drawing by Roey Tsemah / Synthux Academy, adapted by Fabio Bartali. All rights to the original Simple Touch panel artwork and hardware design remain with Roey Tsemah / Synthux Academy.
+Pad outlines and control places come from my [simple-touch-labels](https://github.com/jonwaterschoot/simple-touch-labels), traced there from the panel drawing by Roey Tsemah / Synthux Academy, adapted by Fabio Bartali. All rights to the original Simple Touch panel artwork and hardware design remain with Roey Tsemah / Synthux Academy.
 
 The fonts are [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) and [DM Mono](https://fonts.google.com/specimen/DM+Mono), both under the SIL Open Font License.
 
-The owl and the other creatures are drawn after photos from Jon Waterschoot.
+The owl and the other creatures are drawn after my own photos.
 
 The Audrey III, Simple Touch and Spotykach in the studio are fan drawings of instruments by Synthux Academy. All rights to the originals remain with their makers.
+
+## Made with an LLM
+
+I made this with Claude, Anthropic's LLM. It wrote most of the code and text, and is co-author on the commits. The idea, the visual world and the choices are mine, and I test the firmware on my own Simple Touch.
 
 ## Run it locally
 
