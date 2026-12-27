@@ -33,8 +33,8 @@ npm test
 - The Audrey III is a plucked string in a feedback loop, [described below](#audrey-iii). It hums first and climbs to a scream after 1 to 2 seconds. How long a note lasts decides how far it gets. There is a gentle and a wild one, both started by every key: the harder the tap, the more of the wild one is heard.
 - The browser and the Simple Touch get the same messages. Message 40 says which parts each of them plays: taps, loops, audio input.
 - Both engines follow the same bars. The browser sends message 43 on every bar, and the Simple Touch shifts by up to a few ms to match.
-- Without a game, four knobs work on all instruments: tone, length, drift and grit, [described below](#knobs-without-a-game). Message 40 sets them back, so a game always gets the clean sound.
-- The studio in the game plays the same keys as the firmware without a game, for you and for the band. `js/band.js` writes the band's notes.
+- Without a game and in the friend's studio, four knobs work on all instruments: tone, length, drift and grit, [described below](#knobs-without-a-game). Message 40 sets them back, so a game always gets the clean sound.
+- The studio in the game plays the same keys as the firmware without a game, for you and for the band. `js/band.js` writes the band's notes. The arp of the friend's studio runs in the worklet in `js/sound.js`.
 - Loops pick their notes at random, so two engines do not play the same phrases.
 
 ## Recipes

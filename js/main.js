@@ -6,13 +6,15 @@
   try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
   const game = PT.createGame(PT.levels);
   game.load(saved.game);
-  const sound = PT.createSound(game), view = PT.createView(game);
+  const sound = PT.createSound(game);
+  PT.createFriend(game, sound); // before the view, which measures the space its controls leave
+  const view = PT.createView(game);
   sound.onBand(view.light);
   let seen = saved.intro === true; // the intro opens by itself only once
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ game: game.save(), muted: sound.muted, hideTouch: document.body.classList.contains('solo'), intro: seen })); } catch {} };
   sound.mute(saved.muted === true);
   PT.createAutoplay(game, sound.untilBeat);
-  const intro = PT.createIntro(() => { seen = true; keep(); });
+  const intro = PT.createIntro(() => { seen = true; keep(); }, () => { if (!game.state.friend) game.send('friend'); });
   const menu = PT.createMenu(game, sound, keep, intro);
   const input = PT.createInput(game, view, { menu: menu.open });
   const device = PT.createDevice(game, sound, view, input, PT.createOled(game));
@@ -23,7 +25,8 @@
     if (e.target.closest('.connect')) midi.connect();
     if (e.target.closest('#mirror, #hide')) { solo(!document.body.classList.contains('solo')); keep(); }
   });
-  game.on(e => { if (e.type !== 'keyDown' && e.type !== 'keyUp') keep(); });
-  if (!seen) intro.open();
+  game.on(e => { if (e.type !== 'keyDown' && e.type !== 'keyUp' && e.type !== 'knob') keep(); });
+  // index.html#friend skips the game.
+  if (location.hash === '#friend') game.send('friend'); else if (!seen) intro.open();
   PT.game = game; // for trying commands from the browser console
 }

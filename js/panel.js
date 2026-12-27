@@ -58,6 +58,8 @@
     });
     return {
       labels,
+      // Other names on the knobs and faders: 8 of { name, what }.
+      rename(list) { knobs.forEach((el, i) => { el.firstElementChild.textContent = list[i].name; el.setAttribute('aria-label', list[i].name + (list[i].what || '')); }); },
       show() { knobs.forEach((el, i) => { el.setAttribute('aria-valuenow', Math.round(o.value(i) * 100)); el.setAttribute('aria-valuetext', o.said(i)); }); },
     };
   };

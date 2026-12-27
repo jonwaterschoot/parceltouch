@@ -31,7 +31,8 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - Sound must stay smooth on Android phones. Voices are rendered once into buffers, never built per note.
 - All sound is made in `engine/`: C++ without heap or C library, for both the browser and the Daisy. `js/sound.js` only sends it messages.
 - The band in the studio is timed in the worklet in `js/sound.js`, on the engine's beats. Its chords in `js/band.js` are `kChords` in `engine/engine.cpp`: change them together.
-- CC 30 tells the game what the firmware can play (`kSoundVersion` in `firmware/config.h`): 2 is the keys of the studio. With 1, the studio sounds from the computer.
+- CC 30 tells the game what the firmware can play (`kSoundVersion` in `firmware/config.h`): 2 is the keys of the studio. With 1, the studio sounds from the computer. 3 is also the volume and the screen of the friend's studio.
+- The friend's studio (`g.friend`) copies the standalone mode on the game's engine: `js/friend.js`, `friendPots` in `js/device.js`, `PT.KNOBS` in `js/game.js`, the arp in `js/sound.js`. Change it together with `firmware/standalone.cpp`. Nothing there is saved or paid, and leaving it gives the game its scale, echo and tones back.
 - Change these together: `engine/messages.h` and `js/sound.js`. The scales in `engine/engine.cpp` and `js/scales.js`. The knob numbers in `engine/messages.h` and `firmware/config.h`. The names of S31 to S34 without a game are in `firmware/display/screen.cpp`, `js/standalone.js`, `simple-touch-labels.json`, `tools/pictures.html` and the README.
 - Change these together: the `Show` numbers in `firmware/config.h` and `js/oled.js`. The scale names in `firmware/display/screen.cpp` and `js/scales.js`.
 - A page can follow the board (`kFollow` in `firmware/config.h`, `FOLLOW` in `js/oled.js`): the firmware then sends its screen, also without an OLED. This must never end play without a game. Only a game sends `kParts`.

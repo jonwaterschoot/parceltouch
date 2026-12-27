@@ -4,6 +4,9 @@
    auto (creatures take over or stop), autoStep (their next pick or place), tempo(bpm), reset (erases the run).
    A stage waits until the one before it has delivered in this run. level(n) then only reports what it waits for.
    After the last stage, next brings the parcel in, unwraps it and starts a new run.
+   friend goes to the friend's studio, which has every instrument from the start, and back. There the standalone controls work too:
+   mode(0 to 2) for Room, Play and Arp, hold and order for the arp, knob(name, 0 to 1), and every scale for free.
+   home leads there as well while there is no instrument of your own.
    In the studio press(slot) picks an instrument and plays its phrase, swap(1 or -1) picks the next or previous one,
    keyDown(0 to 6, length) and keyUp(0 to 6) play its notes, octave(0 to 2) moves them, band turns the other instruments on or off.
    Everything that plays the game (pointer, keyboard, later MIDI) goes through send().
@@ -12,18 +15,24 @@
 (function (root) {
   const PT = root.PT = root.PT || {};
   PT.TEMPO = { min: 40, max: 200, start: 72 }; // beats per minute, for the loops and the creatures
+  // The knobs of the friend's studio, as on the standalone page. 0 to 1.
+  PT.KNOBS = { echo: 0.35, tone: 0.5, length: 0.5, drift: 0.25, grit: 0, volume: 0.8, input: 0, exciter: 0 };
+  const ROOM = 0, PLAY = 1, ARP = 2;
   PT.createGame = function (levels) {
     const R = PT.rules, listeners = [];
     const g = { level: 0, state: null, held: -1, acts: [], starts: [], won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, best: null, auto: false, tempo: PT.TEMPO.start,
       scale: 0, owned: PT.SCALES.map((_, i) => i === 0),
-      mine: -1, octave: 1, band: true }; // the instrument in hand, by its place in the studio, or -1
+      mine: -1, octave: 1, band: true,
+      friend: false, mode: PLAY, lent: 0, knobs: { ...PT.KNOBS }, // lent: the scale there
+      arp: { set: new Array(7).fill(false), length: new Array(7).fill(64), hold: false, order: 0 } }; // the instrument in hand, by its place in the studio, or -1
     const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
     const setTempo = n => { g.tempo = Math.max(PT.TEMPO.min, Math.min(PT.TEMPO.max, Math.round(n) || PT.TEMPO.start)); };
     const down = new Array(7).fill(false); // the notes that are held
     let plan = []; // the rest of the last hint, so following hints never goes round in circles
 
     function begin(n, acts = []) {
-      Object.assign(g, { level: n, state: R.create(levels[n], g.starts[n]), held: -1, acts, arrived: false, unwrapped: false, home: false, mine: -1 });
+      Object.assign(g, { level: n, state: R.create(levels[n], g.starts[n]), held: -1, acts, arrived: false, unwrapped: false, home: false, friend: false, mode: PLAY, mine: -1 });
+      stopArp();
       acts.forEach(a => R[a[0]](g.state, a[1], a[2]));
       g.won = R.isWon(g.state);
       g.bankrupt = R.isBankrupt(g.state);
@@ -39,13 +48,23 @@
     // Winning a stage writes what the next one starts with. A new run clears that, so the stages wait again.
     const isOpen = n => n === 0 || !!g.starts[n];
     const over = () => g.won || g.bankrupt;
-    const inStudio = () => g.home || g.unwrapped, kept = () => Math.min(g.opened, PT.collection.places.length);
+    const inStudio = () => g.home || g.unwrapped, kept = () => g.friend ? PT.collection.places.length : Math.min(g.opened, PT.collection.places.length);
     // Some notes last as long as their key, so whatever changes the sound lets go of them first.
     function letGo() { down.forEach((on, n) => { if (on) commands.keyUp(n); }); }
     // The kinds of instrument in the studio, without the one in hand.
     const others = () => [...new Set(Array.from({ length: kept() }, (_, i) => PT.collection.kindAt(i)))].filter(k => g.mine < 0 || k !== PT.collection.kindAt(g.mine));
     // The newest one is ready to play.
-    function takeSeat() { g.mine = inStudio() ? kept() - 1 : -1; }
+    function takeSeat() { g.mine = !inStudio() ? -1 : g.friend ? 0 : kept() - 1; }
+    function stopArp() { g.arp.set.fill(false); g.arp.hold = false; }
+    // Through a door: home and friend say where to.
+    function walk(home, friend) {
+      cancel();
+      if (friend && !g.friend) g.lent = g.scale;
+      Object.assign(g, { home, friend, mode: PLAY });
+      stopArp();
+      takeSeat();
+      emit('home', { on: home });
+    }
     const topOf = i => g.state.slots[i].items.at(-1);
     const sendable = () => g.state.slots.findIndex((_, i) => R.canSend(g.state, i));
     const anyMove = () => sendable() >= 0 || g.state.slots.some((_, a) => g.state.slots.some((_, b) => R.canMove(g.state, a, b)));
@@ -163,16 +182,48 @@
       // Into the studio, or back to the stage as it was. After the last stage the player is there already.
       home() {
         if (g.arrived) return;
-        cancel();
-        g.home = !g.home;
-        takeSeat();
-        emit('home', { on: g.home });
+        walk(!g.home, !g.home && !g.opened);
       },
+      friend() {
+        if (g.arrived) return;
+        if (g.friend && !g.opened) return commands.home();
+        walk(true, !g.friend);
+      },
+      mode(n) {
+        if (!g.friend || ![ROOM, PLAY, ARP].includes(n) || n === g.mode) return;
+        g.mode = n;
+        stopArp();
+        emit('mode');
+      },
+      // The arp goes on after the pads are let go, until hold is off again.
+      hold() {
+        if (g.mode !== ARP) return;
+        g.arp.hold = !g.arp.hold;
+        if (!g.arp.hold) g.arp.set = [...down];
+        emit('arp');
+      },
+      order() { if (g.mode === ARP) { g.arp.order = (g.arp.order + 1) % 4; emit('arp'); } },
+      knob(name, v) { if (g.friend && name in g.knobs) { g.knobs[name] = Math.max(0, Math.min(1, v)) || 0; emit('knob', { name }); } },
       tempo(n) { setTempo(n); emit('tempo'); },
-      swap(by) { if (inStudio() && kept()) press((g.mine + by + kept()) % kept()); },
+      swap(by) {
+        if (!inStudio() || !kept()) return;
+        const n = g.friend ? PT.collection.kinds.length : kept(), at = g.friend ? PT.collection.kindAt(g.mine) : g.mine; // no doubles there
+        press((at + by + n) % n);
+      },
       // length: 0 to 127, from 0.06 to 2.7 seconds.
       keyDown(n, length = 64) {
         if (g.mine < 0 || !(n in down)) return;
+        if (g.mode === ROOM) { // every pad is an instrument, and a harder tap plays a longer phrase
+          if (n >= PT.collection.kinds.length) return;
+          g.mine = n;
+          return emit('riff', { slot: n, kind: n, notes: 2 + Math.floor(length * 13 / 127) });
+        }
+        if (g.mode === ARP) {
+          if (!down.includes(true)) g.arp.set.fill(false); // the first finger starts a new set
+          down[n] = g.arp.set[n] = true;
+          g.arp.length[n] = length;
+          return emit('arp');
+        }
         commands.keyUp(n);
         down[n] = true;
         emit('keyDown', { key: n, kind: PT.collection.kindAt(g.mine), octave: g.octave, length });
@@ -180,6 +231,7 @@
       keyUp(n) {
         if (!down[n]) return;
         down[n] = false;
+        if (g.mode === ARP) { if (!g.arp.hold) { g.arp.set[n] = false; emit('arp'); } return; }
         emit('keyUp', { key: n, kind: PT.collection.kindAt(g.mine) });
       },
       octave(n) { if ([0, 1, 2].includes(n) && n !== g.octave) { g.octave = n; emit('octave'); } },
@@ -208,6 +260,7 @@
       // Buys the scale the first time, then chooses it.
       scale(i) {
         const s = PT.SCALES[i];
+        if (g.friend) { if (s && i !== g.lent) { g.lent = i; emit('scale', { slot: i }); } return; }
         if (!s || i === g.scale) return;
         if (!g.owned[i]) {
           if (g.bankrupt || g.state.money < s.price) return emit('poor', { slot: i });
@@ -220,13 +273,14 @@
         emit('scale', { slot: i });
       },
     };
-    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band'];
+    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'mode', 'hold', 'order', 'knob'];
     begin(0);
     return {
       state: g, levels, sendable, isOpen, kept, others,
+      scale: () => g.friend ? g.lent : g.scale, owns: i => g.friend || g.owned[i],
       on: fn => listeners.push(fn),
       send(command, slot, value) {
-        if (!['keyDown', 'keyUp', 'tempo', 'band'].includes(command)) letGo();
+        if (!['keyDown', 'keyUp', 'tempo', 'band', 'hold', 'order', 'knob'].includes(command)) letGo();
         // Any other command takes the game back from the creatures. A tap on a rack does only that.
         if (g.auto && !['auto', 'autoStep', 'tempo', 'scale'].includes(command)) {
           stopAuto();

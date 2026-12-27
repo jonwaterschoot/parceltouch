@@ -22,7 +22,7 @@ static const char* const kScaleNames[] = { "Major pentatonic", "Minor pentatonic
 static const char* const kLeftNames[] = { "Pads play", "Pads push over", "Pads listen" };
 static const char* const kRightNames[] = { "Sound: device", "Taps here, loops PC", "Sound: computer" };
 // Without a game.
-static const char* const kAlonePotNames[] = { "Echo", "Tone", "Length", "Drift", "Grit", "Scale", "", "Tempo" };
+static const char* const kAlonePotNames[] = { "Echo", "Tone", "Length", "Drift", "Grit", "Scale", "Level", "Tempo" }; // Level only in the friend's studio
 static const char* const kFaderNames[] = { "Volume", "Input", "Exciter" };
 static const char* const kOctaveNames[] = { "Octave: low", "Octave: middle", "Octave: high" };
 static const char* const kModeNames[] = { "Room", "Play", "Arp" };
@@ -78,11 +78,12 @@ void Screen::_top(Oled& o, uint32_t now) {
         return;
     }
     if (_moved != kNothing) {
-        if (_moved == kLeft) { o.Text(0, 0, (_game ? kLeftNames : kOctaveNames)[_value]); return; }
-        if (_moved == kRight) { o.Text(0, 0, (_game ? kRightNames : kModeNames)[_value]); return; }
+        const bool sorting = _game && _state != kFriend;
+        if (_moved == kLeft) { o.Text(0, 0, (sorting ? kLeftNames : kOctaveNames)[_value]); return; }
+        if (_moved == kRight) { o.Text(0, 0, (sorting ? kRightNames : kModeNames)[_value]); return; }
         if (_moved == 5) { o.Text(0, 0, kScaleNames[std::min<uint8_t>(_scale, 6)]); return; }
-        o.Text(0, 0, (_game ? kPotNames : kAlonePotNames)[_moved]);
-        Number(text, _moved == (_game ? 6 : 7) ? _tempo : (_value * 100 + 63) / 127);
+        o.Text(0, 0, (sorting ? kPotNames : kAlonePotNames)[_moved]);
+        Number(text, _moved == (sorting ? 6 : 7) ? _tempo : (_value * 100 + 63) / 127);
         o.Text(Right(text), 0, text);
         return;
     }
@@ -102,7 +103,7 @@ void Screen::_top(Oled& o, uint32_t now) {
         o.Text(o.Text(0, 0, "Hint: "), 0, text);
         return;
     }
-    if (_state == kStudio) { o.Text(0, 0, "Studio: tap a pad"); return; }
+    if (_state == kStudio || _state == kFriend) { o.Text(0, 0, "Studio: tap a pad"); return; }
     if (_state == kBankrupt) { o.Text(0, 0, "Bankrupt. P11: again"); return; }
     if (_state == kAtDoor) { o.Text(0, 0, "Knock knock. P11"); return; }
     // The stage on the left, money and days on the right. The font has no euro sign.
@@ -166,7 +167,7 @@ void Screen::Draw(Oled& o, uint32_t now) {
     if (_new_hint) { _new_hint = false; _hint_until = now + 4000; }
     if (_moved != kNothing && static_cast<int32_t>(_until - now) <= 0) _moved = kNothing;
     if (!_game) _keys(o);
-    else if (_state == kStudio) {
+    else if (_state == kStudio || _state == kFriend) {
         for (int i = 0; i < _count; i++) { // one box per note
             const int x = i * 16;
             const char number[2] = { static_cast<char>('1' + i), 0 };
