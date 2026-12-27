@@ -8,6 +8,7 @@
 - [ ] Add a line to **Unreleased** in the [changelog](../CHANGELOG.md): Added, Changed, Fixed or Removed, then what the player notices.
 - [ ] Take finished items off the [roadmap](../ROADMAP.md).
 - [ ] Update the README where it describes the old behaviour.
+- [ ] After the merge, delete the branch. Never delete `simple-touch-web`: the Simple Touch library loads its builds from there.
 
 A push to `main` publishes the game right away, with or without a new version number.
 
@@ -15,6 +16,11 @@ A push to `main` publishes the game right away, with or without a new version nu
 
 - [ ] Change these together: `simple-touch-labels.json`, the controls table in the README, `firmware/config.h`, `js/midi.js`. What each pad does is in `js/device.js`.
 - [ ] Update the Simple Touch line in the text below the game, in `index.html`.
+- [ ] After a change to the drawn Simple Touch in `js/board.js`, run `npm run panel`, so the picture in the library matches.
+
+## Sound engine
+
+- [ ] After a change in `engine/`, run `npm run engine`, then go through **Firmware** below. `npm test` finds an old browser engine, but not an old `.bin`.
 
 ## Firmware
 

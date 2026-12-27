@@ -1,6 +1,6 @@
 # Roadmap
 
-Plans for ParcelTouch, without dates. Finished work moves to the [changelog](CHANGELOG.md). The longer notes behind this list are in [doc/notes.md](doc/notes.md).
+Plans for ParcelTouch, without dates. Finished work moves to the [changelog](CHANGELOG.md).
 
 ## Next
 
