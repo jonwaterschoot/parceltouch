@@ -1,0 +1,35 @@
+/* The standalone page. Colours, header, sliders and labels come from style.css. */
+.alone{min-height:100svh;position:relative;isolation:isolate;--u:4px} /* --u: one pixel of the drawn board, set in js/standalone.js */
+.alone #scene{height:max(100svh,560px)}
+.alone main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:24px clamp(16px,3vw,48px);align-items:center;padding:0 clamp(12px,3vw,28px) 24px}
+.alone h2{margin:0}
+.alone #board{outline:4px solid var(--l);border-radius:0}
+.alone #controls,.alone #board{width:calc(var(--u)*100);height:calc(var(--u)*160)}
+.alone #controls>b{font-size:clamp(14px,calc(var(--u)*4),19px)}
+#oled{position:absolute;left:29.8%;top:46.6%;width:40.4%;background:#000;outline:2px solid var(--b);pointer-events:none}
+#player{display:grid;justify-items:center;gap:12px;text-align:center}
+#portrait{width:240px;height:288px;image-rendering:pixelated}
+#player p{background:var(--d);padding:4px 10px}#player p:empty{display:none}
+#side{display:grid;gap:14px;max-width:380px;padding:16px;background:var(--d);border:4px solid var(--l)}
+#side p{font-size:15px}
+#side .keys{color:var(--b);line-height:1.8}#side kbd{display:inline-block;margin:0;padding:0 6px;border:1px solid var(--b);color:var(--l);opacity:1;line-height:1.4}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pick button{min-height:44px;padding:4px;border:2px solid var(--l);background:var(--d)}
+.pick button+button{border-left:0}
+.pick [aria-pressed=true]{background:var(--g);border-color:var(--l);color:var(--d)}
+.alone footer{background:var(--d);max-width:none}.alone footer p{max-width:84ch}
+@media(max-width:1020px){
+  .alone main{grid-template-columns:auto minmax(0,1fr);align-items:start}
+  #controls{grid-row:1/3}
+  #player{grid-column:2}#side{grid-column:2}
+  #portrait{width:120px;height:144px}
+}
+@media(max-width:720px){
+  .alone main{grid-template-columns:minmax(0,1fr);justify-items:center;gap:12px}
+  #controls,#player,#side{grid-area:auto}
+  #player{order:-1;grid-template-columns:60px minmax(0,1fr);text-align:left;justify-items:start;gap:0 12px;width:100%;align-items:center;min-height:72px}
+  #portrait{width:60px;height:72px;grid-row:1/3}#player:has(p:empty) #portrait{grid-row:1}
+  #side .keys{display:none}
+}
+.on-pad{image-rendering:pixelated;filter:drop-shadow(0 0 0 var(--d))}
+@media(max-width:400px){.alone .swap svg{display:none}}

@@ -8,6 +8,7 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - `npm test`: run after every change to the game code.
 - `npm run engine`: run after every change in `engine/`, and rebuild the firmware.
 - `npm run panel`: run after every change to `js/board.js` or the colours in `js/art.js`. It writes `img/drawing.svg`.
+- `npm run pictures`: run after a visible change to the game, the standalone page or a control. It takes the README pictures and the social preview, set up in `tools/pictures.html`. Look at them before committing.
 - A push to `main` publishes the live site.
 - Before merging, go through [doc/updating.md](doc/updating.md). It covers the changelog and version numbers.
 
@@ -25,6 +26,7 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - At most 8 slots per stage: pads P03 to P09 are slots 1 to 7, P00 is slot 8. P02 is Undo, P10 Hint, P11 Next. P01 is hard to touch and stays unused.
 - Change these together: `simple-touch-labels.json`, the controls table in `README.md`, `firmware/config.h`, `js/midi.js`. What a pad does is in `js/device.js`: the firmware only sends pad numbers. What it does without a game is in `firmware/standalone.cpp`.
 - Firmware builds on the Synthux libDaisy fork, a submodule at the commit TouchMIDI uses. `firmware/touch/` comes from TouchMIDI: mark every change in its header comment.
+- The standalone page runs the build named under `emulator` in `simple-touch-labels.json`, so a firmware change reaches it only when that build is approved. It must send every pad release: some notes last as long as their pad.
 - Pads are read with `IsTouched()`. The touch callback in `firmware/touch/` waits up to 16 ms to measure velocity. Without a game, a note starts at once and gets its length when the velocity is known.
 - Sound must stay smooth on Android phones. Voices are rendered once into buffers, never built per note.
 - All sound is made in `engine/`: C++ without heap or C library, for both the browser and the Daisy. `js/sound.js` only sends it messages.

@@ -2,9 +2,11 @@
 
 A calm parcel sorting puzzle for the browser, played while you wait for an order.
 
+![Stage 3, the loading dock: racks with trees, drops, brains and pads, four vehicles above them, and a drawn Simple Touch on the right](img/game.png)
+
 I'm Jon, aka **jonwtr** on socials and on Discord. ParcelTouch is my own community project, not an official Synthux product.
 
-Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. The pixel fonts load from Google Fonts and fall back to a monospace font offline.
+Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. **Standalone** at the top swaps the game for a [playable Simple Touch](#standalone-in-the-browser). The pixel fonts load from Google Fonts and fall back to a monospace font offline.
 
 ## The parcel world
 
@@ -56,6 +58,8 @@ Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer
 
 ### Simple Touch controls
 
+![The Simple Touch with the name of every control while a game is connected. The table below says the same](img/guide-game.png)
+
 | Control | Function | Detail | MIDI |
 |---|---|---|---|
 | S30 | Echo | Off to twice the usual level | CC 20 |
@@ -79,6 +83,8 @@ Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer
 
 While no game is connected, the Simple Touch plays the instruments of the studio by itself. The right switch picks how. It goes back to choosing the sound when a game connects.
 
+![The Simple Touch with the name of every control while no game is connected. The table below says the same](img/guide-standalone.png)
+
 | Control | Up: Room | Centre: Play | Down: Arp |
 |---|---|---|---|
 | P03–P09 | Six instruments, one phrase each. P09 does nothing | Notes 1 to 7 of the scale | The same. Held pads play in turn |
@@ -94,6 +100,22 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 - **The Audrey III goes on while you hold a pad**, in Play. After its length it slowly turns wilder, until you let go. At most four of its notes sound together: a fifth makes the oldest fade out.
 - **Room picks the instrument:** the last one you tapped is loaded in Play and Arp.
 - **After the game:** close the page and the device plays by itself again. If it stays silent, press RESET.
+
+### Standalone in the browser
+
+![The standalone page: a playable Simple Touch in the middle, a Spotykach that plays on the left, the modes and keys on the right](img/standalone.png)
+
+[The standalone page](https://jonwaterschoot.github.io/parceltouch/standalone.html) does the same without a board: it runs the real firmware. **Game** and **Standalone** at the top swap the pages, and your game is kept.
+
+| Action | Pointer or touch | Keyboard |
+|---|---|---|
+| Play | Tap or hold a pad. Higher on the pad is a harder tap | `1` to `7`, with `Shift` for a hard tap |
+| Room, Play, Arp | Buttons, or the right switch | `R`, `P`, `A` |
+| Octave | Buttons, or the left switch | `↑`, `↓` |
+| Previous, next instrument | Back, Next | `←`, `→` |
+| Hold and order of the arp | Hold, Order | `H`, `O` |
+
+The page needs an internet connection. It loads the same build as the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch): the one under `emulator` in `simple-touch-labels.json`.
 
 ### OLED
 
@@ -178,6 +200,8 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 
 ## The parcel and the studio
 
+![The studio: three tables with instruments, guitars on the wall and two creatures by a round rug](img/studio.png)
+
 - After stage 5 the owl knocks and the door opens on an artist's studio. Open the door, open the parcel, order again: all three are the Next button, `N` or P11.
 - The studio is open at any time, through the red door or `D`. The stage waits as you left it.
 - Each run brings one instrument: Audrey III, Simple Touch, Spotykach, DIY kit, guitar, rhythm box, and then more of each. They fill three tables, stack up and hang on the wall. The studio holds 20. After that they walk on to a friend.
@@ -206,10 +230,15 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `js/sound.js` | Tells the engine what happens in the game |
 | `js/engine-wasm.js` | The engine for the browser, built from `engine/`. Do not edit |
 | `js/oled.js` | Tells the optional OLED of a Simple Touch what to show |
-| `js/board.js`, `js/device.js`, `js/midi.js` | Picture of the Simple Touch, what its controls do, USB MIDI |
+| `js/board.js`, `js/panel.js` | Picture of the Simple Touch, and how you touch it. Used by both pages |
+| `js/device.js`, `js/midi.js` | What its controls do in the game, USB MIDI |
+| `standalone.html`, `standalone.css`, `js/standalone.js` | The standalone page |
+| `js/firmware.js` | Loads the browser build of the firmware and passes on what you touch |
+| `js/simple-touch-web.js` | Runs that build. Copied from [simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web), do not edit |
 | `firmware/` | Firmware for the Daisy Seed, [how to build it](firmware/README.md) |
 | `simple-touch-labels.json` | Control labels and MIDI numbers for the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/) |
 | `img/drawing.svg` | The pixel art Simple Touch for that library, drawn from `js/board.js` by `npm run panel`. Do not edit |
+| `img/*.png` | The pictures in this README and the social preview. Taken by `npm run pictures` from `tools/pictures.html` |
 | `js/intro.js` | The intro. Its text is in `index.html`, its picture in `js/art.js` |
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
@@ -236,7 +265,7 @@ PT.game.send('undo')
 |---|---|
 | [Synthux Academy](https://www.synthux.academy/) | Makers of the Simple Touch. Their code is on [GitHub](https://github.com/Synthux-Academy) |
 | [Simple Touch labels](https://jonwaterschoot.github.io/simple-touch-labels/) | My control maps and manuals, with a designer for your own. Unofficial, [source](https://github.com/jonwaterschoot/simple-touch-labels) |
-| [simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web) | My project to run Simple Touch firmware in a browser. The switch pins were checked against it |
+| [simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web) | My project to run Simple Touch firmware in a browser. The standalone page uses it |
 
 ## Licence and credits
 
@@ -263,6 +292,8 @@ Needs [Node.js](https://nodejs.org/), and nothing from npm. Works offline.
 | `npm run dev` | Serves the game at http://localhost:8080. Reload after an edit |
 | `npm test` | Runs the tests below |
 | `npm run engine` | Builds the sound engine for the browser. Needs clang, see [engine/README.md](engine/README.md) |
+| `npm run panel` | Draws `img/drawing.svg` |
+| `npm run pictures` | Takes the pictures in `img/`. Needs Chrome or Chromium, and internet |
 | `npm run flash:check` | Lists a Daisy in DFU mode |
 | `npm run flash` | Writes the firmware. Needs `dfu-util` and a Daisy in DFU mode |
 

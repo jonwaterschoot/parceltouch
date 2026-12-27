@@ -308,5 +308,11 @@
     }
   }
 
-  PT.studio = { H, W: 528, draw, door };
+  // One instrument in the middle of a canvas, standing on its lower edge. s as for gift().
+  function portrait(c, kind, s) {
+    c.getContext('2d').clearRect(0, 0, c.width, c.height);
+    gift(pen(c), kind, (c.width - gifts[kind].w) / 2, c.height - (s.hop ? 3 : 0), s);
+  }
+
+  PT.studio = { H, W: 528, draw, door, portrait };
 })(globalThis);

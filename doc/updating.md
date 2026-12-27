@@ -8,6 +8,7 @@
 - [ ] Add a line to **Unreleased** in the [changelog](../CHANGELOG.md): Added, Changed, Fixed or Removed, then what the player notices.
 - [ ] Take finished items off the [roadmap](../ROADMAP.md).
 - [ ] Update the README where it describes the old behaviour.
+- [ ] When the game or the standalone page looks different, run `npm run pictures` and look at the result.
 - [ ] After the merge, delete the branch. Never delete `simple-touch-web`: the Simple Touch library loads its builds from there.
 
 A push to `main` publishes the game right away, with or without a new version number.
@@ -16,7 +17,9 @@ A push to `main` publishes the game right away, with or without a new version nu
 
 - [ ] Change these together: `simple-touch-labels.json`, the controls table in the README, `firmware/config.h`, `js/midi.js`. What each pad does is in `js/device.js`.
 - [ ] Update the Simple Touch line in the text below the game, in `index.html`.
+- [ ] After a change to play without a game, check the labels and keys in `js/standalone.js` and the text in `standalone.html`.
 - [ ] After a change to the drawn Simple Touch in `js/board.js`, run `npm run panel`, so the picture in the library matches.
+- [ ] After a change to what a control does, change its label in `tools/pictures.html` and run `npm run pictures guide-game guide-standalone`.
 
 ## Sound engine
 
@@ -27,7 +30,7 @@ A push to `main` publishes the game right away, with or without a new version nu
 - [ ] Run `make release` in `firmware/`, so that `parceltouch-controller.bin` matches the source.
 - [ ] Flash it on a board. Try all pads, knobs, faders and both switches.
 - [ ] Write **Flash again** in the changelog, with what goes wrong on the old firmware.
-- [ ] After the merge, open **Actions** › **Browser build** and play the new build from its summary. When it is good, copy its `wasm` and `sha256` to `emulator` in `simple-touch-labels.json`. Until then the Simple Touch library plays the build named there. The 20 newest builds are kept.
+- [ ] After the merge, open **Actions** › **Browser build** and play the new build from its summary. When it is good, copy its `wasm` and `sha256` to `emulator` in `simple-touch-labels.json`. Until then the Simple Touch library and the standalone page play the build named there. The 20 newest builds are kept.
 
 ## Other people's work
 

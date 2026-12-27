@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!-- The pictures of the README and the social preview. npm run pictures opens this page once per picture, named after the #, and saves it in img/. -->
+<html lang="en"><head><meta charset="utf-8"><title>ParcelTouch pictures</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:var(--d);color:var(--l);font:18px/1.35 'DM Mono',monospace;overflow:hidden}
+canvas,svg{image-rendering:pixelated;display:block}
+h1,h2,b{font-family:'Pixelify Sans',monospace;font-weight:500}
+iframe{border:0;width:100vw;height:100vh;display:block}
+
+.guide{position:relative;width:1040px;height:900px}
+.guide h1{position:absolute;left:24px;top:20px;width:230px;font-size:34px;line-height:1.05}
+.guide>#board{position:absolute;left:270px;top:50px;width:500px;height:800px;outline:4px solid var(--l)}
+.on{position:absolute;translate:-50% -50%;text-align:center;background:var(--d);padding:1px 6px;font-size:16px;line-height:1.2;white-space:nowrap}
+.on b{display:block;font-size:20px}.on b.n{font:500 22px/1.2 'DM Mono',monospace}
+.pic{position:absolute;translate:-50% 0}
+.box{position:absolute;width:232px;padding:12px 14px;border:3px solid var(--l);background:var(--d);font-size:16px}
+.box h2{font-size:22px;line-height:1.1;margin-bottom:8px}
+.box p+p{margin-top:8px}.box b{color:var(--o);font-size:18px}
+.guide svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--d);stroke-width:10}.guide svg path+path{stroke:var(--l);stroke-width:4}
+
+.social{position:relative;width:1280px;height:640px;overflow:hidden}
+.social #scene{position:absolute;left:0;top:-4px;width:1280px}
+.social h1{position:absolute;left:72px;top:64px;font-size:128px;line-height:1;font-weight:700}
+.social p{position:absolute;left:78px;top:206px;font-size:34px}
+.social .row{position:absolute;left:78px;bottom:52px;display:flex;gap:26px;align-items:flex-end}
+.social .row svg{width:150px;height:auto}
+.social .row svg.owl{width:110px;margin-left:20px}
+</style></head><body>
+<script src="../js/collection.js"></script>
+<script src="../js/art.js"></script>
+<script src="../js/studio.js"></script>
+<script src="../js/board.js"></script>
+<script>
+const { art: A, board: B, studio: S, collection } = PT, name = location.hash.slice(1), later = ms => new Promise(r => setTimeout(r, ms));
+for (const [k, v] of Object.entries(A.colours)) document.documentElement.style.setProperty('--' + k, v);
+const add = (html, to = document.body) => { to.insertAdjacentHTML('beforeend', html); return to.lastElementChild; };
+
+/* Label guides. pads: one text per pad, P00 to P11, or '' for a pad that does nothing. left and right: what the switches do. */
+const POTS = ['Echo', 'Tree<br>tone', 'Drop<br>tone', 'Brain<br>tone', 'Pad<br>tone', 'Scale'];
+const GUIDES = {
+  'guide-game': {
+    title: 'With the game', faders: ['Tempo', 'Loops'],
+    pads: ['8', '', 'Undo', '1', '2', '3', '4', '5', '6', '7', 'Hint', 'Next'].map(t => t && (+t ? `<b class="n">${t}</b>` : `<b>${t}</b>`)),
+    left: ['Left switch', '<b>Left</b> Pads play', '<b>Centre</b> Pads push over', '<b>Right</b> Pads listen'],
+    right: ['Right switch', '<b>Up</b> Sound from the device', '<b>Centre</b> Taps from the device, loops from the computer', '<b>Down</b> Sound from the computer'],
+    notes: [['Pads 1 to 8', 'The racks and vehicles, from left to right. Tap one to pick up, another to place.'], ['Next', 'Next stage. Sends a mixed load when one is ready.']],
+  },
+  'guide-standalone': {
+    title: 'Without a game', faders: ['Tempo', 'Volume'],
+    pads: ['<b>Hold</b>Arp', '', '<b>Order</b>Arp', 1, 2, 3, 4, 5, 6, 7, '<b>Back</b>', '<b>Next</b>'],
+    left: ['Left switch', 'Octave, in Play and Arp', '<b>Left</b> Low', '<b>Centre</b> Middle', '<b>Right</b> High'],
+    right: ['Right switch', '<b>Up</b> Room: each pad plays its instrument', '<b>Centre</b> Play: notes 1 to 7 of the scale', '<b>Down</b> Arp: held pads play in turn'],
+    notes: [['Harder taps', 'Last longer. They do not get louder.'], ['Back, Next', 'Another instrument, in Play and Arp.']],
+  },
+};
+function guide(g) {
+  const page = add(`<main class="guide"><h1>${g.title}</h1><canvas id="board" width="100" height="160"></canvas></main>`);
+  const X = x => 270 + x * 5, Y = y => 50 + y * 5;
+  const on = (x, y, html) => add(`<div class="on" style="left:${X(x)}px;top:${Y(y)}px">${html}</div>`, page);
+  B.draw(page.querySelector('#board'), { pads: g.pads.map(t => t ? 'idle' : 'off'), pots: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], switches: [1, 1], on: false });
+  B.knobs.forEach(([x, y], i) => on(x, y + (POTS[i].includes('<') ? 10.5 : 8.5), POTS[i]));
+  B.faders.forEach(([x, , end], i) => on(Math.min(91, Math.max(8, x)), end + 5, g.faders[i]));
+  B.middle.forEach(([x, y], n) => {
+    const t = g.pads[n], kind = typeof t === 'number' && collection.kinds[t - 1];
+    if (!t) return;
+    on(x, y - (kind ? kind.h * 0.15 + 2 : 0), typeof t === 'number' ? `<b class="n">${t}</b>` : t);
+    if (!kind) return;
+    const c = Object.assign(document.createElement('canvas'), { width: kind.w, height: kind.h });
+    S.portrait(c, t - 1, { T: 0 });
+    c.className = 'pic';
+    c.style.cssText = `width:${kind.w * 1.5}px;left:${X(x)}px;top:${Y(y - kind.h * 0.15 + 1.5)}px`;
+    page.append(c);
+  });
+  // The lines leave the switches upwards and follow the lower edge of the top plate, clear of the pads.
+  const box = ([title, ...rows], x, y) => add(`<section class="box" style="left:${x}px;top:${y}px"><h2>${title}</h2>${rows.map(r => `<p>${r}</p>`).join('')}</section>`, page);
+  const [[lx, ly], [rx, ry]] = B.switches.map(s => s.at), edge = Y(94.4);
+  const lines = `M240 ${edge}H${X(lx)}V${Y(ly) - 18}M800 ${edge}H${X(rx)}V${Y(ry) - 32}`;
+  add(`<svg><path d="${lines}"/><path d="${lines}"/></svg>`, page);
+  box(g.left, 12, edge - 60); box(g.right, 796, edge - 60);
+  g.notes.forEach((n, i) => box(n, i ? 796 : 12, 180));
+}
+
+/* Pictures of the game itself, in a frame that this page plays. A fresh browser profile keeps saves out of the way. */
+async function inGame(save, then) {
+  localStorage.setItem('parceltouch', JSON.stringify({ intro: true, muted: true, game: { v: 2, acts: [], tempo: 72, scale: 'major', owned: [], ...save } }));
+  const frame = add('<iframe src="../index.html"></iframe>');
+  await new Promise(r => { frame.onload = r; });
+  await then(frame.contentWindow.PT);
+}
+const runs = n => Array.from({ length: n }, (_, i) => ({ money: 15 + i * 2, delay: 1 }));
+
+const PICTURES = {
+  async game() {
+    await inGame({ level: 2, starts: runs(3) }, async PT => {
+      const plan = PT.solve(PT.game.state.state, { limit: 5000 });
+      for (const [, from, to] of plan.slice(0, 9)) { PT.game.send('press', from); PT.game.send('press', to); await later(20); }
+      await later(1500);
+      PT.game.send('press', plan[9][1]);
+      await later(500);
+    });
+  },
+  studio() {
+    const c = add('<canvas width="528" height="180" style="width:1056px"></canvas>');
+    S.draw(c, { phase: 'home', t: 1, T: 5, count: 9, jam: -1 });
+  },
+  // One phrase of the Spotykach, taken while it sounds. The firmware is ready when it has cleared its message.
+  async standalone() {
+    const frame = add('<iframe src="../standalone.html" allow="autoplay"></iframe>');
+    await new Promise(r => { frame.onload = r; });
+    const page = frame.contentWindow, key = type => page.dispatchEvent(new page.KeyboardEvent(type, { code: 'Digit3', key: '3', shiftKey: true }));
+    for (let i = 0; page.document.getElementById('status').textContent; i++) { if (i > 150) throw new Error('The firmware did not start. Is there internet?'); await later(100); }
+    await later(500);
+    key('keydown'); await later(150); key('keyup'); await later(900);
+  },
+  social() {
+    const page = add('<main class="social"><canvas id="scene" width="240" height="140"></canvas><h1>ParcelTouch</h1><p>A calm parcel sorting puzzle, for while you wait</p><div class="row"></div></main>');
+    A.scene(page.querySelector('canvas'), 12, 0);
+    page.querySelector('.row').innerHTML = [['d', 0], ['t', 1], ['b', 2], ['p', 0]].map(([k, l]) => A.parcel(k, l)).join('') + A.courier.replace('<svg', '<svg class="owl"');
+  },
+};
+// tools/build-pictures.js waits for this, then takes the picture.
+const ready = document.fonts.ready.then(() => GUIDES[name] ? guide(GUIDES[name]) : PICTURES[name]()).then(() => document.fonts.ready).then(() => later(100));
+</script>
+</body></html>
