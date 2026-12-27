@@ -7,12 +7,12 @@
   const ROOM = 0, PLAY = 1, ARP = 2;
   const MODES = [
     ['Room', 'Six instruments, a phrase each. The last one you tap is loaded in Play and Arp.'],
-    ['Play', 'Seven notes of the scale on one instrument. The top pads pick another one. The Audrey III goes on for as long as you hold a pad.'],
+    ['Play', 'Seven notes of the scale on one instrument. The top pads pick another one. The Audrey III and the Spotykach go on for as long as you hold a pad.'],
     ['Arp', 'Hold pads and they play in turn. Hold goes on after you let go, Order changes the direction.'],
   ];
-  const POTS = [['Echo'], ['Tree', ' tone'], ['Drop', ' tone'], ['Brain', ' tone'], ['Pad', ' tone'], ['Scale'], ['Tempo'], ['Volume']].map(([name, what]) => ({ name, what }));
+  const POTS = ['Echo', 'Tone', 'Length', 'Drift', 'Grit', 'Scale', 'Tempo', 'Volume'].map(name => ({ name }));
   const kinds = PT.collection.kinds;
-  const pots = [0.35, 0.5, 0.5, 0.5, 0.5, 0, 0.5, 0.8], switches = [1, ROOM], hit = new Array(12).fill(false);
+  const pots = [0.35, 0.5, 0.5, 0.25, 0, 0, 0.5, 0.8], switches = [1, ROOM], hit = new Array(12).fill(false);
   let firmware = null, instrument = 0, led = false, loud = 0, tick = 0;
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');

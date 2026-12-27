@@ -106,9 +106,9 @@
     }
   },
   "emulator": {
-    "wasm": "https://raw.githubusercontent.com/jonwaterschoot/parceltouch/simple-touch-web/parceltouch-controller-c6d9c6052a9c.wasm",
+    "wasm": "https://raw.githubusercontent.com/jonwaterschoot/parceltouch/simple-touch-web/parceltouch-controller-9c39887b6c11.wasm",
     "abi": "simple-touch-web/1",
-    "sha256": "c6d9c6052a9c19fdf330f640da8d4d346d861cbab37b199b1be5c981210d1b31",
+    "sha256": "9c39887b6c11d2f661084bebdd42c23631a54eb6403786d28e8a06562fe68328",
     "embed": "allowed",
     "oled": true
   },
@@ -132,6 +132,22 @@
         "pos": "up",
         "name": "Room",
         "labels": {
+          "S31": {
+            "main": "Tone",
+            "main_2": "dark to bright"
+          },
+          "S32": {
+            "main": "Length",
+            "main_2": "short to long"
+          },
+          "S33": {
+            "main": "Drift",
+            "main_2": "steady to random"
+          },
+          "S34": {
+            "main": "Grit",
+            "main_2": "clean to crushed"
+          },
           "S35": {
             "main": "Scale",
             "main_2": "seven scales"
@@ -191,6 +207,22 @@
         "pos": "centre",
         "name": "Play",
         "labels": {
+          "S31": {
+            "main": "Tone",
+            "main_2": "dark to bright"
+          },
+          "S32": {
+            "main": "Length",
+            "main_2": "short to long"
+          },
+          "S33": {
+            "main": "Drift",
+            "main_2": "steady to random"
+          },
+          "S34": {
+            "main": "Grit",
+            "main_2": "clean to crushed"
+          },
           "S35": {
             "main": "Scale",
             "main_2": "seven scales"
@@ -252,6 +284,22 @@
         "pos": "down",
         "name": "Arp",
         "labels": {
+          "S31": {
+            "main": "Tone",
+            "main_2": "dark to bright"
+          },
+          "S32": {
+            "main": "Length",
+            "main_2": "short to long"
+          },
+          "S33": {
+            "main": "Drift",
+            "main_2": "steady to random"
+          },
+          "S34": {
+            "main": "Grit",
+            "main_2": "clean to crushed"
+          },
           "S35": {
             "main": "Scale",
             "main_2": "seven scales"

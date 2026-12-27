@@ -35,7 +35,8 @@ void Standalone::_pots(const uint8_t* controls) {
         const uint8_t v = controls[i];
         if (v == _pot[i]) continue;
         _pot[i] = v;
-        if (i < 5) _sound->Post(kControl, kFirstPot + i, v);
+        if (i == 0) _sound->Post(kControl, kEcho, v);
+        else if (i < 5) _sound->Post(kControl, kBright + i - 1, v); // tone, length, drift, grit
         else if (i == 5) {
             const uint8_t scale = v * 7 / 128;
             if (scale != _scale) _release_all(); // a held key would go on in the old scale

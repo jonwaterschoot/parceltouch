@@ -62,7 +62,54 @@ for (let key = 0; key < 48; key++) for (const octave of [0, 1, 2]) {
   e.x.message(0x90, key, octave); e.x.message(0xa0, key, 127);
   good(e.run(0.3), `key ${key}, octave ${octave}`);
   e.x.message(0x90, key, octave); e.x.message(0xa0, key, 0); e.run(0.7);
-  if (key >> 3 !== 2) check(e.run(0.2).peak < 0.002, `key ${key}, octave ${octave} goes on after a short tap`);
+  check(e.run(0.2).peak < 0.002, `key ${key}, octave ${octave} goes on after a short tap`);
+}
+// The four knobs without a game work on every instrument, and never let it clip.
+{
+  const [BRIGHT, LONG, DRIFT, GRIT] = [30, 31, 32, 33], names = ['tone', 'length', 'drift', 'grit'];
+  // Four seconds after one key, mono. What is heard: level, how bright, and how long.
+  function hear(instrument, knobs) {
+    const e = start(), out = new Float32Array(192000);
+    e.say(40, 1); e.say(20, 0);
+    for (const [k, v] of knobs) e.say(k, v);
+    e.run(0.4);
+    e.x.message(0x90, instrument * 8, 1); e.x.message(0xa0, instrument * 8, 80);
+    for (let i = 0; i < 1500; i++) out.set(new Float32Array(e.x.memory.buffer, e.x.process(128), 128), i * 128);
+    let power = 0, slope = 0, loudest = 0, last = 0;
+    out.forEach((v, i) => { power += v * v; if (i) slope += (v - out[i - 1]) ** 2; loudest = Math.max(loudest, Math.abs(v)); });
+    out.forEach((v, i) => { if (Math.abs(v) > loudest * 0.05) last = i; });
+    return { out, power, bright: Math.sqrt(slope / power), long: last / RATE, loudest };
+  }
+  for (let i = 0; i < 6; i++) {
+    const plain = hear(i, []), at = (k, v) => hear(i, [[k, v]]);
+    check(at(BRIGHT, 0).bright < plain.bright * 0.97 && at(BRIGHT, 127).bright > plain.bright * 1.4, `tone does little on instrument ${i}`);
+    check(at(LONG, 0).long < plain.long * 0.6 && at(LONG, 127).long > plain.long * 1.4, `length does little on instrument ${i}`);
+    const drift = at(DRIFT, 127), grit = at(GRIT, 127);
+    check(drift.out.reduce((s, v, n) => s + (v - plain.out[n]) ** 2, 0) > plain.power * 0.2, `drift does little on instrument ${i}`);
+    check(grit.bright > plain.bright * 1.5 && grit.power / plain.power > 0.3 && grit.power / plain.power < 4, `grit on instrument ${i}`);
+    // A game that takes over gets the clean sound back.
+    const e = start();
+    for (const k of [BRIGHT, LONG, DRIFT, GRIT]) e.say(k, 127);
+    e.say(40, 1); for (const k of [20, 21, 22, 23, 24]) e.say(k, 64); e.run(1);
+    const f = start(); f.say(40, 1); f.run(1);
+    e.say(50, 0); f.say(50, 0);
+    check(Math.abs(e.run(0.5).rms / f.run(0.5).rms - 1) < 0.01, 'the knobs still work after a game takes over');
+  }
+  // Fast, hard and overlapping, with each knob at its end: below 0.7, where the soft clip starts.
+  for (let i = 0; i < 6; i++) for (const knob of [-1, 0, 1, 2, 3]) {
+    const e = start();
+    e.say(40, 1); e.say(20, 0);
+    if (knob >= 0) e.say(30 + knob, 127);
+    let peak = 0;
+    for (let n = 0; n < 42; n++) { const key = i * 8 + n * 3 % 7; e.x.message(0x90, key, n / 14 | 0); e.x.message(0xa0, key, 127); peak = Math.max(peak, e.run(0.12).peak); }
+    check(peak < 0.7, `instrument ${i}, ${names[knob] || 'knobs in the middle'}: peak ${peak.toFixed(2)}`);
+  }
+  // The loop of the Spotykach goes round while its key is held.
+  const e = start();
+  e.say(40, 1); e.say(20, 0); e.x.message(0x90, 16, 1); e.x.message(0xd0, 16, 1); e.x.message(0xa0, 16, 20); e.run(8);
+  good(e.run(1), 'a held loop');
+  e.x.message(0xd0, 16, 0); e.run(0.5);
+  check(e.run(0.5).peak < 0.002, 'a loop goes on after its key is let go');
 }
 // Parts: taps and loops can each be silent, and 0 silences what still rings.
 {

@@ -93,11 +93,18 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 | S36 | Tempo of the phrases | None | Tempo: two notes to a beat |
 | P00 | None | None | Hold: goes on after you let go. Again to stop |
 | Left switch | None | Octave: low, middle, high | Same |
-| S30–S35 | As in the game, with all scales | Same | Same |
+| S30 | Echo | Same | Same |
+| S31 | Tone: dark to bright. As designed in the middle | Same | Same |
+| S32 | Length: notes die out sooner or later. As designed in the middle | Same | Same |
+| S33 | Drift: steady to random. Fully left is off | Same | Same |
+| S34 | Grit: clean, then warm, then crushed. Fully left is off | Same | Same |
+| S35 | Scale: all seven | Same | Same |
 | S37 | Volume | Same | Same |
 
 - **Harder taps last longer:** 2 to 15 notes of a phrase in the room, 0.06 to 2.7 seconds for a note. They do not get louder.
 - **The Audrey III goes on while you hold a pad**, in Play. After its length it slowly turns wilder, until you let go. At most four of its notes sound together: a fifth makes the oldest fade out.
+- **The Spotykach loops while you hold a pad**, in Play: slices of sound, every second one backwards. Drift brings in chance: another slice, another direction, an octave off, or cut into grains.
+- **S31 to S34 do the same on every instrument.** With the game they go back to the tone of one voice each.
 - **Room picks the instrument:** the last one you tapped is loaded in Play and Arp.
 - **After the game:** close the page and the device plays by itself again. If it stays silent, press RESET.
 
@@ -181,13 +188,13 @@ Everything starts from five voices. The first four belong to the parcels:
 | Pad | Round pluck or bass | Three sines (overtones 1, 2, 3) that start a little sharp |
 | Glitch | Stuttering error | Square wave in 70 ms pieces, with gaps |
 
-The studio instruments are combinations of those voices. Only the Audrey III has a sound of its own:
+The studio instruments are combinations of those voices. Only the Audrey III and the Spotykach have a sound of their own:
 
 | Instrument | The loose idea | One key on the Simple Touch, without a game |
 |---|---|---|
 | Audrey III | Feedback that takes over | A plucked string in a feedback loop. Hums first, then sings a higher overtone. Harder taps last longer and mix in a wilder version. A held pad keeps it going |
 | Simple Touch | A touch that plucks | Pad, with a quiet drop two octaves higher |
-| Spotykach | A loop that comes round | Brain, repeated twice, softer each time |
+| Spotykach | A loop of cut-up tape | Four slices of its own, in the tempo: a struck key, a bowed note, a bell, breath. Every second one plays backwards. S33 adds random slices, directions, octaves and grains. A held pad keeps it going |
 | DIY kit | First beeps | Drop, twice, 70 ms apart |
 | Guitar | A strum | Pad for the lowest string and three trees above it, 22 ms apart |
 | Rhythm box | A drum machine | Seven hits: two low pads, the glitch, a high brain and three drops |

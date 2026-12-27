@@ -14,7 +14,7 @@ namespace parceltouch {
 class Engine {
 public:
     static constexpr uint32_t kTableRate = 48000;
-    static constexpr size_t kTableSamples = (91200 + 28800 + 115200 + 62400 + 2 * 192001) * 3 + 20160;
+    static constexpr size_t kTableSamples = (91200 + 28800 + 115200 + 62400 + 86400 + 2 * 192001) * 3 + 20160;
     static constexpr size_t kMaxBlock = 128;
 
     // echo_size: at least 0.57 s of samples, or slow tempos get a shorter echo.
@@ -36,7 +36,7 @@ public:
     static int Semitone(uint8_t scale, int degree); // above the root
 
 private:
-    enum Kind : uint8_t { TREE, DROP, BRAIN, PAD, GLITCH, SCREAM, WILD, KINDS }; // the two screams go through the filters of TREE
+    enum Kind : uint8_t { TREE, DROP, BRAIN, PAD, GLITCH, TAPE, SCREAM, WILD, KINDS }; // the tape goes through the filters of BRAIN, the two screams through those of TREE
     static constexpr uint8_t kTuned = 4, kBuses = 5, kNotes = 64, kSongSlots = 4, kScreamKeys = 4, kNoKey = 255, kRiffKey = 128;
 
     struct Note {
@@ -56,6 +56,18 @@ private:
         bool held;       // goes on after hold
         float wild;      // 0 to 1, how much of the wild scream a key gets
         uint32_t order;  // counts up, to find the oldest
+        bool back;       // plays from its end to its start
+        bool shaped;     // from an instrument: the knobs for length and drift work on it
+        float shape;     // what the length knob makes of its level so far
+        float sway, sway_step; // turns, and turns per second
+    };
+    // The loop of a Spotykach key: slices of tape, one after the other.
+    struct Deck {
+        int degree;
+        uint8_t step;
+        bool on, held;
+        float next;      // samples until the next slice
+        uint32_t left;   // samples until it ends, when it is not held
     };
     struct Song {
         uint8_t kinds;   // one bit each
@@ -74,11 +86,15 @@ private:
     void _render(Kind k, uint8_t pitch, int16_t* out);
     static void _render_scream(Kind k, float hz, int16_t* out);
     static uint32_t _close_loop(int16_t* x, uint32_t end, float period);
-    void _play(Kind k, int semitone, float wait, float gain, int8_t song);
-    void _note(Kind k, int degree, float seconds, float gain = 1.f, int8_t song = -1);
+    Note* _play(Kind k, int semitone, float wait, float gain, int8_t song);
+    Note* _note(Kind k, int degree, float seconds, float gain = 1.f, int8_t song = -1);
     void _line(Kind k, const int8_t* degrees, uint8_t count, float gap, float wait, float gain);
     void _parcel(uint8_t parcel, int degree, float seconds);
     void _cue(uint8_t cue);
+    void _slice(int degree, uint8_t step, float wait, float hold, float gain);
+    void _run_decks(size_t size);
+    void _even_out();
+    void _grit_up(float* left, float* right, size_t size);
     void _phrase(uint8_t instrument, float wait);
     void _unwrap(uint8_t instrument);
     void _key_down(uint8_t key, uint8_t octave);
@@ -116,6 +132,7 @@ private:
     Note _notes[kNotes] = {};
     Song _songs[kSongSlots] = {};
     int8_t _now = 0; // the song that is not on its way out
+    Deck _decks[7] = {};
     uint8_t _key = kNoKey; // for the notes that start now
     int _melody = 2; // the last degree a tap played, so taps in a row form a line
 
@@ -123,6 +140,10 @@ private:
     float _tempo = 72.f;
     float _tone_to[kTuned] = {}, _tone[kTuned] = {};
     float _echo_to = 0.5f, _echo = 0.5f, _loops_to = 0.5f, _loops = 0.5f;
+    float _trim_to = 1.f, _trim = 1.f; // evens out what the tone knob adds
+    float _bright_to = 0.f, _bright = 0.f; // the upper half of the tone knob without a game
+    float _long = 0.5f, _drift = 0.f, _grit_to = 0.f, _grit = 0.f;
+    float _crush_at = 1.f, _crushed[2] = {};
     float _taps_on = 1.f, _songs_on = 1.f, _echo_on = 1.f;
 
     Filter _low[kTuned] = {}, _high[kTuned] = {}, _dull = {};
@@ -133,7 +154,7 @@ private:
     float _echo_time = 0.f;
     float _level = 0.f, _squeeze = 1.f, _limit = 1.f, _peak = 0.f;
     uint32_t _since_peak = 0; // samples
-    static constexpr size_t kAhead = 64; // 1.3 ms
+    static constexpr size_t kAhead = 144; // 3 ms
     float _ahead[kAhead][2]; // cleared in Init()
     size_t _ahead_at = 0;
 

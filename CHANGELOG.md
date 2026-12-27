@@ -4,7 +4,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-**Flash again** to hold notes of the Audrey III. On older firmware they fade out while you hold the pad.
+**Flash again** to hold notes of the Audrey III, and for the new Spotykach and the knobs S31 to S34 without a game. On older firmware held notes fade out, and those knobs each change one voice only.
 
 ### Standalone
 
@@ -13,6 +13,9 @@ Newest first. The game and the controller firmware share one version number, exp
 ### Simple Touch
 
 - Added holding notes of the Audrey III, in Play without a game: the feedback goes on until you let go, and slowly turns wilder. At most four notes sound together, a fifth makes the oldest fade out.
+- Changed S31 to S34 without a game: Tone, Length, Drift and Grit, the same on every instrument. With the game they still set the tone of one voice each.
+- Changed the Spotykach: a loop of slices in the tempo, some backwards, that goes on while you hold a pad. Drift adds random slices, octaves and grains.
+- Fixed the Simple Touch instrument being too loud and distorting when notes overlap. The guitar and the low drums are softer too, and the compressor reacts before a peak instead of after it.
 
 ### README
 
