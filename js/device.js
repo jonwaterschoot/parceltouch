@@ -5,6 +5,7 @@
   const MODES = ['press', 'push', 'listen'], MODE_NAMES = ['Pads play', 'Pads push over', 'Pads listen'];
   // Pads by what they do. P01 is hard to touch, so it does nothing. P03 to P09 follow the racks from left to right.
   const SLOT_PADS = [3, 4, 5, 6, 7, 8, 9, 0], UNDO = 2, HINT = 10, NEXT = 11;
+  const SWAP = 0, BAND = 2, LENGTH = 90; // in the studio. A Simple Touch sends no velocity to a game, so all its notes are fairly long
 
   PT.createDevice = function (game, sound, view, input, oled) {
     const g = game.state, R = PT.rules, B = PT.board, T = PT.TEMPO;
@@ -20,7 +21,7 @@
       { name: 'Tempo', turn: v => game.send('tempo', tempoAt(v)), text: () => `${g.tempo} beats per minute` },
       { name: 'Loops', what: ' level', turn: v => sound.loops(v) },
     ];
-    const state = { pads: new Array(12).fill('off'), pots: [0.5, 0.5, 0.5, 0.5, 0.5, 0, tempoPot(), 0.5], switches: [0, 2], on: false, sounds: false };
+    const state = { pads: new Array(12).fill('off'), pots: [0.5, 0.5, 0.5, 0.5, 0.5, 0, tempoPot(), 0.5], switches: [0, 2], on: false, sounds: false, keys: false };
     const said = i => pots[i].text ? pots[i].text() : Math.round(state.pots[i] * 100);
 
     let queued = false;
@@ -31,12 +32,15 @@
         queued = false;
         if (!canvas.offsetWidth) return; // hidden, or a small screen
         const s = g.state, last = R.stockOf(s), over = g.won || g.bankrupt || g.home, hints = view.hints();
-        const look = n => g.unwrapped || g.home ? (n >= 0 && n < game.kept() ? 'done' : 'off') : n < 0 || n >= last || over ? 'off' : g.held === n ? 'held' : s.slots[n].sealed ? 'done' : hints.includes(n) ? 'hint' : 'idle';
-        const use = { [UNDO]: !over && (g.acts.length > 0 || g.held >= 0), [HINT]: !over, [NEXT]: over || game.sendable() >= 0 };
-        state.pads = hit.map((on, pad) => on ? 'hit' : pad in use ? use[pad] ? 'idle' : 'off' : look(SLOT_PADS.indexOf(pad)));
+        const room = g.mine >= 0;
+        const look = n => n < 0 || n >= last || over ? 'off' : g.held === n ? 'held' : s.slots[n].sealed ? 'done' : hints.includes(n) ? 'hint' : 'idle';
+        const use = room ? { [SWAP]: true, [BAND]: true, [HINT]: false, [NEXT]: true } : { [UNDO]: !over && (g.acts.length > 0 || g.held >= 0), [HINT]: !over, [NEXT]: over || game.sendable() >= 0 };
+        state.pads = hit.map((on, pad) => on ? 'hit' : pad in use ? use[pad] ? 'idle' : 'off' : room ? SLOT_PADS.includes(pad) ? 'idle' : 'off' : look(SLOT_PADS.indexOf(pad)));
         B.draw(canvas, state);
         panel.labels[NEXT].textContent = !over && game.sendable() >= 0 ? 'Send' : 'Next';
-        $('modes').textContent = `${MODE_NAMES[state.switches[0]]}. ${soundFrom()}.`;
+        panel.labels[SWAP].textContent = room ? 'Swap' : 8;
+        panel.labels[BAND].textContent = room ? 'Band' : 'Undo';
+        $('modes').textContent = `${room ? 'Pads are notes' : MODE_NAMES[state.switches[0]]}. ${soundFrom()}.`;
         panel.show();
       });
     }
@@ -46,6 +50,7 @@
       const at = state.switches[1];
       if (at === 2 || !state.on) return at === 2 ? 'Sound from the computer' : 'Sound from the computer until a Simple Touch is connected';
       if (!state.sounds) return 'Sound from the computer: update the firmware for sound from the Simple Touch';
+      if (g.mine >= 0 && !state.keys) return 'Sound from the computer: the studio needs newer firmware on the Simple Touch';
       return at === 1 ? 'Taps from the Simple Touch, loops from the computer' : 'Sound from the Simple Touch';
     }
 
@@ -54,15 +59,21 @@
         if (hit[n] === on) return;
         hit[n] = on;
         draw();
+        const note = SLOT_PADS.indexOf(n);
+        if (!on && note >= 0 && note < 7) game.send('keyUp', note);
         if (on && $('intro').open) return $('intro').close(); // any pad starts the game
         if (!on || $('menu').open) return;
         if (view.skip()) return;
         const over = g.won || g.bankrupt || g.home;
+        if (g.mine >= 0 && n !== NEXT) {
+          if (n === SWAP) game.send('swap', 1); else if (n === BAND) game.send('band'); else if (note >= 0) game.send('keyDown', note, LENGTH);
+          return;
+        }
         if (n === UNDO) return game.send('undo');
         if (n === HINT) return game.send('hint');
         if (n === NEXT) return game.send(over ? 'next' : 'send'); // send does nothing without a mixed load
         const i = SLOT_PADS.indexOf(n);
-        if (i >= 0 && (g.unwrapped || g.home || (i < R.stockOf(g.state) && !over))) input.slot(i);
+        if (i >= 0 && i < R.stockOf(g.state) && !over) input.slot(i);
       },
       pot(i, v) {
         state.pots[i] = Math.max(0, Math.min(1, v));
@@ -73,19 +84,23 @@
       turnSwitch(i, at) {
         state.switches[i] = at;
         if (i === 0) input.base(MODES[at]); else sound.place(at);
-        tell(i === 0 ? MODE_NAMES[at] : soundFrom());
+        const octave = i === 0 && g.mine >= 0;
+        if (octave) game.send('octave', at);
+        tell(octave ? `Octave: ${['low', 'middle', 'high'][at]}` : i === 0 ? MODE_NAMES[at] : soundFrom());
         draw();
       },
       // The connected one has the sound engine. send gives it MIDI bytes.
-      canSound(send) {
+      // keys: its firmware also plays the instruments of the studio note by note.
+      canSound(send, keys) {
         if (state.sounds) return;
         state.sounds = true;
-        sound.device(send);
+        state.keys = keys;
+        sound.device(send, keys);
         oled.connect(send); // a board without an OLED ignores it
         draw();
       },
       connected(on) {
-        state.sounds = false;
+        state.sounds = state.keys = false;
         sound.device(null);
         oled.connect(null);
         const lost = state.on && !on;
@@ -99,11 +114,11 @@
 
     const panel = PT.createPanel($('controls'), canvas, {
       pots, value: i => state.pots[i], said, pot: device.pot, pad: device.pad,
-      switches: ['Left switch: what the pads do', 'Right switch: where the sound comes from'],
+      switches: ['Left switch: what the pads do, or the octave in the studio', 'Right switch: where the sound comes from'],
       flip: i => device.turnSwitch(i, (state.switches[i] + 1) % 3),
     });
     panel.labels.forEach((el, n) => { el.textContent = { [UNDO]: 'Undo', [HINT]: 'Hint', [NEXT]: 'Next' }[n] || SLOT_PADS.indexOf(n) + 1 || ''; });
-    game.on(e => { if (e.type === 'tempo') state.pots[6] = tempoPot(); draw(); });
+    game.on(e => { if (e.type === 'keyDown' || e.type === 'keyUp') return; if (e.type === 'tempo') state.pots[6] = tempoPot(); draw(); });
     new ResizeObserver(draw).observe(canvas);
     draw();
     return device;

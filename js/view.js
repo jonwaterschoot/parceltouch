@@ -94,7 +94,7 @@
         if (x.type === 'stock') { el.setAttribute('aria-label', `Stock, ${list || 'empty'}`); el.disabled = !x.items.length; }
       });
       const left = total() - s.done.length;
-      $('order').textContent = g.home ? `Studio: ${g.opened ? plural(game.kept(), 'instrument') : 'nothing here yet'}` : g.unwrapped ? capital(nameOf(before())) : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? l.won : `${l.name}: ${plural(left, unit())} to go`;
+      $('order').textContent = g.home ? `Studio: ${g.mine >= 0 ? nameOf(g.mine) : 'nothing here yet'}` : g.unwrapped ? capital(nameOf(g.mine)) : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? l.won : `${l.name}: ${plural(left, unit())} to go`;
       $('courier').style.left = (g.level + s.done.length / total()) * 100 / game.levels.length + '%';
       for (const [id, text] of [['delay', `${plural(s.delay, 'day')} late`], ['money', (s.money < 0 ? '-' : '') + euro(Math.abs(s.money))]]) {
         const el = $(id);
@@ -128,11 +128,20 @@
       if (g.home) for (const id of ['undo', 'push', 'throwOut', 'stock', 'hint', 'listen', 'restart', 'auto']) $(id).disabled = true; // the stage waits
       else $('restart').disabled = false;
       if (g.home) $('send').hidden = true;
+      const play = g.mine >= 0; // the pads of the instrument take the place of the buttons for the stage
+      $('keys').hidden = $('sound-of').hidden = !play;
+      for (const id of ['undo', 'push', 'throwOut', 'stock', 'hint', 'listen', 'restart', 'auto']) $(id).hidden = play;
+      if (play) {
+        $('keys').setAttribute('aria-label', `Notes of the ${nameOf(g.mine)}`);
+        $('band').setAttribute('aria-pressed', g.band);
+        $('band').firstChild.data = g.band ? 'Band on ' : 'Band off ';
+        [...$('octaves').children].forEach((el, i) => el.setAttribute('aria-pressed', i === g.octave));
+      }
       $('door').setAttribute('aria-pressed', inRoom());
       const entering = $('studio').hidden && inRoom();
       $('studio').hidden = !inRoom();
       if (inRoom()) furnish();
-      if (entering) lookAt(0);
+      if (entering) { lookAt(0); if (g.home && g.mine >= 0) reveal(g.mine); }
       return gained;
     }
     function say(text, glitch) {
@@ -238,8 +247,10 @@
       hint: e => e.act === 'push' ? `Knotted. Push ${slotName(e.from)} over.` : e.act === 'send' ? `Send ${slotName(e.from)} as it is.` : `Try ${slotName(e.from)} to ${slotName(e.to)}.`,
       arrived: () => `${plural(g.state.delay, 'day')} late, best so far ${g.best}. Something in the box is humming.`,
       unwrap: e => !e.stays ? `Another ${kinds[e.kind].name}. No room left, so it goes to a friend.` : before() < kinds.length ? kinds[e.kind].out : `Another ${kinds[e.kind].name}. It finds a place.`,
-      jam: e => `The ${kinds[e.kind].name} plays.`,
-      home: e => !e.on ? (g.won ? 'All sorted.' : 'Back to sorting.') : g.opened ? `Tap one to play it. Next: ${g.opened < places.length ? a(nameOf(g.opened)) : 'one for a friend'}.` : 'An empty table. Your first order will stand here.',
+      jam: e => `The ${kinds[e.kind].name} is yours. Play the pads below.`,
+      band: e => !e.on ? 'Only you play.' : game.others().length ? 'The other instruments play along.' : 'The creatures play along. More instruments join once you have them.',
+      octave: () => ['Low notes.', 'Middle notes.', 'High notes.'][g.octave],
+      home: e => !e.on ? (g.won ? 'All sorted.' : 'Back to sorting.') : g.opened ? `Pick an instrument and play. Next: ${g.opened < places.length ? a(nameOf(g.opened)) : 'one for a friend'}.` : 'An empty table. Your first order will stand here.',
     };
     // A short scene over the playing field. The next stage is already in place below it.
     let ride = null;
@@ -263,7 +274,8 @@
       })(t0);
     }
     // The studio behind the door. One picture that keeps moving, with a button on every instrument.
-    let act = { phase: 'shut', t0: 0, ms: 0 }, playing = -1, silent = 0, stands = '', follow = false;
+    let act = { phase: 'shut', t0: 0, ms: 0 }, stands = '', follow = false;
+    const until = [], held = new Set(); // when each instrument falls silent, and the notes that are down
     const { kinds, kindAt, places } = PT.collection, inRoom = () => g.arrived || g.home;
     const before = () => g.opened - (g.unwrapped ? 1 : 0); // parcels opened before the one in this scene
     const nameOf = n => kinds[kindAt(n)].name, a = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
@@ -273,11 +285,11 @@
       if (!inRoom()) return;
       const now = performance.now(), t = act.ms ? Math.min(1, (now - act.t0) / act.ms) : 1;
       if (t === 1 && act.phase === 'enter') act = { phase: 'shut', ms: 0 };
-      if (now > silent) playing = -1;
-      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? g.opened : before(), jam: playing });
+      const on = places.map((_, i) => i).filter(i => until[i] > now || (i === g.mine && held.size));
+      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? g.opened : before(), on });
       if (follow && look !== undefined) lookAt(look); // small screens show a part of the room
       if (t === 1) follow = false;
-      return t < 1 || playing >= 0;
+      return t < 1 || on.length > 0;
     }
     let painting = false;
     function animate() {
@@ -307,9 +319,13 @@
       const phase = g.home ? 'home' : g.unwrapped ? 'open' : 'shut';
       if (act.phase !== phase) act = { phase, ms: 0 };
       const at = (x, y, bw, bh, attrs) => `<button ${attrs} style="left:${(w / 2 + x) / w * 100}%;top:${y / S.H * 100}%;width:${bw / w * 100}%;height:${bh / S.H * 100}%"></button>`;
-      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Play the ${kinds[p.kind].name}"`)).join('')
+      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Take the ${kinds[p.kind].name}" aria-pressed="${i === g.mine}"`)).join('')
         : at(-22, 134, 44, 32, 'data-cmd="next" aria-label="Open the parcel"');
-      if (stands !== html) $('stands').innerHTML = stands = html; // only when it changed, so focus stays
+      if (stands !== html) { // only when it changed, and the focus stays
+        const at = [...$('stands').children].indexOf(document.activeElement);
+        $('stands').innerHTML = stands = html;
+        $('stands').children[at]?.focus({ preventScroll: true });
+      }
       paint();
     }
     // A mouse can drag the room sideways. Touch screens scroll it by themselves.
@@ -332,7 +348,22 @@
     const pop = (els, gap, rise) => still.matches || els.forEach((el, i) => el.animate([{ transform: `translateY(${rise})` }, { transform: 'none' }], { duration: 320, delay: i * gap, fill: 'backwards', easing: 'steps(6)' }));
     const capital = t => t && t[0].toUpperCase() + t.slice(1);
 
+    // Instrument i sounds for so many ms.
+    function sounds(i, ms) { until[i] = Math.max(until[i] || 0, performance.now() + ms); animate(); }
+    // Scrolls only when the instrument is out of sight.
+    function reveal(i) {
+      const b = $('studio'), px = b.scrollWidth / picture.width, p = places[i], w = kinds[p.kind].w, left = (picture.width / 2 + p.x) * px;
+      if (left < b.scrollLeft || left + w * px > b.scrollLeft + b.clientWidth) lookAt(p.x + w / 2);
+    }
+    // A note changes nothing but its key, and has to be quick.
+    function note(e) {
+      const on = e.type === 'keyDown';
+      if (on) { held.add(e.key); sounds(g.mine, 60 * 2 ** (e.length * 5.5 / 127)); } else held.delete(e.key);
+      $('notes').children[e.key].classList.toggle('hit', on);
+    }
+
     game.on(e => {
+      if (e.type === 'keyDown' || e.type === 'keyUp') return note(e);
       if (ride) stop();
       const moved = ['move', 'undo', 'throwOut', 'push'].includes(e.type);
       if (moved && !spot) remember(topParcel(e.from));
@@ -354,7 +385,7 @@
       if (e.type === 'level' && e.travel) play(g.level - 1, `Next: ${level().name}`, () => pop([...document.querySelectorAll('#racks .parcel')], 14, '-60px'));
       if (e.type === 'arrived') play(4, 'Knock knock', () => perform('enter', SCENES.enter));
       if (e.type === 'unwrap') perform('open', SCENES.unwrap);
-      if (e.type === 'jam') { playing = e.slot; silent = performance.now() + SCENES.jam; animate(); }
+      if (e.type === 'jam') { sounds(e.slot, SCENES.jam); reveal(e.slot); }
       if (e.type === 'won') pop([...document.querySelectorAll('.pack, .car, .houses')], 90, '-14%');
       const t = g.auto && ['pick', 'move'].includes(e.type) ? '' : text[e.type](e); // or the line would change on every beat
       if (t) say(e.type === 'wrong' ? t : capital(t), e.type === 'wrong');
@@ -376,6 +407,9 @@
     }, 120);
     // On click, not pointer down: the rest of the tap would reach the rack underneath.
     for (const el of [$('ride'), picture]) el.addEventListener('click', stop);
-    return { remember, topParcel, slotEl, skip: stop, hints: () => hintOn };
+    return { remember, topParcel, slotEl, skip: stop,
+      // The band: the first instrument of this kind in the room shows it.
+      light(kind, ms) { if (g.mine >= 0) sounds(places.findIndex(p => p.kind === kind), ms); },
+      hints: () => hintOn };
   };
 })(globalThis);

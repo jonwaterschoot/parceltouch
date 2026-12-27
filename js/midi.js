@@ -6,6 +6,9 @@
   // An iPad calls itself a Mac, but no Mac has a touch screen.
   const nav = root.navigator || {}, apple = /iPhone|iPad|iPod/.test(nav.userAgent) || (/Mac/.test(nav.platform) && nav.maxTouchPoints > 1);
 
+  // Two kinds of MIDI message have one byte less. A held key keeps its on or off in bit 6.
+  const short = ([a, b, c]) => a >> 4 === 0xc ? [a, b] : a >> 4 === 0xd ? [a, b | c << 6] : [a, b, c];
+
   // follow: only show what the Simple Touch does. It keeps playing by itself, and also sends its screen, to device.oled(ram).
   PT.createMidi = function (device, show, follow) {
     const permission = { sysex: !!follow }, ram = new Uint8Array(512);
@@ -18,7 +21,7 @@
       if (type === 0x90 || type === 0x80) { if (a >= NOTE && a < NOTE + 12) device.pad(a - NOTE, type === 0x90 && b > 0); }
       if (type !== 0xb0) return;
       if (a >= POT && a < POT + 8) device.pot(a - POT, b / 127);
-      if (a === HAS_SOUND) device.canSound(bytes => { if (output?.state === 'connected') output.send(bytes[0] >> 4 === 0xc ? bytes.slice(0, 2) : bytes); });
+      if (a === HAS_SOUND) device.canSound(bytes => { if (output?.state === 'connected') output.send(short(bytes)); }, b > 1);
       if (follow && a === INSTRUMENT) device.instrument(b);
       if (a === SWITCH || a === SWITCH + 1) device.turnSwitch(a - SWITCH, b < 43 ? 0 : b < 85 ? 1 : 2);
     }

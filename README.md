@@ -40,6 +40,10 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | Let the creatures play, or take over | Autoplay, or tap a rack to take over | `A` |
 | Tempo, 40 to 200 beats per minute | Tempo slider | `-`, `+` |
 | Visit the studio, or go back to the stage | Red door at the end of the line, or Menu | `D` |
+| In the studio: pick an instrument | Tap it | `←`, `→` |
+| In the studio: play it | Tap or hold a pad. Higher on the pad is a harder tap | `1` to `7`, with `Shift` for a hard tap |
+| In the studio: octave | Low, Middle, High | `↑`, `↓` |
+| In the studio: the others play along or not | Band | `B` |
 | Restart stage, next stage | Restart stage, Next stage | `R`, `N` |
 | Sound on or off, scales, full reset | Menu | `M` |
 
@@ -78,6 +82,18 @@ Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer
 | P02 | Undo | One move back | Note 38 |
 | P10 | Hint | Shows the next step | Note 46 |
 | P11 | Next | Next stage, or send a mixed load | Note 47 |
+
+In the studio some controls do something else:
+
+| Control | In the studio |
+|---|---|
+| P03–P09 | Notes 1 to 7 of the instrument in hand |
+| P00 | Next instrument |
+| P02 | Band on or off |
+| P11 | Back to the stage, or order again |
+| Left switch | Octave: low, middle, high |
+
+Notes from the pads all have the same length, because the Simple Touch sends no velocity to the game. With firmware 0.3.0 or older they sound from the computer.
 
 ### Without the game
 
@@ -220,7 +236,7 @@ The studio instruments are combinations of those voices. Only the Audrey III and
 | Guitar | A strum | Pad for the lowest string and three trees above it, 22 ms apart |
 | Rhythm box | A drum machine | Seven hits: two low pads, the glitch, a high brain and three drops |
 
-In the game's studio they play short phrases, mostly on one voice.
+In the game's studio your notes and the band use the same keys. A tap on an instrument plays a short phrase, mostly on one voice.
 
 The Audrey III comes closest to its namesake, because both build on a string with feedback. For the real thing, see Synthux Academy's code for its predecessor, the [Audrey II](https://github.com/Synthux-Academy/Audrey-II).
 
@@ -234,7 +250,8 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 - The studio is open at any time, through the red door or `D`. The stage waits as you left it.
 - Each run brings one instrument: Audrey III, Simple Touch, Spotykach, DIY kit, guitar, rhythm box, and then more of each. They fill three tables, stack up and hang on the wall. The studio holds 20. After that they walk on to a friend.
 - The room is wider than the screen. Swipe, scroll or drag it sideways.
-- Tap an instrument to hear it. `1` to `8`, or the rack pads on the Simple Touch, play the first eight.
+- The newest instrument is ready to play. Tap another one to pick it, and play the seven pads below the room. Harder taps last longer, and the Audrey III and the Spotykach go on while you hold a pad.
+- The other instruments play along: the lead changes every two bars, a rhythm box keeps the beat, and the tree and the brain hum below. **Band** turns them all off.
 - With reduced motion set on the device, the parcel opens without the scene.
 - The instruments are fan drawings. Their sounds are only loosely inspired by the real ones: [how they are made](#what-the-sounds-are).
 
@@ -253,6 +270,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `js/art.js` | Sprites, colours, background. Replace to change the look |
 | `js/studio.js` | The front door, the studio and the instruments in the parcel |
 | `js/collection.js` | Which instruments come, in what order, and where they stand |
+| `js/band.js` | What the other instruments play along in the studio |
 | `js/scales.js` | Scales and their prices |
 | `engine/` | Sound engine in C++: voices, melody, loops, echo, compressor. [How to build it](engine/README.md) |
 | `js/sound.js` | Tells the engine what happens in the game |
@@ -272,7 +290,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
 
-`rules.js`, `solver.js`, `levels.js`, `scales.js`, `collection.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Money is the exception: it moves in steps of €0.50, so count half euros there.
+`rules.js`, `solver.js`, `levels.js`, `scales.js`, `collection.js`, `band.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Money is the exception: it moves in steps of €0.50, so count half euros there.
 
 A controller calls the same commands as the keyboard. No stage has more than 8 racks and vehicles, so each has its own pad on the Simple Touch. Try it in the browser console:
 

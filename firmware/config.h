@@ -16,8 +16,9 @@ constexpr uint8_t kPots = 8, kFirstPot = 20;
 constexpr uint8_t kLeftSwitch  = 28; // S09/S10: 0 left, 64 centre, 127 right
 constexpr uint8_t kRightSwitch = 29; // S07/S08: 0 up, 64 centre, 127 down
 
-// Tells the game that this firmware has the sound engine, value 1. Older ones do not send it.
-constexpr uint8_t kHasSound = 30;
+// Tells the game that this firmware has the sound engine. Older ones do not send it.
+// 1: the messages of the game. 2: also the keys of the instruments, for the studio.
+constexpr uint8_t kHasSound = 30, kSoundVersion = 2;
 constexpr uint8_t kInstrument = 31; // the one that Play and Arp use, 0 to 5 as in js/collection.js
 
 // What the game sends for the sound is in ../engine/messages.h.
@@ -28,7 +29,7 @@ constexpr float kOutputLevel = 0.35f;
 // Received for the optional OLED, see display/screen.h and js/oled.js. A slot is sent whole: kShowSlot
 // empties it, then come its type and parcels. A parcel is one number, as in js/rules.js.
 enum Show : uint8_t {
-    kShowSlots = 70, // how many there are. In the studio: the instruments with a pad
+    kShowSlots = 70, // how many there are. In the studio: the notes, 7
     kShowSlot,       // 0 to 7: the next three are about this one
     kShowType,       // 0 rack, 1 vehicle, 2 the next house, plus 4 when packed
     kShowWants,      // the parcel it takes, label 3 for any label. 127 for a rack
