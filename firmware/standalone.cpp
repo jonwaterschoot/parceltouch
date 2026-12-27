@@ -20,8 +20,14 @@ void Standalone::Enter() {
 void Standalone::_release_all() {
     std::fill(_was, _was + kPads, false);
     std::fill(_scans, _scans + kPads, 0);
+    for (uint8_t k = 0; k < kKeys; k++) _let_go(k);
     _down = _set = 0;
     _at = kOff;
+}
+
+void Standalone::_let_go(uint8_t key) {
+    if (_held[key] != kOff) _sound->Post(kHold, _held[key], 0);
+    _held[key] = kOff;
 }
 
 void Standalone::_pots(const uint8_t* controls) {
@@ -65,7 +71,9 @@ void Standalone::_press(uint8_t pad) {
     }
     if (key < 0 || key >= kKeys) return;
     if (_mode == kPlay) { // sounds at once, the length follows when the velocity is known
-        _sound->Post(kKey, _instrument * 8 + key, _octave);
+        _held[key] = _instrument * 8 + key;
+        _sound->Post(kKey, _held[key], _octave);
+        _sound->Post(kHold, _held[key], 1);
         return;
     }
     if (!_down) { // the first finger starts a new set, on its own beat unless the arp runs
@@ -145,7 +153,10 @@ void Standalone::Process(const bool* pads, const float* velocity, const uint8_t*
             _lit_until[i] = now + 200;
         }
         const int key = i - kFirstKey;
-        if (!pads[i] && _was[i] && key >= 0 && key < kKeys) _down &= ~(1 << key);
+        if (!pads[i] && _was[i] && key >= 0 && key < kKeys) {
+            _down &= ~(1 << key);
+            _let_go(key);
+        }
         _was[i] = pads[i];
     }
     if (_mode == kArp) _arp(now);

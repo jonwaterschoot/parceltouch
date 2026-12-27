@@ -12,6 +12,7 @@ enum Status : uint8_t {
     kTempo   = 0xE0, // beats per minute: low 7 bits, high 7 bits
     // The instruments of the studio as keys. Only the firmware uses these, without a game.
     kKey     = 0x90, // instrument * 8 + step of the scale 0 to 6, then octave 0 to 2. Rings until its length comes
+    kHold    = 0xD0, // the same key, then 1: a scream goes on after its length, until 0. The others die out by themselves
     kLength  = 0xA0, // the same key, then how long it sounds, 0 to 127: 0.06 to 2.7 s
 };
 

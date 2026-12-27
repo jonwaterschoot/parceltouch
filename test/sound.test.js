@@ -99,6 +99,33 @@ for (const [knob, most] of [[64, 0.7], [127, 0.9]]) {
   }
   check(edge < 0.005, `long notes of the Audrey III crackle: ${edge.toFixed(4)}`);
 }
+// A held key of the Audrey III goes on evenly, stops after it is let go, and others die out by themselves.
+{
+  const hold = (e, key, on) => e.x.message(0xd0, key, on);
+  for (const octave of [0, 1, 2]) {
+    const e = start();
+    e.say(20, 0); // no echo
+    e.x.message(0x90, 2, octave); hold(e, 2, 1); e.x.message(0xa0, 2, 0);
+    e.run(8);
+    const levels = [1, 2, 3, 4].map(() => e.run(1).rms);
+    check(Math.min(...levels) > 0.02 && Math.max(...levels) / Math.min(...levels) < 1.05, `held key, octave ${octave}: ${levels.map(v => v.toFixed(3))}`);
+    hold(e, 2, 0); e.run(1.2);
+    check(e.run(0.5).peak < 0.002, `octave ${octave} goes on after the key is let go`);
+  }
+  const e = start();
+  for (let key = 0; key < 7; key++) { e.x.message(0x90, key, 1); hold(e, key, 1); e.x.message(0xa0, key, 127); e.run(0.3); }
+  const { peak } = e.run(10);
+  check(peak > 0.1 && peak < 0.7, `7 held keys: peak ${peak.toFixed(2)}`);
+  for (let key = 0; key < 7; key++) hold(e, key, 0);
+  e.run(6);
+  check(e.run(0.5).peak < 0.002, 'something goes on after 7 keys are let go');
+  const pluck = start();
+  pluck.x.message(0x90, 8, 1); hold(pluck, 8, 1); pluck.x.message(0xa0, 8, 127); pluck.run(8);
+  check(pluck.run(0.5).peak < 0.002, 'a held pluck goes on');
+  const taken = start();
+  taken.x.message(0x90, 0, 1); hold(taken, 0, 1); taken.x.message(0xa0, 0, 127); taken.run(4); taken.say(40, 3); taken.run(6);
+  check(taken.run(0.5).peak < 0.002, 'a held key goes on after a game takes over');
+}
 // The tempo is exact, and a second engine falls in step with the first.
 {
   const a = start(), b = start();

@@ -29,7 +29,7 @@ npm test
 
 ## How it works
 
-- Every voice is calculated once, at three pitches, into 4.5 MB of memory. A note only plays that back.
+- Every voice is calculated once, at three pitches, into 4.1 MB of memory. A note only plays that back.
 - The Audrey III is a plucked string in a feedback loop, [described below](#audrey-iii). It hums first and climbs to a scream after 1 to 2 seconds. How long a note lasts decides how far it gets. There is a gentle and a wild one, both started by every key: the harder the tap, the more of the wild one is heard.
 - The browser and the Simple Touch get the same messages. Message 40 says which parts each of them plays: taps, loops, audio input.
 - Both engines follow the same bars. The browser sends message 43 on every bar, and the Simple Touch shifts by up to a few ms to match.
@@ -70,6 +70,10 @@ A string in a loop with feedback, in `_render_scream()`. Its numbers are in `kSc
 6. **Wall:** soft distortion, then two low-pass filters in a row, so it sounds like it comes from the next room.
 
 A key starts both versions. Its length sets the mix: gentle only up to about a third of the range, then more and more wild.
+
+**Holding:** each table lasts 4 seconds. After that the last second or so repeats, five turns of the wobble long. `_close_loop()` finds the length where the waves line up best and blends the end into the start of that part. A key held past its length turns fully wild in up to 6 seconds, and fades out over 0.9 seconds when it is let go.
+
+**Limit:** at most four keys at once, `kScreamKeys` in `engine.h`. The next one fades out the oldest, also when it is still held.
 
 ### Instruments
 
