@@ -6,10 +6,6 @@ Plans for ParcelTouch, without dates. Finished work moves to the [changelog](CHA
 
 - **Community directory:** an entry, so the firmware shows up in the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/), playable in the browser.
 - **Audrey III:** a held pad keeps the feedback going instead of fading out. A limit on the notes that sound together keeps many held pads under control.
-- **Images**, in `img/`:
-  - The game and its mood, for the README.
-  - Two label guides for the README: one for the game, one for standalone mode.
-  - A social preview, to be set by hand in the GitHub settings.
 
 ## Open questions
 
