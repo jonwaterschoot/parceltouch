@@ -37,7 +37,10 @@
   #controls,.follow #controls,#player,#side,#display{grid-area:auto}
   #display{order:-2}#player{order:-1;grid-template-columns:60px minmax(0,1fr);text-align:left;justify-items:start;gap:0 12px;width:100%;align-items:center;min-height:72px}
   #portrait{width:60px;height:72px;grid-row:1/3}#player:has(p:empty) #portrait{grid-row:1}
-  #side .keys{display:none}
+  #side .keys,.follow #player,#display span{display:none}
+  .follow .knob[aria-orientation=vertical] span{margin-top:5px}
+  #controls #portrait{position:absolute;left:50%;top:51.6%;translate:-50% -50%;height:14.4%;width:auto;pointer-events:none}
 }
 .on-pad{image-rendering:pixelated;filter:drop-shadow(0 0 0 var(--d))}
 @media(max-width:400px){.alone .swap svg{display:none}}
+@media(max-width:480px){.can-fill.alone .swap svg{display:none}.can-fill.alone .swap a{padding-inline:8px}.can-fill h1{font-size:17px}}

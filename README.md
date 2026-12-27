@@ -6,7 +6,7 @@ A calm parcel sorting puzzle for the browser, played while you wait for an order
 
 I'm Jon, aka **jonwtr** on socials and on Discord. ParcelTouch is my own community project, not an official Synthux product.
 
-Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. **Standalone** at the top swaps the game for a [playable Simple Touch](#standalone-in-the-browser). The pixel fonts load from Google Fonts and fall back to a monospace font offline.
+Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. On an Android phone, the button with four corners at the top hides the browser's bars. **Standalone** at the top swaps the game for a [playable Simple Touch](#standalone-in-the-browser). The pixel fonts load from Google Fonts and fall back to a monospace font offline.
 
 ## The parcel world
 
@@ -139,7 +139,7 @@ Few boards have an OLED. An Android phone, a tablet or a computer can show the s
 3. Press **My Simple Touch** and allow MIDI. After that the page connects by itself.
 
 - The Simple Touch keeps playing by itself, and the sound comes out of the Simple Touch. The page follows its pads, knobs and switches.
-- Tap the screen on the page for full screen. The phone stays awake while it is connected.
+- Tap the screen on the page to see only that, as large as it goes. The phone stays awake while it is connected.
 - **Browser** goes back to playing on the page. Without a cable that happens by itself.
 - iPhones and iPads cannot connect. Use Chrome on a PC or Mac.
 - If the page says that no screen arrives, [install](#install) the newest firmware.
@@ -267,6 +267,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `simple-touch-labels.json` | Control labels and MIDI numbers for the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/) |
 | `img/drawing.svg` | The pixel art Simple Touch for that library, drawn from `js/board.js` by `npm run panel`. Do not edit |
 | `img/*.png` | The pictures in this README and the social preview. Taken by `npm run pictures` from `tools/pictures.html` |
+| `js/full.js` | The full screen button on Android |
 | `js/intro.js` | The intro. Its text is in `index.html`, its picture in `js/art.js` |
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |

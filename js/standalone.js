@@ -129,9 +129,12 @@
 
   // The board fills the height that is left, in whole screen pixels, so its pixels stay square.
   function fit() {
-    const small = innerWidth <= 720, display = following ? $('display').offsetHeight + 24 : 0, dots = devicePixelRatio || 1;
-    const high = (innerHeight - document.querySelector('header').offsetHeight - display - (small ? 96 : 32)) / 160, wide = (innerWidth - (small ? 24 : 420)) / 100;
-    const u = Math.max(2.8, Math.floor(Math.min(high, wide, 6) * dots) / dots), zoom = Math.round(u * dots * 0.35) / dots;
+    const small = innerWidth <= 720, inside = small && following;
+    // On a phone that shows a real one, the instrument stands where the small OLED was, so that all fits in one view.
+    if (inside) $('controls').append($('portrait')); else $('player').prepend($('portrait'));
+    const display = following ? $('display').offsetHeight + (small ? 12 : 24) : 0, dots = devicePixelRatio || 1;
+    const high = (innerHeight - document.querySelector('header').offsetHeight - display - (inside ? 16 : small ? 96 : 32)) / 160, wide = (innerWidth - (small ? 24 : 420)) / 100;
+    const u = Math.max(inside ? 2.4 : 2.8, Math.floor(Math.min(high, wide, 6) * dots) / dots), zoom = Math.round(u * dots * 0.35) / dots;
     document.body.style.setProperty('--u', u + 'px');
     pictures.forEach((c, i) => { c.style.width = kinds[i].w * zoom + 'px'; });
   }
@@ -160,7 +163,7 @@
       $('controls').inert = on;
       $('display').hidden = !on;
       if (on) $('display').prepend($('oled')); else $('controls').append($('oled'));
-      if (!on && document.fullscreenElement) document.exitFullscreen();
+      if (!on && document.fullscreenElement === $('display')) document.exitFullscreen();
       firmware?.rest(on);
       $('status').hidden = on;
       if (on) {
@@ -183,7 +186,7 @@
     try { lock = await navigator.wakeLock?.request('screen'); if (!following) awake(); } catch { /* battery saver: the phone may go dark */ }
   }
   document.addEventListener('visibilitychange', () => { if (following && !document.hidden) awake(); });
-  const midi = PT.createMidi(real, text => { if (asked || following) tell(following ? 'This page follows your Simple Touch. The sound comes out of the Simple Touch.' : text); }, true);
+  const midi = PT.createMidi(real, text => { if (asked || following) tell(following ? 'This page follows your Simple Touch. The sound comes out of the Simple Touch. Tap the big screen to see only that.' : text); }, true);
   const places = ['Browser', 'My Simple Touch'].map((textContent, i) => {
     const el = make('button', { textContent });
     el.addEventListener('click', () => {
@@ -197,7 +200,7 @@
   });
   const where = () => places.forEach((el, i) => el.setAttribute('aria-pressed', following === !!i));
   where();
-  $('display').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else $('display').requestFullscreen?.().catch(() => {}); });
+  $('display').addEventListener('click', () => { if (document.fullscreenElement === $('display')) document.exitFullscreen(); else $('display').requestFullscreen?.().catch(() => {}); });
 
   const say = text => { $('status').textContent = text; };
   let shown = false;
