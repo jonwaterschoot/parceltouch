@@ -22,6 +22,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed P10 and P11 without a game: they no longer pick the instrument. Room does.
 - Changed the Spotykach: a loop of slices in the tempo, some backwards, that goes on while you hold a pad. Drift adds random slices, octaves and grains. Its noise is soft, and different each time.
 - Fixed the Simple Touch instrument being too loud and distorting when notes overlap. The guitar and the low drums are softer too, and the compressor reacts before a peak instead of after it.
+- Added the name ParcelTouch, the owl and a tree creature to the pixel art Simple Touch in the Simple Touch library, and an outline around it.
 
 ### README
 
