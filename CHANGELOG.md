@@ -12,6 +12,10 @@ Newest first. The game and the controller firmware share one version number, exp
 
 - Changed the page on a phone that shows a real Simple Touch: the big screen and the whole Simple Touch fit in one view, with the instrument between the knobs. The names of the faders stay inside the frame.
 
+### Simple Touch library
+
+- Added ParcelTouch to the [Synthux community directory](https://synthux-academy.github.io/community-instruments/), and so to the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/). A listing, not an endorsement by Synthux.
+
 ## 0.3.0 (2026-12-27)
 
 **Flash again** to use your phone as the screen, to hold notes of the Audrey III, and for the new Spotykach and the knobs S31 to S34 without a game. On older firmware held notes fade out, and those knobs each change one voice only. The new audio input and faders need it too.
