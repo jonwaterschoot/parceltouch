@@ -2,11 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 using namespace daisy;
 using namespace parceltouch;
 
 static constexpr uint8_t kUnsent = 0xFF; // no MIDI value, so the next pass sends the real one
+static constexpr uint32_t kFrameMs = 8; // between two parts of the screen, so all of it takes 64 ms
 static constexpr uint8_t kChannelBits = kMidiChannel - 1;
 
 void ControllerUI::Init(DaisySeed& hw, Sound& sound) {
@@ -34,6 +36,7 @@ void ControllerUI::Init(DaisySeed& hw, Sound& sound) {
 void ControllerUI::Process(DaisySeed& hw) {
     const uint32_t now = System::GetNow();
     _receive();
+    if (_followed && static_cast<int32_t>(now - _follow_until) > 0) { _followed = false; _oled.Mirror(false); }
     if (now - _last_scan >= kPadScanMs) {
         _last_scan = now;
         _oled.WaitIdle(); // the touch chip needs the bus
@@ -45,15 +48,15 @@ void ControllerUI::Process(DaisySeed& hw) {
             for (uint8_t i = 0; i < kPads; i++) velocity[i] = _touch.pads().Velocity(i);
             _alone.Process(_pad_now, velocity, _cc_now, now);
         }
-        if (_oled.Present()) {
-            _show_moves(now);
+        _show_moves(now);
+        if (_oled.Drawing()) {
             _screen.Draw(_oled, now);
             _oled.Service();
         }
     }
     _read_pots();
     _read_switches();
-    _send_next();
+    _send_next(now);
     _show_led(hw, now);
 }
 
@@ -61,7 +64,10 @@ void ControllerUI::_receive() {
     _midi.Listen();
     while (_midi.HasEvents()) {
         MidiEvent e = _midi.PopEvent();
-        if (e.type == ControlChange && e.data[0] == kAskAll) _resend_all();
+        if (e.type == SystemCommon) {
+            if (e.sc_type == SystemExclusive && e.sysex_message_len == sizeof(kFollow) && !std::memcmp(e.sysex_data, kFollow, sizeof(kFollow)))
+                _follow(System::GetNow());
+        } else if (e.type == ControlChange && e.data[0] == kAskAll) _resend_all();
         else if (e.type == ControlChange && e.data[0] == kBye) {
             if (_game) _alone.Enter();
             _game = false;
@@ -87,6 +93,15 @@ void ControllerUI::_resend_all() {
     std::fill(_cc_sent, _cc_sent + kControls, kUnsent);
 }
 
+// Every request gets everything again, because a message that is lost over USB is not reported.
+void ControllerUI::_follow(uint32_t now) {
+    _followed = true;
+    _follow_until = now + kFollowMs;
+    _oled.Mirror(true);
+    _pad_again = (1 << kPads) - 1;
+    _resend_all();
+}
+
 void ControllerUI::_read_pots() {
     for (uint8_t i = 0; i < kPots; i++) {
         // AnalogControl's own smoothing does nothing at this rate, so it happens here.
@@ -104,6 +119,7 @@ void ControllerUI::_read_switches() {
     _cc_now[kPots]     = left == Switch3::POS_DOWN ? 0 : left == Switch3::POS_UP ? 127 : 64;
     _cc_now[kPots + 1] = right == Switch3::POS_UP ? 0 : right == Switch3::POS_DOWN ? 127 : 64;
     _cc_now[kPots + 2] = 1;
+    _cc_now[kPots + 3] = _alone.Instrument();
 }
 
 // Names the control that moved last on the OLED. A pot counts as moved after 2 of 127 steps.
@@ -123,10 +139,13 @@ void ControllerUI::_show_moves(uint32_t now) {
 }
 
 // Sends one change per call. Messages sent back to back can get lost while USB is busy.
-void ControllerUI::_send_next() {
-    static constexpr uint8_t others[3] = { kLeftSwitch, kRightSwitch, kHasSound };
+// A part of the screen is long, so the next message waits a little more, and it goes only when nothing else does.
+void ControllerUI::_send_next(uint32_t now) {
+    static constexpr uint8_t others[4] = { kLeftSwitch, kRightSwitch, kHasSound, kInstrument };
+    if (_followed && now - _frame_at < 3) return;
     for (uint8_t i = 0; i < kPads; i++) {
-        if (_pad_now[i] == _pad_sent[i]) continue;
+        if (_pad_now[i] == _pad_sent[i] && !(_pad_again & (1 << i))) continue;
+        _pad_again &= ~(1 << i);
         uint8_t msg[3] = { static_cast<uint8_t>((_pad_now[i] ? 0x90 : 0x80) | kChannelBits),
                            static_cast<uint8_t>(kFirstNote + i),
                            _pad_now[i] ? kVelocity : uint8_t(0) };
@@ -143,6 +162,12 @@ void ControllerUI::_send_next() {
         _cc_sent[i] = _cc_now[i];
         return;
     }
+    if (!_followed || now - _frame_at < kFrameMs) return;
+    uint8_t frame[synthux::Oled::kFrameBytes];
+    const int size = _oled.Frame(frame);
+    if (!size) return;
+    _midi.SendMessage(frame, size);
+    _frame_at = now;
 }
 
 // On while a pad is touched, 2 blinks when the touch chip does not answer.

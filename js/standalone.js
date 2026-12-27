@@ -1,4 +1,5 @@
 /* The standalone page: the firmware plays by itself on a drawn Simple Touch, as a real one does without a game.
+   With a real one connected, the page is its display instead: it follows the controls and shows the screen.
    What the pads do is in firmware/standalone.cpp. This file only passes on what you touch, and labels it. */
 {
   const PT = globalThis.PT, B = PT.board, S = PT.studio, $ = id => document.getElementById(id);
@@ -13,6 +14,7 @@
   const POTS = ['Echo', 'Tone', 'Length', 'Drift', 'Grit', 'Scale', 'Volume', 'Tempo'].map(name => ({ name }));
   const kinds = PT.collection.kinds;
   const pots = [0.35, 0.5, 0.5, 0.25, 0, 0, 0.8, 0.5], switches = [1, ROOM], hit = new Array(12).fill(false);
+  let following = false, own = null; // own: the screen of the firmware in the browser
   let firmware = null, instrument = 0, led = false, loud = 0, tick = 0;
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -36,19 +38,19 @@
   function pad(n, on, force) {
     if (hit[n] === on) return;
     hit[n] = on;
-    firmware?.pad(n, on, force);
-    // The firmware keeps the same choice, but only shows it on its screen.
-    if (on && firmware && mode() === ROOM && kinds[KEYS.indexOf(n)]) instrument = KEYS.indexOf(n);
+    if (!following) firmware?.pad(n, on, force);
+    // The firmware keeps the same choice, but only shows it on its screen. A real one also tells which it is.
+    if (on && firmware && !following && mode() === ROOM && kinds[KEYS.indexOf(n)]) instrument = KEYS.indexOf(n);
     draw();
   }
   function pot(i, v) {
     pots[i] = Math.max(0, Math.min(1, v));
-    firmware?.pot(i, pots[i]);
+    if (!following) firmware?.pot(i, pots[i]);
     draw();
   }
   function flip(i, at) {
     switches[i] = at;
-    firmware?.flip(i, at);
+    if (!following) firmware?.flip(i, at);
     draw();
   }
 
@@ -66,7 +68,8 @@
       });
       panel.show();
       picks.forEach((list, i) => list.forEach((el, at) => el.setAttribute('aria-pressed', switches[i] === at)));
-      picks[0].forEach(el => { el.disabled = mode() === ROOM; });
+      picks[0].forEach(el => { el.disabled = following || mode() === ROOM; });
+      picks[1].forEach(el => { el.disabled = following; });
       $('what').textContent = MODES[mode()][1];
       $('name').textContent = kinds[instrument].name[0].toUpperCase() + kinds[instrument].name.slice(1);
       portrait();
@@ -74,23 +77,23 @@
   }
   // The instrument stands on its feet and hops while it sounds.
   function portrait() {
-    const lit = loud > 0.02 && !still.matches;
+    const lit = (following ? hit.some((on, n) => on && uses(n)) : loud > 0.02) && !still.matches;
     S.portrait($('portrait'), instrument, { eyes: true, walk: lit, lit, hop: lit && tick % 4 < 2, T: still.matches ? 0 : tick });
   }
   setInterval(() => { if (document.hidden || still.matches) return; tick++; portrait(); }, 110);
 
   function screen(ram) {
     const c = $('oled').getContext('2d');
-    c.clearRect(0, 0, 512, 128);
+    c.clearRect(0, 0, 1024, 256);
     c.fillStyle = '#dff1ff';
-    for (let y = 0; y < 32; y++) for (let x = 0; x < 128; x++) if (ram[(y >> 3) * 128 + x] >> (y & 7) & 1) c.fillRect(x * 4, y * 4, 3.4, 3.4);
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 128; x++) if (ram[(y >> 3) * 128 + x] >> (y & 7) & 1) c.fillRect(x * 8, y * 8, 7, 7);
   }
 
   // Keys by place, so that they also work on a French or Belgian keyboard.
   const keyPad = e => { const d = /^(?:Digit|Numpad)([1-7])$/.exec(e.code); return d ? KEYS[d[1] - 1] : { h: HOLD, o: ORDER, i: INPUT, e: EXCITER }[e.key.toLowerCase()] ?? -1; };
   const down = new Map();
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey || (/^Arrow/.test(e.key) && e.target.closest?.('[role=slider],[type=radio]'))) return;
+    if (following || e.ctrlKey || e.metaKey || e.altKey || (/^Arrow/.test(e.key) && e.target.closest?.('[role=slider],[type=radio]'))) return;
     const m = 'rpa'.indexOf(e.key.toLowerCase()), n = keyPad(e), up = { ArrowUp: 1, ArrowDown: -1 }[e.key];
     if (n < 0 && m < 0 && !up) return;
     e.preventDefault();
@@ -99,7 +102,7 @@
   });
   addEventListener('keyup', e => { if (down.has(e.code)) { pad(down.get(e.code), false, 0); down.delete(e.code); } });
   // Nothing may stay held: some notes go on for as long as their pad is down.
-  const release = () => { down.clear(); hit.forEach((_, n) => pad(n, false, 0)); };
+  const release = () => { if (following) return; down.clear(); hit.forEach((_, n) => pad(n, false, 0)); };
   for (const x of ['blur', 'pagehide']) addEventListener(x, release);
   document.addEventListener('visibilitychange', release);
 
@@ -126,8 +129,8 @@
 
   // The board fills the height that is left, in whole screen pixels, so its pixels stay square.
   function fit() {
-    const small = innerWidth <= 720, dots = devicePixelRatio || 1;
-    const high = (innerHeight - document.querySelector('header').offsetHeight - (small ? 96 : 32)) / 160, wide = (innerWidth - (small ? 24 : 420)) / 100;
+    const small = innerWidth <= 720, display = following ? $('display').offsetHeight + 24 : 0, dots = devicePixelRatio || 1;
+    const high = (innerHeight - document.querySelector('header').offsetHeight - display - (small ? 96 : 32)) / 160, wide = (innerWidth - (small ? 24 : 420)) / 100;
     const u = Math.max(2.8, Math.floor(Math.min(high, wide, 6) * dots) / dots), zoom = Math.round(u * dots * 0.35) / dots;
     document.body.style.setProperty('--u', u + 'px');
     pictures.forEach((c, i) => { c.style.width = kinds[i].w * zoom + 'px'; });
@@ -138,11 +141,69 @@
   PT.art.scene($('scene'), 0, 0);
   draw();
 
+  // A real Simple Touch over USB. It keeps playing by itself: this page only listens, and asks for the screen.
+  let asked = false, seen = false, late = 0, lock = null;
+  const tell = text => { $('linked').textContent = text; };
+  const real = {
+    pad, pot, turnSwitch: flip, canSound() {},
+    instrument(i) { if (kinds[i]) { instrument = i; draw(); } },
+    oled(ram) { seen = true; screen(ram); },
+    connected(on) {
+      clearTimeout(late);
+      if (on === following) return;
+      release();
+      if (on) { firmware?.input(null); if (sources[1]) sources.forEach((el, i) => el.setAttribute('aria-pressed', !i)); $('heard').textContent = ''; }
+      following = on;
+      hit.fill(false);
+      led = seen = false;
+      document.body.classList.toggle('follow', on);
+      $('controls').inert = on;
+      $('display').hidden = !on;
+      if (on) $('display').prepend($('oled')); else $('controls').append($('oled'));
+      if (!on && document.fullscreenElement) document.exitFullscreen();
+      firmware?.rest(on);
+      $('status').hidden = on;
+      if (on) {
+        screen(new Uint8Array(512));
+        late = setTimeout(() => { if (!seen) tell('Connected, but no screen arrives. This needs the newest firmware: install it with the link below.'); }, 3000);
+      } else { // the browser goes on where the real one stopped
+        if (own) screen(own);
+        pots.forEach((v, i) => firmware?.pot(i, v));
+        switches.forEach((at, i) => firmware?.flip(i, at));
+      }
+      awake();
+      where();
+      fit();
+      draw();
+    },
+  };
+  // A display must not go dark. The browser lets go of the lock whenever the page is hidden.
+  async function awake() {
+    if (!following) { lock?.release(); lock = null; return; }
+    try { lock = await navigator.wakeLock?.request('screen'); if (!following) awake(); } catch { /* battery saver: the phone may go dark */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (following && !document.hidden) awake(); });
+  const midi = PT.createMidi(real, text => { if (asked || following) tell(following ? 'This page follows your Simple Touch. The sound comes out of the Simple Touch.' : text); }, true);
+  const places = ['Browser', 'My Simple Touch'].map((textContent, i) => {
+    const el = make('button', { textContent });
+    el.addEventListener('click', () => {
+      asked = !!i;
+      if (i) return midi.connect();
+      midi.close();
+      tell('');
+    });
+    $('place').append(el);
+    return el;
+  });
+  const where = () => places.forEach((el, i) => el.setAttribute('aria-pressed', following === !!i));
+  where();
+  $('display').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else $('display').requestFullscreen?.().catch(() => {}); });
+
   const say = text => { $('status').textContent = text; };
   let shown = false;
   PT.startFirmware(pots, switches, {
-    oled(ram) { screen(ram); if (!shown) { shown = true; say(''); } },
-    led(on) { led = on; draw(); },
+    oled(ram) { own = ram; if (!following) screen(ram); if (!shown) { shown = true; say(''); } },
+    led(on) { if (!following) { led = on; draw(); } },
     level(peak) { loud = peak; },
     error: text => say(`The firmware stopped: ${text}`),
   }).then(f => {
@@ -150,6 +211,7 @@
     sources.forEach(el => { el.disabled = false; });
     pots.forEach((v, i) => f.pot(i, v)); // moved while it loaded
     switches.forEach((at, i) => f.flip(i, at));
-    if (!shown) say('Tap a pad to switch it on');
+    f.rest(following);
+    if (!shown && !following) say('Tap a pad to switch it on');
   }, e => { console.warn(e); say('The firmware could not load. It needs an internet connection and a recent browser. Reload to try again.'); });
 }

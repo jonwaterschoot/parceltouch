@@ -30,6 +30,18 @@ A 128 × 32 SSD1306 on I2C, wired as for [TouchSpore](https://github.com/jonwate
 
 Without a game: the instrument and mode on top, the pads as boxes, and a bar for how hard the last tap was. In Arp, a line under a note means it is in the set, and a square at the top right means Hold is on.
 
+### The screen on a phone or computer
+
+The [standalone page](../README.md#your-phone-as-the-screen) shows the same picture, with or without an OLED fitted.
+
+| Message | Direction | Bytes |
+|---|---|---|
+| Request | Page to board, every second | `F0 7D 50 54 01 7E F7` |
+| Screen | Board to page, on change | `F0 7D 53 4F 01 <page> <column> <data> F7`, 64 columns of 8 rows. The format of [simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web#live-link) |
+| Instrument | Board to page, on change | CC 31, 0 to 5: the one that Play and Arp use |
+
+A request also brings back all pads, knobs and switches, as the usual notes and CCs. Ten seconds after the last request, the board stops sending its screen. A request does not end play without a game.
+
 ## Build
 
 Needs the [Daisy toolchain](https://github.com/electro-smith/DaisyToolchain). On Windows, run these in Git Bash, inside `firmware/`:

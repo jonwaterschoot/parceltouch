@@ -21,6 +21,7 @@ public:
     // Once per pad scan. pads: touched or not. velocity: 0 to 1, right from the 5th scan of a touch on.
     // controls: 8 pots, then the left and right switch, all 0 to 127.
     void Process(const bool* pads, const float* velocity, const uint8_t* controls, uint32_t now);
+    uint8_t Instrument() const { return _instrument; }
 
 private:
     NOCOPY(Standalone)

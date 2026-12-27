@@ -89,14 +89,38 @@ void Oled::_send(int c) {
 }
 
 void Oled::Service() {
-    if (!_present || _busy) return;
+    if (!Drawing() || _busy) return;
     for (int i = 0; i < kChunks; i++) {
         const int c = (_next + i) % kChunks;
         if (!(_stale & (1u << c)) && std::memcmp(&_fb[c * kChunk], &_sent[c * kChunk], kChunk) == 0) continue;
-        _send(c);
+        if (_present) _send(c);
+        else {
+            std::memcpy(&_sent[c * kChunk], &_fb[c * kChunk], kChunk);
+            _stale = _stale & ~(1u << c);
+        }
+        if (_mirror) _web |= 1u << c;
         _next = (c + 1) % kChunks;
         return;
     }
+}
+
+int Oled::Frame(uint8_t* f) {
+    if (!_web) return 0;
+    while (!(_web & (1u << _web_next))) _web_next = (_web_next + 1) % kChunks;
+    const int c = _web_next;
+    _web &= ~(1u << c);
+    _web_next = (c + 1) % kChunks; // takes turns, like the panel
+    const uint8_t head[] = { 0xF0, 0x7D, 0x53, 0x4F, 0x01, static_cast<uint8_t>(c / 2), static_cast<uint8_t>((c % 2) * kChunk) };
+    std::memcpy(f, head, sizeof(head));
+    int n = sizeof(head);
+    for (int i = 0; i < kChunk; i++) {
+        if (i % 7 == 0) f[n++] = 0;
+        const uint8_t b = _sent[c * kChunk + i];
+        f[n - 1 - i % 7] |= (b >> 7) << (i % 7);
+        f[n++] = b & 0x7F;
+    }
+    f[n++] = 0xF7;
+    return n;
 }
 
 // Still busy after 5 ms means that the transfer died without a word: libDaisy never reports a bus error

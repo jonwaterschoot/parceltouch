@@ -54,7 +54,7 @@ A Synthux Simple Touch with a Daisy Seed plays the game over USB MIDI. It makes 
 3. Flash the file with the [Daisy Web Programmer](https://flash.daisy.audio/) in Chrome or Edge. It does not need the Daisy bootloader.
 4. Press RESET, open the game and press **Connect by USB**. After the first permission the game reconnects by itself.
 
-Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer. iPhones do not support it.
+Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer. iPhones and iPads do not support it: use Chrome on a PC or Mac.
 
 ### Simple Touch controls
 
@@ -128,7 +128,22 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 | Sound for the input | Microphone or File, under Sound input | None |
 | Hold and order of the arp | Hold, Order | `H`, `O` |
 
-The page needs an internet connection. It loads the same build as the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch): the one under `emulator` in `simple-touch-labels.json`.
+The page needs an internet connection. In the browser it plays the same build as the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch): the one under `emulator` in `simple-touch-labels.json`.
+
+### Your phone as the screen
+
+Few boards have an OLED. An Android phone, a tablet or a computer can show the same.
+
+1. Connect the Simple Touch with a USB data cable. The phone also powers it.
+2. Open [the standalone page](https://jonwaterschoot.github.io/parceltouch/standalone.html) in Chrome.
+3. Press **My Simple Touch** and allow MIDI. After that the page connects by itself.
+
+- The Simple Touch keeps playing by itself, and the sound comes out of the Simple Touch. The page follows its pads, knobs and switches.
+- Tap the screen on the page for full screen. The phone stays awake while it is connected.
+- **Browser** goes back to playing on the page. Without a cable that happens by itself.
+- iPhones and iPads cannot connect. Use Chrome on a PC or Mac.
+- If the page says that no screen arrives, [install](#install) the newest firmware.
+- On Windows, close other programs that use the Simple Touch over MIDI, such as a DAW.
 
 ### OLED
 
@@ -242,7 +257,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `engine/` | Sound engine in C++: voices, melody, loops, echo, compressor. [How to build it](engine/README.md) |
 | `js/sound.js` | Tells the engine what happens in the game |
 | `js/engine-wasm.js` | The engine for the browser, built from `engine/`. Do not edit |
-| `js/oled.js` | Tells the optional OLED of a Simple Touch what to show |
+| `js/oled.js` | Tells the optional OLED of a Simple Touch what to show, and reads its screen for the standalone page |
 | `js/board.js`, `js/panel.js` | Picture of the Simple Touch, and how you touch it. Used by both pages |
 | `js/device.js`, `js/midi.js` | What its controls do in the game, USB MIDI |
 | `standalone.html`, `standalone.css`, `js/standalone.js` | The standalone page |

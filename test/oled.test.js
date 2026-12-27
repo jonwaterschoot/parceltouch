@@ -2,7 +2,7 @@
    and the message numbers and scale names must match the firmware. Run: node test/oled.test.js */
 const assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 for (const f of ['rules', 'solver', 'levels', 'scales', 'collection', 'game', 'oled']) require(path.join(__dirname, '..', 'js', f + '.js'));
-const { rules: R, levels, solve, createGame, createOled, SCALES } = globalThis.PT;
+const { rules: R, levels, solve, createGame, createOled, SCALES, FOLLOW, oledPart } = globalThis.PT;
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 const names = read('firmware/config.h').match(/enum Show : uint8_t \{([^}]*)\}/)[1].replace(/\/\/.*/g, '').match(/kShow\w+/g);
@@ -10,6 +10,14 @@ const js = Object.fromEntries([...read('js/oled.js').matchAll(/([A-Z]+) = (\d+)(
 names.forEach((n, i) => assert.equal(js[n.slice(5).toUpperCase()], 70 + i, `${n} differs between firmware/config.h and js/oled.js`));
 const shown = read('firmware/display/screen.cpp').match(/kScaleNames\[\] = \{([^}]*)\}/)[1].match(/"[^"]+"/g).map(x => x.slice(1, -1));
 assert.deepEqual(shown, SCALES.map(s => s.name), 'the scale names differ between screen.cpp and js/scales.js');
+const asks = read('firmware/config.h').match(/kFollow\[5\] = \{([^}]*)\}/)[1].split(',').map(Number);
+assert.deepEqual(FOLLOW, [0xf0, ...asks, 0xf7], 'the request for the screen differs between firmware/config.h and js/oled.js');
+
+// A part of the screen, packed as in Oled::Frame(): the right half of the second row.
+const half = Array.from({ length: 64 }, (_, i) => i * 37 & 255), ram = new Uint8Array(512), part = [0xf0, 0x7d, 0x53, 0x4f, 0x01, 1, 64];
+for (let i = 0; i < 64; i += 7) { const g = half.slice(i, i + 7); part.push(g.reduce((t, b, j) => t | b >> 7 << j, 0), ...g.map(b => b & 127)); }
+assert(oledPart([...part, 0xf7], ram) && !oledPart(FOLLOW, ram));
+assert.deepEqual([...ram], [...Array(192).fill(0), ...half, ...Array(256).fill(0)], 'a part of the screen');
 
 // The firmware's side, as in Screen::Message().
 const screen = { slots: [], at: 0 };
