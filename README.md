@@ -10,11 +10,13 @@ Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` i
 
 ## The parcel world
 
-You run the depot. Somewhere among the parcels is your own order, and it starts out a day late.
+Your own order is stuck somewhere in the depot, so you help sort until it turns up. It starts out a day late.
 
 It is normal to look forward to a parcel. It is also fine if it takes a while. Nobody has to work on a Sunday to bring it, so the game has no clock. Only mixed loads and pushed racks add days.
 
-At the other end is a small shop that makes synths. You can pay other companies to do much of the work, but everything costs money. Parcels go missing, parts come back faulty and customers get unhappy. Then there are new packaging laws and emission rules. I think it is hard to be a maker in a logical, practical world, so throwing a parcel out costs you too.
+At the other end is a small shop that makes synths. You can pay other companies to do much of the work, but everything costs money. Parcels go missing, parts come back faulty and customers get unhappy. Then there are new packaging laws and emission rules. I think it is hard to be a maker in a logical, practical world, so throwing a parcel out costs the depot too.
+
+The depot runs on cones. They only exist in the game, and there is nothing to buy.
 
 Most parcels still arrive. To me that is a small miracle, and it is what you play for.
 
@@ -163,7 +165,7 @@ Few boards have an OLED. An Android phone, a tablet or a computer can show the s
 
 ### OLED
 
-Optional: a 128 × 32 SSD1306 screen on D11 (SCL) and D12 (SDA). It shows the racks, stage, money and days, and names the control you move. [Wiring and what the shapes mean](firmware/README.md#oled-optional).
+Optional: a 128 × 32 SSD1306 screen on D11 (SCL) and D12 (SDA). It shows the racks, stage, cones and days, and names the control you move. [Wiring and what the shapes mean](firmware/README.md#oled-optional).
 
 ### Mix the computer's sound in
 
@@ -187,17 +189,17 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 | 5 Delivery route | Kind | Every house got its parcel, in order |
 
 - **Stages:** a stage waits until the one before it has delivered. Tap it to read what it needs. Earlier stages stay open. A new order or a bankruptcy starts again at the depot.
-- **Clean load:** same kind and same label. It leaves by itself and earns €1.
+- **Clean load:** same kind and same label. It leaves by itself and earns 1 cone.
 - **Mixed load:** leaves only with Send. Adds 1 day per odd parcel.
 - **Push over:** the parcels roll onto the other racks, in turn. Adds 1 day. The pushed rack always ends up empty.
-- **Throw out:** costs €6. An identical new parcel waits in Stock and can go on any rack that fits.
-- **Bankrupt:** below €0. The run starts over with €15.
-- **Undo:** stops at anything that cost days or money.
+- **Throw out:** costs 6 cones. An identical new parcel waits in Stock and can go on any rack that fits.
+- **Bankrupt:** below 0 cones. The run starts over with 15.
+- **Undo:** stops at anything that cost days or cones.
 
 ## Autoplay
 
 - The creatures finish the current stage. They pick up or place one parcel per beat, in the tempo you set.
-- Clean loads earn €0.50 instead of €1 in that stage, from the moment they start. Taking over does not bring full pay back. Restart stage does.
+- Clean loads earn half a cone instead of 1 in that stage, from the moment they start. Taking over does not bring full pay back. Restart stage does.
 - They follow the hints, so they may push a rack over or send a mixed load. That adds days as usual.
 - The tempo also sets the speed of the loops.
 
@@ -205,7 +207,7 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 
 - Each kind has its own voice and range. A star label answers upwards, a moon downwards.
 - Taps walk through the chosen scale and land on the chord of the loop. Loops write new phrases every 8 bars.
-- Major pentatonic is free. Other scales cost €5 to €12 once, and stay yours after a restart or bankruptcy.
+- Major pentatonic is free. Other scales cost 5 to 12 cones once, and stay yours after a restart or bankruptcy.
 - The engine is C++, in `engine/`. The browser runs it as WebAssembly, the Simple Touch as part of its firmware.
 - A finished stage plays its own reward piece in the chosen scale. It fades out during the travel scene to the next stage.
 - Tap the scene or press any key to skip it. With reduced motion set on the device, no scene plays.
@@ -257,7 +259,7 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 
 ## Costs
 
-Every run starts 1 day late. Reset full game in the Menu erases stages, money, scales, best score and the studio. Nothing depends on a clock. Prices and days are in `COST` at the top of `js/rules.js`.
+Every run starts 1 day late. Reset full game in the Menu erases stages, cones, scales, best score and the studio. Nothing depends on a clock. Prices and days are in `COST` at the top of `js/rules.js`.
 
 ## Files
 
@@ -290,7 +292,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
 
-`rules.js`, `solver.js`, `levels.js`, `scales.js`, `collection.js`, `band.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Money is the exception: it moves in steps of €0.50, so count half euros there.
+`rules.js`, `solver.js`, `levels.js`, `scales.js`, `collection.js`, `band.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Cones are the exception: they move in steps of 0.5, so count half cones there.
 
 A controller calls the same commands as the keyboard. No stage has more than 8 racks and vehicles, so each has its own pad on the Simple Touch. Try it in the browser console:
 

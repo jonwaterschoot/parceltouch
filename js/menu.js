@@ -1,4 +1,4 @@
-/* The menu: sound on or off, scales to try, buy and choose, and the full reset. */
+/* The menu: sound on or off, scales to try, trade for and choose, and the full reset. */
 (function (root) {
   const PT = root.PT = root.PT || {};
   const $ = id => document.getElementById(id);
@@ -11,15 +11,15 @@
     function render() {
       $('sound').textContent = sound.muted ? 'Sound off' : 'Sound on';
       $('sound').setAttribute('aria-pressed', !sound.muted);
-      $('purse').textContent = $('money').textContent;
+      PT.art.write($('purse'), $('money').dataset.text);
       const ms = sound.delay();
       $('lag').textContent = ms === null ? '' : `Sound delay on this device: about ${ms} ms. Bluetooth can add more.`;
       for (const el of $('scales').querySelectorAll('[data-scale]')) {
         const i = +el.dataset.scale, s = PT.SCALES[i], mine = g.owned[i], on = g.scale === i;
-        el.textContent = on ? 'Playing' : mine ? 'Use' : `Buy €${s.price}`;
+        PT.art.write(el, on ? 'Playing' : mine ? 'Use' : `Trade ¤${s.price}`);
         el.disabled = !mine && (g.bankrupt || g.state.money < s.price);
         el.setAttribute('aria-pressed', on);
-        el.setAttribute('aria-label', on ? `${s.name}, playing` : mine ? `Use ${s.name}` : `Buy ${s.name} for €${s.price}`);
+        el.setAttribute('aria-label', on ? `${s.name}, playing` : mine ? `Use ${s.name}` : `Trade ${s.price} cones for ${s.name}`);
       }
     }
     box.addEventListener('click', e => {

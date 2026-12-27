@@ -5,7 +5,7 @@
    A slot is a rack, a van (any vehicle, takes one kind), the route (takes the next stop only) or the stock. */
 (function (root) {
   const PT = root.PT = root.PT || {};
-  const COST = { throwOut: 6, push: 1, startMoney: 15, startDelay: 1, cleanPay: 1, helpedPay: 0.5 }; // euros and days
+  const COST = { throwOut: 6, push: 1, startMoney: 15, startDelay: 1, cleanPay: 1, helpedPay: 0.5 }; // cones and days
 
   const kindOf = p => p & 7, labelOf = p => p >> 3;
   // "t2" is a tree with label 2. See levels.js for the letters.

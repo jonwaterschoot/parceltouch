@@ -105,7 +105,7 @@ void Screen::_top(Oled& o, uint32_t now) {
     if (_state == kStudio) { o.Text(0, 0, "Studio: tap a pad"); return; }
     if (_state == kBankrupt) { o.Text(0, 0, "Bankrupt. P11: again"); return; }
     if (_state == kAtDoor) { o.Text(0, 0, "Knock knock. P11"); return; }
-    // The stage on the left, money and days on the right. The font has no euro sign.
+    // The stage on the left, cones and days on the right. The sign is a small version of CONE in js/art.js.
     if (_state == kDone) o.Text(0, 0, "Next: P11");
     else if (!tall) {
         Number(text, _stage);
@@ -119,8 +119,8 @@ void Screen::_top(Oled& o, uint32_t now) {
     *end++ = 'd';
     *end = 0;
     const int x = o.Text(Right(text), 0, text) - static_cast<int>(std::strlen(text)) * Oled::kCharW - 7;
-    static constexpr uint8_t euro[7] = { 0b00110, 0b01001, 0b11100, 0b01000, 0b11100, 0b01001, 0b00110 };
-    for (int r = 0; r < 7; r++) for (int c = 0; c < 5; c++) if (euro[r] & (16 >> c)) o.Pixel(x + c, r, true);
+    static constexpr uint8_t cone[7] = { 0b00100, 0b01010, 0b10001, 0b11111, 0b00100, 0b11111, 0b00100 };
+    for (int r = 0; r < 7; r++) for (int c = 0; c < 5; c++) if (cone[r] & (16 >> c)) o.Pixel(x + c, r, true);
 }
 
 // The kind as a shape, the label as 1 to 3 dots beside it: heart, star, moon. Label 3 means any, without dots.

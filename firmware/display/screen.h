@@ -5,7 +5,7 @@
 
 namespace parceltouch {
 
-// What the optional OLED shows: the racks with their parcels, and above them the stage, money and days,
+// What the optional OLED shows: the racks with their parcels, and above them the stage, cones and days,
 // or the control that moved last. Gets everything through Message(), Pot() and Switch(), and knows no rules.
 class Screen {
 public:

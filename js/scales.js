@@ -1,4 +1,4 @@
-/* Scales for the sounds, in semitones above the root. The first one is free, the others cost game money once. */
+/* Scales for the sounds, in semitones above the root. The first one is free, the others cost cones, the game money, once. */
 (function (root) {
   const PT = root.PT = root.PT || {};
   PT.SCALES = [
