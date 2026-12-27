@@ -2,6 +2,8 @@
 
 A calm parcel sorting puzzle for the browser, played while you wait for an order.
 
+![Stage 3, the loading dock: racks with trees, drops, brains and pads, four vehicles above them, and a drawn Simple Touch on the right](img/game.png)
+
 I'm Jon, aka **jonwtr** on socials and on Discord. ParcelTouch is my own community project, not an official Synthux product.
 
 Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. **Standalone** at the top swaps the game for a [playable Simple Touch](#standalone-in-the-browser). The pixel fonts load from Google Fonts and fall back to a monospace font offline.
@@ -56,6 +58,8 @@ Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer
 
 ### Simple Touch controls
 
+![The Simple Touch with the name of every control while a game is connected. The table below says the same](img/guide-game.png)
+
 | Control | Function | Detail | MIDI |
 |---|---|---|---|
 | S30 | Echo | Off to twice the usual level | CC 20 |
@@ -79,6 +83,8 @@ Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer
 
 While no game is connected, the Simple Touch plays the instruments of the studio by itself. The right switch picks how. It goes back to choosing the sound when a game connects.
 
+![The Simple Touch with the name of every control while no game is connected. The table below says the same](img/guide-standalone.png)
+
 | Control | Up: Room | Centre: Play | Down: Arp |
 |---|---|---|---|
 | P03–P09 | Six instruments, one phrase each. P09 does nothing | Notes 1 to 7 of the scale | The same. Held pads play in turn |
@@ -95,6 +101,8 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 - **After the game:** close the page and the device plays by itself again. If it stays silent, press RESET.
 
 ### Standalone in the browser
+
+![The standalone page: a playable Simple Touch in the middle, a Spotykach that plays on the left, the modes and keys on the right](img/standalone.png)
 
 [The standalone page](https://jonwaterschoot.github.io/parceltouch/standalone.html) does the same without a board: it runs the real firmware. **Game** and **Standalone** at the top swap the pages, and your game is kept.
 
@@ -191,6 +199,8 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 
 ## The parcel and the studio
 
+![The studio: three tables with instruments, guitars on the wall and two creatures by a round rug](img/studio.png)
+
 - After stage 5 the owl knocks and the door opens on an artist's studio. Open the door, open the parcel, order again: all three are the Next button, `N` or P11.
 - The studio is open at any time, through the red door or `D`. The stage waits as you left it.
 - Each run brings one instrument: Audrey III, Simple Touch, Spotykach, DIY kit, guitar, rhythm box, and then more of each. They fill three tables, stack up and hang on the wall. The studio holds 20. After that they walk on to a friend.
@@ -227,6 +237,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `firmware/` | Firmware for the Daisy Seed, [how to build it](firmware/README.md) |
 | `simple-touch-labels.json` | Control labels and MIDI numbers for the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/) |
 | `img/drawing.svg` | The pixel art Simple Touch for that library, drawn from `js/board.js` by `npm run panel`. Do not edit |
+| `img/*.png` | The pictures in this README and the social preview. Taken by `npm run pictures` from `tools/pictures.html` |
 | `js/intro.js` | The intro. Its text is in `index.html`, its picture in `js/art.js` |
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
@@ -280,6 +291,8 @@ Needs [Node.js](https://nodejs.org/), and nothing from npm. Works offline.
 | `npm run dev` | Serves the game at http://localhost:8080. Reload after an edit |
 | `npm test` | Runs the tests below |
 | `npm run engine` | Builds the sound engine for the browser. Needs clang, see [engine/README.md](engine/README.md) |
+| `npm run panel` | Draws `img/drawing.svg` |
+| `npm run pictures` | Takes the pictures in `img/`. Needs Chrome or Chromium, and internet |
 | `npm run flash:check` | Lists a Daisy in DFU mode |
 | `npm run flash` | Writes the firmware. Needs `dfu-util` and a Daisy in DFU mode |
 
