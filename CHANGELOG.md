@@ -4,10 +4,12 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-**Flash again** to hear the studio's notes from the Simple Touch. With older firmware they sound from the computer.
+**Flash again** to hear the studio's notes from the Simple Touch. With older firmware they sound from the computer. Your friend's studio needs it too, for the volume and the names on the OLED.
 
 ### Game
 
+- Added your friend's studio, to play all instruments without playing the game first. Your friend has an unlimited budget and every toy, delivered before yours. Get in with **Skip the game** in the intro, the Menu, `F`, or the red door while you have no instruments yet.
+- Added the controls of the standalone mode there: Room, Play and Arp, hold and order, echo, tone, length, drift, grit, volume, a sound input with exciter, and every scale for free. They stay in that room: your game keeps its own scale and sound.
 - Added playing the instruments in the studio: pick one and play its seven notes in three octaves, with the sounds of the standalone mode. Hold a note of the Audrey III or the Spotykach and it goes on.
 - Added a band in the studio: the other instruments take turns playing along, in your tempo and scale. **Band** turns them off, so that only you play.
 - Changed `1` to `7` and the pads P03 to P09 in the studio: they play notes. `←` and `→`, or P00, pick another instrument.

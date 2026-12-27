@@ -8,6 +8,8 @@ I'm Jon, aka **jonwtr** on socials and on Discord. ParcelTouch is my own communi
 
 Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. On an Android phone, the button with four corners at the top hides the browser's bars. **Standalone** at the top swaps the game for a [playable Simple Touch](#standalone-in-the-browser). The pixel fonts load from Google Fonts and fall back to a monospace font offline.
 
+Only here for the instruments? Go straight to [your friend's studio](https://jonwaterschoot.github.io/parceltouch/#friend). It has them all.
+
 ## The parcel world
 
 You run the depot. Somewhere among the parcels is your own order, and it starts out a day late.
@@ -44,6 +46,10 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | In the studio: play it | Tap or hold a pad. Higher on the pad is a harder tap | `1` to `7`, with `Shift` for a hard tap |
 | In the studio: octave | Low, Middle, High | `↑`, `↓` |
 | In the studio: the others play along or not | Band | `B` |
+| Visit your friend's studio, or go back to the stage | Skip the game in the intro, or Menu | `F` |
+| At your friend's: what the pads do | Room, Play, Arp | `R`, `P`, `A` |
+| At your friend's, in Arp: keep the notes, change their order | Hold, Order | `H`, `O` |
+| At your friend's: sound, scale and sound input | Sliders and buttons below the pads | Arrow keys on a slider |
 | Restart stage, next stage | Restart stage, Next stage | `R`, `N` |
 | Sound on or off, scales, full reset | Menu | `M` |
 
@@ -94,6 +100,8 @@ In the studio some controls do something else:
 | Left switch | Octave: low, middle, high |
 
 Notes from the pads all have the same length, because the Simple Touch sends no velocity to the game. With firmware 0.3.0 or older they sound from the computer.
+
+In [your friend's studio](#your-friends-studio) the pads, knobs, faders and switches do the same as [without the game](#without-the-game), with three differences. The right switch picks Room, Play or Arp, so the sound stays where it was set before. In Room and Play, P00 picks the next instrument and P02 is the band. The stage is a button on the screen, because P11 is the exciter.
 
 ### Without the game
 
@@ -255,6 +263,18 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 - With reduced motion set on the device, the parcel opens without the scene.
 - The instruments are fan drawings. Their sounds are only loosely inspired by the real ones: [how they are made](#what-the-sounds-are).
 
+### Your friend's studio
+
+![Your friend's studio: tables full of instruments, a wall of speakers, opened parcels, and a drop with sunglasses](img/friend.png)
+
+No instruments yet? Visit your friend with the unlimited budget. Somehow all the toys were delivered there before yours. Luckily your friend is the best, and you are always welcome.
+
+- All 20 instruments are there from the start. While your own studio is empty, the red door leads here. Later, a button in each studio leads to the other.
+- **Room** has an instrument on every pad, and a tap plays a phrase. **Play** has seven notes of the instrument in hand. **Arp** plays the pads you hold in turn, in your tempo.
+- The knobs are those of the Simple Touch [without a game](#without-the-game), and all scales are free. When you leave, the game gets its own scale and sound back.
+- **Sound input** takes the microphone or a sound file. Input is its level. Exciter lets it shake strings tuned to your notes. Use headphones with the microphone.
+- It runs on the sound engine of the game, so it also works offline. [The standalone page](#standalone-in-the-browser) runs the real firmware instead.
+
 ## Costs
 
 Every run starts 1 day late. Reset full game in the Menu erases stages, money, scales, best score and the studio. Nothing depends on a clock. Prices and days are in `COST` at the top of `js/rules.js`.
@@ -269,6 +289,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, money, s
 | `js/solver.js` | Finds a solution, for hints and tests |
 | `js/art.js` | Sprites, colours, background. Replace to change the look |
 | `js/studio.js` | The front door, the studio and the instruments in the parcel |
+| `js/friend.js` | The controls of your friend's studio |
 | `js/collection.js` | Which instruments come, in what order, and where they stand |
 | `js/band.js` | What the other instruments play along in the studio |
 | `js/scales.js` | Scales and their prices |

@@ -104,6 +104,10 @@ const PICTURES = {
     const c = add('<canvas width="528" height="180" style="width:1056px"></canvas>');
     S.draw(c, { phase: 'home', t: 1, T: 5, count: 9, on: [] });
   },
+  friend() {
+    const c = add('<canvas width="528" height="180" style="width:1056px"></canvas>');
+    S.draw(c, { phase: 'home', t: 1, T: 5, count: collection.places.length, on: [2], friend: true });
+  },
   // One phrase of the Spotykach, taken while it sounds. The firmware is ready when it has cleared its message.
   async standalone() {
     const frame = add('<iframe src="../standalone.html" allow="autoplay"></iframe>');

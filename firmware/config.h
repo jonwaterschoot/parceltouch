@@ -18,7 +18,8 @@ constexpr uint8_t kRightSwitch = 29; // S07/S08: 0 up, 64 centre, 127 down
 
 // Tells the game that this firmware has the sound engine. Older ones do not send it.
 // 1: the messages of the game. 2: also the keys of the instruments, for the studio.
-constexpr uint8_t kHasSound = 30, kSoundVersion = 2;
+// 3: also the volume and the screen of the friend's studio.
+constexpr uint8_t kHasSound = 30, kSoundVersion = 3;
 constexpr uint8_t kInstrument = 31; // the one that Play and Arp use, 0 to 5 as in js/collection.js
 
 // What the game sends for the sound is in ../engine/messages.h.
@@ -42,7 +43,7 @@ enum Show : uint8_t {
     kShowStock,      // parcels in stock
     kShowHint,       // from * 8 + to. The same slot twice: push it over
 };
-enum ShowState : uint8_t { kSorting, kDone, kBankrupt, kAtDoor, kStudio };
+enum ShowState : uint8_t { kSorting, kDone, kBankrupt, kAtDoor, kStudio, kFriend }; // kFriend: the studio where the controls are those without a game
 
 // Received: the game asks for all positions.
 constexpr uint8_t kAskAll = 119;

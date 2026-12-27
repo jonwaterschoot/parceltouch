@@ -26,9 +26,9 @@
       if (cmd === 'listen' || cmd === 'push') { game.send('cancel'); return setMode(mode === cmd ? '' : cmd); }
       setMode('');
       if (app[cmd]) return app[cmd]();
-      if (['next', 'press', 'home', 'band'].includes(cmd) && view.skip()) return; // a tap during a scene only ends it
+      if (['next', 'press', 'home', 'band', 'friend'].includes(cmd) && view.skip()) return; // a tap during a scene only ends it
       game.send(cmd, n);
-      if (cmd === 'next' || cmd === 'home') $(game.state.arrived || game.state.home ? 'next' : 'slot0').focus({ preventScroll: true });
+      if (cmd === 'next' || cmd === 'home' || cmd === 'friend') $(game.state.arrived || game.state.home ? 'next' : 'slot0').focus({ preventScroll: true });
     }
     const slotAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-slot]:not([data-cmd])')?.dataset.slot;
     const slotOf = el => el.id === 'stock' ? stock() : +el.dataset.slot;
@@ -110,15 +110,17 @@
     $('tempo').max = PT.TEMPO.max;
     $('tempo').addEventListener('input', e => game.send('tempo', +e.target.value));
 
-    const keys = { z: 'undo', Backspace: 'undo', p: 'push', t: 'throwOut', s: 'send', k: 'stock', h: 'hint', a: 'auto', l: 'listen', r: 'restart', n: 'next', m: 'menu', d: 'home', b: 'band', Escape: 'cancel' };
+    const keys = { z: 'undo', Backspace: 'undo', p: 'push', t: 'throwOut', s: 'send', k: 'stock', h: 'hint', a: 'auto', l: 'listen', r: 'restart', n: 'next', m: 'menu', d: 'home', b: 'band', f: 'friend', Escape: 'cancel' };
+    const friendKeys = { r: ['mode', 0], p: ['mode', 1], a: ['mode', 2], h: ['hold'], o: ['order'] }; // as on the standalone page
     addEventListener('keydown', e => {
       if (e.altKey || e.repeat || document.querySelector('dialog[open]')) return;
       if (!e.ctrlKey && !e.metaKey && view.skip()) return e.preventDefault(); // the first key only ends a travel scene
-      if (e.target.closest?.('#tempo, [role=slider]') && /^(Arrow|Home|End|Page)/.test(e.key)) return; // a slider's own keys
+      if (e.target.closest?.('[type=range], [role=slider], select') && /^(Arrow|Home|End|Page)/.test(e.key)) return; // a slider's own keys
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (e.ctrlKey || e.metaKey) { if (k === 'z') { e.preventDefault(); run('undo'); } return; }
       const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code), n = stock();
       const closed = game.state.home || game.state.arrived || game.state.bankrupt;
+      if (game.state.friend && friendKeys[k]) { e.preventDefault(); return game.send(...friendKeys[k]); }
       if (digit) {
         const i = digit[1] - 1;
         if (closed) { if (i >= 0 && i < NOTES) noteOn(e.code, i, e.shiftKey ? 1 : 0.5); return; }

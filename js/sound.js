@@ -5,7 +5,8 @@
 (function (root) {
   const PT = root.PT = root.PT || {};
   const CONTROL = 0xb0, SCALE = 0xc0, TEMPO = 0xe0, KEY = 0x90, HOLD = 0xd0, LENGTH = 0xa0;
-  const ECHO = 20, TONE = 21, LOOPS = 27, PARTS = 40, FADE = 41, SONG = 42, BAR = 43, PICK = 50, PLACE = 51, LISTEN = 52, CUE = 53, TRY = 54, UNWRAP = 55, JAM = 56;
+  const ECHO = 20, TONE = 21, LOOPS = 27, PARTS = 40, FADE = 41, SONG = 42, BAR = 43, PICK = 50, PLACE = 51, LISTEN = 52, CUE = 53, TRY = 54, UNWRAP = 55, JAM = 56, RIFF = 57;
+  const BRIGHT = 30, LONG = 31, DRIFT = 32, GRIT = 33, LINE_IN = 34, EXCITE = 35, VOLUME = 36;
   const CUES = ['back', 'nothing', 'wrong', 'push', 'throwOut', 'send', 'packed', 'bankrupt', 'scale', 'arrived', 'visit', 'leave'];
   const RESIDENTS = 1 | 4; // the tree and the brain live in the studio, so their loops carry the band
   const TAPS = 1, SONGS = 2, INPUT = 4;
@@ -25,12 +26,19 @@
         this.bpm = 72;
         this.bar = this.next = []; // what the band plays, see js/band.js
         this.due = []; // its notes of this beat: [frame, note]
+        this.arp = { keys: [] }; // the arp of the friend's studio: { kind, octave, order, keys: [[key, length]] }, low to high
+        this.step = this.at = 0; // when it plays next, 0 for at once, and its last place
         this.port.onmessage = ({ data }) => {
+          if (data.arp) {
+            if (!this.arp.keys.length) { this.step = 0; this.at = -1; }
+            this.arp = data.arp;
+            return;
+          }
           if (data.band) { // the next bar. Notes that wait stay, but not of the kinds that stopped
             const on = n => data.kinds.includes(n.kind);
             this.next = data.band;
             this.bar = this.bar.filter(on);
-            this.due = this.due.filter(([, n]) => on(n));
+            this.due = this.due.filter(([, n]) => n.arp || on(n));
             return;
           }
           if (data[0] === 0xe0) this.bpm = data[1] | data[2] << 7;
@@ -38,21 +46,38 @@
         };
         this.port.postMessage('ready');
       }
-      process(_, [out]) {
-        const x = this.x, n = out[0].length, now = this.due.filter(([at]) => at < this.frames + n);
+      // The key after the last one, in the order up, down, up and down, or random. As _next_key() in firmware/standalone.cpp.
+      nextKey() {
+        const { keys, order } = this.arp, low = keys[0][0], high = keys.at(-1)[0];
+        if (order === 3) return keys[Math.random() * keys.length | 0];
+        if (this.at < 0) { this.up = order !== 1; return this.up ? keys[0] : keys.at(-1); }
+        if (order === 2) { if (this.up ? this.at >= high : this.at <= low) this.up = !this.up; } else this.up = order === 0;
+        return this.up ? keys.find(k => k[0] > this.at) || keys[0] : keys.findLast(k => k[0] < this.at) || keys.at(-1);
+      }
+      process([input], [out]) {
+        const x = this.x, n = out[0].length, eighth = 30 / this.bpm * sampleRate;
+        if (this.arp.keys.length) for (this.step ||= this.frames; this.step < this.frames + n; this.step += eighth) {
+          const [key, length] = this.nextKey();
+          this.at = key;
+          this.due.push([this.step, { kind: this.arp.kind, octave: this.arp.octave, key, length, arp: true }]);
+        }
+        const now = this.due.filter(([at]) => at < this.frames + n);
         if (now.length) {
           this.due = this.due.filter(d => !now.includes(d));
           for (const [, k] of now) { x.message(0x90, k.kind * 8 + k.key, k.octave); x.message(0xa0, k.kind * 8 + k.key, k.length); }
           this.port.postMessage({ played: now.map(d => d[1]) });
         }
         for (let from = 0; from < n; from += 128) {
-          const size = Math.min(128, n - from), at = x.process(size);
+          const size = Math.min(128, n - from);
+          if (input?.length) [0, 1].forEach(i => new Float32Array(x.memory.buffer, x.input() + i * 512, size).set((input[i] || input[0]).subarray(from, from + size)));
+          const at = input?.length ? x.processInput(size) : x.process(size);
           out[0].set(new Float32Array(x.memory.buffer, at, size), from);
           if (out[1]) out[1].set(new Float32Array(x.memory.buffer, at + 512, size), from);
         }
         if (x.beats() !== this.beats) {
           this.beats = x.beats();
           const beat = x.beat(), from = this.frames + n - x.sinceBeat(), step = 15 / this.bpm * sampleRate;
+          if (this.step) this.step = from + Math.round((this.step - from) / eighth) * eighth; // the arp falls in with the band
           if (beat === 0) { this.bar = this.next; this.next = []; }
           for (const k of this.bar) if (k.step >> 2 === beat) this.due.push([from + k.step % 4 * step, k]);
           this.port.postMessage({ beat: x.beat(), bar: x.bar(), at: currentTime + (n - x.sinceBeat()) / sampleRate });
@@ -64,7 +89,8 @@
   }
 
   PT.createSound = function (game) {
-    let ac = null, node = null, there = null, keys = false, place = HERE, muted = false, beatAt = -1, bar = 0, onBand = () => {};
+    let ac = null, node = null, there = null, keys = false, place = HERE, muted = false, beatAt = -1, bar = 0, onBand = () => {}, loud = null, source = null;
+    let guest = false; // in the friend's studio, where the knobs are those of the standalone mode
     let parts = ['', '']; // what was sent last: sending it again would let go of held notes
     const state = new Map(); // the last message of everything that lasts, for an engine that joins later
     const stepTime = () => 15 / game.state.tempo; // seconds. 4 steps make a beat, 16 a bar.
@@ -90,7 +116,54 @@
       // Firmware up to 0.3.0 cannot play the keys, so the studio then sounds here.
       if (there && !keys && game.state.mine >= 0) p = { here: PLACES[HERE].here, there: p.there & INPUT };
       const want = [silent ? 0 : p.here, silent ? p.there & INPUT : p.there];
-      [here, there].forEach((to, i) => { if (to && want[i] !== parts[i]) { to([CONTROL, PARTS, want[i]]); parts[i] = want[i]; } });
+      [here, there].forEach((to, i) => {
+        if (!to || want[i] === parts[i]) return;
+        to([CONTROL, PARTS, want[i]]); // sets the knobs of the friend's studio back
+        parts[i] = want[i];
+        if (guest) Object.keys(PT.KNOBS).forEach(name => turn(name, to));
+      });
+    }
+    // One knob of the friend's studio.
+    function turn(name, to) {
+      if (to === there && !keys) return;
+      const v = game.state.knobs[name], a = { echo: ECHO, tone: BRIGHT, length: LONG, drift: DRIFT, grit: GRIT, volume: VOLUME, input: LINE_IN, exciter: EXCITE }[name];
+      to([CONTROL, a, ['echo', 'tone', 'length'].includes(name) ? knob(v) : Math.round(v * 127)]);
+      if (name === 'volume' && to === here) loud?.gain.setTargetAtTime(v * (1.5 - 0.5 * v), ac.currentTime, 0.01); // as in firmware/sound.cpp
+    }
+    // In or out of the friend's studio. The game gets its own tones and echo back.
+    function visit() {
+      if (guest === game.state.friend) return;
+      guest = !guest;
+      parts = ['', ''];
+      route();
+      if (guest) return;
+      for (const a of [ECHO, TONE, TONE + 1, TONE + 2, TONE + 3]) both(state.get(a) || [CONTROL, a, 64]);
+      loud?.gain.setTargetAtTime(1, ac.currentTime, 0.01);
+      listen(null);
+    }
+    // What goes into the input: a MediaStream, the bytes of a sound file that then goes round, or null for nothing.
+    async function listen(from) {
+      source?.stop();
+      source = null;
+      if (!from || !node) return;
+      if (from instanceof ArrayBuffer) {
+        const x = new AudioBufferSourceNode(ac, { buffer: await ac.decodeAudioData(from), loop: true });
+        x.connect(node);
+        x.start();
+        source = { stop() { x.stop(); x.disconnect(); } };
+      } else {
+        const x = new MediaStreamAudioSourceNode(ac, { mediaStream: from });
+        x.connect(node);
+        source = { stop() { x.disconnect(); from.getTracks().forEach(t => t.stop()); } };
+      }
+    }
+    // The arp runs on the audio thread. It is told only what changed.
+    let arping = '';
+    function arpeggio() {
+      const g = game.state, keys = g.arp.set.flatMap((on, i) => on ? [[i, g.arp.length[i]]] : []);
+      const arp = { keys, order: g.arp.order, octave: g.octave, kind: g.mine < 0 ? 0 : PT.collection.kindAt(g.mine) }, text = JSON.stringify(arp);
+      if (text !== arping) node?.port.postMessage({ arp });
+      arping = text;
     }
     const tellAll = to => { for (const m of state.values()) to(m); };
 
@@ -99,12 +172,12 @@
       // A data: address also loads when the game is opened from a file. A blob: address does not.
       await ac.audioWorklet.addModule('data:text/javascript,' + encodeURIComponent(`(${worklet})()`));
       const wasm = Uint8Array.from(atob(PT.ENGINE.wasm), c => c.charCodeAt(0));
-      node = new AudioWorkletNode(ac, 'parceltouch', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { wasm } });
+      node = new AudioWorkletNode(ac, 'parceltouch', { outputChannelCount: [2], processorOptions: { wasm } });
       node.port.onmessage = ({ data }) => {
         if (data.played) {
           for (const k of data.played) {
             if (keys) { there?.([KEY, k.kind * 8 + k.key, k.octave]); there?.([LENGTH, k.kind * 8 + k.key, k.length]); }
-            onBand(k.kind, 60 * 2 ** (k.length * 5.5 / 127));
+            onBand(k.kind, 60 * 2 ** (k.length * 5.5 / 127), k.arp ? k.key : -1);
           }
           return;
         }
@@ -113,7 +186,8 @@
         if (data.beat === 0) { bar = data.bar; rehearse(); }
         if (data.beat === 0) there?.([CONTROL, BAR, data.bar]); // the Simple Touch follows
       };
-      node.connect(ac.destination);
+      loud = new GainNode(ac);
+      node.connect(loud).connect(ac.destination);
       parts[0] = '';
       tellAll(here);
       route();
@@ -125,7 +199,7 @@
     // Loops while sorting, the reward once the stage is won. The engine changes over with a fade.
     function sync() {
       const g = game.state;
-      set(SCALE, g.scale);
+      set(SCALE, game.scale());
       set(TEMPO, g.tempo & 127, g.tempo >> 7);
       // In the studio the music is the band, or nothing but you.
       if (g.mine >= 0) set(CONTROL, SONG, g.band ? RESIDENTS : 0);
@@ -136,7 +210,7 @@
     let playing = '';
     function rehearse() {
       const g = game.state, kinds = g.mine < 0 || !g.band ? [] : game.others();
-      if (kinds.length || playing) node?.port.postMessage({ band: PT.bandBar(kinds, bar + 1, PT.SCALES[g.scale].steps.length), kinds });
+      if (kinds.length || playing) node?.port.postMessage({ band: PT.bandBar(kinds, bar + 1, PT.SCALES[game.scale()].steps.length), kinds });
       playing = kinds.join();
     }
 
@@ -149,9 +223,12 @@
         if (on) to([LENGTH, key, e.length]);
         return;
       }
+      if (e.type === 'knob') { turn(e.name, here); if (there) turn(e.name, there); return; }
+      visit();
       route();
+      arpeggio();
       const s = game.state.state;
-      set(SCALE, game.state.scale);
+      set(SCALE, game.scale());
       if (e.type === 'level') {
         state.delete(SONG); // the old song goes, so the next one is always sent
         once(FADE, e.travel ? 34 : 10);
@@ -160,10 +237,11 @@
       if (e.type === 'move') once(PLACE, parcel(e.parcel));
       if (e.type === 'cancel' || e.type === 'undo') cue('back');
       if (['empty', 'nothing', 'paid', 'nopush', 'nothrow', 'poor'].includes(e.type)) cue('nothing');
-      if (['wrong', 'push', 'throwOut', 'send', 'packed', 'bankrupt', 'scale', 'arrived'].includes(e.type)) cue(e.type);
+      if (['wrong', 'push', 'throwOut', 'send', 'packed', 'bankrupt', 'scale', 'arrived'].includes(e.type) && !(guest && e.type === 'scale')) cue(e.type);
       // An instrument that stays plays its phrase. 127 is none.
       if (e.type === 'unwrap') once(UNWRAP, e.stays ? e.kind : 127);
-      if (e.type === 'jam') once(JAM, e.kind);
+      if (e.type === 'jam' && !game.state.arp.set.includes(true)) once(JAM, e.kind); // a running arp only changes instrument
+      if (e.type === 'riff') once(RIFF, e.kind * 16 + e.notes);
       if (e.type === 'home') cue(e.on ? 'visit' : 'leave');
       if (e.type === 'listen') s.slots[e.slot].items.slice().reverse().forEach((p, i) => { if (i < 10) once(LISTEN, parcel(p) + 12 * i); });
       sync();
@@ -201,7 +279,8 @@
         if (there) tellAll(there);
         route();
       },
-      // fn(kind, ms): an instrument of the band plays a note.
+      listen,
+      // fn(kind, ms, key): an instrument of the band or the arp plays a note. key is -1 for the band.
       onBand(fn) { onBand = fn; },
       get muted() { return muted; },
       mute(on) { muted = on; route(); },

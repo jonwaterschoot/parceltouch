@@ -21,7 +21,7 @@
       if (type === 0x90 || type === 0x80) { if (a >= NOTE && a < NOTE + 12) device.pad(a - NOTE, type === 0x90 && b > 0); }
       if (type !== 0xb0) return;
       if (a >= POT && a < POT + 8) device.pot(a - POT, b / 127);
-      if (a === HAS_SOUND) device.canSound(bytes => { if (output?.state === 'connected') output.send(short(bytes)); }, b > 1);
+      if (a === HAS_SOUND) device.canSound(bytes => { if (output?.state === 'connected') output.send(short(bytes)); }, b);
       if (follow && a === INSTRUMENT) device.instrument(b);
       if (a === SWITCH || a === SWITCH + 1) device.turnSwitch(a - SWITCH, b < 43 ? 0 : b < 85 ? 1 : 2);
     }

@@ -22,14 +22,17 @@ enum Msg : uint8_t {
     kEcho  = 20,
     kTone  = 21, // 21 to 24: tree, drop, brain, pad
     kLoops = 27,
-    // The same four knobs without a game: one job each, on every instrument. kParts sets them back.
+    // The same four knobs without a game, and in the friend's studio: one job each, on every instrument. kParts sets them back.
     kBright = 30, // all voices from dark to bright, at an even level. 64 is the sound as designed
     kLong   = 31, // notes die out sooner or later. 64 as designed
     kDrift  = 32, // 0 is steady. Then pitch sways and wanders, and slices come at random
     kGrit   = 33, // 0 is clean. The lower half warms, the upper half crushes
-    // Sound from outside, 0 is off. Only without a game: kParts turns both off.
+    // Sound from outside, 0 is off. Only without a game and in the friend's studio: kParts turns both off.
     kLineIn = 34, // it goes through the same knobs and the echo
     kExcite = 35, // it shakes strings that are tuned to the keys, and drives the screams
+
+    // Volume of the Simple Touch in the friend's studio. Firmware only: the browser has its own, and the engine ignores it.
+    kVolume = 36,
 
     kParts = 40, // which parts sound here, see Part. The rest stays silent
     kFade  = 41, // the running loops fade out, value in tenths of a second

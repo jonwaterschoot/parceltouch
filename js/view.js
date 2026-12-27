@@ -94,7 +94,7 @@
         if (x.type === 'stock') { el.setAttribute('aria-label', `Stock, ${list || 'empty'}`); el.disabled = !x.items.length; }
       });
       const left = total() - s.done.length;
-      $('order').textContent = g.home ? `Studio: ${g.mine >= 0 ? nameOf(g.mine) : 'nothing here yet'}` : g.unwrapped ? capital(nameOf(g.mine)) : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? l.won : `${l.name}: ${plural(left, unit())} to go`;
+      $('order').textContent = g.home ? `${g.friend ? 'Friend\'s studio' : 'Studio'}: ${g.mine >= 0 ? nameOf(g.mine) : 'nothing here yet'}` : g.unwrapped ? capital(nameOf(g.mine)) : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? l.won : `${l.name}: ${plural(left, unit())} to go`;
       $('courier').style.left = (g.level + s.done.length / total()) * 100 / game.levels.length + '%';
       for (const [id, text] of [['delay', `${plural(s.delay, 'day')} late`], ['money', (s.money < 0 ? '-' : '') + euro(Math.abs(s.money))]]) {
         const el = $(id);
@@ -132,17 +132,36 @@
       $('keys').hidden = $('sound-of').hidden = !play;
       for (const id of ['undo', 'push', 'throwOut', 'stock', 'hint', 'listen', 'restart', 'auto']) $(id).hidden = play;
       if (play) {
+        $('friend').hidden = g.arrived || (g.friend && !g.opened);
+        $('friend').firstChild.data = g.friend ? 'Your studio ' : 'Friend\'s studio ';
+        faces(g.friend && g.mode === 0);
         $('keys').setAttribute('aria-label', `Notes of the ${nameOf(g.mine)}`);
         $('band').setAttribute('aria-pressed', g.band);
         $('band').firstChild.data = g.band ? 'Band on ' : 'Band off ';
         [...$('octaves').children].forEach((el, i) => el.setAttribute('aria-pressed', i === g.octave));
       }
       $('door').setAttribute('aria-pressed', inRoom());
-      const entering = $('studio').hidden && inRoom();
+      const entering = $('studio').hidden && inRoom(), moving = inRoom() && there !== g.friend;
+      there = g.friend;
       $('studio').hidden = !inRoom();
       if (inRoom()) furnish();
-      if (entering) { lookAt(0); if (g.home && g.mine >= 0) reveal(g.mine); }
+      if (entering || moving) { lookAt(0); if (g.home && g.mine >= 0) reveal(g.mine); }
       return gained;
+    }
+    // In Room, each pad shows its instrument.
+    let shown = null;
+    function faces(on) {
+      if (shown === on) return;
+      shown = on;
+      [...$('notes').children].forEach((el, i) => {
+        const k = on && PT.collection.kinds[i];
+        el.disabled = on && !k;
+        el.classList.toggle('face', on);
+        if (!on) { el.textContent = i + 1; el.removeAttribute('aria-label'); return; }
+        const c = Object.assign(document.createElement('canvas'), { width: k ? k.w : 1, height: k ? k.h : 1 });
+        if (k) { S.portrait(c, i, { T: 0 }); el.setAttribute('aria-label', k.name); }
+        el.replaceChildren(c);
+      });
     }
     function say(text, glitch) {
       const el = $('status'), run = ++scrambling;
@@ -247,10 +266,14 @@
       hint: e => e.act === 'push' ? `Knotted. Push ${slotName(e.from)} over.` : e.act === 'send' ? `Send ${slotName(e.from)} as it is.` : `Try ${slotName(e.from)} to ${slotName(e.to)}.`,
       arrived: () => `${plural(g.state.delay, 'day')} late, best so far ${g.best}. Something in the box is humming.`,
       unwrap: e => !e.stays ? `Another ${kinds[e.kind].name}. No room left, so it goes to a friend.` : before() < kinds.length ? kinds[e.kind].out : `Another ${kinds[e.kind].name}. It finds a place.`,
-      jam: e => `The ${kinds[e.kind].name} is yours. Play the pads below.`,
+      jam: e => g.friend ? `The ${kinds[e.kind].name}. ${g.mode === 2 ? 'Hold some pads.' : g.mode ? 'Play the pads below.' : ''}` : `The ${kinds[e.kind].name} is yours. Play the pads below.`,
+      riff: e => `The ${kinds[e.kind].name}. Play and Arp use it too.`,
+      mode: () => ['An instrument on every pad. Tap one.', 'Seven notes. Hold one on the Audrey III.', 'Hold some pads and they play in turn.'][g.mode],
+      arp: () => '',
+      knob: () => '',
       band: e => !e.on ? 'Only you play.' : game.others().length ? 'The other instruments play along.' : 'The creatures play along. More instruments join once you have them.',
       octave: () => ['Low notes.', 'Middle notes.', 'High notes.'][g.octave],
-      home: e => !e.on ? (g.won ? 'All sorted.' : 'Back to sorting.') : g.opened ? `Pick an instrument and play. Next: ${g.opened < places.length ? a(nameOf(g.opened)) : 'one for a friend'}.` : 'An empty table. Your first order will stand here.',
+      home: e => g.friend ? (g.opened ? 'Welcome back. Play anything you like.' : 'Your friend has them all already. Nobody knows how.') : !e.on ? (g.won ? 'All sorted.' : 'Back to sorting.') : `Pick an instrument and play. Next: ${g.opened < places.length ? a(nameOf(g.opened)) : 'one for a friend'}.`,
     };
     // A short scene over the playing field. The next stage is already in place below it.
     let ride = null;
@@ -274,7 +297,7 @@
       })(t0);
     }
     // The studio behind the door. One picture that keeps moving, with a button on every instrument.
-    let act = { phase: 'shut', t0: 0, ms: 0 }, stands = '', follow = false;
+    let act = { phase: 'shut', t0: 0, ms: 0 }, stands = '', follow = false, there = false;
     const until = [], held = new Set(); // when each instrument falls silent, and the notes that are down
     const { kinds, kindAt, places } = PT.collection, inRoom = () => g.arrived || g.home;
     const before = () => g.opened - (g.unwrapped ? 1 : 0); // parcels opened before the one in this scene
@@ -286,7 +309,7 @@
       const now = performance.now(), t = act.ms ? Math.min(1, (now - act.t0) / act.ms) : 1;
       if (t === 1 && act.phase === 'enter') act = { phase: 'shut', ms: 0 };
       const on = places.map((_, i) => i).filter(i => until[i] > now || (i === g.mine && held.size));
-      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? g.opened : before(), on });
+      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? game.kept() : before(), on, friend: g.friend });
       if (follow && look !== undefined) lookAt(look); // small screens show a part of the room
       if (t === 1) follow = false;
       return t < 1 || on.length > 0;
@@ -333,7 +356,7 @@
     picture.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && !e.button) grab = { x: e.clientX, at: $('studio').scrollLeft }; });
     addEventListener('pointermove', e => { if (grab) $('studio').scrollLeft = grab.at + grab.x - e.clientX; });
     addEventListener('pointerup', () => { grab = null; });
-    new ResizeObserver(() => { if (inRoom()) furnish(); }).observe($('studio'));
+    new ResizeObserver(() => { if (!inRoom()) return; furnish(); if (g.home && g.mine >= 0) reveal(g.mine); }).observe($('studio'));
 
     function stop() {
       if (act.ms && inRoom() && performance.now() - act.t0 < act.ms) { act.ms = 0; paint(); return true; }
@@ -361,9 +384,17 @@
       if (on) { held.add(e.key); sounds(g.mine, 60 * 2 ** (e.length * 5.5 / 127)); } else held.delete(e.key);
       $('notes').children[e.key].classList.toggle('hit', on);
     }
+    // The arp: held pads light up while it plays them.
+    function blink(n, ms) {
+      const el = $('notes').children[n];
+      el.classList.add('hit');
+      setTimeout(() => el.classList.remove('hit'), Math.min(ms, 20000 / g.tempo));
+    }
 
     game.on(e => {
       if (e.type === 'keyDown' || e.type === 'keyUp') return note(e);
+      if (e.type === 'knob') return;
+      [...$('notes').children].forEach((el, i) => el.classList.toggle('set', g.arp.set[i]));
       if (ride) stop();
       const moved = ['move', 'undo', 'throwOut', 'push'].includes(e.type);
       if (moved && !spot) remember(topParcel(e.from));
@@ -386,6 +417,7 @@
       if (e.type === 'arrived') play(4, 'Knock knock', () => perform('enter', SCENES.enter));
       if (e.type === 'unwrap') perform('open', SCENES.unwrap);
       if (e.type === 'jam') { sounds(e.slot, SCENES.jam); reveal(e.slot); }
+      if (e.type === 'riff') { sounds(e.slot, e.notes * 15000 / g.tempo * (e.kind % 5 ? 1 : 2)); reveal(e.slot); }
       if (e.type === 'won') pop([...document.querySelectorAll('.pack, .car, .houses')], 90, '-14%');
       const t = g.auto && ['pick', 'move'].includes(e.type) ? '' : text[e.type](e); // or the line would change on every beat
       if (t) say(e.type === 'wrong' ? t : capital(t), e.type === 'wrong');
@@ -408,8 +440,12 @@
     // On click, not pointer down: the rest of the tap would reach the rack underneath.
     for (const el of [$('ride'), picture]) el.addEventListener('click', stop);
     return { remember, topParcel, slotEl, skip: stop,
-      // The band: the first instrument of this kind in the room shows it.
-      light(kind, ms) { if (g.mine >= 0) sounds(places.findIndex(p => p.kind === kind), ms); },
+      // The band and the arp: the first instrument of this kind in the room shows it, or the one in hand. key: the pad of an arp, or -1.
+      light(kind, ms, key) {
+        if (g.mine < 0) return;
+        sounds(kindAt(g.mine) === kind ? g.mine : places.findIndex(p => p.kind === kind), ms);
+        if (key >= 0) blink(key, ms);
+      },
       hints: () => hintOn };
   };
 })(globalThis);
