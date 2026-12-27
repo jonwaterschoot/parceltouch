@@ -14,7 +14,7 @@ namespace parceltouch {
 class Engine {
 public:
     static constexpr uint32_t kTableRate = 48000;
-    static constexpr size_t kTableSamples = (91200 + 28800 + 115200 + 62400 + 86400 + 2 * 192001) * 3 + 20160;
+    static constexpr size_t kTableSamples = (91200 + 28800 + 115200 + 62400 + 108000 + 2 * 192001) * 3 + 20160 + 2 * 32768; // the last part is for what comes in
     static constexpr size_t kMaxBlock = 128;
 
     // echo_size: at least 0.57 s of samples, or slow tempos get a shorter echo.
@@ -23,7 +23,8 @@ public:
     // Call it from the same thread as Process().
     void Message(uint8_t status, uint8_t a, uint8_t b);
     // At most kMaxBlock samples.
-    void Process(float* left, float* right, size_t size);
+    // in_left and in_right: sound from outside, or nothing.
+    void Process(float* left, float* right, size_t size, const float* in_left = nullptr, const float* in_right = nullptr);
 
     // For whoever keeps time with the loops.
     uint32_t Beats() const { return _beats; }       // counts up on each beat
@@ -58,9 +59,22 @@ private:
         uint32_t order;  // counts up, to find the oldest
         bool back;       // plays from its end to its start
         bool shaped;     // from an instrument: the knobs for length and drift work on it
+        float rise;      // seconds the gain takes to glide
         float shape;     // what the length knob makes of its level so far
         float sway, sway_step; // turns, and turns per second
     };
+    // A string that sounds only when something outside shakes it.
+    struct String {
+        float line[1024];
+        uint8_t key;
+        bool wild, held;
+        float hz, last;
+        uint32_t at, order;
+        uint32_t left;   // samples until it is damped, when it is not held
+        uint32_t rest;   // samples until it is silent after that
+    };
+    // A piece of what came in, played again.
+    struct Grain { float back, speed; uint32_t at, length; }; // back: samples behind the present
     // The loop of a Spotykach key: slices of tape, one after the other.
     struct Deck {
         int degree;
@@ -94,6 +108,9 @@ private:
     void _slice(int degree, uint8_t step, float wait, float hold, float gain);
     void _run_decks(size_t size);
     void _even_out();
+    void _tune_string(uint8_t key, float hz, bool wild, uint32_t left);
+    void _shake_strings(const float* in, size_t size);
+    void _outside(const float* const* in, float* left, float* right, size_t size);
     void _grit_up(float* left, float* right, size_t size);
     void _phrase(uint8_t instrument, float wait);
     void _unwrap(uint8_t instrument);
@@ -103,7 +120,7 @@ private:
     void _stop(uint8_t key, float sink = 0.12f);
     void _key_hold(uint8_t key, bool held);
     void _room_for_scream();
-    static void _mix_scream(Note& n);
+    void _mix_scream(Note& n);
     int _wander(int from, int lo, int hi);
     int _chord_tone(int degree) const;
 
@@ -132,13 +149,23 @@ private:
     Note _notes[kNotes] = {};
     Song _songs[kSongSlots] = {};
     int8_t _now = 0; // the song that is not on its way out
+    static constexpr uint32_t kRing = 32768; // a power of 2, 0.68 s
+    int16_t* _ring[2] = {};
+    uint32_t _ring_at = 0;
+    Grain _grain = {};
+    float _grain_next = 0.f, _in_sway = 0.f;
+    float _in_to = 0.f, _in = 0.f, _excite_to = 0.f, _excite = 0.f;
+    float _in_low[2] = {}, _fast = 0.f, _slow = 0.f, _in_shape = 1.f;
+    float _push = 0.f; // how much the outside drives the screams now
+    String _strings[4] = {};
+    bool _shaken = false; // strings may still ring
     Deck _decks[7] = {};
     uint8_t _key = kNoKey; // for the notes that start now
     int _melody = 2; // the last degree a tap played, so taps in a row form a line
 
     uint8_t _scale = 0, _parts = kTaps | kSongs;
     float _tempo = 72.f;
-    float _tone_to[kTuned] = {}, _tone[kTuned] = {};
+    float _tone_to[kTuned + 1] = {}, _tone[kTuned + 1] = {}; // the last is for what comes in
     float _echo_to = 0.5f, _echo = 0.5f, _loops_to = 0.5f, _loops = 0.5f;
     float _trim_to = 1.f, _trim = 1.f; // evens out what the tone knob adds
     float _bright_to = 0.f, _bright = 0.f; // the upper half of the tone knob without a game
@@ -146,8 +173,8 @@ private:
     float _crush_at = 1.f, _crushed[2] = {};
     float _taps_on = 1.f, _songs_on = 1.f, _echo_on = 1.f;
 
-    Filter _low[kTuned] = {}, _high[kTuned] = {}, _dull = {};
-    State _low_z[kTuned][2] = {}, _high_z[kTuned][2] = {}, _dull_z = {}; // [0] taps, [1] loops
+    Filter _low[kTuned + 1] = {}, _high[kTuned + 1] = {}, _dull = {};
+    State _low_z[kTuned + 1][2] = {}, _high_z[kTuned + 1][2] = {}, _dull_z = {}; // [0] taps, [1] loops. For what comes in: left, right
     float* _echo_a = nullptr;
     float* _echo_b = nullptr;
     size_t _echo_size = 0, _echo_at = 0;

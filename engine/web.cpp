@@ -13,6 +13,10 @@ static float out[2][parceltouch::Engine::kMaxBlock];
 EXPORT(init) void init(float rate) { engine.Init(rate, tables, echo_a, echo_b, kEcho); }
 EXPORT(message) void message(int status, int a, int b) { engine.Message(status, a, b); }
 EXPORT(process) float* process(int size) { engine.Process(out[0], out[1], size); return out[0]; }
+// The game has no input. For the tests: fill in[] first, left and then right.
+static float in[2][parceltouch::Engine::kMaxBlock];
+EXPORT(input) float* input() { return in[0]; }
+EXPORT(processInput) float* process_input(int size) { engine.Process(out[0], out[1], size, in[0], in[1]); return out[0]; }
 EXPORT(beats) uint32_t beats() { return engine.Beats(); }
 EXPORT(sinceBeat) uint32_t since_beat() { return engine.SinceBeat(); }
 EXPORT(beat) int beat() { return engine.Beat(); }

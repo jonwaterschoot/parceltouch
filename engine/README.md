@@ -29,7 +29,7 @@ npm test
 
 ## How it works
 
-- Every voice is calculated once, at three pitches, into 4.6 MB of memory. A note only plays that back.
+- Every voice is calculated once, at three pitches, into 4.8 MB of memory. A note only plays that back.
 - The Audrey III is a plucked string in a feedback loop, [described below](#audrey-iii). It hums first and climbs to a scream after 1 to 2 seconds. How long a note lasts decides how far it gets. There is a gentle and a wild one, both started by every key: the harder the tap, the more of the wild one is heard.
 - The browser and the Simple Touch get the same messages. Message 40 says which parts each of them plays: taps, loops, audio input.
 - Both engines follow the same bars. The browser sends message 43 on every bar, and the Simple Touch shifts by up to a few ms to match.
@@ -80,7 +80,7 @@ A key starts both versions. Its length sets the mix: gentle only up to about a t
 
 A loop of slices, after the slice and drift modes of the real one. Nothing is recorded: the tape is calculated at startup, like the other voices.
 
-1. **Tape:** four slices of 0.45 s on the same pitch, in `_render()`. A struck key, a bowed note that opens up, a bell an octave higher, breath in puffs.
+1. **Tape:** four slices of 0.45 s on the same pitch, in `_render()`. A struck key, a bowed note that opens up, a bell an octave higher, a tone in puffs. A fifth slice holds air: dull noise that lies over the puffs. Its level (10 to 45 %), attack (40 to 160 ms) and release (100 to 350 ms) are different each time.
 2. **Loop:** `_run_decks()` plays one slice every two sixteenth notes, in order, until the length of the key is over or a held key is let go.
 3. **Backwards:** every second slice. It starts late enough to swell up to its loud end just before the next one.
 4. **Chance:** `_slice()` rolls for another slice and direction, for an octave up or down, and for 2 to 4 short grains from random places. Drift sets the odds: at full every slice is random, 40 % jump an octave and 60 % become grains. The first slice always stays plain, so a tap answers at once.
@@ -95,6 +95,20 @@ A loop of slices, after the slice and drift modes of the real one. Nothing is re
 | 33 | Grit | The sum of all notes, before the echo | Lower half: saturation at an even level. Upper half: also down to 3.4 kHz and 5 bits |
 
 The glitch has no filter in the game. In an instrument it goes through that of the brain, so the knobs reach it too.
+
+### Sound from outside
+
+Only the firmware passes it to `Process()`, and only without a game. The game's engine has the code too, but no input.
+
+**Input**, message 34, in `_outside()`:
+
+1. **Level:** up to 3 times, without what is below 20 Hz.
+2. **Tone:** a low-pass and high shelf of its own.
+3. **Length:** follows how far the sound has died down since its last peak. Short lets it die down faster, long lifts the tail by up to 14 dB.
+4. **Drift:** the last 0.7 s stay in memory. The pitch sways, and pieces of up to 0.25 s come back: backwards, at half or double speed, or late.
+5. **Grit, echo and compressor:** together with the instruments.
+
+**Exciter**, message 35, in `_shake_strings()`: up to four strings, one for each of the last keys. Each is a delay line as long as its note, and rings for 2 seconds, or 6 with the Audrey III, which also saturates. The input is all that drives them. They are damped when the key ends. The loudness of the input also mixes in more of the wild scream.
 
 ### Instruments
 

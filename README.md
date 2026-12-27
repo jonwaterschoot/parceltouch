@@ -88,9 +88,11 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 | Control | Up: Room | Centre: Play | Down: Arp |
 |---|---|---|---|
 | P03–P09 | Six instruments, one phrase each. P09 does nothing | Notes 1 to 7 of the scale | The same. Held pads play in turn |
-| P10, P11 | None | Previous, next instrument | Same |
+| P10 + left fader | Level of the audio input | Same | Same |
+| P11 + left fader | Level of the exciter | Same | Same |
 | P02 | None | None | Order: up, down, up and down, random |
-| S36 | Tempo of the phrases | None | Tempo: two notes to a beat |
+| S36, left fader | Volume | Same | Same |
+| S37, right fader | Tempo of the phrases | Tempo of the Spotykach | Tempo: two notes to a beat |
 | P00 | None | None | Hold: goes on after you let go. Again to stop |
 | Left switch | None | Octave: low, middle, high | Same |
 | S30 | Echo | Same | Same |
@@ -99,13 +101,16 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 | S33 | Drift: steady to random. Fully left is off | Same | Same |
 | S34 | Grit: clean, then warm, then crushed. Fully left is off | Same | Same |
 | S35 | Scale: all seven | Same | Same |
-| S37 | Volume | Same | Same |
 
 - **Harder taps last longer:** 2 to 15 notes of a phrase in the room, 0.06 to 2.7 seconds for a note. They do not get louder.
 - **The Audrey III goes on while you hold a pad**, in Play. After its length it slowly turns wilder, until you let go. At most four of its notes sound together: a fifth makes the oldest fade out.
 - **The Spotykach loops while you hold a pad**, in Play: slices of sound, every second one backwards. Drift brings in chance: another slice, another direction, an octave off, or cut into grains.
 - **S31 to S34 do the same on every instrument.** With the game they go back to the tone of one voice each.
-- **Room picks the instrument:** the last one you tapped is loaded in Play and Arp.
+- **Audio input:** connect anything with a line output. It goes through Echo, Tone, Length, Drift and Grit, like the instruments. Drift also throws in pieces of what just came in, backwards or an octave off. The input is off at the start.
+- **Exciter:** what comes in shakes strings that are tuned to the notes you play. Hold a pad and a drum or a voice makes it ring. The Audrey III also turns wilder when the input is loud. It works without the input itself being heard.
+- **P10 and P11** work while you hold them. A short tap keeps one on until 4 seconds after the fader last moved, or until you tap it again.
+- **The left fader does not jump** when you change what it sets: each level moves along with it, and they meet at the ends.
+- **Room picks the instrument:** the last one you tapped is the one that Play and Arp use.
 - **After the game:** close the page and the device plays by itself again. If it stays silent, press RESET.
 
 ### Standalone in the browser
@@ -119,7 +124,8 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 | Play | Tap or hold a pad. Higher on the pad is a harder tap | `1` to `7`, with `Shift` for a hard tap |
 | Room, Play, Arp | Buttons, or the right switch | `R`, `P`, `A` |
 | Octave | Buttons, or the left switch | `↑`, `↓` |
-| Previous, next instrument | Back, Next | `←`, `→` |
+| Input, exciter | Hold or tap Input or Exciter, then move the left fader | `I`, `E`, held |
+| Sound for the input | Microphone or File, under Sound input | None |
 | Hold and order of the arp | Hold, Order | `H`, `O` |
 
 The page needs an internet connection. It loads the same build as the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch): the one under `emulator` in `simple-touch-labels.json`.
@@ -194,7 +200,7 @@ The studio instruments are combinations of those voices. Only the Audrey III and
 |---|---|---|
 | Audrey III | Feedback that takes over | A plucked string in a feedback loop. Hums first, then sings a higher overtone. Harder taps last longer and mix in a wilder version. A held pad keeps it going |
 | Simple Touch | A touch that plucks | Pad, with a quiet drop two octaves higher |
-| Spotykach | A loop of cut-up tape | Four slices of its own, in the tempo: a struck key, a bowed note, a bell, breath. Every second one plays backwards. S33 adds random slices, directions, octaves and grains. A held pad keeps it going |
+| Spotykach | A loop of cut-up tape | Four slices of its own, in the tempo: a struck key, a bowed note, a bell, a tone in puffs with some soft air. Every second one plays backwards. S33 adds random slices, directions, octaves and grains. A held pad keeps it going |
 | DIY kit | First beeps | Drop, twice, 70 ms apart |
 | Guitar | A strum | Pad for the lowest string and three trees above it, 22 ms apart |
 | Rhythm box | A drum machine | Seven hits: two low pads, the glitch, a high brain and three drops |

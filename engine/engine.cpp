@@ -29,7 +29,7 @@ static constexpr Voice kVoices[] = {
     { 1, 115200, 0.12f, 0.36f, 0, 6 },  // brain
     { 0, 62400, 0.f, 0.5f, 0, 6 },      // pad
     { 0, 20160, 0.f, 0.2f, 0, 6 }, // glitch, one pitch only
-    { 1, 86400, 0.12f, 0.42f, 0, 6 },   // tape, four slices
+    { 1, 108000, 0.12f, 0.42f, 0, 6 },  // tape, four slices and one of air
     { 0, 192001, -0.35f, 0.5f, -6, 12 }, // scream. The last second repeats
     { 0, 192001, -0.35f, 0.5f, -6, 12 }, // wild scream
 };
@@ -84,6 +84,7 @@ void Engine::_render(Kind k, uint8_t pitch, int16_t* out) {
     const float hz = kRoot * Exp2(static_cast<float>(v.octave) + (v.low + v.apart * pitch) / 12.f);
     if (k >= SCREAM) return _render_scream(k, hz, out);
     const uint32_t fade = kTableRate * 3 / 100;
+    float air = 0.f;
     for (uint32_t i = 0; i < v.length; i++) {
         const float t = static_cast<float>(i) / kTableRate;
         // Turns of the wave so far, without the whole ones: a float is too coarse for a long note.
@@ -117,6 +118,7 @@ void Engine::_render(Kind k, uint8_t pitch, int16_t* out) {
             case TAPE: { // four slices, each with a colour of its own, so that a cut or a turn is heard
                 const uint32_t in = i % kSlice;
                 const float s = static_cast<float>(in) / kTableRate, noise = _chance() * 2.f - 1.f;
+                air += 0.12f * (noise - air); // dull, below about 1 kHz
                 switch (i / kSlice) {
                     case 0: // a struck key
                         y = (Sin(p + 0.9f * kTurn * Exp(-s * 9.f) * Sin(p)) + 0.3f * Sin(turns(2.004f))) * Exp(-s * 3.f);
@@ -129,8 +131,11 @@ void Engine::_render(Kind k, uint8_t pitch, int16_t* out) {
                     case 2: // a bell, an octave up
                         y = (0.8f * Sin(2 * p) + 0.4f * Sin(turns(5.41f)) * Exp(-s * 14.f) + 0.25f * Sin(p)) * Exp(-s * 4.f);
                         break;
-                    default: // breath in small puffs
-                        y = (0.8f * Sin(p) + 0.3f * Sin(3 * p) + 0.22f * noise) * (0.6f + 0.4f * Sin(14.f * s + 0.25f)) * Exp(-s * 2.5f);
+                    case 3: // a tone in small puffs
+                        y = (0.8f * Sin(p) + 0.3f * Sin(3 * p)) * (0.6f + 0.4f * Sin(14.f * s + 0.25f)) * Exp(-s * 2.5f);
+                        break;
+                    default: // air, that _slice() lays over the puffs
+                        y = air * Exp(-s * 1.5f);
                 }
                 y *= Attack(s, 0.004f) * Min(1.f, static_cast<float>(kSlice - in) / 960);
                 break;
@@ -254,7 +259,12 @@ void Engine::Init(float rate, int16_t* tables, float* echo_a, float* echo_b, siz
             tables += kVoices[k].length;
         }
     }
-    for (uint8_t k = 0; k < kTuned; k++) {
+    for (auto& x : _ring) {
+        x = tables;
+        for (uint32_t i = 0; i < kRing; i++) x[i] = 0;
+        tables += kRing;
+    }
+    for (uint8_t k = 0; k <= kTuned; k++) {
         _tone[k] = _tone_to[k] = 0.5f;
         _tune(k);
     }
@@ -304,6 +314,7 @@ Engine::Note* Engine::_play(Kind k, int semitone, float wait, float gain, int8_t
     n->wild = 0.f;
     n->order = _order++;
     n->back = false;
+    n->rise = 0.01f;
     n->shaped = shaped;
     n->shape = 1.f;
     n->sway = 0.f;
@@ -383,6 +394,16 @@ void Engine::_slice(int degree, uint8_t step, float wait, float hold, float gain
         if (_chance() < _drift * 0.4f) degree += (_random() & 1 ? 1 : -1) * kScales[_scale].length;
         if (_chance() < _drift * 0.6f) grains = 2 + _random() % 3;
     }
+    // The air is never twice the same: soft or softer, and slow to come and go.
+    if (part == 3) if (Note* n = _note(TAPE, degree, wait / _rate, gain * (0.1f + 0.35f * _chance()))) {
+        n->data += 4 * kSlice;
+        n->length = kSlice;
+        n->back = back;
+        n->gain = 0.f;
+        n->rise = 0.04f + 0.12f * _chance();
+        n->hold = static_cast<uint32_t>(hold * (0.4f + 0.5f * _chance()));
+        n->sink = 0.1f + 0.25f * _chance();
+    }
     const float each = hold / grains;
     for (uint8_t i = 0; i < grains; i++) {
         Note* n = _note(TAPE, degree, (wait + i * each) / _rate, gain);
@@ -446,6 +467,7 @@ void Engine::_stop(uint8_t key, float sink) {
         n.sink = sink;
     }
     if (key / 8 == 2) _decks[key % 8].on = false;
+    for (String& x : _strings) if (x.key == key) { x.left = 0; x.held = false; }
 }
 
 // Screams do not die out, so only a few sound at once. The oldest key makes room, also when it is still held.
@@ -462,12 +484,14 @@ void Engine::_room_for_scream() {
 
 // Some of the gentle hum stays under the wild one.
 void Engine::_mix_scream(Note& n) {
-    n.to = n.full * (n.kind == WILD ? n.wild : 1.f - 0.8f * n.wild * n.wild);
+    const float wild = Min(1.f, n.wild + _push);
+    n.to = n.full * (n.kind == WILD ? wild : 1.f - 0.8f * wild * wild);
 }
 
 void Engine::_key_hold(uint8_t key, bool held) {
     for (Note& n : _notes) if (n.data && n.key == key && n.kind >= SCREAM) n.held = held;
     if (key / 8 == 2 && key % 8 < 7) _decks[key % 8].held = held;
+    for (String& x : _strings) if (x.key == key) x.held = held;
 }
 
 // Every instrument is its own mix of the four voices.
@@ -475,6 +499,8 @@ void Engine::_key_down(uint8_t key, uint8_t octave) {
     const uint8_t instrument = key / 8, step = key % 8;
     const int d = step + (octave - 1) * kScales[_scale].length;
     _stop(key);
+    // As low as the instrument itself. Until its length comes, as for a scream.
+    _tune_string(key, Degree(_scale, d) * (instrument >= 2 && instrument <= 4 ? 2.f : 1.f), instrument == 0, static_cast<uint32_t>(1.3f * _rate));
     _key = key;
     switch (instrument) {
         case 0: // Audrey III: a string that feedback takes over
@@ -515,6 +541,7 @@ void Engine::_key_down(uint8_t key, uint8_t octave) {
 
 void Engine::_key_length(uint8_t key, uint8_t length) {
     const float seconds = 0.06f * Exp2(length * (5.5f / 127.f) + (_long - 0.5f) * 4.f);
+    for (String& x : _strings) if (x.key == key) x.left = static_cast<uint32_t>(seconds * _rate);
     if (key / 8 == 2) _decks[Min<uint8_t>(key % 8, 6)].left = static_cast<uint32_t>(seconds * _rate);
     for (Note& n : _notes) {
         if (!n.data || n.key != key) continue;
@@ -524,7 +551,7 @@ void Engine::_key_length(uint8_t key, uint8_t length) {
         n.sink = 0.12f + 0.3f * seconds; // a scream sinks away
         // Up to a third of the way it stays gentle, then the wild one comes in.
         n.wild = Max(0.f, (length - 40) / 87.f);
-        if (n.kind == WILD && n.wild == 0.f && n.gain == 0.f && !n.held) n.data = nullptr;
+        if (n.kind == WILD && n.wild == 0.f && n.gain == 0.f && !n.held && _excite_to == 0.f) n.data = nullptr;
         _mix_scream(n);
     }
 }
@@ -562,6 +589,8 @@ void Engine::_riff(uint8_t instrument, uint8_t count) {
     const float step = _step_time() / _rate;
     _stop(kRiffKey + instrument);
     _key = kRiffKey + instrument;
+    for (uint8_t i = 0; i < 4 && i < r.length; i++)
+        _tune_string(_key, Degree(_scale, r.notes[i]) * (instrument >= 2 && instrument <= 4 ? 2.f : 1.f), instrument == 0, static_cast<uint32_t>(count * r.gap * step * _rate));
     for (uint8_t i = 0; i < count; i++) {
         const int up = instrument == 5 ? 0 : i / r.length % 3 * 2;
         // The rhythm box takes turns between a beat and a tick.
@@ -716,6 +745,7 @@ void Engine::Message(uint8_t status, uint8_t a, uint8_t b) {
             // Most voices have few overtones to lift, so the upper half also makes new ones, see Process().
             _bright_to = Max(0.f, knob * 2.f - 1.f);
             for (float& x : _tone_to) x = knob < 0.5f ? knob * 1.08f - 0.04f : 0.5f + 0.2f * _bright_to;
+            if (_bright_to > 0.f) _tone_to[kTuned] = 0.5f + 0.4f * _bright_to; // no folding there, so more shelf
             _even_out();
             break;
         case kLong:
@@ -724,10 +754,14 @@ void Engine::Message(uint8_t status, uint8_t a, uint8_t b) {
             break;
         case kDrift: _drift = b / 127.f; break;
         case kGrit:  _grit_to = b / 127.f; break;
+        case kLineIn: _in_to = 3.f * (b / 127.f) * (b / 127.f); break;
+        case kExcite: _excite_to = b / 127.f; break;
         case kParts:
             _parts = b;
             for (Note& n : _notes) n.held = false; // whoever takes over does not know what is held
             for (Deck& x : _decks) x.held = false;
+            for (String& x : _strings) x.held = false;
+            _in_to = _excite_to = 0.f;
             _bright_to = _bright = 0.f;
             _long = 0.5f;
             _drift = _grit_to = 0.f;
@@ -819,11 +853,142 @@ void Engine::_grit_up(float* left, float* right, size_t size) {
     }
 }
 
-void Engine::Process(float* left, float* right, size_t size) {
+// ---------------------------------------------------------------- sound from outside
+
+// Takes a free string, or the oldest.
+void Engine::_tune_string(uint8_t key, float hz, bool wild, uint32_t left) {
+    String* x = &_strings[0];
+    for (String& y : _strings) {
+        const bool used = y.left || y.held, best = x->left || x->held;
+        if (used != best ? best : static_cast<int32_t>(y.order - x->order) < 0) x = &y;
+    }
+    while (_rate / hz > 1000.f) hz *= 2.f;
+    *x = {};
+    x->key = key;
+    x->wild = wild;
+    x->hz = hz;
+    x->order = ++_order;
+    x->left = left;
+    x->rest = static_cast<uint32_t>(0.6f * _rate);
+}
+
+// Each string is a loop as long as its note. What comes in shakes it, and only what fits the note stays.
+// Those of the Audrey III ring longer and growl.
+void Engine::_shake_strings(const float* in, size_t size) {
+    _shaken = false;
+    float* bus = _bus[TREE][0];
+    for (String& x : _strings) {
+        if (!x.rest) continue;
+        const bool on = x.held || x.left;
+        if (on) x.left = x.left > size ? x.left - size : 0;
+        else x.rest = x.rest > size ? x.rest - size : 0;
+        _shaken = true;
+        const float keep = Exp(-6.9f / (x.hz * (!on ? 0.4f : x.wild ? 6.f : 2.f)));
+        const float take = on ? __builtin_sqrtf(1.f - keep * keep) * 2.4f : 0.f;
+        const float back = _rate / x.hz - 0.3f; // the damping below delays by 0.3
+        const uint32_t whole = static_cast<uint32_t>(back);
+        const float part = back - whole;
+        for (size_t i = 0; i < size; i++) {
+            const uint32_t at = x.at++ + 1024 - whole;
+            const float a = x.line[at % 1024], y = a + (x.line[(at - 1) % 1024] - a) * part;
+            const float dull = 0.7f * y + 0.3f * x.last;
+            x.last = y;
+            const float now = SoftClip(dull * keep + in[i] * take);
+            x.line[(x.at - 1) % 1024] = Abs(now) < 1e-9f ? 0.f : now;
+            bus[i] += x.wild ? 0.8f * dull / (1.f + 1.5f * Abs(dull)) : 0.4f * dull;
+        }
+    }
+}
+
+// The sound from outside through the knobs. Grit and echo follow in Process(), with everything else.
+void Engine::_outside(const float* const* in, float* left, float* right, size_t size) {
+    float* out[2] = { left, right };
+    float x[2][kMaxBlock], loudest = 0.f;
+    for (int s = 0; s < 2; s++) {
+        for (size_t i = 0; i < size; i++) x[s][i] = in[s][i] * _in;
+        _filter(_low[kTuned], _low_z[kTuned][s], x[s], size);
+        _filter(_high[kTuned], _high_z[kTuned][s], x[s], size);
+        for (size_t i = 0; i < size; i++) loudest = Max(loudest, Abs(x[s][i]));
+    }
+    // Length: how far it has died down since its last peak. Shorter makes that more, longer makes it less.
+    const float seconds = size / _rate;
+    _fast = Max(loudest, _fast * (1.f - Min(1.f, seconds / 0.03f)));
+    _slow = Max(_fast, _slow * (1.f - Min(1.f, seconds / 0.8f)));
+    float shape = 1.f;
+    if (_long != 0.5f && _slow > 0.002f && _fast > 0.0001f)
+        shape = Min(5.f, Exp2(Log2(_fast / _slow) * (_long < 0.5f ? (0.5f - _long) * 6.f : (0.5f - _long) * 1.6f)));
+    const float shaping = (shape - _in_shape) * Min(1.f, seconds / 0.005f) / size;
+
+    // Drift: the pitch sways, and pieces come back: backwards, an octave off, or out of place.
+    const float sway = _drift * _drift * 90.f * (_rate / kTableRate), turn = 2.7f / _rate;
+    if (_drift > 0.f && (_grain_next -= size) <= 0.f) {
+        const float gap = Min(2.f * _step_time(), 12000.f);
+        _grain_next = gap;
+        if (_grain.at >= _grain.length && _chance() < _drift * 0.8f) {
+            static constexpr float speeds[] = { -1.f, -1.f, 2.f, 0.5f, 1.f };
+            _grain.speed = speeds[_random() % 5];
+            _grain.length = static_cast<uint32_t>(gap * (0.4f + 0.55f * _chance()));
+            _grain.back = (_grain.speed > 1.f ? _grain.length : 0) + 200.f + _chance() * 7000.f;
+            _grain.at = 0;
+        }
+    }
+    for (size_t i = 0; i < size; i++) {
+        _in_shape += shaping;
+        for (int s = 0; s < 2; s++) x[s][i] = SoftClip(x[s][i] * _in_shape);
+        if (_drift > 0.f) {
+            for (int s = 0; s < 2; s++) _ring[s][_ring_at] = static_cast<int16_t>(x[s][i] * 32767.f);
+            const auto read = [&](int s, float back) {
+                const uint32_t whole = static_cast<uint32_t>(back), at = _ring_at + kRing - whole;
+                const float a = _ring[s][at % kRing], b = _ring[s][(at - 1) % kRing];
+                return (a + (b - a) * (back - whole)) * (1.f / 32767.f);
+            };
+            _in_sway += turn;
+            if (_in_sway >= 1.f) _in_sway -= 1.f;
+            const float back = sway * (1.f + Sin(_in_sway));
+            float window = 0.f;
+            if (_grain.at < _grain.length) {
+                window = Min(1.f, Min(_grain.at, _grain.length - _grain.at) * (1.f / 400));
+                _grain.at++;
+                _grain.back += 1.f - _grain.speed;
+            }
+            for (int s = 0; s < 2; s++) {
+                x[s][i] = read(s, back);
+                if (window > 0.f) x[s][i] += (read(s, _grain.back) - x[s][i]) * window;
+            }
+            _ring_at = (_ring_at + 1) % kRing;
+        }
+        for (int s = 0; s < 2; s++) out[s][i] += x[s][i];
+    }
+}
+
+void Engine::Process(float* left, float* right, size_t size, const float* in_left, const float* in_right) {
     _run_songs(size);
     _run_decks(size);
 
+    // What comes in, without what is too low to hear.
+    const float settle = Min(1.f, size / (0.03f * _rate));
+    if (Abs(_glide(_in, _in_to, settle) - _in_to) < 0.0005f) _in = _in_to;
+    if (Abs(_glide(_excite, _excite_to, settle) - _excite_to) < 0.0005f) _excite = _excite_to;
+    const bool listens = in_left && (_in > 0.f || _excite > 0.f);
+    float outside[2][kMaxBlock], shake[kMaxBlock] = {};
+    if (listens) {
+        const float* const from[2] = { in_left, in_right };
+        const float slow = 125.f / _rate; // 20 Hz
+        float loud = 0.f;
+        for (size_t i = 0; i < size; i++) {
+            for (int s = 0; s < 2; s++) outside[s][i] = from[s][i] - (_in_low[s] += (from[s][i] - _in_low[s]) * slow);
+            shake[i] = (outside[0][i] + outside[1][i]) * _excite * _excite;
+            loud = Max(loud, Abs(shake[i]));
+        }
+        _glide(_push, Min(1.f, loud * 1.5f), Min(1.f, size / ((loud * 1.5f > _push ? 0.01f : 0.3f) * _rate)));
+    } else _push = 0.f;
+
     bool used[kBuses][2] = {};
+    if ((listens && _excite > 0.f) || _shaken) {
+        used[TREE][0] = true;
+        for (size_t i = 0; i < size; i++) _bus[TREE][0][i] = 0.f;
+        _shake_strings(shake, size);
+    }
     _glide(_bright, _bright_to, Min(1.f, size / (0.03f * _rate)));
     if (_bright < 0.001f) _bright = 0.f;
     for (Note& n : _notes) {
@@ -836,7 +1001,10 @@ void Engine::Process(float* left, float* right, size_t size) {
         }
         const uint8_t to = n.song < 0 ? 0 : 1;
         float gain = n.song < 0 ? n.gain : n.gain * _songs[n.song].gain, fade = 0.f;
-        if (n.hold > size) n.hold -= n.hold == UINT32_MAX ? 0 : size;
+        if (n.hold > size) {
+            n.hold -= n.hold == UINT32_MAX ? 0 : size;
+            if (n.shaped && n.kind >= SCREAM && _excite > 0.f) _mix_scream(n);
+        }
         else if (n.held) { // turns wild in about 6 seconds
             n.hold = 0;
             n.sink = 0.9f;
@@ -849,7 +1017,7 @@ void Engine::Process(float* left, float* right, size_t size) {
             if (fade <= 0.f) { n.data = nullptr; continue; } // it was silent
         }
         const bool glides = fade == 0.f && n.gain != n.to;
-        if (glides) fade = (n.gain - n.to) * Min(1.f / size, 1.f / (0.01f * _rate)); // about 10 ms
+        if (glides) fade = (n.gain - n.to) * Min(1.f / size, 1.f / (n.rise * _rate));
         // The glitch has no filter, but as part of an instrument the tone knob works on it too.
         const Kind through = n.kind >= SCREAM ? TREE : n.kind == TAPE || (n.kind == GLITCH && n.shaped) ? BRAIN : n.kind;
         float shape = n.shape, shaping = 0.f;
@@ -923,6 +1091,11 @@ void Engine::Process(float* left, float* right, size_t size) {
     _glide(_songs_on, _parts & kSongs ? 1.f : 0.f, glide);
     _glide(_echo_on, _parts & (kTaps | kSongs) ? 1.f : 0.f, glide);
     _glide(_echo, _echo_to, glide);
+    if (Abs(_tone_to[kTuned] - _tone[kTuned]) > 0.0005f) { _glide(_tone[kTuned], _tone_to[kTuned], glide); _tune(kTuned); }
+    if (listens && _in > 0.f) {
+        const float* const from[2] = { outside[0], outside[1] };
+        _outside(from, tl, tr, size);
+    }
     if (_trim_to != 1.f || _trim != 1.f) {
         const float from = _trim, change = (_glide(_trim, _trim_to, glide) - from) / size;
         if (Abs(_trim - _trim_to) < 1e-4f) _trim = _trim_to;

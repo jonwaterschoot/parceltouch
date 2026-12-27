@@ -111,6 +111,53 @@ for (let key = 0; key < 48; key++) for (const octave of [0, 1, 2]) {
   e.x.message(0xd0, 16, 0); e.run(0.5);
   check(e.run(0.5).peak < 0.002, 'a loop goes on after its key is let go');
 }
+// Sound from outside: silent until it is asked for, through the knobs, tuned by the keys, and off again with a game.
+{
+  const [BRIGHT, LONG, DRIFT, GRIT, INPUT, EXCITE] = [30, 31, 32, 33, 34, 35];
+  // Four beats of a drum with a hiss, or a steady tone. Then a second of silence.
+  function hear(messages, keys = [], tone = 0) {
+    const e = start(), out = new Float32Array(144000), at = e.x.input();
+    e.say(40, 1); e.say(20, 0);
+    for (const [k, v] of messages) e.say(k, v);
+    for (const k of keys) { e.x.message(0x90, k, 1); e.x.message(0xd0, k, 1); e.x.message(0xa0, k, 64); }
+    let seed = 1;
+    for (let b = 0; b < 1125; b++) {
+      const left = new Float32Array(e.x.memory.buffer, at, 256);
+      for (let i = 0; i < 128; i++) {
+        const n = b * 128 + i, t = n % 24000 / RATE;
+        seed = Math.imul(seed, 1664525) + 1013904223 | 0;
+        left[i] = left[i + 128] = n > 96000 ? 0 : tone ? 0.3 * Math.sin(2 * Math.PI * tone * n / RATE) : (0.5 * Math.sin(2 * Math.PI * 60 * t) + 0.2 * seed / 2 ** 31) * Math.exp(-t * 8);
+      }
+      if (b === 760) for (const k of keys) e.x.message(0xd0, k, 0);
+      out.set(new Float32Array(e.x.memory.buffer, e.x.processInput(128), 128), b * 128);
+    }
+    let power = 0, slope = 0, peak = 0, end = 0;
+    out.forEach((v, i) => { power += v * v; if (i) slope += (v - out[i - 1]) ** 2; peak = Math.max(peak, Math.abs(v)); if (i > 139000) end = Math.max(end, Math.abs(v)); });
+    return { out, power, peak, end, bright: Math.sqrt(slope / power) };
+  }
+  const apart = (a, b) => a.out.reduce((s, v, i) => s + (v - b.out[i]) ** 2, 0) / b.power;
+  check(hear([]).peak === 0, 'the input is heard before it is turned up');
+  const plain = hear([[INPUT, 80]]);
+  check(plain.out.every(Number.isFinite) && plain.peak > 0.1 && plain.peak < 0.7, `the input: peak ${plain.peak.toFixed(2)}`);
+  check(plain.end < 0.002, 'the input goes on after its sound');
+  check(hear([[INPUT, 127]]).peak < 0.75, 'the input at full clips');
+  check(hear([[INPUT, 80], [40, 1]]).peak === 0, 'the input goes on after a game takes over');
+  const at = (k, v) => hear([[INPUT, 80], [k, v]]);
+  check(at(BRIGHT, 0).bright < plain.bright * 0.5 && at(BRIGHT, 127).bright > plain.bright * 1.2, 'tone does little on the input');
+  check(at(LONG, 0).power < plain.power * 0.7 && at(LONG, 127).power > plain.power * 1.1, 'length does little on the input');
+  check(apart(at(DRIFT, 127), plain) > 0.2, 'drift does little on the input');
+  check(apart(at(GRIT, 127), plain) > 0.2, 'grit does little on the input');
+  check(apart(at(20, 127), plain) > 0.02, 'echo does little on the input');
+  for (const i of [0, 1, 2, 3, 4, 5]) {
+    const keys = [i * 8, i * 8 + 2], alone = hear([], keys), shaken = hear([[EXCITE, 127]], keys);
+    check(apart(shaken, alone) > 0.05 && shaken.peak < 0.75, `the exciter on instrument ${i}: ${apart(shaken, alone).toFixed(2)}, peak ${shaken.peak.toFixed(2)}`);
+    check(shaken.end < 0.02, `the strings of instrument ${i} ring on: ${shaken.end.toFixed(3)}`);
+  }
+  check(hear([[EXCITE, 127]]).peak === 0, 'the exciter sounds without a key');
+  // The first note of the pluck is D3: a tone on it makes the string sing, one beside it hardly does.
+  const d = start().x.degree(0, 0), on = hear([[EXCITE, 60]], [8], d), off = hear([[EXCITE, 60]], [8], d * 1.4), none = hear([], [8]);
+  check(apart(on, none) > 4 * apart(off, none), 'the strings are out of tune');
+}
 // Parts: taps and loops can each be silent, and 0 silences what still rings.
 {
   const e = start();

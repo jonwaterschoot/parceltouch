@@ -48,7 +48,7 @@ void Sound::_process(const float* const* in, float** out, size_t size) {
         tail = (tail + 1) % kQueue;
         _tail.store(tail, std::memory_order_release);
     }
-    _engine.Process(out[0], out[1], size);
+    _engine.Process(out[0], out[1], size, in[0], in[1]);
     for (size_t i = 0; i < size; i++) {
         _input += (_input_to - _input) * 0.002f; // about 10 ms, so it never clicks
         _volume += (_volume_to - _volume) * 0.002f;

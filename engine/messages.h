@@ -26,6 +26,9 @@ enum Msg : uint8_t {
     kLong   = 31, // notes die out sooner or later. 64 as designed
     kDrift  = 32, // 0 is steady. Then pitch sways and wanders, and slices come at random
     kGrit   = 33, // 0 is clean. The lower half warms, the upper half crushes
+    // Sound from outside, 0 is off. Only without a game: kParts turns both off.
+    kLineIn = 34, // it goes through the same knobs and the echo
+    kExcite = 35, // it shakes strings that are tuned to the keys, and drives the screams
 
     kParts = 40, // which parts sound here, see Part. The rest stays silent
     kFade  = 41, // the running loops fade out, value in tenths of a second
