@@ -4,6 +4,8 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+## 0.3.0 (2026-12-27)
+
 **Flash again** to use your phone as the screen, to hold notes of the Audrey III, and for the new Spotykach and the knobs S31 to S34 without a game. On older firmware held notes fade out, and those knobs each change one voice only. The new audio input and faders need it too.
 
 ### Standalone
@@ -25,6 +27,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the Spotykach: a loop of slices in the tempo, some backwards, that goes on while you hold a pad. Drift adds random slices, octaves and grains. Its noise is soft, and different each time.
 - Fixed the Simple Touch instrument being too loud and distorting when notes overlap. The guitar and the low drums are softer too, and the compressor reacts before a peak instead of after it.
 - Added the name ParcelTouch, the owl and a tree creature to the pixel art Simple Touch in the Simple Touch library, and an outline around it.
+- Changed the labels in the Simple Touch library: pixel font, new places on the phone layout, and a card with a picture, tags and links to the game and the standalone page.
 
 ### README
 
