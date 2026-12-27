@@ -3,13 +3,12 @@
 const fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'img/drawing.svg');
 
-// art.js needs a browser, so only its colours are read, as text.
-const list = /colours:\{([^}]*)\}/.exec(fs.readFileSync(path.join(ROOT, 'js/art.js'), 'utf8'))[1];
-const colours = Object.fromEntries([...list.matchAll(/(\w):'(#\w+)'/g)].map(m => [m[1], m[2]]));
-globalThis.PT = { art: { colours } };
+// Neither file draws on the page while it loads, but art.js makes a canvas.
+globalThis.document = { createElement: () => ({}) };
+(0, eval)(fs.readFileSync(path.join(ROOT, 'js/art.js'), 'utf8'));
 (0, eval)(fs.readFileSync(path.join(ROOT, 'js/board.js'), 'utf8'));
 
-const board = PT.board, { W, H } = board;
+const board = PT.board, { colours } = PT.art, { W, H } = board;
 const all = { knobs: board.knobs, faders: board.faders, switches: board.switches };
 const AWAY = { at: [-99, -99], turn: 0 }; // a switch outside the picture
 const pads = state => Array(12).fill(state), pots = value => Array(8).fill(value);
@@ -46,7 +45,25 @@ function group(id, pixels) {
   return `<g id="${id}">${Object.entries(runs).map(([c, d]) => `<path fill="${c}" d="${d.join('')}"/>`).join('')}</g>`;
 }
 
-const parts = [group('BASE', pick(bare, (c, x, y) => board.padAt(x, y) < 0))];
+// The device's outline, GAP pixels away from the board. The library cuts off what is more than 2 pixels away. The pages draw theirs in style.css and standalone.css.
+const GAP = 1, L = -GAP - 1, w = W + 2 * GAP, h = H + 2 * GAP; // w and h: inside the outline
+const outline = `<path fill="${colours.d}" d="M${L + 1} ${L + 1}h${w}v${h}h-${w}z"/>`
+  + `<path fill="${colours.m}" d="M${L + 1} ${L}h${w}v1h-${w}zM${L + 1} ${L + h + 1}h${w}v1h-${w}zM${L} ${L + 1}h1v${h}h-1zM${L + w + 1} ${L + 1}h1v${h}h-1z"/>`;
+
+// The name and two creatures of the game, on the free part of the plate between the audio jacks and the curve.
+const LETTERS = {
+  P: ['###.', '#..#', '###.', '#...', '#...'], A: ['.##.', '#..#', '####', '#..#', '#..#'], R: ['###.', '#..#', '###.', '#.#.', '#..#'],
+  C: ['.###', '#...', '#...', '#...', '.###'], E: ['####', '#...', '###.', '#...', '####'], L: ['#...', '#...', '#...', '#...', '####'],
+  T: ['###.', '.#..', '.#..', '.#..', '.#..'], O: ['.##.', '#..#', '#..#', '#..#', '.##.'], U: ['#..#', '#..#', '#..#', '#..#', '.##.'],
+  H: ['#..#', '#..#', '####', '#..#', '#..#'],
+};
+const word = (text, left, top) => `<path fill="${colours.l}" d="${[...text].flatMap((letter, n) => LETTERS[letter].flatMap((row, y) =>
+  [...row].map((dot, x) => dot === '#' ? `M${left + n * 5 + x} ${top + y}h1v1h-1z` : ''))).join('')}"/>`;
+const sprite = (svg, x, y) => `<g transform="translate(${x} ${y})">${svg.replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(/var\(--(\w)\)/g, (_, c) => colours[c]).replaceAll('height="1.03"', 'height="1"')}</g>`;
+const artwork = sprite(PT.art.courier, 20, 16) + sprite(PT.art.crew[0], 34, 20) + word('PARCEL', 20, 32) + word('TOUCH', 20, 38);
+
+const base = group('BASE', pick(bare, (c, x, y) => board.padAt(x, y) < 0));
+const parts = [base.replace('>', '>' + outline).replace(/<\/g>$/, artwork + '</g>')];
 
 const hit = shot({}, { pads: pads('hit') });
 for (let n = 0; n < 12; n++) {
