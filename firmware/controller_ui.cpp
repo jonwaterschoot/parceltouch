@@ -1,4 +1,5 @@
 #include "controller_ui.h"
+#include "display/intro.h"
 
 #include <algorithm>
 #include <cmath>
@@ -49,8 +50,11 @@ void ControllerUI::Process(DaisySeed& hw) {
             _alone.Process(_pad_now, velocity, _cc_now, now);
         }
         _show_moves(now);
+        if (_touch.pads().HasTouch()) _intro = false;
+        // Also without a screen, or the intro would still wait for a page that follows the board later.
+        if (_intro) _intro = DrawIntro(_oled, now - _start);
         if (_oled.Drawing()) {
-            _screen.Draw(_oled, now);
+            if (!_intro) _screen.Draw(_oled, now);
             _oled.Service();
         }
     }
@@ -137,12 +141,14 @@ void ControllerUI::_show_moves(uint32_t now) {
     for (uint8_t i = 0; i < kPots; i++) {
         if (abs(_cc_now[i] - _cc_seen[i]) < 2) continue;
         _cc_seen[i] = _cc_now[i];
+        _intro = false;
         _screen.Pot(i, _cc_now[i], now);
     }
     for (uint8_t i = 0; i < 2; i++) {
         const uint8_t c = kPots + i;
         if (_cc_now[c] == _cc_seen[c]) continue;
         _cc_seen[c] = _cc_now[c];
+        _intro = false;
         _screen.Switch(i, _cc_now[c] / 63, now);
     }
 }

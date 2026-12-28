@@ -36,11 +36,11 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - CC 30 tells the game what the firmware can play (`kSoundVersion` in `firmware/config.h`): 2 is the keys of the studio. With 1, the studio sounds from the computer. 3 is also the volume and the screen of the friend's studio.
 - The friend's studio (`g.friend`) copies the standalone mode on the game's engine: `js/friend.js`, `friendPots` in `js/device.js`, `PT.KNOBS` in `js/game.js`, the arp in `js/sound.js`. Change it together with `firmware/standalone.cpp`. Nothing there is saved or paid, and leaving it gives the game its scale, echo and tones back.
 - Change these together: `engine/messages.h` and `js/sound.js`. The scales in `engine/engine.cpp` and `js/scales.js`. The knob numbers in `engine/messages.h` and `firmware/config.h`. The names of S31 to S34 without a game are in `firmware/display/screen.cpp`, `js/standalone.js`, `simple-touch-labels.json`, `tools/pictures.html` and the README.
-- Change these together: the cone sign in `js/art.js` and `firmware/display/screen.cpp`.
+- Change these together: the cone sign in `js/art.js` and `firmware/display/screen.cpp`. The owl in `js/art.js` and `firmware/display/intro.cpp`.
 - Change these together: the `Show` numbers in `firmware/config.h` and `js/oled.js`. The scale names in `firmware/display/screen.cpp` and `js/scales.js`.
 - A page can follow the board (`kFollow` in `firmware/config.h`, `FOLLOW` in `js/oled.js`): the firmware then sends its screen, also without an OLED. This must never end play without a game. Only a game sends `kParts`.
 - The OLED is optional and shares I2C1 with the touch chip: call `WaitIdle()` before any other transfer. `display/screen.cpp` only draws what it is told and knows no rules.
-- The firmware has 128 KB of flash, 88 % used. `firmware/stubs.cpp` leaves out libDaisy's SPI, UART and USB host: remove a stub before you use that part.
+- The firmware has 128 KB of flash, 90 % used. `firmware/stubs.cpp` leaves out libDaisy's SPI, UART and USB host: remove a stub before you use that part.
 - Firefox for Android and iPhones have no Web MIDI.
 
 ## Related repos

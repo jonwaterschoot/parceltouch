@@ -4,7 +4,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-**Flash again** to hear the studio's notes from the Simple Touch, and for the cone sign on the OLED. With older firmware the notes sound from the computer, and the OLED still shows a euro sign. Your friend's studio needs it too, for the volume and the names on the OLED.
+**Flash again** to hear the studio's notes from the Simple Touch, for the cone sign on the OLED, and for the owl at startup. With older firmware the notes sound from the computer, and the OLED still shows a euro sign. Your friend's studio needs it too, for the volume and the names on the OLED.
 
 ### Game
 
@@ -24,6 +24,10 @@ Newest first. The game and the controller firmware share one version number, exp
 ### Standalone
 
 - Changed the page on a phone that shows a real Simple Touch: the big screen and the whole Simple Touch fit in one view, with the instrument between the knobs. The names of the faders stay inside the frame.
+
+### Simple Touch
+
+- Added a start for the OLED: the owl pulls a parcel across the screen and reveals the name ParcelTouch. Touch a pad or move a control to skip it.
 
 ### Simple Touch library
 
