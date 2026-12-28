@@ -304,6 +304,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `engine/` | Sound engine in C++: voices, melody, loops, echo, compressor. [How to build it](engine/README.md) |
 | `js/sound.js` | Tells the engine what happens in the game |
 | `js/engine-wasm.js` | The engine for the browser, built from `engine/`. Do not edit |
+| `bugs.html`, `bugs.css`, `js/bugs.js`, `js/hunt.js` | The bug hunt, a first version that the game does not link to yet: page, rules, and its drawing and controls |
 | `js/oled.js` | Tells the optional OLED of a Simple Touch what to show, and reads its screen for the standalone page |
 | `js/board.js`, `js/panel.js` | Picture of the Simple Touch, and how you touch it. Used by both pages |
 | `js/device.js`, `js/midi.js` | What its controls do in the game, USB MIDI |

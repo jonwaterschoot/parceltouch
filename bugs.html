@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ParcelTouch bug hunt</title>
+<meta name="claude:search" content="ParcelTouch bug hunt, a calm whac-a-mole in dark pixel art. Bugs and features pop out of eight lines of code. Squash the bugs, spare the features, and submit a pretend pull request that an owl reviews. Played with a mouse, touch, the keyboard or the pads of a Simple Touch. Also: prototype, mini game, reaction puzzle.">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Pixelify+Sans:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="bugs.css">
+</head><body class="hunt">
+<div class="desk">
+<main class="game" id="game">
+  <canvas id="scene" width="240" height="140" aria-hidden="true"></canvas>
+  <header>
+    <h1>Bug hunt</h1>
+    <nav class="swap" aria-label="Mode"><a href="index.html" title="Back to the parcels">Parcels</a></nav>
+    <p class="stats"><span id="merged" title="Pull requests merged"></span></p>
+  </header>
+  <h2 id="issue"></h2>
+  <div id="floor">
+    <div id="lines" role="group" aria-label="Lines of code"></div>
+    <div id="card" hidden></div>
+  </div>
+  <div id="diff" role="img"></div>
+  <div class="say"><p id="status" role="status"></p><button id="next"></button></div>
+  <div class="tools">
+    <button id="pause" aria-pressed="false">Pause <kbd>P</kbd></button>
+    <button id="sound">Sound on</button>
+    <button id="connect">Connect Simple Touch</button>
+    <label id="pace"><span>Tempo <output id="bpm" for="tempo"></output></span><input type="range" id="tempo" step="4"></label>
+    <small class="midi" role="status"></small>
+  </div>
+</main>
+<aside id="touch" aria-label="Simple Touch">
+  <div class="bar"><h2>Simple Touch</h2></div>
+  <div id="controls"><canvas id="board" width="100" height="160" aria-hidden="true"></canvas></div>
+  <p id="dial">The pads are the lines of code. Drag knobs and faders up or down.</p>
+</aside>
+</div>
+<footer>
+<p><b>Bug hunt:</b> each file has an issue that tells bugs from features. Squash the bugs with a tap, the keys 1 to 8 or the pads. Eight bugs fill a pull request, and the owl reviews it.</p>
+<p><b>No hurry:</b> bugs move on the beat, and a slower tempo gives you more time. A bug that crawls back comes out again later. A squashed feature is one more bug to catch.</p>
+<p><b>Simple Touch:</b> pads P03 to P09 are lines 1 to 7, and P00 is line 8. P11 starts, submits and goes on. P02 pauses.</p>
+<p>The pull requests are pretend: nothing is sent to GitHub. ParcelTouch is a community project, not an official Synthux product.</p></footer>
+<script src="js/full.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/deal.js"></script>
+<script src="js/scales.js"></script>
+<script src="js/game.js"></script>
+<script src="js/bugs.js"></script>
+<script src="js/art.js"></script>
+<script src="js/engine-wasm.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/board.js"></script>
+<script src="js/panel.js"></script>
+<script src="js/oled.js"></script>
+<script src="js/midi.js"></script>
+<script src="js/hunt.js"></script>
+</body></html>
