@@ -52,6 +52,7 @@ private:
     uint16_t _pad_again = 0; // one bit per pad: send it, changed or not
     bool _followed = false;
     uint32_t _follow_until = 0, _frame_at = 0;
+    bool _intro = true; // the owl on the OLED at startup, until it is done or you touch something
     uint32_t _start = 0, _last_scan = 0;
 };
 

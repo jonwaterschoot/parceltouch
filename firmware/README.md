@@ -15,6 +15,8 @@ Install steps and the controls are in the [main README](../README.md#play-on-a-s
 
 A 128 × 32 SSD1306 on I2C, wired as for [TouchSpore](https://github.com/jonwaterschoot/TouchSpore): SCL to D11, SDA to D12, power from 3V3, address 0x3C. It shares the bus with the touch chip. It is found at startup. Without one, the firmware works as before.
 
+At startup the owl pulls a parcel across, and the name appears behind it. This takes 4 seconds. The pads play from the start, and touching a pad or moving a control ends it.
+
 | Part | Shows |
 |---|---|
 | Top row, left | Stage, or `+` and the parcels in stock. A hint for 4 seconds. Which pad goes on |
@@ -56,7 +58,7 @@ make release
 
 ## Limits
 
-- **Flash:** 128 KB, 88 % used. The voices are calculated at startup, so they take no flash. `stubs.cpp` keeps out libDaisy's code for SPI, UART and USB host, which saves 24 KB.
+- **Flash:** 128 KB, 90 % used. The voices are calculated at startup, so they take no flash. `stubs.cpp` keeps out libDaisy's code for SPI, UART and USB host, which saves 24 KB.
 - **SDRAM:** 5.1 MB for the voices, the echo and the audio input.
 - **Startup:** the voices are calculated first, and only then does the board show up over USB.
 - **USB audio:** not included. It needs no other bootloader, but libDaisy runs one USB function at a time. Audio next to MIDI needs its own USB descriptors and code that keeps both clocks together.
@@ -74,6 +76,7 @@ make release
 | `sound.*` | Runs the sound engine from [`../engine`](../engine/README.md) and mixes in the audio input |
 | `standalone.*` | Room, Play and Arp, while no game is connected |
 | `display/screen.*` | What the OLED shows |
+| `display/intro.*` | The owl at startup |
 | `display/oled.*` | Sends it to the OLED, from [TouchSpore](https://github.com/jonwaterschoot/TouchSpore) |
 | `stubs.cpp` | Leaves out libDaisy's code for SPI, UART and USB host |
 | `main.cpp` | USB name and main loop |
