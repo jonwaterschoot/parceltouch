@@ -1,0 +1,22 @@
+# The leaderboard server on Cloudflare. How to put it online: server/README.md
+name = "parceltouch"
+main = "server/worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Monday 00:05 UTC: the title goes to Discord.
+[triggers]
+crons = ["5 0 * * MON"]
+
+# Without an id, the first deploy makes the database and writes its id here.
+[[d1_databases]]
+binding = "DB"
+database_name = "parceltouch"
+
+# 10 posts a minute from one address.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1"
+[ratelimits.simple]
+limit = 10
+period = 60

@@ -1,2 +1,3 @@
 firmware/build/
 firmware/build-web/
+.wrangler/
