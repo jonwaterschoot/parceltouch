@@ -145,16 +145,17 @@
       el.style.cssText = `top:${(i * 37) % 94}%;color:var(--${'lgpo'[i % 4]});animation-delay:${-(i * 1.7 % 5)}s;animation-duration:${4 + i % 3}s;animation-direction:${i % 2 ? 'reverse' : 'normal'}`;
       $('fly').append(el);
     }
-    late = setTimeout(() => card(), 1800);
+    late = setTimeout(() => { late = 0; card(); }, 1800);
   }
   function calm() {
     clearInterval(party);
     clearTimeout(late);
+    late = 0;
     lit = {};
     $('fly').innerHTML = '';
     paintPads();
   }
-  const go = text => `<button class="go">${text}</button>`;
+  const go = text => `<button class="go">${text} <kbd>P11</kbd></button>`;
   function sums() {
     const { points, real } = hunt.result(), times = PT.huntTimes(g.slowest), hit = g.broken;
     const row = (name, value, kind = '') => `<li class="${kind}"><span>${name}</span><b>${value}</b></li>`;
@@ -219,7 +220,7 @@
     state.pads = hit.map((down, n) => {
       if (down) return 'hit';
       if (g.phase === 'ready' && lit[n]) return 'hit';
-      if (n === NEXT) return on ? 'off' : 'hint';
+      if (n === NEXT) return on || late ? 'off' : 'hint';
       if (n === PAUSE) return g.phase === 'hunt' ? 'idle' : 'off';
       const i = PADS().indexOf(n);
       return i < 0 || !on ? 'off' : g.out.some(c => c.place === i) ? 'held' : 'idle';
@@ -248,7 +249,7 @@
       draw();
     },
     canSound(send, version) { sound.device(send, version > 1); oled.connect(send, version > 2); },
-    connected(on) { state.on = on; hit.fill(false); sound.device(null); oled.connect(null); draw(); },
+    connected(on) { state.on = on; document.body.classList.toggle('board', on); hit.fill(false); sound.device(null); oled.connect(null); draw(); },
   };
   const panel = PT.createPanel($('controls'), $('board'), { pots, value: i => state.pots[i], said, pot: device.pot, pad: (n, down) => device.pad(n, down), switches: ['Left switch: not used here', 'Right switch: where the sound comes from'], flip: i => device.turnSwitch(i, (state.switches[i] + 1) % 3) });
   new ResizeObserver(draw).observe($('board'));
@@ -309,7 +310,7 @@
     if (['start', 'pause'].includes(e.type)) wait();
     if (['merged', 'issue'].includes(e.type)) { keep(); times(); }
   });
-  const next = () => { if (g.phase !== 'hunt' || g.paused) hunt.send('next'); };
+  const next = () => { if (!late && (g.phase !== 'hunt' || g.paused)) hunt.send('next'); };
 
   // The whole side or pad counts, not only the creature.
   field.addEventListener('pointerdown', e => {

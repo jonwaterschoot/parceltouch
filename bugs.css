@@ -61,3 +61,4 @@
 #floor #fly{position:absolute;inset:0;width:auto;max-width:none;overflow:hidden;z-index:3;pointer-events:none}
 #fly code{position:absolute;left:0;font:500 14px "DM Mono",monospace;white-space:pre;background:var(--d);padding:0 6px;animation:fly 5s linear infinite}
 @keyframes fly{from{transform:translateX(-110%)}to{transform:translateX(100cqw)}}
+.hunt .go kbd,.hunt #next kbd{display:none}.board .go kbd,.board #next kbd{display:inline}
