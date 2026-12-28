@@ -168,7 +168,7 @@
       $('status').hidden = on;
       if (on) {
         screen(new Uint8Array(512));
-        late = setTimeout(() => { if (!seen) tell('Connected, but no screen arrives. This needs the newest firmware: install it with the link below.'); }, 3000);
+        late = setTimeout(() => { if (!seen) tell('Connected, but no screen arrives. This needs the newest firmware: press Install firmware.'); }, 3000);
       } else { // the browser goes on where the real one stopped
         if (own) screen(own);
         pots.forEach((v, i) => firmware?.pot(i, v));
