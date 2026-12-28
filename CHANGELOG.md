@@ -24,6 +24,7 @@ Newest first. The game and the controller firmware share one version number, exp
 ### Standalone
 
 - Changed the page on a phone that shows a real Simple Touch: the big screen and the whole Simple Touch fit in one view, with the instrument between the knobs. The names of the faders stay inside the frame.
+- Changed the firmware on the page to the newest build: the screen starts with the owl and its parcel.
 
 ### Simple Touch
 
