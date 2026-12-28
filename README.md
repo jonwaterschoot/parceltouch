@@ -62,10 +62,13 @@ A Synthux Simple Touch with a Daisy Seed plays the game over USB MIDI. It makes 
 
 ### Install
 
-1. Download [parceltouch-controller.bin](https://github.com/jonwaterschoot/parceltouch/raw/main/firmware/parceltouch-controller.bin).
-2. Connect the Daisy with a USB data cable. Hold BOOT, press RESET, release BOOT.
-3. Flash the file with the [Daisy Web Programmer](https://flash.daisy.audio/) in Chrome or Edge. It does not need the Daisy bootloader.
-4. Press RESET, open the game and press **Connect by USB**. After the first permission the game reconnects by itself.
+1. Press **Install firmware** in the game or on the standalone page, or open [ParcelTouch in the Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch). Use Chrome or Edge on a computer.
+2. Press **Upload to device**. It has the latest release ready.
+3. Connect the Daisy with a USB data cable. Hold BOOT, press RESET, release BOOT.
+4. Press **Connect and flash** and choose the DFU device. It replaces the Daisy bootloader, if there is one.
+5. Press RESET, open the game and press **Connect by USB**. After the first permission the game reconnects by itself.
+
+If the upload fails, flash [parceltouch-controller.bin](https://github.com/jonwaterschoot/parceltouch/raw/main/firmware/parceltouch-controller.bin) with the [Daisy Web Programmer](https://flash.daisy.audio/) in step 4. On Windows the first upload can need the WinUSB driver, linked in the library.
 
 Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer. iPhones and iPads do not support it: use Chrome on a PC or Mac.
 

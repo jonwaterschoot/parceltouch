@@ -138,6 +138,8 @@ dialog{padding:0;border:4px solid var(--l);background:var(--d);color:var(--l);wi
 dialog::backdrop{background:#000a}
 .sheet{padding:14px 16px 16px;display:grid;gap:12px}
 .sheet button{min-height:44px;padding:4px 12px;border:2px solid var(--l);background:var(--d)}
+/* Without ligatures: the fi of Pixelify Sans reads as an A. */
+.install{display:grid;place-items:center;min-height:44px;padding:4px 12px;border:2px solid var(--l);background:var(--d);color:var(--l);font:500 16px "Pixelify Sans",monospace;font-variant-ligatures:none;text-decoration:none}footer .install{display:inline-grid}.install+small{font-size:14px;line-height:1.3;color:var(--p)}
 .sheet [aria-pressed=true]{background:var(--g);border-color:var(--g);color:var(--d)}
 .bar{display:flex;align-items:center;gap:12px}.bar h2{flex:1;margin:0;padding:0}
 #intro canvas{display:block;width:100%;image-rendering:pixelated;border-bottom:4px solid var(--l)}
