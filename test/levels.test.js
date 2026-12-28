@@ -2,7 +2,7 @@
    Plays every stage to the end through the same commands as the browser, then plays badly on purpose. */
 const assert = require('node:assert');
 const path = require('node:path');
-for (const f of ['rules', 'solver', 'levels', 'scales', 'collection', 'band', 'game', 'board']) require(path.join(__dirname, '..', 'js', f + '.js'));
+for (const f of ['rules', 'solver', 'deal', 'levels', 'scales', 'collection', 'band', 'game', 'board']) require(path.join(__dirname, '..', 'js', f + '.js'));
 const { rules: R, levels, solve, createGame, KINDS } = globalThis.PT;
 let seed = 5;
 const rnd = n => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n;
@@ -219,6 +219,56 @@ places.map(box).forEach((p, i, all) => {
   assert([98, 72, 52].includes(p.b) || all.slice(0, i).some(q => q.t === p.b), `instrument ${i} floats`);
 });
 console.log('ok  the studio keeps one more instrument each run');
+
+// Every order has its own layout, which can be finished cleanly, and which stays the same until the next order.
+{
+  const { deal, layout, random } = globalThis.PT, sorted = t => t.match(/../g).sort().join(), next = random(7);
+  const spread = levels.map(l => {
+    const goal = solve(R.create(l)).length, seen = new Set(), found = [];
+    let slowest = 0, same = 0;
+    for (let i = 0; i < 100; i++) {
+      const t = Date.now(), n = deal(l, next), x = layout(l, n), s = R.create(x), path = solve(s);
+      slowest = Math.max(slowest, Date.now() - t);
+      if (!n) same++;
+      assert(path, `${l.name}: layout ${n} cannot be finished cleanly`);
+      for (const a of path) R.move(s, a[1], a[2]);
+      assert(R.isWon(s) && s.done.every(d => d.clean));
+      assert.equal(sorted(x.racks.join('')), sorted(l.racks.join('')), 'other parcels');
+      assert.deepEqual(x.racks.map(r => r.length), l.racks.map(r => r.length));
+      if (l.route) assert.equal(sorted(x.route), sorted(l.route));
+      const start = R.create(x);
+      if (start.seals) for (const r of start.slots) assert(r.type !== 'rack' || r.items.length < r.cap || r.items.some(p => l.match === 'kind' ? R.kindOf(p) !== R.kindOf(r.items[0]) : R.labelOf(p) !== R.labelOf(r.items[0])), 'a rack starts sorted');
+      seen.add(x.racks.join() + x.route); found.push(path.length);
+    }
+    assert(same === 0 && seen.size > 95, `${l.name}: ${seen.size} layouts in 100, ${same} times the written one`);
+    return `${Math.min(...found)}-${Math.max(...found)} (${goal}), ${slowest} ms`;
+  });
+  console.log(`ok  500 shuffled layouts, moves and slowest per stage: ${spread.join('; ')}`);
+
+  const orders = createGame(levels, 11), v = orders.state, start = () => JSON.stringify(R.create(layout(levels[v.level], v.deals[v.level])).slots);
+  const finish = () => { orders.send('auto'); while (v.auto) orders.send('autoStep'); assert(v.won); };
+  const copy = () => { const x = createGame(levels, 99); x.load(JSON.parse(JSON.stringify(orders.save()))); return x.state; };
+  const first = start();
+  assert.notEqual(first, JSON.stringify(R.create(levels[0]).slots));
+  const [, from, to] = solve(v.state)[0];
+  orders.send('press', from); orders.send('press', to);
+  assert.deepEqual(copy().state, v.state, 'a save keeps the layout');
+  orders.send('undo'); assert.equal(JSON.stringify(v.state.slots), first);
+  orders.send('press', from); orders.send('press', to); orders.send('restart'); assert.equal(JSON.stringify(v.state.slots), first);
+  finish(); orders.send('next'); orders.send('level', 0); assert.equal(JSON.stringify(v.state.slots), first, 'going back keeps the layout');
+  for (let n = 1; n < levels.length; n++) { orders.send('level', n); finish(); assert.deepEqual(copy().state, v.state); }
+  for (let i = 0; i < 3; i++) orders.send('next');
+  assert(v.level === 0 && v.deals.length === 1 && start() !== first, 'a new order is a new layout');
+  const second = start(); orders.send('reset'); assert.notEqual(start(), second);
+
+  // A game saved before there were layouts goes on as it was. The stages it had not opened yet are shuffled.
+  const plan = solve(R.create(levels[1])).slice(0, 5), old = createGame(levels, 5);
+  old.load({ v: 2, level: 1, acts: plan, starts: [null, { money: 18, delay: 1 }] });
+  assert(old.state.acts.length === 5 && old.state.deals[0] === 0 && old.state.deals[1] === 0);
+  old.send('auto'); while (old.state.auto) old.send('autoStep');
+  old.send('next'); assert(old.state.level === 2 && old.state.deals[2] > 0);
+}
+console.log('ok  a layout stays through undo, restart and saves, and older saves go on');
 
 take.send('scale', 1); startAt(take, 3); take.send('reset');
 assert.deepEqual([k.level, k.scale, k.owned.filter(Boolean).length, k.best, k.state.money, k.state.delay, k.acts.length, k.starts.length], [0, 0, 1, null, R.COST.startMoney, R.COST.startDelay, 0, 0]);

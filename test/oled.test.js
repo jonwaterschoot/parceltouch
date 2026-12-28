@@ -1,7 +1,7 @@
 /* Checks what js/oled.js tells the OLED: a model of the firmware's side must end up with the racks of the game,
    and the message numbers and scale names must match the firmware. Run: node test/oled.test.js */
 const assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
-for (const f of ['rules', 'solver', 'levels', 'scales', 'collection', 'game', 'oled']) require(path.join(__dirname, '..', 'js', f + '.js'));
+for (const f of ['rules', 'solver', 'deal', 'levels', 'scales', 'collection', 'game', 'oled']) require(path.join(__dirname, '..', 'js', f + '.js'));
 const { rules: R, levels, solve, createGame, createOled, SCALES, FOLLOW, oledPart } = globalThis.PT;
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 

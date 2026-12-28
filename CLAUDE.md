@@ -24,7 +24,8 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 ## Code
 
 - All input goes through `game.send()`: pointer, keyboard, MIDI and autoplay.
-- `rules.js`, `solver.js`, `levels.js`, `scales.js`, `collection.js`, `band.js` and `game.js` make no browser calls, so they can be ported to C++.
+- `rules.js`, `solver.js`, `deal.js`, `levels.js`, `scales.js`, `collection.js`, `band.js` and `game.js` make no browser calls, so they can be ported to C++.
+- Saves keep the layout of each stage as a number for `js/deal.js`. A change to `random()` or `layout()` there, or to the parcels in `levels.js`, breaks games in progress.
 - At most 8 slots per stage: pads P03 to P09 are slots 1 to 7, P00 is slot 8. P02 is Undo, P10 Hint, P11 Next. P01 is hard to touch and stays unused. In the studio P03 to P09 are notes, P00 is the next instrument, P02 the band.
 - Change these together: `simple-touch-labels.json`, the controls table in `README.md`, `firmware/config.h`, `js/midi.js`. What a pad does is in `js/device.js`: the firmware only sends pad numbers. What it does without a game is in `firmware/standalone.cpp`.
 - Firmware builds on the Synthux libDaisy fork, a submodule at the commit TouchMIDI uses. `firmware/touch/` comes from TouchMIDI: mark every change in its header comment.
