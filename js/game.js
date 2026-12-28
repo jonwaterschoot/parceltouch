@@ -12,6 +12,9 @@
    keyDown(0 to 6, length) and keyUp(0 to 6) play its notes, octave(0 to 2) moves them, band turns the other instruments on or off.
    Everything that plays the game (pointer, keyboard, later MIDI) goes through send().
 
+   Every order has its own layout of each stage: g.deals has their numbers, for deal.js. Restarting a stage keeps its layout.
+   createGame(levels, seed) takes a random whole number for them. Without it, all stages stay as written in levels.js.
+
    The state of a stage is its start plus a list of actions, so undo and saves simply replay the list. */
 (function (root) {
   const PT = root.PT = root.PT || {};
@@ -19,9 +22,9 @@
   // The knobs of the friend's studio, as on the standalone page. 0 to 1.
   PT.KNOBS = { echo: 0.35, tone: 0.5, length: 0.5, drift: 0.25, grit: 0, volume: 0.8, input: 0, exciter: 0 };
   const ROOM = 0, PLAY = 1, ARP = 2;
-  PT.createGame = function (levels) {
-    const R = PT.rules, listeners = [];
-    const g = { level: 0, state: null, held: -1, acts: [], starts: [], won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, best: null, auto: false, tempo: PT.TEMPO.start,
+  PT.createGame = function (levels, seed = 0) {
+    const R = PT.rules, listeners = [], random = PT.random(seed);
+    const g = { level: 0, state: null, held: -1, acts: [], starts: [], deals: [], won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, best: null, auto: false, tempo: PT.TEMPO.start,
       scale: 0, owned: PT.SCALES.map((_, i) => i === 0),
       mine: -1, octave: 1, band: true,
       friend: false, mode: PLAY, lent: 0, knobs: { ...PT.KNOBS }, // lent: the scale there
@@ -32,7 +35,8 @@
     let plan = []; // the rest of the last hint, so following hints never goes round in circles
 
     function begin(n, acts = []) {
-      Object.assign(g, { level: n, state: R.create(levels[n], g.starts[n]), held: -1, acts, arrived: false, unwrapped: false, home: false, friend: false, mode: PLAY, mine: -1 });
+      g.deals[n] ??= seed ? PT.deal(levels[n], random) : 0;
+      Object.assign(g, { level: n, state: R.create(PT.layout(levels[n], g.deals[n]), g.starts[n]), held: -1, acts, arrived: false, unwrapped: false, home: false, friend: false, mode: PLAY, mine: -1 });
       stopArp();
       acts.forEach(a => R[a[0]](g.state, a[1], a[2]));
       g.won = R.isWon(g.state);
@@ -235,7 +239,7 @@
       octave(n) { if ([0, 1, 2].includes(n) && n !== g.octave) { g.octave = n; emit('octave'); } },
       band() { if (inStudio()) { g.band = !g.band; emit('band', { on: g.band }); } },
       reset() {
-        Object.assign(g, { starts: [], best: null, opened: 0, scale: 0, owned: PT.SCALES.map((_, i) => i === 0) });
+        Object.assign(g, { starts: [], deals: [], best: null, opened: 0, scale: 0, owned: PT.SCALES.map((_, i) => i === 0) });
         begin(0);
         emit('level');
       },
@@ -252,6 +256,7 @@
         if (g.arrived && !g.unwrapped) { g.unwrapped = true; g.opened++; takeSeat(); return emit('unwrap', { kind: PT.collection.kindAt(g.opened - 1), stays: g.opened <= PT.collection.places.length }); }
         if (!over()) return;
         g.starts = [];
+        g.deals = [];
         begin(0);
         emit('level');
       },
@@ -287,13 +292,15 @@
         if (g.home && !IN_STUDIO.includes(command)) return; // the stage waits as it is
         commands[command](slot, value);
       },
-      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, best: g.best, tempo: g.tempo, arrived: g.arrived, unwrapped: g.unwrapped, opened: g.opened, band: g.band,
+      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, deals: g.deals, best: g.best, tempo: g.tempo, arrived: g.arrived, unwrapped: g.unwrapped, opened: g.opened, band: g.band,
         scale: PT.SCALES[g.scale].id, owned: PT.SCALES.filter((_, i) => g.owned[i]).map(s => s.id) }),
       // Checks every saved action, so a save from changed levels stops at the first one that no longer fits.
       load(d) {
         if (d?.v !== 2 || !levels[d.level] || !Array.isArray(d.acts) || !Array.isArray(d.starts)) return;
         const num = Number.isFinite;
         g.starts = d.starts.map(x => x && num(x.money) && num(x.delay) ? { money: x.money, delay: x.delay } : undefined);
+        // Saves from before the layouts keep the written one in every stage that was open.
+        g.deals = levels.map((_, n) => Array.isArray(d.deals) ? (Number.isInteger(d.deals[n]) ? d.deals[n] : undefined) : n <= d.level || g.starts[n] ? 0 : undefined);
         setTempo(d.tempo);
         g.best = num(d.best) ? d.best : null;
         if (Array.isArray(d.owned)) PT.SCALES.forEach((s, i) => { g.owned[i] = i === 0 || d.owned.includes(s.id); });

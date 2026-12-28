@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
-  const game = PT.createGame(PT.levels);
+  const game = PT.createGame(PT.levels, crypto.getRandomValues(new Uint32Array(1))[0] || 1);
   game.load(saved.game);
   const sound = PT.createSound(game);
   PT.createFriend(game, sound); // before the view, which measures the space its controls leave

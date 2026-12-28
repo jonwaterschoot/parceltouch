@@ -201,6 +201,7 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 | 5 Delivery route | Kind | Every house got its parcel, in order |
 
 - **Stages:** a stage waits until the one before it has delivered. Tap it to read what it needs. Earlier stages stay open. A new order or a bankruptcy starts again at the depot.
+- **Layout:** every order puts the parcels in other places, and changes the delivery route. Each layout is checked: it can be finished without delay or costs. Restart stage, undo and going back to an earlier stage keep the layout.
 - **Clean load:** same kind and same label. It leaves by itself and earns 1 cone.
 - **Mixed load:** leaves only with Send. Adds 1 day per odd parcel.
 - **Push over:** the parcels roll onto the other racks, in turn. Adds 1 day. The pushed rack always ends up empty.
@@ -290,9 +291,10 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | File | Holds |
 |---|---|
 | `js/rules.js` | Puzzle rules. Replace with `levels.js` to change the puzzle |
-| `js/levels.js` | Stages as text |
+| `js/levels.js` | Stages as text: the parcels and rack sizes that every order shuffles |
 | `js/game.js` | Commands in, events out |
 | `js/solver.js` | Finds a solution, for hints and tests |
+| `js/deal.js` | Lays out the parcels anew for each order |
 | `js/art.js` | Sprites, colours, background. Replace to change the look |
 | `js/studio.js` | The front door, the studio and the instruments in the parcel |
 | `js/friend.js` | The controls of your friend's studio |
@@ -318,7 +320,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
 
-`rules.js`, `solver.js`, `levels.js`, `scales.js`, `collection.js`, `band.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Cones are the exception: they move in steps of 0.5, so count half cones there.
+`rules.js`, `solver.js`, `deal.js`, `levels.js`, `scales.js`, `collection.js`, `band.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Cones are the exception: they move in steps of 0.5, so count half cones there.
 
 A controller calls the same commands as the keyboard. No stage has more than 8 racks and vehicles, so each has its own pad on the Simple Touch. Try it in the browser console:
 
@@ -381,7 +383,7 @@ Needs [Node.js](https://nodejs.org/), and nothing from npm. Works offline.
 npm test
 ```
 
-`test/levels.test.js` fails when a stage cannot be finished or when hints cannot repair a messy game. Run it after every change to `levels.js` or `rules.js`.
+`test/levels.test.js` fails when a stage or one of its shuffled layouts cannot be finished, or when hints cannot repair a messy game. Run it after every change to `levels.js` or `rules.js`.
 
 `test/sound.test.js` fails when a sound is missing or clips, or when `js/engine-wasm.js` is older than `engine/`.
 
