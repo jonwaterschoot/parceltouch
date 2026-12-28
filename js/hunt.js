@@ -6,7 +6,7 @@
   const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
   const saved = read(KEY), parcels = read('parceltouch'); // the scale and the sound come from the game
   const count = n => Number.isInteger(n) && n > 0 ? n : 0;
-  const hunt = PT.createHunt(count(saved.seed) || crypto.getRandomValues(new Uint32Array(1))[0] || 1, count(saved.merged)), g = hunt.state;
+  const hunt = PT.createHunt(count(saved.seed) || crypto.getRandomValues(new Uint32Array(1))[0] || 1, count(saved.merged), saved.pairs === true), g = hunt.state;
 
   for (const [k, v] of Object.entries(PT.art.colours)) document.documentElement.style.setProperty('--' + k, v);
 
@@ -40,7 +40,8 @@
   const typeOf = k => svg(20, 15, heads[k]);
 
   // What the sound and the OLED need to know, in the shape of the game. Every second bug adds a loop.
-  const ears = [], racks = Array.from({ length: 9 }, () => ({ type: 'rack', only: -1, items: [], sealed: false }));
+  const ears = [], racks = Array.from({ length: 9 }, () => // eight places and a stock that stays empty
+    ({ type: 'rack', only: -1, items: [], sealed: false }));
   const music = {
     state: { tempo: Math.max(T.min, Math.min(T.max, +saved.tempo || T.start)), mine: -1, band: false, won: false, level: 0, held: -1, friend: false, home: false, knobs: {}, octave: 1, arp: { set: [], length: [], order: 0 },
       state: { done: [], slots: racks, route: [], at: 0, money: 0, delay: 0 } },
@@ -55,10 +56,10 @@
     m.won = g.phase === 'merged';
     m.level = g.file;
     m.state.done = g.phase === 'issue' ? [] : LOOPS.slice(0, 1 + (g.caught >> 1)).map(kind => ({ kind }));
-    racks.forEach((r, i) => {
-      if (i > 7) return;
+    m.state.slots = racks.slice(8 - g.lines.length); // two in pairs
+    m.state.slots.slice(0, -1).forEach((r, i) => {
       const typed = PT.FILES[g.file].typed, c = g.lines[i];
-      Object.assign(r, { type: typed ? 'van' : 'rack', only: typed ? g.types[i] : -1, items: c ? [c.kind | 3 << 3] : [] });
+      Object.assign(r, { type: typed ? 'van' : 'rack', only: typed ? g.types[g.pairs ? hunt.row() : i] : -1, items: c ? [c.kind | 3 << 3] : [] });
     });
     ears.forEach(fn => fn({ type, ...data }, m));
   }
@@ -72,12 +73,19 @@
     return el;
   });
   const leave = (el, how, ms) => { el.classList.add(how); el.dataset.old = 1; setTimeout(() => el.remove(), ms); };
-  const now = i => lines[i].querySelector('.critter:not([data-old])');
+  const now = i => $('lines').querySelector(`.critter[data-place="${i}"]:not([data-old])`);
+  // In pairs, the line with the two is larger, and the lines above it are done.
+  function focus() {
+    const at = g.pairs ? hunt.row() : -1;
+    $('lines').style.gridTemplateRows = g.pairs ? lines.map((_, i) => `minmax(0,${i === at ? 2.8 : 1}fr)`).join(' ') : '';
+    lines.forEach((el, i) => { el.classList.toggle('now', i === at); el.classList.toggle('done', g.pairs && i < g.caught); });
+  }
   function flash(i, name) { lines[i].classList.add(name); setTimeout(() => lines[i].classList.remove(name), 600); }
   function file() {
     const f = PT.FILES[g.file];
+    focus();
     lines.forEach((el, i) => {
-      el.querySelector('.critter')?.remove();
+      el.querySelectorAll('.critter').forEach(x => x.remove());
       el.querySelector('code').textContent = CODE[g.file][i];
       el.querySelector('.type').innerHTML = f.typed ? typeOf(g.types[i]) : '';
       el.querySelector('.type').hidden = !f.typed;
@@ -113,6 +121,7 @@
     $('diff').setAttribute('aria-label', `${g.caught} of ${g.need} bugs`);
     $('next').textContent = g.paused ? 'Go on' : { issue: 'Start', ready: 'Submit PR', merged: 'Next issue' }[g.phase] || '';
     $('next').hidden = g.phase === 'hunt' && !g.paused;
+    for (const el of $('way').children) el.setAttribute('aria-pressed', (el.dataset.pairs === '1') === g.pairs);
     $('pause').disabled = g.phase !== 'hunt';
     $('pause').setAttribute('aria-pressed', g.paused);
     if (text) $('status').textContent = text;
@@ -120,7 +129,7 @@
   }
 
   // The drawn Simple Touch and a real one call the same functions.
-  const PADS = [3, 4, 5, 6, 7, 8, 9, 0], PAUSE = 2, NEXT = 11;
+  const places = () => g.pairs ? [8, 9] : [3, 4, 5, 6, 7, 8, 9, 0], PAUSE = 2, NEXT = 11;
   const state = { pads: new Array(12).fill('off'), pots: [0.5, 0.5, 0.5, 0.5, 0.5, 0, 0, 0.5], switches: [0, 2], on: false }, hit = new Array(12).fill(false);
   const tone = (name, k) => ({ name, what: ' tone', turn: v => sound.tone(k, v) });
   const pots = [
@@ -134,11 +143,12 @@
   function draw() {
     if (!$('board').offsetWidth) return;
     const on = g.phase === 'hunt' && !g.paused;
+    panel.labels.forEach((el, n) => { const i = places().indexOf(n); el.textContent = { [PAUSE]: 'Pause', [NEXT]: 'Next' }[n] || (i < 0 ? '' : g.pairs ? ['Left', 'Right'][i] : i + 1); });
     state.pads = hit.map((down, n) => {
       if (down) return 'hit';
       if (n === NEXT) return on ? 'off' : 'hint';
       if (n === PAUSE) return g.phase === 'hunt' ? 'idle' : 'off';
-      const i = PADS.indexOf(n);
+      const i = places().indexOf(n);
       return i < 0 || !on ? 'off' : g.lines[i] ? 'held' : 'idle';
     });
     PT.board.draw($('board'), state);
@@ -150,7 +160,7 @@
       hit[n] = down;
       draw();
       if (!down) return;
-      if (n === NEXT) next(); else if (n === PAUSE) hunt.send('pause'); else if (PADS.includes(n)) hunt.send('hit', PADS.indexOf(n));
+      if (n === NEXT) next(); else if (n === PAUSE) hunt.send('pause'); else if (places().includes(n)) hunt.send('hit', places().indexOf(n));
     },
     pot(i, v) {
       state.pots[i] = Math.max(0, Math.min(1, v));
@@ -164,10 +174,10 @@
       draw();
     },
     canSound(send, version) { sound.device(send, version > 1); oled.connect(send, version > 2); },
-    connected(on) { state.on = on; hit.fill(false); sound.device(null); oled.connect(null); draw(); },
+    // Eight pads are hard to tell apart without looking, so a Simple Touch gets the pairs.
+    connected(on) { state.on = on; if (on) hunt.send('pairs', true); hit.fill(false); sound.device(null); oled.connect(null); draw(); },
   };
   const panel = PT.createPanel($('controls'), $('board'), { pots, value: i => state.pots[i], said, pot: device.pot, pad: device.pad, switches: ['Left switch: not used here', 'Right switch: where the sound comes from'], flip: i => device.turnSwitch(i, (state.switches[i] + 1) % 3) });
-  panel.labels.forEach((el, n) => { el.textContent = { [PAUSE]: 'Pause', [NEXT]: 'Next' }[n] || PADS.indexOf(n) + 1 || ''; });
   new ResizeObserver(draw).observe($('board'));
   const midi = PT.createMidi(device, text => { document.querySelector('.midi').textContent = text; });
 
@@ -177,7 +187,7 @@
     clearTimeout(timer);
     if (g.phase === 'hunt' && !g.paused) timer = setTimeout(() => { if (!document.hidden) hunt.send('beat'); wait(); }, sound.untilBeat());
   }
-  function keep() { try { localStorage.setItem(KEY, JSON.stringify({ seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, tempo: music.state.tempo })); } catch {} }
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify({ pairs: g.pairs, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, tempo: music.state.tempo })); } catch {} }
   function tempo(n) {
     music.state.tempo = Math.max(T.min, Math.min(T.max, Math.round(n)));
     state.pots[6] = (music.state.tempo - T.min) / (T.max - T.min);
@@ -188,30 +198,35 @@
     draw();
   }
 
+  const goal = () => g.pairs ? 'Left or right: which one is the bug?' : 'Squash the bugs, spare the features.';
   hunt.on(e => {
     const i = e.line;
     if (e.type === 'pop') {
       const el = Object.assign(document.createElement('span'), { className: 'critter', innerHTML: creature(g.lines[i]) });
-      el.style.right = `${4 + Math.random() * 34}%`;
-      lines[i].append(el);
+      el.dataset.place = i;
+      el.style.right = g.pairs ? `${[54, 14][i]}%` : `${4 + Math.random() * 34}%`;
+      if (g.pairs) focus();
+      lines[g.pairs ? hunt.row() : i].append(el);
       play('pick', { parcel: g.lines[i].kind }); // every creature has the voice of its head
     } else if (e.type === 'gone') { leave(now(i), 'gone', 260); play('gone'); }
     else if (e.type === 'squash') {
       leave(now(i), 'flat', 420);
-      flash(i, 'fixed');
+      if (g.pairs) leave(now(1 - i), 'gone', 260);
+      flash(g.pairs ? e.row : i, 'fixed');
       play('move', { parcel: e.was.kind });
       show(g.caught < g.need ? pick(['Squashed.', 'Fixed that one.', 'Out of the code.']) : '');
     } else if (e.type === 'break') {
       leave(now(i), 'hurt', 450);
-      flash(i, 'broken');
+      if (g.pairs) leave(now(1 - i), 'gone', 260);
+      flash(g.pairs ? e.row : i, 'broken');
       play('wrong');
       show('That was a feature. One more bug to catch.');
     } else if (e.type === 'miss') play('nothing');
-    else if (e.type === 'start') { play('start'); card(); show('Squash the bugs, spare the features.'); }
-    else if (e.type === 'ready') { for (const x of lines.keys()) { const el = now(x); if (el) leave(el, 'gone', 260); } play('packed'); show('All bugs caught. Your pull request is ready.'); }
+    else if (e.type === 'start') { play('start'); card(); show(goal()); }
+    else if (e.type === 'ready') { for (const x of g.lines.keys()) { const el = now(x); if (el) leave(el, 'gone', 260); } play('packed'); show('All bugs caught. Your pull request is ready.'); }
     else if (e.type === 'merged') { play('merged'); card(); show('The owl merged your pull request.'); }
-    else if (e.type === 'issue') { play('level', { travel: true }); file(); card(); show('A new issue came in.'); }
-    else if (e.type === 'pause') show(g.paused ? 'Paused. Read the code, take a breath.' : 'Squash the bugs, spare the features.');
+    else if (e.type === 'issue') { play('level', { travel: true }); file(); card(); show('Read the issue, then start.'); }
+    else if (e.type === 'pause') show(g.paused ? 'Paused. Read the code, take a breath.' : goal());
     if (e.type !== 'beat' && e.type !== 'miss') draw();
     if (['start', 'pause'].includes(e.type)) wait();
     if (['merged', 'issue'].includes(e.type)) keep();
@@ -224,12 +239,14 @@
     const el = e.target.closest('.line');
     if (!el || e.button) return;
     handled = true;
-    hunt.send('hit', +el.dataset.line);
+    const box = $('lines').getBoundingClientRect();
+    hunt.send('hit', g.pairs ? +(e.clientX > box.left + box.width * 0.56) : +el.dataset.line); // the pair stands a bit to the right
   });
   document.addEventListener('click', e => {
     const el = e.target.closest('button'), wasPointer = handled;
     handled = false;
-    if (el?.dataset.line && !wasPointer) hunt.send('hit', +el.dataset.line);
+    if (el?.dataset.pairs) hunt.send('pairs', el.dataset.pairs === '1');
+    if (el?.dataset.line && !wasPointer && !g.pairs) hunt.send('hit', +el.dataset.line);
   });
   const mute = on => { sound.mute(on); $('sound').textContent = on ? 'Sound off' : 'Sound on'; };
   $('next').addEventListener('click', next);
@@ -242,7 +259,8 @@
   addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
     const digit = /^(?:Digit|Numpad)([1-8])$/.exec(e.code), k = e.key.toLowerCase();
-    if (digit) hunt.send('hit', digit[1] - 1);
+    if (g.pairs && (k === 'arrowleft' || k === 'arrowright') && !e.target.closest?.('[type=range], [role=slider]')) { e.preventDefault(); hunt.send('hit', +(k === 'arrowright')); }
+    else if (digit) hunt.send('hit', digit[1] - 1);
     else if (k === 'n' || (k === 'enter' && !e.target.closest?.('button'))) next();
     else if (k === 'p') hunt.send('pause');
   });

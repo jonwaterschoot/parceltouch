@@ -1,11 +1,13 @@
-/* Bug hunt: eight lines of code, one per pad. Bugs and features pop out of them, and only the bugs may be squashed.
-   Commands: hit(line), beat, next, pause. No browser calls and no clock: whoever calls beat keeps the time.
+/* Bug hunt: bugs and features pop out of eight lines of code, and only the bugs may be squashed. There are two ways to play.
+   Lines: they come out of any line, and hit(line) takes the line, 0 to 7.
+   Pairs: one line at a time, with a bug and a feature side by side. hit(0) is the left one, hit(1) the right one.
+   Commands: hit(place), beat, next, pause, pairs(on). That last one starts the issue again. No browser calls and no clock: whoever calls beat keeps the time.
 
    Every file has an issue that tells bugs from features. Eight bugs make a pull request (PR). A squashed feature
    is one more bug to catch, so a hunt gets longer but is never lost. A bug that crawls back costs nothing.
 
-   A hunt is its seed plus the list g.hits of [beat, line], so PT.replayHunt() can check it anywhere.
-   A change to the random numbers or to pop() breaks that check for hunts that were kept. */
+   A hunt is its seed plus the list g.hits of [beat, place], so PT.replayHunt() can check it anywhere.
+   A change to the random numbers or to pop() and popPair() breaks that check for hunts that were kept. */
 (function (root) {
   const PT = root.PT = root.PT || {};
   const LINES = 8, BUGS = 8, MOST = 16; // MOST: features stop adding bugs there
@@ -21,16 +23,17 @@
   ];
 
   // seed: a whole number, not 0. merged: how many PRs came before, which picks the file.
-  PT.createHunt = function (seed, merged = 0) {
+  PT.createHunt = function (seed, merged = 0, pairs = false) {
     const listeners = [];
-    const g = { merged: 0, seed: 0, file: 0, phase: 'issue', paused: false, beat: 0, lines: [], types: [], caught: 0, need: BUGS, broken: 0, hits: [] };
-    let random, rest; // rest: the beat from which a line can be used again
+    const g = { merged: 0, seed: 0, file: 0, pairs, phase: 'issue', paused: false, beat: 0, lines: [], types: [], caught: 0, need: BUGS, broken: 0, hits: [] };
+    // g.lines: who is out, by place. rest: the beat from which a place can be used again.
+    let random, rest, wanted = pairs;
     const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
     const chance = n => random() % n === 0;
 
     function begin(seed, merged) {
       random = PT.random(seed);
-      Object.assign(g, { merged, seed, file: merged % FILES.length, phase: 'issue', paused: false, beat: 0, lines: new Array(LINES).fill(null), caught: 0, need: BUGS, broken: 0, hits: [] });
+      Object.assign(g, { merged, seed, file: merged % FILES.length, pairs: wanted, phase: 'issue', paused: false, beat: 0, lines: new Array(wanted ? 2 : LINES).fill(null), caught: 0, need: BUGS, broken: 0, hits: [] });
       rest = new Array(LINES).fill(0);
       // Each kind has two lines, in any order.
       g.types = Array.from({ length: LINES }, (_, i) => i % 4);
@@ -42,23 +45,36 @@
     function pop() {
       const free = g.lines.map((x, i) => i).filter(i => !g.lines[i] && rest[i] <= g.beat);
       if (!free.length || g.lines.filter(Boolean).length >= busy()) return;
-      const line = free[random() % free.length], file = FILES[g.file];
+      const line = free[random() % free.length];
       // There is always a bug to look for.
       const want = !g.lines.some(c => c?.bug) || chance(2);
+      g.lines[line] = { ...create(want, g.types[line]), until: g.beat + STAY + random() % 3 };
+      emit('pop', { line });
+    }
+    function popPair() {
+      if (g.lines.some(Boolean) || rest[0] > g.beat) return;
+      const left = chance(2), until = g.beat + STAY + random() % 3, type = g.types[row()];
+      g.lines = [left, !left].map(bug => ({ ...create(bug, type), until }));
+      emit('pop', { line: 0 });
+      emit('pop', { line: 1 });
+    }
+    // The line where the next pair comes out. Extra bugs start at the top again.
+    const row = () => g.caught % LINES;
+    function create(want, type) {
+      const file = FILES[g.file];
       let c;
       do {
         c = { kind: random() % 4, antennae: chance(2), one: chance(2), five: chance(2) };
         for (const x of file.plain) c[x] = false;
-      } while (file.bug(c, g.types[line]) !== want);
-      g.lines[line] = { ...c, bug: want, until: g.beat + STAY + random() % 3 };
-      emit('pop', { line });
+      } while (file.bug(c, type) !== want);
+      return { ...c, bug: want };
     }
     const commands = {
       beat() {
         if (g.phase !== 'hunt' || g.paused) return;
         g.beat++;
         g.lines.forEach((c, i) => { if (c && c.until <= g.beat) { g.lines[i] = null; rest[i] = g.beat + 1; emit('gone', { line: i, was: c }); } });
-        pop();
+        if (g.pairs) popPair(); else pop();
         emit('beat');
       },
       hit(i) {
@@ -68,8 +84,10 @@
         g.hits.push([g.beat, i]);
         g.lines[i] = null;
         rest[i] = g.beat + 2;
+        const other = g.pairs ? g.lines[1 - i] : null, at = row();
+        if (g.pairs) { g.lines.fill(null); rest.fill(g.beat + 1); }
         if (c.bug) g.caught++; else { g.broken++; g.need = Math.min(MOST, g.need + 1); }
-        emit(c.bug ? 'squash' : 'break', { line: i, was: c });
+        emit(c.bug ? 'squash' : 'break', { line: i, was: c, other, row: at });
         if (g.caught < g.need) return;
         g.phase = 'ready';
         g.lines.fill(null);
@@ -82,18 +100,19 @@
         if (g.phase === 'ready') { g.phase = 'merged'; g.merged++; return emit('merged'); }
         if (g.phase === 'merged') { begin(random(), g.merged); emit('issue'); }
       },
+      pairs(on) { wanted = !!on; if (wanted !== g.pairs && (g.phase === 'issue' || g.phase === 'hunt')) { begin(g.seed, g.merged); emit('issue'); } },
       pause() { if (g.phase === 'hunt') { g.paused = !g.paused; emit('pause'); } },
     };
     begin(seed, merged);
-    return { state: g, on: fn => listeners.push(fn), send(command, line) { commands[command](line); } };
+    return { state: g, row, on: fn => listeners.push(fn), send(command, line) { commands[command](line); } };
   };
 
   // Whether these hits fill a PR. merged: how many came before it.
-  PT.replayHunt = function (seed, merged, hits) {
-    const h = PT.createHunt(seed, merged), g = h.state;
+  PT.replayHunt = function (seed, merged, hits, pairs = false) {
+    const h = PT.createHunt(seed, merged, pairs), g = h.state;
     h.send('next');
     for (const [beat, line] of hits) {
-      if (!Number.isInteger(beat) || beat < g.beat || beat > 1e5) return false;
+      if (!Number.isInteger(beat) || beat < g.beat || beat > 1e5 || g.phase !== 'hunt') return false;
       while (g.beat < beat) h.send('beat');
       const before = g.hits.length;
       h.send('hit', line);

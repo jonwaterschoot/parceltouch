@@ -4,7 +4,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-- Added a first version of the bug hunt, on its own page (`bugs.html`, not linked from the game yet): bugs and features pop out of eight lines of code. Squash eight bugs with a tap, the keys `1` to `8` or the pads, and submit a pretend pull request to the owl. There are five kinds of issue, and nothing to lose.
+- Added a first version of the bug hunt, on its own page (`bugs.html`, not linked from the game yet): bugs and features pop out of eight lines of code. Squash eight bugs and submit a pretend pull request to the owl. There are five kinds of issue, and nothing to lose. Play **Eight lines** with a tap or the keys `1` to `8`, or **Left or right** with a tap, the arrow keys or pads P08 and P09.
 - Added a new layout for each order: the parcels start in other places and the delivery route changes. Every layout can be finished without delay or costs. **Restart stage** and undo keep the layout, and a saved game keeps the stages it had already opened.
 - Added **Install firmware** to the game and the standalone page: it opens ParcelTouch in the Simple Touch library, where **Upload to device** installs the latest release. In the game it is beside the drawn Simple Touch, in the Menu and in the text below.
 
