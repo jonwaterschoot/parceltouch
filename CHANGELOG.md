@@ -4,6 +4,8 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+## 0.4.0 (2026-12-28)
+
 **Flash again** to hear the studio's notes from the Simple Touch, for the cone sign on the OLED, and for the owl at startup. With older firmware the notes sound from the computer, and the OLED still shows a euro sign. Your friend's studio needs it too, for the volume and the names on the OLED.
 
 ### Game
