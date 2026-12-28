@@ -88,6 +88,24 @@
     });
   }
 
+  // The same processor on the page itself, for a page that may not load worklets, such as a preview in a frame.
+  // Its sound can break up while the page is busy.
+  function onPage(ac, wasm) {
+    const node = ac.createScriptProcessor(1024, 2, 2), page = {}, inside = {};
+    page.postMessage = data => inside.onmessage({ data });
+    inside.postMessage = data => setTimeout(() => page.onmessage?.({ data }));
+    let Processor;
+    root.AudioWorkletProcessor = class { constructor() { this.port = inside; } };
+    root.registerProcessor = (name, made) => { Processor = made; };
+    root.sampleRate = ac.sampleRate;
+    Object.defineProperty(root, 'currentTime', { get: () => ac.currentTime, configurable: true });
+    worklet();
+    const processor = new Processor({ processorOptions: { wasm } });
+    const both = buffer => [0, 1].map(i => buffer.getChannelData(i));
+    node.onaudioprocess = e => processor.process([both(e.inputBuffer)], [both(e.outputBuffer)]);
+    return Object.assign(node, { port: page });
+  }
+
   PT.createSound = function (game) {
     let ac = null, node = null, there = null, keys = false, place = HERE, muted = false, beatAt = -1, bar = 0, onBand = () => {}, loud = null, source = null;
     let guest = false; // in the friend's studio, where the knobs are those of the standalone mode
@@ -167,12 +185,18 @@
     }
     const tellAll = to => { for (const m of state.values()) to(m); };
 
+    async function start(wasm) {
+      const code = `(${worklet})()`;
+      // A data: address also loads when the game is opened from a file, a blob: address in some previews.
+      for (const at of [() => 'data:text/javascript,' + encodeURIComponent(code), () => URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))]) {
+        try { await ac.audioWorklet.addModule(at()); return new AudioWorkletNode(ac, 'parceltouch', { outputChannelCount: [2], processorOptions: { wasm } }); } catch {}
+      }
+      return onPage(ac, wasm);
+    }
     async function open() {
       ac = new (root.AudioContext || root.webkitAudioContext)({ latencyHint: 'interactive' });
-      // A data: address also loads when the game is opened from a file. A blob: address does not.
-      await ac.audioWorklet.addModule('data:text/javascript,' + encodeURIComponent(`(${worklet})()`));
       const wasm = Uint8Array.from(atob(PT.ENGINE.wasm), c => c.charCodeAt(0));
-      node = new AudioWorkletNode(ac, 'parceltouch', { outputChannelCount: [2], processorOptions: { wasm } });
+      node = await start(wasm);
       node.port.onmessage = ({ data }) => {
         if (data.played) {
           for (const k of data.played) {

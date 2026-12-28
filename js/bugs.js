@@ -1,7 +1,7 @@
 /* Bug hunt: one bug hides among features, and you hit the place where it is.
    A pull request (PR) has three commits. In the first two the places are left and right, with one creature on each side
    and then a small crowd. In the third they are the pads P03 to P09. Four bugs finish a commit, three commits fill a PR.
-   Hitting a feature adds a bug to the commit, so a hunt gets longer but is never lost. Waiting too long costs nothing.
+   Hitting a feature adds a bug to the commit and takes a point off, so a hunt gets longer but is never lost. Waiting too long costs nothing.
    Five PRs, one for each file, make a release. In the next release the crowds are larger.
 
    Commands: hit(place, real), beat, next, pause, tempo(bpm). real: it came from a real Simple Touch.
@@ -21,10 +21,11 @@
     { name: 'deliver.js', issue: 'Bugs have five legs', more: 'Features have six. Look for the gap.', bug: c => c.five, plain: [] },
     { name: 'arrive.js', issue: 'Bugs have antennae and one eye', more: 'Both together. With only one of the two, it is a feature.', bug: c => c.antennae && c.one, plain: ['five'] },
   ];
-  // Points for a PR. A higher tempo gives more, a slow one never less than 4. The slowest tempo of the hunt counts.
+  // Points for a PR. A higher tempo gives more, and the slowest one of the hunt counts. broken: features that were hit.
+  // A PR always gives at least 1.
   const TIMES = [[140, 2], [100, 1.5], [0, 1]];
   PT.huntTimes = tempo => TIMES.find(t => tempo >= t[0])[1];
-  PT.huntPoints = (tempo, real) => 4 * PT.huntTimes(tempo) + (real ? 1 : 0);
+  PT.huntPoints = (tempo, real, broken = 0) => Math.max(1, 4 * PT.huntTimes(tempo) + (real ? 1 : 0) - broken);
 
   // seed: a whole number, not 0. merged: how many PRs came before, which picks the file and the release.
   PT.createHunt = function (seed, merged = 0) {
@@ -99,7 +100,7 @@
         if (g.paused) return commands.pause();
         if (g.phase === 'issue') { g.phase = 'hunt'; g.slowest = g.tempo; return emit('start'); }
         if (g.phase === 'ready') {
-          const real = g.real * 2 > g.hits.length, points = PT.huntPoints(g.slowest, real); // most hits, so one tap on the screen does no harm
+          const { real, points } = result();
           g.phase = 'merged';
           g.points += points;
           emit('merged', { points, real, pr: { seed: g.seed, merged: g.merged++, hits: g.hits, tempo: g.slowest, real } });
@@ -108,11 +109,13 @@
       pause() { if (g.phase === 'hunt') { g.paused = !g.paused; emit('pause'); } },
       tempo(bpm) { g.tempo = bpm; if (g.phase === 'hunt') g.slowest = Math.min(g.slowest, bpm); },
     };
+    // real: most hits came from a real board, so one tap on the screen does no harm.
+    function result() { const real = g.real * 2 > g.hits.length; return { real, points: PT.huntPoints(g.slowest, real, g.broken) }; }
     begin(seed, merged);
-    return { state: g, onPads, on: fn => listeners.push(fn), send(command, a, b) { commands[command](a, b); } };
+    return { state: g, onPads, result, on: fn => listeners.push(fn), send(command, a, b) { commands[command](a, b); } };
   };
 
-  // Whether these hits fill a PR. merged: how many came before it.
+  // Whether these hits fill a PR: false, or { broken }, the features that were hit. merged: how many PRs came before it.
   PT.replayHunt = function (seed, merged, hits) {
     const h = PT.createHunt(seed, merged), g = h.state;
     h.send('next');
@@ -123,7 +126,7 @@
       h.send('hit', place);
       if (g.hits.length === before) return false; // nothing was there
     }
-    return g.phase === 'ready';
+    return g.phase === 'ready' && { broken: g.broken };
   };
   PT.FILES = FILES;
 })(globalThis);

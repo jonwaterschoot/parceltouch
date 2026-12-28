@@ -29,7 +29,7 @@ for (let seed = 1; seed <= 40; seed++) {
     }
     const r = Math.floor(n / 5);
     assert.deepEqual(seen, [2, r ? 6 : 4, Math.min(7, 4 + r)], 'crowds grow with the release');
-    assert(replayHunt(start, n, g.hits), 'the same hits fill the same PR');
+    assert.equal(replayHunt(start, n, g.hits).broken, wrong, 'the same hits fill the same PR');
     assert(!replayHunt(start, n, g.hits.slice(0, -1)), 'one bug short');
     assert(!replayHunt(start + 1, n, g.hits), 'hits of another hunt');
     assert(!replayHunt(start, n, [...g.hits, [g.beat + 1, 0]]), 'hits after the last bug');
@@ -37,9 +37,9 @@ for (let seed = 1; seed <= 40; seed++) {
     h.send('next'); assert(g.phase === 'merged' && g.merged === n + 1);
     h.send('next');
   }
-  assert.equal(g.points, 16 * (seed % 2 ? 5 : 4));
+  assert.equal(g.points, 16 * Math.max(1, (seed % 2 ? 5 : 4) - seed % 4));
 }
-assert.deepEqual([[40, false], [72, true], [100, false], [200, true]].map(x => huntPoints(...x)), [4, 5, 6, 9]);
+assert.deepEqual([[40, false], [72, true], [100, false], [200, true], [100, false, 2], [40, false, 9]].map(x => huntPoints(...x)), [4, 5, 6, 9, 4, 1]);
 const h = createHunt(5); h.send('next'); h.send('beat'); h.send('pause'); h.send('beat'); assert.equal(h.state.beat, 1);
 h.send('hit', 99); h.send('hit', -1);
 h.send('next'); assert(!h.state.paused, 'next goes on after a pause');

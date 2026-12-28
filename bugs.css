@@ -35,7 +35,7 @@
 #diff span{display:flex;gap:4px;flex:0 1 auto}
 #diff i{width:clamp(9px,3cqw,22px);height:14px;border:2px solid var(--b);background:var(--d)}
 #diff i.extra{border-color:var(--h)}#diff i.in{background:var(--g);border-color:var(--g)}
-#card{position:absolute;inset:0;z-index:4;display:grid;place-content:center;padding:12px}
+#card{position:absolute;inset:0;background:#12130f99;z-index:4;display:grid;place-content:center;padding:12px}
 .note{width:min(460px,calc(100vw - 32px));display:grid;gap:14px;padding:16px;border:4px solid var(--l);background:var(--d);animation:wipe .3s steps(6)}
 .note h3{margin:0;font:700 24px/1.15 "Pixelify Sans",monospace;font-variant-ligatures:none}
 .kinds{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -46,7 +46,7 @@
 .review{display:flex;gap:14px;align-items:end}.review>svg{flex:none;width:88px;animation:sway 1.2s steps(1) infinite}
 .review p{flex:1;padding:10px;border:2px solid var(--l)}
 .stamp{justify-self:start;padding:4px 14px;background:var(--g);color:var(--d);font:700 22px "Pixelify Sans",monospace;animation:stamp .5s steps(5)}
-.won{display:flex;align-items:center;gap:14px;font-size:14px;line-height:1.35}.won span b{font-size:17px}
+.won{display:flex;align-items:center;gap:14px;font-size:19px}
 @keyframes appear{from{opacity:0}}
 @keyframes rise{from{transform:translateY(100%)}}
 @keyframes stamp{from{transform:scale(2.4);opacity:0}}
@@ -55,3 +55,9 @@
 @media(max-width:720px){.hunt .say{height:76px}}
 .hunt #merged{border-color:var(--g)}
 #times{font-weight:500;color:var(--g)}#floor #card{width:auto;max-width:none;margin:0}
+.go{min-height:52px;border:0;background:var(--h);color:#fff;font-size:20px;font-weight:700}
+.sums{list-style:none;margin:0;padding:0;font-size:15px}.sums li{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.sums b{font-weight:500}
+.sums li:nth-child(2){padding-bottom:8px;border-bottom:2px solid var(--m);margin-bottom:6px}.sums .bad{color:var(--p)}.sums .total{margin-top:6px;padding-top:8px;border-top:2px solid var(--m);font-size:19px}.sums .total b{color:var(--g);font-weight:700}
+#floor #fly{position:absolute;inset:0;width:auto;max-width:none;overflow:hidden;z-index:3;pointer-events:none}
+#fly code{position:absolute;left:0;font:500 14px "DM Mono",monospace;white-space:pre;background:var(--d);padding:0 6px;animation:fly 5s linear infinite}
+@keyframes fly{from{transform:translateX(-110%)}to{transform:translateX(100cqw)}}
