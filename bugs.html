@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ParcelTouch bug hunt</title>
-<meta name="claude:search" content="ParcelTouch bug hunt, a calm whac-a-mole in dark pixel art. Bugs and features pop out of eight lines of code. Squash the bugs, spare the features, and submit a pretend pull request that an owl reviews. Played with a mouse, touch, the keyboard or the pads of a Simple Touch. Also: prototype, mini game, reaction puzzle.">
+<meta name="claude:search" content="ParcelTouch bug hunt, a calm spot-the-bug game in dark pixel art. A bug hides among features on the left, on the right or on one of seven pads, and you hit the place where it is. Three commits fill a pretend pull request that an owl reviews. Played with a mouse, touch, the keyboard or the pads of a Simple Touch. Also: prototype, mini game, whac-a-mole, puzzle.">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Pixelify+Sans:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -18,17 +18,17 @@
   </header>
   <h2 id="issue"></h2>
   <div id="floor">
-    <div id="lines" role="group" aria-label="Lines of code"></div>
+    <p id="code"><b id="number"></b><code id="line"></code></p>
+    <div id="field" role="group" aria-label="Places"><canvas id="ground" width="100" height="59" aria-hidden="true"></canvas></div>
     <div id="card" hidden></div>
   </div>
   <div id="diff" role="img"></div>
   <div class="say"><p id="status" role="status"></p><button id="next"></button></div>
   <div class="tools">
-    <div id="way" class="pick" role="group" aria-label="How to play"><button data-pairs="0">Eight lines</button><button data-pairs="1">Left or right</button></div>
     <button id="pause" aria-pressed="false">Pause <kbd>P</kbd></button>
     <button id="sound">Sound on</button>
     <button id="connect">Connect Simple Touch</button>
-    <label id="pace"><span>Tempo <output id="bpm" for="tempo"></output></span><input type="range" id="tempo" step="4"></label>
+    <label id="pace"><span>Tempo <output id="bpm" for="tempo"></output> <b id="times" title="Points for this tempo"></b></span><input type="range" id="tempo" step="4"></label>
     <small class="midi" role="status"></small>
   </div>
 </main>
@@ -39,11 +39,12 @@
 </aside>
 </div>
 <footer>
-<p><b>Bug hunt:</b> each file has an issue that tells bugs from features. Eight bugs fill a pull request, and the owl reviews it.</p>
-<p><b>Eight lines:</b> bugs and features come out of any line. Squash the bugs with a tap or the keys 1 to 8.</p>
-<p><b>Left or right:</b> one line at a time, with a bug and a feature side by side. Tap the side of the bug, or use the arrow keys. Made for the pads.</p>
-<p><b>No hurry:</b> bugs move on the beat, and a slower tempo gives you more time. A bug that crawls back comes out again later. A squashed feature is one more bug to catch.</p>
-<p><b>Simple Touch:</b> it switches to left or right when you connect it: P08 is left, P09 is right. In eight lines, P03 to P09 are lines 1 to 7 and P00 is line 8. P11 starts, submits and goes on. P02 pauses.</p>
+<p><b>Bug hunt:</b> each file has an issue that tells bugs from features. One bug hides in every view: hit the place where it is.</p>
+<p><b>A round:</b> one pull request, with three commits of four bugs. First left or right, then a crowd on each side, then the pads. The owl reviews it. Five pull requests make a release, and the next release has bigger crowds.</p>
+<p><b>No hurry:</b> creatures move on the beat, and waiting costs nothing. A hit feature is one more bug to catch.</p>
+<p><b>Points:</b> 4 for a pull request. Tempo 100 or more gives × 1.5, and 140 or more × 2. The slowest tempo of the round counts. Playing most of it on a real Simple Touch adds 1, because you tested on hardware.</p>
+<p><b>Keys:</b> 3 to 9 are the pads P03 to P09. The left side is 8 and the right side 9, and the arrow keys work too. N goes on, P pauses.</p>
+<p><b>Simple Touch:</b> P08 is left and P09 is right, then P03 to P09 are all in play. P11 starts, submits and goes on. P02 pauses.</p>
 <p>The pull requests are pretend: nothing is sent to GitHub. ParcelTouch is a community project, not an official Synthux product.</p></footer>
 <script src="js/full.js"></script>
 <script src="js/rules.js"></script>

@@ -6,7 +6,8 @@
   const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
   const saved = read(KEY), parcels = read('parceltouch'); // the scale and the sound come from the game
   const count = n => Number.isInteger(n) && n > 0 ? n : 0;
-  const hunt = PT.createHunt(count(saved.seed) || crypto.getRandomValues(new Uint32Array(1))[0] || 1, count(saved.merged), saved.pairs === true), g = hunt.state;
+  const hunt = PT.createHunt(count(saved.seed) || crypto.getRandomValues(new Uint32Array(1))[0] || 1, count(saved.merged)), g = hunt.state;
+  g.points = count(saved.points);
 
   for (const [k, v] of Object.entries(PT.art.colours)) document.documentElement.style.setProperty('--' + k, v);
 
@@ -39,12 +40,11 @@
   }
   const typeOf = k => svg(20, 15, heads[k]);
 
-  // What the sound and the OLED need to know, in the shape of the game. Every second bug adds a loop.
-  const ears = [], racks = Array.from({ length: 9 }, () => // eight places and a stock that stays empty
-    ({ type: 'rack', only: -1, items: [], sealed: false }));
+  // What the sound and the OLED need to know, in the shape of the game. Every commit adds a loop.
+  const ears = [], rack = () => ({ type: 'rack', only: -1, items: [], sealed: false }), stock = rack(); // the stock stays empty
   const music = {
     state: { tempo: Math.max(T.min, Math.min(T.max, +saved.tempo || T.start)), mine: -1, band: false, won: false, level: 0, held: -1, friend: false, home: false, knobs: {}, octave: 1, arp: { set: [], length: [], order: 0 },
-      state: { done: [], slots: racks, route: [], at: 0, money: 0, delay: 0 } },
+      state: { done: [], slots: [stock], route: [], at: 0, money: 0, delay: 0 } },
     scale: () => Math.max(0, PT.SCALES.findIndex(s => s.id === scale)), others: () => [],
     on: fn => ears.push(fn),
   };
@@ -55,42 +55,75 @@
     const m = music.state;
     m.won = g.phase === 'merged';
     m.level = g.file;
-    m.state.done = g.phase === 'issue' ? [] : LOOPS.slice(0, 1 + (g.caught >> 1)).map(kind => ({ kind }));
-    m.state.slots = racks.slice(8 - g.lines.length); // two in pairs
-    m.state.slots.slice(0, -1).forEach((r, i) => {
-      const typed = PT.FILES[g.file].typed, c = g.lines[i];
-      Object.assign(r, { type: typed ? 'van' : 'rack', only: typed ? g.types[g.pairs ? hunt.row() : i] : -1, items: c ? [c.kind | 3 << 3] : [] });
-    });
+    m.state.done = g.phase === 'issue' ? [] : LOOPS.slice(0, g.phase === 'hunt' ? 1 + g.commit : 4).map(kind => ({ kind }));
+    const typed = PT.FILES[g.file].typed;
+    m.state.slots = [...PADS().map((_, i) => ({ ...rack(), type: typed ? 'van' : 'rack', only: typed ? g.types[i] ?? -1 : -1, items: g.out.filter(c => c.place === i).map(c => c.kind | 3 << 3) })), stock];
     ears.forEach(fn => fn({ type, ...data }, m));
   }
   const sound = PT.createSound(music), oled = PT.createOled(music);
 
-  // Drawing.
-  const lines = Array.from({ length: 8 }, (_, i) => {
-    const el = Object.assign(document.createElement('button'), { className: 'line', innerHTML: `<b>${i + 1}</b><span class="type"></span><code></code>` });
-    el.dataset.line = i;
-    $('lines').append(el);
-    return el;
-  });
-  const leave = (el, how, ms) => { el.classList.add(how); el.dataset.old = 1; setTimeout(() => el.remove(), ms); };
-  const now = i => $('lines').querySelector(`.critter[data-place="${i}"]:not([data-old])`);
-  // In pairs, the line with the two is larger, and the lines above it are done.
-  function focus() {
-    const at = g.pairs ? hunt.row() : -1;
-    $('lines').style.gridTemplateRows = g.pairs ? lines.map((_, i) => `minmax(0,${i === at ? 2.8 : 1}fr)`).join(' ') : '';
-    lines.forEach((el, i) => { el.classList.toggle('now', i === at); el.classList.toggle('done', g.pairs && i < g.caught); });
-  }
-  function flash(i, name) { lines[i].classList.add(name); setTimeout(() => lines[i].classList.remove(name), 600); }
-  function file() {
-    const f = PT.FILES[g.file];
-    focus();
-    lines.forEach((el, i) => {
-      el.querySelectorAll('.critter').forEach(x => x.remove());
-      el.querySelector('code').textContent = CODE[g.file][i];
-      el.querySelector('.type').innerHTML = f.typed ? typeOf(g.types[i]) : '';
-      el.querySelector('.type').hidden = !f.typed;
+  // Drawing. The places are two sides, or the pads as they lie on the Simple Touch, from js/board.js.
+  const PADS = () => hunt.onPads() ? [3, 4, 5, 6, 7, 8, 9] : [8, 9], CROP = { y: 101, h: 59 };
+  const B = PT.board, field = $('field'), ground = $('ground');
+  let places = [], built = '';
+  function build() {
+    const now = hunt.onPads() ? 'pads' : 'sides';
+    if (built === now) return;
+    built = now;
+    field.className = now;
+    places.forEach(el => el.remove());
+    places = PADS().map((pad, i) => {
+      const el = Object.assign(document.createElement('div'), { className: 'place', innerHTML: `<b>${pad}</b><span class="type"></span><span class="crowd"></span>` });
+      el.dataset.place = i;
+      if (now === 'pads') { const [x, y] = B.middle[pad]; el.style.left = x + '%'; el.style.top = (y - CROP.y) / CROP.h * 100 + '%'; }
+      field.append(el);
+      return el;
     });
+    paintPads();
   }
+  const LOOK = { '': 'nmo', fixed: 'mgg', broken: 'nhh' }; // fill, grain, edge
+  let lit = [-1, ''];
+  function paintPads() {
+    if (built !== 'pads') return;
+    const c = ground.getContext('2d'), C = PT.art.colours;
+    c.clearRect(0, 0, 100, CROP.h);
+    for (let y = CROP.y; y < B.H; y++) for (let x = 0; x < B.W; x++) {
+      const n = B.padAt(x, y);
+      if (n < 3 || n > 9) continue;
+      const look = LOOK[n === lit[0] ? lit[1] : ''], edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => x + a < 0 || x + a >= B.W || y + b >= B.H || B.padAt(x + a, y + b) !== n);
+      const [mx, my] = B.middle[n], ring = Math.hypot((x - mx) * 0.8 + 5, y - my + 9) + 1.4 * Math.sin((x + y * 0.6 + n * 9) / 4);
+      c.fillStyle = C[edge ? look[2] : ring % 5 < 1 ? look[1] : look[0]];
+      c.fillRect(x, y - CROP.y, 1, 1);
+    }
+  }
+  let flashed = 0;
+  function flash(i, name) {
+    clearTimeout(flashed);
+    places.forEach(el => el.classList.remove('fixed', 'broken'));
+    places[i].classList.add(name);
+    lit = [PADS()[i], name];
+    paintPads();
+    flashed = setTimeout(() => { places.forEach(el => el.classList.remove(name)); lit = [-1, '']; paintPads(); }, 500);
+  }
+  // The creatures go: the hit ones flat or hurt, the others back down.
+  function clear(place = -1, how = '') {
+    for (const el of field.querySelectorAll('.critter:not([data-old])')) {
+      const hit = +el.dataset.place === place;
+      el.classList.add(hit && (how === 'hurt' || el.dataset.bug) ? how : 'gone');
+      el.dataset.old = 1;
+      setTimeout(() => el.remove(), hit ? 420 : 240);
+    }
+  }
+  function types(on) {
+    places.forEach((el, i) => { el.querySelector('.type').innerHTML = on && PT.FILES[g.file].typed ? typeOf(g.types[i]) : ''; });
+  }
+  // One line of the file for every bug.
+  function code() {
+    const at = Math.min(7, g.need.slice(0, g.commit).reduce((a, b) => a + b, 0) + g.caught) % 8;
+    $('line').textContent = CODE[g.file][at];
+    $('number').textContent = at + 1;
+  }
+  let won = { points: 0, real: false };
   function card() {
     const f = PT.FILES[g.file], el = $('card');
     el.hidden = !['issue', 'merged'].includes(g.phase);
@@ -108,20 +141,22 @@
       el.querySelector('p').textContent = f.more;
     }
     if (g.phase === 'merged') {
-      el.innerHTML = `<div class="note"><h3>Pull request ${g.merged}</h3><div class="review">${PT.art.courier}<p></p></div><b class="stamp">Merged</b></div>`;
-      el.querySelector('p').textContent = pick(OWL[Math.min(2, g.broken)]);
+      const last = g.merged % PT.FILES.length === 0, times = PT.huntTimes(g.slowest);
+      el.innerHTML = `<div class="note"><h3>${last ? `Release ${g.merged / PT.FILES.length} is out` : `Pull request ${g.merged}`}</h3><div class="review">${PT.art.courier}<p></p></div><div class="won"><b class="stamp">Merged</b><span><b>+${won.points} points</b><br>4 for the PR${times > 1 ? `, × ${times} for tempo ${g.slowest}` : ''}${won.real ? ', + 1 tested on hardware' : ''}</span></div></div>`;
+      el.querySelector('p').textContent = last ? 'Five files, all merged. The next release has bigger crowds. I will be on my branch.' : pick(OWL[Math.min(2, g.broken)]);
     }
   }
   function show(text) {
     const f = PT.FILES[g.file];
     document.body.classList.toggle('paused', g.paused);
     $('issue').textContent = g.phase === 'issue' ? `Issue in ${f.name}` : f.issue;
-    $('merged').textContent = `${g.merged} merged`;
-    $('diff').innerHTML = Array.from({ length: g.need }, (_, i) => `<i class="${i < g.caught ? 'in' : i > 7 ? 'more' : ''}"></i>`).join('');
-    $('diff').setAttribute('aria-label', `${g.caught} of ${g.need} bugs`);
+    $('merged').textContent = `${g.points} points`;
+    $('merged').title = `${g.merged} pull requests merged`;
+    code();
+    $('diff').innerHTML = g.need.map((n, c) => `<span>${Array.from({ length: n }, (_, i) => `<i class="${c < g.commit || g.phase === 'ready' || g.phase === 'merged' || (c === g.commit && i < g.caught) ? 'in' : i > 3 ? 'extra' : ''}"></i>`).join('')}</span>`).join('');
+    $('diff').setAttribute('aria-label', `Commit ${g.commit + 1} of 3, ${g.caught} of ${g.need[g.commit]} bugs`);
     $('next').textContent = g.paused ? 'Go on' : { issue: 'Start', ready: 'Submit PR', merged: 'Next issue' }[g.phase] || '';
     $('next').hidden = g.phase === 'hunt' && !g.paused;
-    for (const el of $('way').children) el.setAttribute('aria-pressed', (el.dataset.pairs === '1') === g.pairs);
     $('pause').disabled = g.phase !== 'hunt';
     $('pause').setAttribute('aria-pressed', g.paused);
     if (text) $('status').textContent = text;
@@ -129,7 +164,7 @@
   }
 
   // The drawn Simple Touch and a real one call the same functions.
-  const places = () => g.pairs ? [8, 9] : [3, 4, 5, 6, 7, 8, 9, 0], PAUSE = 2, NEXT = 11;
+  const PAUSE = 2, NEXT = 11;
   const state = { pads: new Array(12).fill('off'), pots: [0.5, 0.5, 0.5, 0.5, 0.5, 0, 0, 0.5], switches: [0, 2], on: false }, hit = new Array(12).fill(false);
   const tone = (name, k) => ({ name, what: ' tone', turn: v => sound.tone(k, v) });
   const pots = [
@@ -143,24 +178,25 @@
   function draw() {
     if (!$('board').offsetWidth) return;
     const on = g.phase === 'hunt' && !g.paused;
-    panel.labels.forEach((el, n) => { const i = places().indexOf(n); el.textContent = { [PAUSE]: 'Pause', [NEXT]: 'Next' }[n] || (i < 0 ? '' : g.pairs ? ['Left', 'Right'][i] : i + 1); });
+    panel.labels.forEach((el, n) => { const i = PADS().indexOf(n); el.textContent = { [PAUSE]: 'Pause', [NEXT]: 'Next' }[n] || (i < 0 ? '' : n); });
     state.pads = hit.map((down, n) => {
       if (down) return 'hit';
       if (n === NEXT) return on ? 'off' : 'hint';
       if (n === PAUSE) return g.phase === 'hunt' ? 'idle' : 'off';
-      const i = places().indexOf(n);
-      return i < 0 || !on ? 'off' : g.lines[i] ? 'held' : 'idle';
+      const i = PADS().indexOf(n);
+      return i < 0 || !on ? 'off' : g.out.some(c => c.place === i) ? 'held' : 'idle';
     });
     PT.board.draw($('board'), state);
     panel.show();
   }
   const device = {
-    pad(n, down) {
+    // real: from a connected one, not from the picture of it.
+    pad(n, down, real) {
       if (hit[n] === down) return;
       hit[n] = down;
       draw();
       if (!down) return;
-      if (n === NEXT) next(); else if (n === PAUSE) hunt.send('pause'); else if (places().includes(n)) hunt.send('hit', places().indexOf(n));
+      if (n === NEXT) next(); else if (n === PAUSE) hunt.send('pause'); else if (PADS().includes(n)) hunt.send('hit', PADS().indexOf(n), real);
     },
     pot(i, v) {
       state.pots[i] = Math.max(0, Math.min(1, v));
@@ -174,12 +210,11 @@
       draw();
     },
     canSound(send, version) { sound.device(send, version > 1); oled.connect(send, version > 2); },
-    // Eight pads are hard to tell apart without looking, so a Simple Touch gets the pairs.
-    connected(on) { state.on = on; if (on) hunt.send('pairs', true); hit.fill(false); sound.device(null); oled.connect(null); draw(); },
+    connected(on) { state.on = on; hit.fill(false); sound.device(null); oled.connect(null); draw(); },
   };
-  const panel = PT.createPanel($('controls'), $('board'), { pots, value: i => state.pots[i], said, pot: device.pot, pad: device.pad, switches: ['Left switch: not used here', 'Right switch: where the sound comes from'], flip: i => device.turnSwitch(i, (state.switches[i] + 1) % 3) });
+  const panel = PT.createPanel($('controls'), $('board'), { pots, value: i => state.pots[i], said, pot: device.pot, pad: (n, down) => device.pad(n, down), switches: ['Left switch: not used here', 'Right switch: where the sound comes from'], flip: i => device.turnSwitch(i, (state.switches[i] + 1) % 3) });
   new ResizeObserver(draw).observe($('board'));
-  const midi = PT.createMidi(device, text => { document.querySelector('.midi').textContent = text; });
+  const midi = PT.createMidi({ ...device, pad: (n, down) => device.pad(n, down, true) }, text => { document.querySelector('.midi').textContent = text; });
 
   // The clock of the hunt: one step on every beat of the loops.
   let timer = 0;
@@ -187,66 +222,63 @@
     clearTimeout(timer);
     if (g.phase === 'hunt' && !g.paused) timer = setTimeout(() => { if (!document.hidden) hunt.send('beat'); wait(); }, sound.untilBeat());
   }
-  function keep() { try { localStorage.setItem(KEY, JSON.stringify({ pairs: g.pairs, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, tempo: music.state.tempo })); } catch {} }
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify({ points: g.points, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, tempo: music.state.tempo })); } catch {} }
+  // Points for the tempo. The slowest one of a hunt counts.
+  function times() { $('times').textContent = `× ${PT.huntTimes(g.phase === 'hunt' ? g.slowest : g.tempo)}`; }
   function tempo(n) {
     music.state.tempo = Math.max(T.min, Math.min(T.max, Math.round(n)));
     state.pots[6] = (music.state.tempo - T.min) / (T.max - T.min);
     $('tempo').value = $('bpm').textContent = music.state.tempo;
+    hunt.send('tempo', music.state.tempo);
+    times();
     play('tempo');
     wait();
     keep();
     draw();
   }
 
-  const goal = () => g.pairs ? 'Left or right: which one is the bug?' : 'Squash the bugs, spare the features.';
+  const GOALS = ['Which side has the bug?', 'It got busier. Which side has the bug?', 'Now on the pads. Which one is the bug on?'];
+  const goal = () => GOALS[g.commit];
   hunt.on(e => {
-    const i = e.line;
-    if (e.type === 'pop') {
-      const el = Object.assign(document.createElement('span'), { className: 'critter', innerHTML: creature(g.lines[i]) });
-      el.dataset.place = i;
-      el.style.right = g.pairs ? `${[54, 14][i]}%` : `${4 + Math.random() * 34}%`;
-      if (g.pairs) focus();
-      lines[g.pairs ? hunt.row() : i].append(el);
-      play('pick', { parcel: g.lines[i].kind }); // every creature has the voice of its head
-    } else if (e.type === 'gone') { leave(now(i), 'gone', 260); play('gone'); }
+    if (e.type === 'show') {
+      types(true);
+      for (const c of g.out) {
+        const el = Object.assign(document.createElement('span'), { className: 'critter', innerHTML: creature(c) });
+        el.dataset.place = c.place;
+        if (c.bug) el.dataset.bug = 1;
+        places[c.place].lastElementChild.append(el);
+      }
+      play('pick', { parcel: g.out[0].kind }); // a creature has the voice of its head
+    } else if (e.type === 'gone') { clear(); types(false); play('gone'); }
     else if (e.type === 'squash') {
-      leave(now(i), 'flat', 420);
-      if (g.pairs) leave(now(1 - i), 'gone', 260);
-      flash(g.pairs ? e.row : i, 'fixed');
-      play('move', { parcel: e.was.kind });
-      show(g.caught < g.need ? pick(['Squashed.', 'Fixed that one.', 'Out of the code.']) : '');
+      clear(e.place, 'flat');
+      flash(e.place, 'fixed');
+      play('move', { parcel: e.kind });
+      show(pick(['Squashed.', 'Fixed that one.', 'Out of the code.']));
     } else if (e.type === 'break') {
-      leave(now(i), 'hurt', 450);
-      if (g.pairs) leave(now(1 - i), 'gone', 260);
-      flash(g.pairs ? e.row : i, 'broken');
+      clear(e.place, 'hurt');
+      flash(e.place, 'broken');
       play('wrong');
       show('That was a feature. One more bug to catch.');
     } else if (e.type === 'miss') play('nothing');
-    else if (e.type === 'start') { play('start'); card(); show(goal()); }
-    else if (e.type === 'ready') { for (const x of g.lines.keys()) { const el = now(x); if (el) leave(el, 'gone', 260); } play('packed'); show('All bugs caught. Your pull request is ready.'); }
-    else if (e.type === 'merged') { play('merged'); card(); show('The owl merged your pull request.'); }
-    else if (e.type === 'issue') { play('level', { travel: true }); file(); card(); show('Read the issue, then start.'); }
+    else if (e.type === 'start') { play('start'); card(); times(); show(goal()); }
+    else if (e.type === 'commit') { play('packed'); setTimeout(() => { if (g.phase !== 'issue') { build(); types(false); draw(); } }, 420); show(`Commit ${g.commit} of 3 is in. ${goal()}`); }
+    else if (e.type === 'ready') { play('packed'); show('All bugs caught. Your pull request is ready.'); }
+    else if (e.type === 'merged') { won = e; play('merged'); card(); show('The owl merged your pull request.'); }
+    else if (e.type === 'issue') { play('level', { travel: true }); clear(); build(); types(false); card(); show('Read the issue, then start.'); }
     else if (e.type === 'pause') show(g.paused ? 'Paused. Read the code, take a breath.' : goal());
     if (e.type !== 'beat' && e.type !== 'miss') draw();
     if (['start', 'pause'].includes(e.type)) wait();
-    if (['merged', 'issue'].includes(e.type)) keep();
+    if (['merged', 'issue'].includes(e.type)) { keep(); times(); }
   });
   const next = () => { if (g.phase !== 'hunt' || g.paused) hunt.send('next'); };
 
-  // Lines act on pointer down. A click without one comes from Enter, Space or a screen reader.
-  let handled = false;
-  $('lines').addEventListener('pointerdown', e => {
-    const el = e.target.closest('.line');
-    if (!el || e.button) return;
-    handled = true;
-    const box = $('lines').getBoundingClientRect();
-    hunt.send('hit', g.pairs ? +(e.clientX > box.left + box.width * 0.56) : +el.dataset.line); // the pair stands a bit to the right
-  });
-  document.addEventListener('click', e => {
-    const el = e.target.closest('button'), wasPointer = handled;
-    handled = false;
-    if (el?.dataset.pairs) hunt.send('pairs', el.dataset.pairs === '1');
-    if (el?.dataset.line && !wasPointer && !g.pairs) hunt.send('hit', +el.dataset.line);
+  // The whole side or pad counts, not only the creature.
+  field.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    const box = ground.getBoundingClientRect();
+    const place = hunt.onPads() ? PADS().indexOf(B.padAt((e.clientX - box.left) / box.width * B.W, CROP.y + (e.clientY - box.top) / box.height * CROP.h)) : +(e.target.closest('.place')?.dataset.place ?? -1);
+    if (place >= 0) hunt.send('hit', place);
   });
   const mute = on => { sound.mute(on); $('sound').textContent = on ? 'Sound off' : 'Sound on'; };
   $('next').addEventListener('click', next);
@@ -258,9 +290,9 @@
   $('tempo').addEventListener('input', e => tempo(+e.target.value));
   addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
-    const digit = /^(?:Digit|Numpad)([1-8])$/.exec(e.code), k = e.key.toLowerCase();
-    if (g.pairs && (k === 'arrowleft' || k === 'arrowright') && !e.target.closest?.('[type=range], [role=slider]')) { e.preventDefault(); hunt.send('hit', +(k === 'arrowright')); }
-    else if (digit) hunt.send('hit', digit[1] - 1);
+    const digit = /^(?:Digit|Numpad)([3-9])$/.exec(e.code), k = e.key.toLowerCase();
+    if (!hunt.onPads() && (k === 'arrowleft' || k === 'arrowright') && !e.target.closest?.('[type=range], [role=slider]')) { e.preventDefault(); hunt.send('hit', +(k === 'arrowright')); }
+    else if (digit) { if (PADS().includes(+digit[1])) hunt.send('hit', PADS().indexOf(+digit[1])); }
     else if (k === 'n' || (k === 'enter' && !e.target.closest?.('button'))) next();
     else if (k === 'p') hunt.send('pause');
   });
@@ -272,7 +304,8 @@
   if (!still) setInterval(paint, 90);
   mute(parcels.muted === true);
   tempo(music.state.tempo);
-  file();
+  build();
+  types(false);
   card();
   show('Read the issue, then start.');
   PT.hunt = hunt; // for trying commands from the browser console
