@@ -8,6 +8,7 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - `npm test`: run after every change to the game code.
 - `npm run engine`: run after every change in `engine/`, and rebuild the firmware.
 - `npm run panel`: run after every change to `js/board.js` or the colours, owl or walkers in `js/art.js`. It writes `img/drawing.svg`.
+- `npm run icon`: run after a change to `tools/build-icon.js` or the colours in `js/art.js`. It writes `favicon.ico`.
 - `npm run pictures`: run after a visible change to the game, the standalone page or a control. It takes the README pictures and the social preview, set up in `tools/pictures.html`. Look at them before committing.
 - A push to `main` publishes the live site.
 - Before merging, go through [doc/updating.md](doc/updating.md). It covers the changelog and version numbers.
