@@ -163,5 +163,52 @@ r = await ask('/forget', { key: ann.key }); assert(PT.TITLES.every(t => !r[t.id]
 assert.equal(sql.prepare('SELECT count(*) n FROM orders').get().n, 2, 'only the orders of the other one are left');
 for (let i = 0; i < 40; i++) sql.prepare('INSERT INTO orders VALUES ((SELECT id FROM players), ?, ?)').run('x' + i, env.NOW);
 assert.equal((await ask('/order', { ...bob, ...order(play(5)) })).status, 429);
+// Discord: several browsers become one player, with one copy of the game.
+{
+  const people = { ann: '11111111', eve: '22222222' }, calls = [], text = pack(mine);
+  globalThis.fetch = async (url, init) => {
+    calls.push([url, init]);
+    const code = init.body?.get('code');
+    if (url.endsWith('/token')) return code in people ? Response.json({ access_token: code }) : Response.json({ error: 'invalid_grant' }, { status: 400 });
+    if (url.endsWith('/users/@me')) return Response.json({ id: people[init.headers.Authorization.slice(7)], username: 'someone', global_name: 'Some One' });
+    return Response.json({});
+  };
+  const key = c => c.repeat(36), sign = (c, code) => ask('/login', { key: key(c), code, verifier: 'v' });
+  const names = async () => (await ask('/board')).employee.all.map(x => [x.name, x.orders]);
+  sql.exec('DELETE FROM orders; DELETE FROM players; DELETE FROM totals');
+  const app = PT.DISCORD; PT.DISCORD = ''; assert.equal((await sign('1', 'ann')).error, 'no login'); PT.DISCORD = '42'; assert.equal((await sign('1', 'ann')).error, 'no login'); env.DISCORD_SECRET = 'hush\n';
+  sql.exec('DROP TABLE devices; DROP TABLE accounts'); // the database from before the login
+  await ask('/order', { key: key('1'), name: 'Ann', ...good }); calls.length = 0;
+  sql.exec('DROP TABLE devices; DROP TABLE accounts');
+  r = await sign('1', 'ann');
+  assert.deepEqual([r.status, r.who, r.name, r.save, r.at], [200, 'Some One', 'Ann', null, 0]);
+  assert.deepEqual(calls.map(c => c[0].split('/v10')[1]), ['/oauth2/token', '/users/@me', '/oauth2/token/revoke'], 'one code, used once');
+  assert.deepEqual(Object.fromEntries(calls[0][1].body), { client_id: '42', client_secret: 'hush', grant_type: 'authorization_code', code: 'ann', redirect_uri: home + '/parceltouch/', code_verifier: 'v' });
+  r = await sign('2', 'nobody'); assert.deepEqual([r.status, r.error], [502, 'discord']); assert.equal((await ask('/login', { key: key('2'), code: 'ann' })).status, 400); assert.equal((await ask('/login', { code: 'ann', verifier: 'v' })).error, 'key');
+  // The copy.
+  assert.equal((await ask('/save', { key: key('2'), save: text, was: 0 })).status, 401); assert.equal((await ask('/open', { key: key('2'), was: 0 })).error, 'out');
+  for (const bad of [{ save: 7, was: 0 }, { save: text }, { save: 'x'.repeat(500001), was: 0 }]) assert.equal((await ask('/save', { key: key('1'), ...bad })).status, 400);
+  const first = (await ask('/save', { key: key('1'), save: text, was: 0 })).at; assert(first > 0);
+  assert.equal((await ask('/save', { key: key('1'), save: 'old', was: 0 })).error, 'newer');
+  const second = (await ask('/save', { key: key('1'), save: text + ' ', was: first })).at; assert(second > first, 'two copies in one moment differ');
+  // Another browser, with an order of its own.
+  await ask('/order', { key: key('2'), name: 'Annie', ...order(play(4)) });
+  r = await sign('2', 'ann'); assert.deepEqual([r.name, r.save, r.at], ['Ann', text + ' ', second]);
+  assert.deepEqual(await names(), [['Ann', 2]], 'the scores are added up, and the first nickname stays');
+  r = await ask('/open', { key: key('2'), was: second }); assert(r.at === second && !('save' in r) && r.name === 'Ann'); assert.equal((await ask('/open', { key: key('2'), was: first })).save, text + ' ');
+  assert.equal((await ask('/order', { key: key('2'), name: 'Ann', ...good })).again, true, 'an order counts once, from any browser');
+  await ask('/order', { key: key('3'), name: 'Copy', ...good }); await sign('3', 'ann'); assert.deepEqual(await names(), [['Ann', 2]], 'the same order twice is not added up');
+  // Signed in before the first score.
+  await sign('4', 'eve'); await ask('/order', { key: key('5'), name: 'Eve', ...order(play(6)) }); r = await sign('5', 'eve'); assert.equal(r.name, 'Eve');
+  assert.equal((await ask('/order', { key: key('4'), name: 'Eve', ...order(play(7)) })).employee.all.find(x => x.name === 'Eve').orders, 2);
+  // Eve has a file with the key of Ann: signing in gives nothing of Ann away and takes nothing.
+  r = await sign('1', 'eve'); assert.equal(r.name, 'Eve'); assert.deepEqual((await names()).sort(), [['Ann', 2], ['Eve', 2]]);
+  assert.equal((await ask('/open', { key: key('2'), was: 0 })).save, text + ' ');
+  await ask('/leave', { key: key('2') }); assert.equal((await ask('/open', { key: key('2'), was: 0 })).error, 'out');
+  await ask('/forget', { key: key('3') }); assert.deepEqual(await names(), [['Eve', 2]]);
+  assert.deepEqual(['accounts', 'devices', 'players'].map(t => sql.prepare(`SELECT count(*) n FROM ${t}`).get().n), [1, 3, 1], 'nothing is left of who left');
+  globalThis.fetch = real; PT.DISCORD = app;
+  console.log('ok  Discord joins browsers into one player, and keeps one copy of the game');
+}
 env.LIMIT = { limit: async () => ({ success: false }) }; assert.equal((await ask('/forget', bob)).status, 429);
 console.log('ok  the server adds up, ranks by week and all time, and forgets');

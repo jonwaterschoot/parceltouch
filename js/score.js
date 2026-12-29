@@ -34,6 +34,8 @@
     { id: 'nerd', name: 'Nerd of the week', line: r => `${r.points} points for ${r.prs} PR${r.prs === 1 ? '' : 's'}` },
     { id: 'patron', name: 'Patron of the week', line: r => `${r.cones} cones to open source` },
   ];
+  // The Client ID of the Discord application, which is public. Empty means no login.
+  PT.DISCORD = '1587432617236504589';
   PT.counts = score => !!score && score.parcels > 0 && score.profit > 0;
 
   // 2 to 16 letters, digits, spaces, dots, dashes and underscores, with a letter or digit at both ends.

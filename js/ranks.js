@@ -23,6 +23,8 @@
     write(change) { const x = { ...me.read(), ...change }; try { localStorage.setItem(KEY, JSON.stringify(x)); } catch {} return x; },
   };
 
+  PT.rank = me; // for js/login.js
+
   const LISTS = { // what js/score.js does not say about a title, because only this window shows it
     employee: { tab: 'Parcels', columns: ['Parcels', 'Profit'], row: r => [r.parcels, `¤${r.profit}`], none: 'No orders yet. Finish one and yours is the first.',
       rule: 'Parcels in clean loads count, from every order that ends with a profit. Loads by the creatures do not.' },
@@ -45,12 +47,12 @@
     <small id="ranksRule"></small>
     <button id="ranksCard" hidden>Share card</button>
     <button id="ranksLeave" hidden>Remove me from the leaderboard</button>
-    <div id="ranksLeaving" role="group" aria-label="Remove me from the leaderboard" hidden><p>Remove your nickname and all your scores?</p><button id="ranksGone">Remove</button><button id="ranksStay">Keep them</button></div>
+    <div id="ranksLeaving" role="group" aria-label="Remove me from the leaderboard" hidden><p></p><button id="ranksGone">Remove</button><button id="ranksStay">Keep them</button></div>
   </div></dialog>`;
   const several = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
   const why = {
     name: 'Use another nickname: 2 to 16 letters or digits. Spaces, dots and dashes may go in between.',
-    taken: 'Somebody else has that nickname. Choose another one.',
+    taken: 'Somebody else has that nickname. Choose another one.' + (PT.DISCORD ? ' Is it yours? Sign in with Discord, in the Menu of the parcel game.' : ''),
     profit: 'This order made no profit, so it stays off the list. The next one can count.',
     order: 'The leaderboard could not play this again. Reload the page and submit it once more.',
     busy: 'Too much at once. Wait a while, then submit again.',
@@ -202,11 +204,12 @@
       if (b.dataset.all) { all = b.dataset.all === '1'; render(); }
       if (b.dataset.title) { title = b.dataset.title; render(); }
       if (b.id === 'ranksCard') share();
-      if (b.id === 'ranksLeave') { $('ranksLeaving').hidden = false; render(); $('ranksStay').focus(); }
+      if (b.id === 'ranksLeave') { $('ranksLeaving').hidden = false; $('ranksLeaving').firstElementChild.textContent = PT.signedIn?.() ? 'Remove your nickname, all your scores, the online copy of your game and the link with Discord?' : 'Remove your nickname and all your scores?'; render(); $('ranksStay').focus(); }
       if (b.id === 'ranksStay') { $('ranksLeaving').hidden = true; render(); $('ranksLeave').focus(); }
       if (b.id === 'ranksGone') {
         const x = await ask('/forget', { key: me.read().key });
         if (x.error) return say(problem(x));
+        PT.signedOut?.();
         me.write({ key: '', name: '', prs: [], gifts: [] }); // sent stays, so the same order does not come back under a new name
         $('ranksLeaving').hidden = true;
         $('ranksNick').value = '';

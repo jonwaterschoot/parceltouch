@@ -2,10 +2,15 @@
    GET  /board   the lists
    POST /order   { key, name, deals, log }: plays the order again and adds it up. Sending it twice counts once.
    POST /hunt    { key, name, prs, gifts }: pull requests of the bug hunt, played again too, and donated rounds
-   POST /forget  { key }: removes a player and everything they sent
+   POST /login   { key, code, verifier }: signs this browser in with Discord. Answers the nickname and the online copy of the game
+   POST /open    { key, was }: the online copy, when it is not the one from was
+   POST /save    { key, save, was }: a new online copy. Refused when another browser saved after was
+   POST /leave   { key }: signs this browser out
+   POST /forget  { key }: removes a player, everything they sent, the online copy and the link with Discord
    POST /test    { webhook, title }: posts a test card now, for whoever knows the address in DISCORD_WEBHOOK
    On Monday it posts the titles of the week to Discord, when the secret DISCORD_WEBHOOK is set.
-   key is a random text that the game makes. Whoever has it owns the nickname. Only its hash is stored. */
+   key is a random text that the game makes. Whoever has it owns the nickname. Only its hash is stored.
+   With Discord, several browsers with a key of their own are one player. PT.DISCORD in js/score.js is the application, the secret DISCORD_SECRET its password. */
 import '../js/rules.js';
 import '../js/deal.js';
 import '../js/levels.js';
@@ -15,8 +20,11 @@ import '../js/throw.js';
 import '../js/card.js';
 
 const PT = globalThis.PT;
-const ORIGINS = ['https://jonwaterschoot.github.io', 'http://localhost:8080'];
+// Where the game may be, and the page there that Discord sends players back to. Both are in the settings of the Discord application.
+const HOMES = { 'https://jonwaterschoot.github.io': 'https://jonwaterschoot.github.io/parceltouch/', 'http://localhost:8080': 'http://localhost:8080/' };
+const ORIGINS = Object.keys(HOMES);
 const DAY = 864e5, ROWS = 20, ORDERS_A_DAY = 40, MOST_BYTES = 200000;
+const MOST_SAVE = 500000; // characters of an online copy. In a post it can be more than twice as long
 const MOST_THROWS = 300; // ducks in one round
 const MOST_PRS = 10, HIRE = 4; // pull requests in one post, and the cones for one donated round: PT.HIRE in js/game.js
 const ALL = 0; // the week number of the all-time totals
@@ -29,6 +37,10 @@ const TABLES = [
   'CREATE TABLE IF NOT EXISTS totals (week INTEGER NOT NULL, player TEXT NOT NULL, orders INTEGER NOT NULL, parcels INTEGER NOT NULL, profit REAL NOT NULL, days INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (week, player))',
   'CREATE TABLE IF NOT EXISTS pulls (week INTEGER NOT NULL, player TEXT NOT NULL, prs INTEGER NOT NULL, points INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (week, player))',
   'CREATE TABLE IF NOT EXISTS gifts (week INTEGER NOT NULL, player TEXT NOT NULL, gifts INTEGER NOT NULL, cones INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (week, player))',
+  // discord: the number of a Discord account. save: the online copy of the game, as text that only the game reads. at: when, and never twice the same.
+  'CREATE TABLE IF NOT EXISTS accounts (discord TEXT PRIMARY KEY, player TEXT NOT NULL UNIQUE, save TEXT, at INTEGER NOT NULL DEFAULT 0)',
+  // id: the hash of a key that belongs to another player than the one with that id.
+  'CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, player TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS best ON totals (week, parcels DESC)',
 ];
 
@@ -57,11 +69,17 @@ async function board(db, now) {
   return Object.fromEntries(names.map((id, i) => [id, { week: rows[i * 3], all: rows[i * 3 + 1], last: rows[i * 3 + 2][0] || null }]));
 }
 
-// The id of whoever has this key. Throws when the nickname cannot be theirs.
+// The id of whoever has this key: its hash, or the player it was linked to with Discord.
+async function owner(db, key) {
+  if (!isKey(key)) throw new Refused(400, 'key');
+  const id = await hash(key);
+  return (await db.prepare('SELECT player FROM devices WHERE id = ?').bind(id).first())?.player || id;
+}
+// The same, for a post with a nickname. Throws when the nickname cannot be theirs.
 async function player(db, key, name) {
   if (!isKey(key)) throw new Refused(400, 'key');
   if (!PT.isName(name) || isRude(plain(name))) throw new Refused(400, 'name');
-  const id = await hash(key);
+  const id = await owner(db, key);
   if (await db.prepare('SELECT id FROM players WHERE plain = ? AND id <> ?').bind(plain(name), id).first()) throw new Refused(409, 'taken');
   return id;
 }
@@ -137,15 +155,78 @@ async function addHunt(db, now, { key, name, prs = [], gifts = [] }) {
 }
 
 async function forget(db, { key }) {
+  const id = await owner(db, key);
+  await db.batch([...drop(db, id), ...['accounts', 'devices'].map(t => db.prepare(`DELETE FROM ${t} WHERE player = ?`).bind(id))]);
+  return {};
+}
+const drop = (db, id) => [['totals', 'player'], ['pulls', 'player'], ['gifts', 'player'], ['orders', 'player'], ['players', 'id']].map(([t, c]) => db.prepare(`DELETE FROM ${t} WHERE ${c} = ?`).bind(id));
+
+// Who signed in, from the code that Discord gave the browser. The pass that comes with it is handed back at once.
+async function discordUser(env, code, verifier, home) {
+  const api = 'https://discord.com/api/v10', app = { client_id: PT.DISCORD, client_secret: env.DISCORD_SECRET.trim() };
+  const form = x => ({ method: 'POST', body: new URLSearchParams(x), signal: AbortSignal.timeout(8000) });
+  try {
+    const res = await fetch(`${api}/oauth2/token`, form({ ...app, grant_type: 'authorization_code', code, redirect_uri: home, code_verifier: verifier }));
+    if (!res.ok) throw new Error(`Discord answered ${res.status} to the code.`);
+    const { access_token: token } = await res.json();
+    const me = await fetch(`${api}/users/@me`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) });
+    if (!me.ok) throw new Error(`Discord answered ${me.status} to who it is.`);
+    const { id, username, global_name } = await me.json();
+    await fetch(`${api}/oauth2/token/revoke`, form({ ...app, token })).catch(() => {});
+    if (!/^\d{5,25}$/.test(id)) throw new Error('Discord sent no account.');
+    return { id, name: global_name || username };
+  } catch (e) { console.error(e.message); throw new Refused(502, 'discord'); }
+}
+
+// The scores of one player go to another. The nickname of to stays, when there is one.
+async function merge(db, from, to) {
+  const tables = ['totals', 'pulls', 'gifts', 'orders'];
+  if (!await db.prepare('SELECT 1 FROM players WHERE id = ?').bind(to).first()) return [db.prepare('UPDATE players SET id = ? WHERE id = ?').bind(to, from), ...tables.map(t => db.prepare(`UPDATE ${t} SET player = ? WHERE player = ?`).bind(to, from))];
+  // The same order twice means the same game in two browsers: adding that up would count it double.
+  if (await db.prepare('SELECT 1 FROM orders WHERE player = ? AND deals IN (SELECT deals FROM orders WHERE player = ?)').bind(from, to).first()) return drop(db, from);
+  const add = (t, columns) => db.prepare(`INSERT INTO ${t} (week, player, ${columns.join()}, at) SELECT week, ?, ${columns.join()}, at FROM ${t} WHERE player = ? ON CONFLICT (week, player) DO UPDATE SET ${columns.map(c => `${c} = ${c} + excluded.${c}`).join()}, at = max(at, excluded.at)`).bind(to, from);
+  return [add('totals', ['orders', 'parcels', 'profit', 'days']), add('pulls', ['prs', 'points']), add('gifts', ['gifts', 'cones']), db.prepare('UPDATE orders SET player = ? WHERE player = ?').bind(to, from), ...drop(db, from)];
+}
+
+async function login(db, env, { key, code, verifier }, home) {
+  if (!PT.DISCORD || !env.DISCORD_SECRET) throw new Refused(400, 'no login');
+  if (typeof code !== 'string' || typeof verifier !== 'string') throw new Refused(400, 'discord');
+  const mine = await owner(db, key); // before Discord: a code works once, and a new database starts this request again
+  const who = await discordUser(env, code, verifier, home);
+  const has = await db.prepare('SELECT player, save, at FROM accounts WHERE discord = ?').bind(who.id).first();
+  // This key may be of somebody else's account, out of a file. Then nothing moves, and this browser changes player.
+  const other = await db.prepare('SELECT 1 FROM accounts WHERE player = ? AND discord <> ?').bind(mine, who.id).first();
+  const id = has?.player || (other ? await hash(crypto.randomUUID()) : mine);
+  await db.batch([
+    db.prepare('INSERT OR IGNORE INTO accounts (discord, player) VALUES (?, ?)').bind(who.id, id),
+    db.prepare('INSERT INTO devices (id, player) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET player = excluded.player').bind(await hash(key), id),
+    ...(mine !== id && !other ? await merge(db, mine, id) : []),
+  ]);
+  return { who: who.name, name: await nameOf(db, id), save: has?.save || null, at: has?.at || 0 };
+}
+const nameOf = async (db, id) => (await db.prepare('SELECT name FROM players WHERE id = ?').bind(id).first())?.name || '';
+
+async function openCopy(db, { key, was }) {
+  const id = await owner(db, key), x = await db.prepare('SELECT save, at FROM accounts WHERE player = ?').bind(id).first();
+  if (!x) throw new Refused(401, 'out');
+  return { name: await nameOf(db, id), at: x.at, ...(x.at !== was && { save: x.save }) };
+}
+async function saveCopy(db, now, { key, save, was }) {
+  if (typeof save !== 'string' || save.length > MOST_SAVE || !Number.isInteger(was)) throw new Refused(400, 'save');
+  const id = await owner(db, key);
+  const x = await db.prepare('UPDATE accounts SET save = ?, at = max(?, at + 1) WHERE player = ? AND at = ? RETURNING at').bind(save, now, id, was).first();
+  if (x) return { at: x.at };
+  throw await db.prepare('SELECT 1 FROM accounts WHERE player = ?').bind(id).first() ? new Refused(409, 'newer') : new Refused(401, 'out');
+}
+async function leave(db, { key }) {
   if (!isKey(key)) throw new Refused(400, 'key');
-  const id = await hash(key);
-  await db.batch([['totals', 'player'], ['pulls', 'player'], ['gifts', 'player'], ['orders', 'player'], ['players', 'id']].map(([t, c]) => db.prepare(`DELETE FROM ${t} WHERE ${c} = ?`).bind(id)));
+  await db.prepare('DELETE FROM devices WHERE id = ?').bind(await hash(key)).first();
   return {};
 }
 
-async function body(req) {
+async function body(req, most) {
   const text = await req.text();
-  if (text.length > MOST_BYTES) throw new Refused(413, 'order');
+  if (text.length > most) throw new Refused(413, 'order');
   let x;
   try { x = JSON.parse(text); } catch {}
   if (!x || typeof x !== 'object') throw new Refused(400, 'order');
@@ -153,14 +234,18 @@ async function body(req) {
 }
 
 async function answer(req, env, now) {
-  const path = new URL(req.url).pathname, db = env.DB;
+  const path = new URL(req.url).pathname, db = env.DB, origin = req.headers.get('Origin');
   if (req.method === 'GET' && path === '/board') return board(db, now);
-  if (req.method !== 'POST' || !['/order', '/hunt', '/forget', '/test'].includes(path)) throw new Refused(404, 'path');
-  if (!ORIGINS.includes(req.headers.get('Origin'))) throw new Refused(403, 'origin');
+  if (req.method !== 'POST' || !['/order', '/hunt', '/login', '/open', '/save', '/leave', '/forget', '/test'].includes(path)) throw new Refused(404, 'path');
+  if (!ORIGINS.includes(origin)) throw new Refused(403, 'origin');
   // The address is only used to count, for a minute. It is not stored.
   if (env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get('CF-Connecting-IP') || '' })).success) throw new Refused(429, 'busy');
-  const x = await body(req);
+  const x = await body(req, path === '/save' ? 3 * MOST_SAVE : MOST_BYTES);
   if (path === '/test') { await test(env, now, x); return {}; }
+  if (path === '/login') return login(db, env, x, HOMES[origin]);
+  if (path === '/open') return openCopy(db, x);
+  if (path === '/save') return saveCopy(db, now, x);
+  if (path === '/leave') return leave(db, x);
   if (path === '/forget') await forget(db, x);
   const done = path === '/order' ? await addOrder(db, now, x) : path === '/hunt' ? await addHunt(db, now, x) : {};
   return { ...done, ...await board(db, now) };

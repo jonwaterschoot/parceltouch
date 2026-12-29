@@ -25,6 +25,8 @@ A push to `main` publishes the game right away, with or without a new version nu
 
 - [ ] After a change to `js/rules.js`, `js/deal.js`, `js/levels.js`, `js/score.js`, `js/card.js`, `js/bugs.js`, `js/throw.js`, `wrangler.toml` or `server/`, run `npm run board:deploy` right after the merge. Until then the server refuses orders and pull requests played by the new rules.
 
+- [ ] After a change to what the server or the browser keeps, update `privacy.html` and its date.
+
 ## Sound engine
 
 - [ ] After a change in `engine/`, run `npm run engine`, then go through **Firmware** below. `npm test` finds an old browser engine, but not an old `.bin`.
