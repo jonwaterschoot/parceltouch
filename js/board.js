@@ -37,7 +37,7 @@
   const edge = x => { const i = CURVE.findIndex(p => p[0] > x), [a, b] = [CURVE[i - 1], CURVE[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
 
   // Fill, grain and edge colour of a pad, by state.
-  const LOOK = { off: 'dnn', idle: 'nmo', hint: 'nml', held: 'oho', hit: 'lbl' };
+  const LOOK = { off: 'dnn', idle: 'nmo', hint: 'nml', done: 'nmg', held: 'oho', hit: 'lbl' };
 
   PT.board = {
     W, H, middle,

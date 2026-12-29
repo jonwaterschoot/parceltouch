@@ -1,8 +1,8 @@
 /* How far the player is, and about how long the rest takes. No browser calls and no clock:
-   the minutes come from the moves that are left, so they only go down when a load leaves. js/far.js shows them. */
+   the minutes come from the moves that are left, so they only go down when a load is done. js/far.js shows them. */
 (function (root) {
   const PT = root.PT = root.PT || {};
-  const MOVES = [12, 28, 24, 36, 31]; // per stage, the middle of what js/deal.js gives. The test checks them.
+  const MOVES = [15, 34, 24, 39, 31]; // per stage, the middle of what js/deal.js gives. The test checks them.
   const MOVE = 0.1; // minutes per move, with time to look. A guess.
   const HUNT = 2; // minutes for one pull request in the bug hunt, at its first tempo
   const FILES = 5; // pull requests in a release, as in js/bugs.js

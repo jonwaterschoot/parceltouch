@@ -9,7 +9,7 @@
   const PT = root.PT = root.PT || {};
   PT.levels = [
     { name: 'Depot', match: 'kind', height: 3, won: 'Your order left the depot.',
-      intro: 'Fill a rack with one kind and one label. The load leaves, and the rack is free again.',
+      intro: 'Fill a rack with one kind and one label. Then stack two packed boxes to free a rack.',
       racks: ['d1t2t1', 't1d1d2', 'd1t2t1', 'd2t2d2', ''] },
     { name: 'Busy depot', match: 'kind', height: 4, won: 'Your order waits at the dock.',
       intro: 'More racks. Knotted? Push a rack over, or throw a parcel out.',
