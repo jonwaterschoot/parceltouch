@@ -3,7 +3,7 @@
 (function (root) {
   const PT = root.PT = root.PT || {};
   const $ = id => document.getElementById(id);
-  PT.BOARD = '';
+  PT.BOARD = 'https://parceltouch.jonwtr.workers.dev';
   if (location.hostname === 'localhost') PT.BOARD = 'http://localhost:8787'; // npm run board
 
   // saved: what save() gave last time. keep: stores it.
