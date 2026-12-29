@@ -63,3 +63,5 @@
 @keyframes fly{from{transform:translateX(-110%)}to{transform:translateX(100cqw)}}
 .hunt .go kbd,.hunt #next kbd{display:none}.board .go kbd,.board #next kbd{display:inline}
 @media(min-height:1000px) and (min-width:900px){#floor>*{max-width:860px}.sides{max-height:560px}.pads{max-height:620px}.hunt .critter{zoom:1.25}.pads .type{bottom:86px;width:44px}}
+.faults li:nth-child(n){padding:3px 0;margin:0;border:0}
+@media(max-height:800px){.note{gap:10px;padding:12px}.review>svg{width:64px}}

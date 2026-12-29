@@ -8,6 +8,7 @@
   const count = n => Number.isInteger(n) && n > 0 ? n : 0;
   const hunt = PT.createHunt(count(saved.seed) || crypto.getRandomValues(new Uint32Array(1))[0] || 1, count(saved.merged)), g = hunt.state;
   g.points = count(saved.points);
+  let faults = count(saved.faults); // features hit by mistake in all merged rounds
 
   for (const [k, v] of Object.entries(PT.art.colours)) document.documentElement.style.setProperty('--' + k, v);
 
@@ -182,7 +183,7 @@
     if (g.phase === 'ready') el.innerHTML = `<div class="note"><h3>All bugs caught</h3>${sums()}${go('Submit PR')}</div>`;
     if (g.phase === 'merged') {
       const last = g.merged % PT.FILES.length === 0;
-      el.innerHTML = `<div class="note"><h3>${last ? `Release ${g.merged / PT.FILES.length} is out` : `Pull request ${g.merged}`}</h3><div class="review">${PT.art.courier}<p></p></div><div class="won"><b class="stamp">Merged</b><b>+${hunt.result().points} points</b></div>${go('Next issue')}</div>`;
+      el.innerHTML = `<div class="note"><h3>${last ? `Release ${g.merged / PT.FILES.length} is out` : `Pull request ${g.merged}`}</h3><div class="review">${PT.art.courier}<p></p></div><div class="won"><b class="stamp">Merged</b><b>+${hunt.result().points} points</b></div><ul class="sums faults"><li class="${g.broken ? 'bad' : ''}"><span>Features hit this round</span><b>${g.broken}</b></li><li><span>In all rounds</span><b>${faults}</b></li></ul>${go('Next issue')}</div>`;
       el.querySelector('p').textContent = last ? 'Five files, all merged. The next release has bigger crowds. I will be on my branch.' : pick(OWL[Math.min(2, g.broken)]);
     }
   }
@@ -262,7 +263,7 @@
     clearTimeout(timer);
     if (g.phase === 'hunt' && !g.paused) timer = setTimeout(() => { if (!document.hidden) hunt.send('beat'); wait(); }, sound.untilBeat());
   }
-  function keep() { try { localStorage.setItem(KEY, JSON.stringify({ points: g.points, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, tempo: music.state.tempo })); } catch {} }
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify({ points: g.points, faults, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, tempo: music.state.tempo })); } catch {} }
   // Points for the tempo. The slowest one of a hunt counts.
   function times() { $('times').textContent = `× ${PT.huntTimes(g.phase === 'hunt' ? g.slowest : g.tempo)}`; }
   function tempo(n) {
@@ -304,7 +305,7 @@
     else if (e.type === 'start') { play('start'); card(); times(); show(goal()); }
     else if (e.type === 'commit') { play('packed'); setTimeout(() => { if (g.phase !== 'issue') { build(); types(false); draw(); } }, 420); show(`Commit ${g.commit} of 3 is in. ${goal()}`); }
     else if (e.type === 'ready') { play('packed'); celebrate(); show('Your pull request is ready.'); }
-    else if (e.type === 'merged') { calm(); play('merged'); card(); show('The owl merged your pull request.'); }
+    else if (e.type === 'merged') { faults += g.broken; calm(); play('merged'); card(); show('The owl merged your pull request.'); }
     else if (e.type === 'issue') { play('level', { travel: true }); clear(); build(); types(false); card(); show('Read the issue, then start.'); }
     else if (e.type === 'pause') show(g.paused ? 'Paused. Read the code, take a breath.' : goal());
     if (e.type !== 'beat' && e.type !== 'miss') draw();
