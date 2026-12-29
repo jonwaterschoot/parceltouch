@@ -1,6 +1,7 @@
 /* Bug hunt: one bug hides among features, and you hit the place where it is.
    A pull request (PR) has three commits. In the first two the places are left and right, with one creature on each side
-   and then a small crowd. In the third they are the pads P03 to P09. Four bugs finish a commit, three commits fill a PR.
+   and then a crowd that looks the same, except for one small detail on the bug. In the third they are the pads P03 to P09.
+   BUGS says how many finish a commit, and three commits fill a PR.
    Hitting a feature adds a bug to the commit and takes a point off, so a hunt gets longer but is never lost. Waiting too long costs nothing.
    Five PRs, one for each file, make a release. In the next release the crowds are larger.
 
@@ -10,7 +11,9 @@
    A change to the random numbers or to show() breaks that check for hunts that were kept. */
 (function (root) {
   const PT = root.PT = root.PT || {};
-  const COMMITS = 3, BUGS = 4, EXTRA = 4; // per commit: the bugs, and how many hit features can add
+  const BUGS = [4, 8, 8], COMMITS = BUGS.length, EXTRA = 4; // bugs per commit, and how many hit features can add to it
+  // What can differ on the bug in a crowd: it looks the other way, misses a leg, has a sleepy eye, or an antenna without its tip.
+  const TELLS = ['left', 'five', 'sleepy', 'bare'];
   const PADS = 7;
   // bug: whether a creature on a place is one. It has a kind (0 to 3), antennae, one (eye) and five (legs).
   // plain: what never shows up in this file, so an issue only gets as hard as it reads.
@@ -30,8 +33,8 @@
   // seed: a whole number, not 0. merged: how many PRs came before, which picks the file and the release.
   PT.createHunt = function (seed, merged = 0) {
     const listeners = [];
-    // out: the creatures in view, each with its place. types: the kind of head each place is for.
-    const g = { merged: 0, points: 0, tempo: 72, seed: 0, file: 0, release: 0, phase: 'issue', paused: false, beat: 0, commit: 0, caught: 0, need: [], broken: 0, out: [], types: [], hits: [], real: 0, slowest: 0 };
+    // out: the creatures in view, each with its place. types: the kind of head each place is for, empty in a crowd. tell: what differs on the bug of a crowd.
+    const g = { merged: 0, points: 0, tempo: 72, seed: 0, file: 0, release: 0, phase: 'issue', paused: false, beat: 0, commit: 0, caught: 0, need: [], broken: 0, out: [], types: [], tell: '', hits: [], real: 0, slowest: 0 };
     let random, until, from; // the beats at which the creatures leave, and at which the next ones may come
     const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
     const chance = n => random() % n === 0;
@@ -40,7 +43,7 @@
     function begin(seed, merged) {
       random = PT.random(seed);
       until = from = 0;
-      Object.assign(g, { merged, seed, file: merged % FILES.length, release: Math.floor(merged / FILES.length), phase: 'issue', paused: false, beat: 0, commit: 0, caught: 0, need: new Array(COMMITS).fill(BUGS), broken: 0, out: [], types: [], hits: [], real: 0 });
+      Object.assign(g, { merged, seed, file: merged % FILES.length, release: Math.floor(merged / FILES.length), phase: 'issue', paused: false, beat: 0, commit: 0, caught: 0, need: [...BUGS], broken: 0, out: [], types: [], tell: '', hits: [], real: 0 });
     }
     function create(place, bug) {
       const file = FILES[g.file];
@@ -51,22 +54,29 @@
       } while (file.bug(c, g.types[place]) !== bug);
       return { ...c, place, bug };
     }
+    // A crowd of the same creature. The issue of the file does not count here.
+    function crowd(places, bug) {
+      const same = { kind: random() % 4, antennae: chance(2), one: chance(2), five: false, left: chance(2), sleepy: false, bare: false };
+      g.tell = TELLS[random() % (same.antennae ? 4 : 3)];
+      return places.map((place, i) => ({ ...same, ...(i === bug ? { [g.tell]: !same[g.tell] } : {}), place, bug: i === bug }));
+    }
     // Brings out one bug and its features.
     function show() {
       let places;
+      g.tell = '';
       if (onPads()) {
         places = Array.from({ length: PADS }, (_, i) => i);
         for (let i = PADS - 1; i > 0; i--) { const j = random() % (i + 1); [places[i], places[j]] = [places[j], places[i]]; }
         g.types = places.map(() => random() % 4);
         places.length = Math.min(PADS, 4 + g.release);
       } else {
-        const left = random() % 4, each = g.commit ? Math.min(3, 2 + g.release) : 1;
-        g.types = [left, (left + 1 + random() % 3) % 4]; // never the same on both sides
+        const left = random() % 4, each = g.commit ? Math.min(4, 3 + g.release) : 1;
+        g.types = g.commit ? [] : [left, (left + 1 + random() % 3) % 4]; // never the same on both sides
         places = Array.from({ length: each * 2 }, (_, i) => i % 2);
       }
       const bug = random() % places.length;
-      g.out = places.map((place, i) => create(place, i === bug));
-      until = g.beat + [5, 7, 8][g.commit] + random() % 3;
+      g.out = g.commit === 1 ? crowd(places, bug) : places.map((place, i) => create(place, i === bug));
+      until = g.beat + [5, 10, 8][g.commit] + random() % 3;
       emit('show');
     }
     const commands = {
@@ -86,7 +96,7 @@
         g.out = [];
         from = g.beat + 1;
         const bug = there.find(c => c.bug);
-        if (bug) g.caught++; else { g.broken++; g.need[g.commit] = Math.min(BUGS + EXTRA, g.need[g.commit] + 1); }
+        if (bug) g.caught++; else { g.broken++; g.need[g.commit] = Math.min(BUGS[g.commit] + EXTRA, g.need[g.commit] + 1); }
         emit(bug ? 'squash' : 'break', { place, kind: (bug || there[0]).kind });
         if (g.caught < g.need[g.commit]) return;
         if (onPads()) { g.phase = 'ready'; return emit('ready'); }
@@ -129,4 +139,5 @@
     return g.phase === 'ready' && { broken: g.broken };
   };
   PT.FILES = FILES;
+  PT.BUGS = BUGS;
 })(globalThis);

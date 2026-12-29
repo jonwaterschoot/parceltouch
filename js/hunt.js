@@ -24,6 +24,7 @@
     ['Good. One feature got a bump, but you fixed that too.', 'Fine by me. That feature will walk it off.'],
     ['It works now. The features would like a word.', 'Merged. Please pet the features on your way out.'],
   ];
+  const total = list => list.reduce((a, b) => a + b, 0);
   const pick = list => list[Math.random() * list.length | 0];
 
   // A creature, 20 by 22: antennae, a head of the game, six legs or five.
@@ -33,8 +34,11 @@
   const EYES = [...PT.KINDS].map(k => k === 't' || k === 'p' ? 9 : 7), TOP = [...PT.KINDS].map(k => k === 'p' ? 2 : 0);
   function creature(c) {
     const y = EYES[c.kind] + 4, t = TOP[c.kind];
-    const eyes = c.one ? px(7, y - 1, 6, 5, 'l') + px(9, y + 1, 2, 2, 'd') : px(5, y, 4, 4, 'l') + px(11, y, 4, 4, 'l') + px(7, y + 1, 2, 2, 'd') + px(13, y + 1, 2, 2, 'd');
-    const antennae = c.antennae ? [[8, 11, 3 + t], [6, 13, 2], [5, 14, 1]].map(([a, b, h]) => px(a, h > 2 ? 2 : h, 1, h > 2 ? h : 2, 'l') + px(b, h > 2 ? 2 : h, 1, h > 2 ? h : 2, 'l')).join('') + px(6.5, 2, 2, 1, 'l') + px(11.5, 2, 2, 1, 'l') + px(3, 0, 3, 2, 'o') + px(14, 0, 3, 2, 'o') : '';
+    // Eyes look right, or left. A sleepy one is half closed.
+    const lid = c.sleepy ? 2 : 0, to = c.left ? 0 : 2;
+    const eyes = c.one ? px(7, y - 1 + lid, 6, 5 - lid, 'l') + px('left' in c ? 8 + to : 9, y + 1, 2, 2, 'd')
+      : px(5, y, 4, 4, 'l') + px(11, y + lid, 4, 4 - lid, 'l') + px(5 + to, y + 1, 2, 2, 'd') + px(11 + to, y + 1 + lid / 2, 2, 2 - lid / 2, 'd');
+    const antennae = c.antennae ? [[8, 11, 3 + t], [6, 13, 2], [5, 14, 1]].map(([a, b, h]) => px(a, h > 2 ? 2 : h, 1, h > 2 ? h : 2, 'l') + px(b, h > 2 ? 2 : h, 1, h > 2 ? h : 2, 'l')).join('') + px(6.5, 2, 2, 1, 'l') + px(11.5, 2, 2, 1, 'l') + px(3, 0, 3, 2, 'o') + (c.bare ? '' : px(14, 0, 3, 2, 'o')) : '';
     const gap = c.five ? 1 + c.kind : -1;
     const feet = [0, 1, 2, 3, 4, 5].map(i => i === gap ? '' : px(1 + i * 3 + (i > 2 ? 1 : 0), 19, 2, 3, 'l')).join('');
     return svg(20, 22, antennae + `<g transform="translate(0 4)">${heads[c.kind]}</g>` + eyes + `<g class="feet">${feet}</g>`);
@@ -117,11 +121,11 @@
     }
   }
   function types(on) {
-    places.forEach((el, i) => { el.querySelector('.type').innerHTML = on && PT.FILES[g.file].typed ? typeOf(g.types[i]) : ''; });
+    places.forEach((el, i) => { el.querySelector('.type').innerHTML = on && PT.FILES[g.file].typed && g.types.length ? typeOf(g.types[i]) : ''; });
   }
-  // One line of the file for every bug.
+  // The line of the file that the round has reached.
   function code() {
-    const at = Math.min(7, g.need.slice(0, g.commit).reduce((a, b) => a + b, 0) + g.caught) % 8;
+    const at = Math.min(7, Math.floor(8 * (total(g.need.slice(0, g.commit)) + g.caught) / total(g.need)));
     $('line').textContent = CODE[g.file][at];
     $('number').textContent = at + 1;
   }
@@ -161,7 +165,7 @@
   function sums() {
     const { points, real } = hunt.result(), times = PT.huntTimes(g.slowest), hit = g.broken;
     const row = (name, value, kind = '') => `<li class="${kind}"><span>${name}</span><b>${value}</b></li>`;
-    return `<ul class="sums">${row('Bugs caught', g.need.reduce((a, b) => a + b, 0))}${row('Features hit by mistake', hit, hit ? 'bad' : '')}`
+    return `<ul class="sums">${row('Bugs caught', total(g.need))}${row('Features hit by mistake', hit, hit ? 'bad' : '')}`
       + `${row('Pull request', '+4')}${times > 1 ? row(`Tempo ${g.slowest}`, `× ${times}`) : ''}${real ? row('Tested on hardware', '+1') : ''}${hit ? row('Features hit', `−${hit}`, 'bad') : ''}${row('Points', points, 'total')}</ul>`;
   }
   function card() {
@@ -190,11 +194,11 @@
   function show(text) {
     const f = PT.FILES[g.file];
     document.body.classList.toggle('paused', g.paused);
-    $('issue').textContent = g.phase === 'issue' ? `Issue in ${f.name}` : f.issue;
+    $('issue').textContent = g.phase === 'issue' ? `Issue in ${f.name}` : g.phase === 'hunt' && g.commit === 1 ? 'One is not like the others' : f.issue;
     $('merged').textContent = `${g.points} points`;
     $('merged').title = `${g.merged} pull requests merged`;
     code();
-    $('diff').innerHTML = g.need.map((n, c) => `<span>${Array.from({ length: n }, (_, i) => `<i class="${c < g.commit || g.phase === 'ready' || g.phase === 'merged' || (c === g.commit && i < g.caught) ? 'in' : i > 3 ? 'extra' : ''}"></i>`).join('')}</span>`).join('');
+    $('diff').innerHTML = g.need.map((n, c) => `<span>${Array.from({ length: n }, (_, i) => `<i class="${c < g.commit || g.phase === 'ready' || g.phase === 'merged' || (c === g.commit && i < g.caught) ? 'in' : i >= PT.BUGS[c] ? 'extra' : ''}"></i>`).join('')}</span>`).join('');
     $('diff').setAttribute('aria-label', `Commit ${g.commit + 1} of 3, ${g.caught} of ${g.need[g.commit]} bugs`);
     $('next').hidden = !g.paused; // everything else goes on from the card
     $('pause').disabled = g.phase !== 'hunt';
@@ -278,10 +282,12 @@
     draw();
   }
 
-  const GOALS = ['Which side has the bug?', 'It got busier. Which side has the bug?', 'Now on the pads. Which one is the bug on?'];
+  const GOALS = ['Which side has the bug?', 'They look the same, but one small thing is off. Which side?', 'Now on the pads, with the issue above. Where is the bug?'];
+  const TOLD = { left: 'It looked the other way.', five: 'It had a leg less.', sleepy: 'It had a sleepy eye.', bare: 'One antenna had no tip.' };
   const goal = () => GOALS[g.commit];
   hunt.on(e => {
     if (e.type === 'show') {
+      build(); // if the beats came faster than the pause after a commit
       types(true);
       for (const c of g.out) {
         const el = Object.assign(document.createElement('span'), { className: 'critter', innerHTML: creature(c) });
@@ -295,12 +301,12 @@
       clear(e.place, 'flat');
       flash(e.place, 'fixed');
       play('move', { parcel: e.kind });
-      show(pick(['Squashed.', 'Fixed that one.', 'Out of the code.']));
+      show(`${pick(['Squashed.', 'Fixed that one.', 'Out of the code.'])} ${TOLD[g.tell] || ''}`);
     } else if (e.type === 'break') {
       clear(e.place, 'hurt');
       flash(e.place, 'broken');
       play('wrong');
-      show('That was a feature. One more bug to catch.');
+      show(g.tell ? `Wrong side. ${TOLD[g.tell].replace('It', 'The bug')} One more to catch.` : 'That was a feature. One more bug to catch.');
     } else if (e.type === 'miss') play('nothing');
     else if (e.type === 'start') { play('start'); card(); times(); show(goal()); }
     else if (e.type === 'commit') { play('packed'); setTimeout(() => { if (g.phase !== 'issue') { build(); types(false); draw(); } }, 420); show(`Commit ${g.commit} of 3 is in. ${goal()}`); }
