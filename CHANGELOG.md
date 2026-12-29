@@ -4,7 +4,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-- Changed full racks: the packed box leaves, and its rack is empty and free to use again. Before, a packed box kept its rack until the end of the stage. New orders start a little more mixed up in those stages to make up for the extra room. A game in progress goes on, with its packed racks free.
+- Added stacking packed boxes: move a packed box onto another one, and its rack is free to use again. A rack holds two boxes, of any kind. Before, a packed box kept its rack until the end of the stage. A game in progress goes on.
 - Changed **Menu**: it is now at the top right of every page and stays there, also in the studio. It starts with what you can play: **Play parcel sorting**, **Play standalone** and **Play bug hunt**. On a phone that replaces the switch in the header.
 - Added a Menu to the standalone page and the bug hunt, with **Install firmware** and the source.
 - Added a first version of the bug hunt, on its own page. Open it with **Play bug hunt** in the Menu or above the studio, or with the computer on the desk in both studios. Find the bug among the features and hit its place. A round is one pretend pull request with three commits: left or right on P08 and P09, then a crowd of look-alikes where the bug has one small detail wrong, then all pads from P03 to P09. It works with a tap or the keys `3` to `9` too. A pull request gives 4 points, up to twice as many at a higher tempo, and 1 more when played on a real Simple Touch. Each feature hit by mistake glitches and takes 1 off.

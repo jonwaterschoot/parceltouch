@@ -37,7 +37,8 @@ function same(what) {
   const last = R.stockOf(g.state);
   assert.equal(screen.kShowSlots, last, what);
   g.state.slots.slice(0, last).forEach((x, i) => {
-    assert.deepEqual(screen.slots[i].items, x.items, `${what}: slot ${i + 1}`);
+    assert.deepEqual(screen.slots[i].items, x.boxes.length ? x.boxes.map(b => b.kind | b.label << 3) : x.items, `${what}: slot ${i + 1}`);
+    assert.equal(screen.slots[i].type >= 4, x.boxes.length > 0, `${what}: packed, slot ${i + 1}`);
     assert(x.items.length <= 5, `${what}: more parcels than the OLED can draw`);
   });
   assert.equal(screen.kShowHeld, g.held < 0 ? 127 : g.held, what);
