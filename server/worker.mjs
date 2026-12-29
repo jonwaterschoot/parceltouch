@@ -2,6 +2,7 @@
    GET  /board   the lists
    POST /order   { key, name, deals, log }: plays the order again and adds it up. Sending it twice counts once.
    POST /forget  { key }: removes a player and everything they sent
+   POST /test    { webhook }: posts a test card now, for whoever knows the address in DISCORD_WEBHOOK
    On Monday it posts the Employee of the week to Discord, when the secret DISCORD_WEBHOOK is set.
    key is a random text that the game makes. Whoever has it owns the nickname. Only its hash is stored. */
 import '../js/rules.js';
@@ -90,33 +91,46 @@ async function body(req) {
 async function answer(req, env, now) {
   const path = new URL(req.url).pathname, db = env.DB;
   if (req.method === 'GET' && path === '/board') return board(db, now);
-  if (req.method !== 'POST' || !['/order', '/forget'].includes(path)) throw new Refused(404, 'path');
+  if (req.method !== 'POST' || !['/order', '/forget', '/test'].includes(path)) throw new Refused(404, 'path');
   if (!ORIGINS.includes(req.headers.get('Origin'))) throw new Refused(403, 'origin');
   // The address is only used to count, for a minute. It is not stored.
   if (env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get('CF-Connecting-IP') || '' })).success) throw new Refused(429, 'busy');
   const x = await body(req);
+  if (path === '/test') { await test(env, now, x); return {}; }
   if (path === '/forget') await forget(db, x);
   const done = path === '/order' ? await addOrder(db, now, x) : {};
   return { ...done, ...await board(db, now) };
 }
 
-// The one with the title, as a message with the share card.
-async function announce(env, now) {
-  if (!env.DISCORD_WEBHOOK) return console.log('No DISCORD_WEBHOOK, nothing posted.');
-  const { employee: { last } } = await board(env.DB, now);
-  if (!last) return console.log('No orders last week, nothing posted.');
+// The one with the title, as a message with the share card. note: text in front, for a test.
+async function post(env, last, note = '') {
   const parcels = `${last.parcels} parcels sorted`;
   const png = await PT.cardPng(PT.card({ title: 'Employee of the week', name: last.name, line: parcels }));
   const form = new FormData();
   form.append('payload_json', JSON.stringify({
     username: 'ParcelTouch depot', allowed_mentions: { parse: [] },
-    content: `**${last.name.replace(/_/g, '\\_')}** is Employee of the week: ${parcels}, in ${last.orders} ${last.orders === 1 ? 'order' : 'orders'}. A new week at the depot starts today: <https://jonwaterschoot.github.io/parceltouch/>`,
+    content: `${note}**${last.name.replace(/_/g, '\\_')}** is Employee of the week: ${parcels}, in ${last.orders} ${last.orders === 1 ? 'order' : 'orders'}. A new week at the depot starts today: <https://jonwaterschoot.github.io/parceltouch/>`,
     attachments: [{ id: 0, description: `Share card. Employee of the week: ${last.name}, ${parcels}` }],
   }));
   form.append('files[0]', new Blob([png], { type: 'image/png' }), 'employee-of-the-week.png');
-  const res = await fetch(env.DISCORD_WEBHOOK, { method: 'POST', body: form });
+  const res = await fetch(env.DISCORD_WEBHOOK.trim(), { method: 'POST', body: form });
   // Without the address: it is a secret, and logs are not.
   if (!res.ok) throw new Error(`Discord answered ${res.status}. Check the DISCORD_WEBHOOK secret.`);
+}
+
+async function announce(env, now) {
+  if (!env.DISCORD_WEBHOOK) return console.log('No DISCORD_WEBHOOK, nothing posted.');
+  const { employee: { last } } = await board(env.DB, now);
+  if (!last) return console.log('No orders last week, nothing posted.');
+  await post(env, last);
+}
+// The same post right away: the last winner, or else who leads this week, or else an example.
+async function test(env, now, { webhook }) {
+  if (!env.DISCORD_WEBHOOK) throw new Refused(400, 'no secret');
+  if (typeof webhook !== 'string' || await hash(webhook) !== await hash(env.DISCORD_WEBHOOK.trim())) throw new Refused(403, 'webhook');
+  const { employee: { last, week } } = await board(env.DB, now);
+  try { await post(env, last || week[0] || { name: 'Moss Owl', orders: 1, parcels: 95 }, 'Test, not a real result. '); }
+  catch (e) { throw new Refused(502, e.message); }
 }
 
 export default {

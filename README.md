@@ -291,7 +291,7 @@ After you open the parcel, **Submit score** adds the order to the leaderboard un
 - **Share card:** a pixel picture of your title or your parcels.
 - **Your data:** your nickname and totals are public. There is no account, and **Remove me from the leaderboard** deletes them. The nickname belongs to the browser you made it in.
 
-How the server works and what it keeps is in [server/README.md](server/README.md). The leaderboard shows once a server address is set in `js/ranks.js`.
+How the server works and what it keeps is in [server/README.md](server/README.md). The game finds the server at the address in `js/ranks.js`.
 
 ## Take your game with you
 
@@ -391,6 +391,7 @@ Needs [Node.js](https://nodejs.org/), and nothing from npm except for the leader
 | `npm test` | Runs the tests below |
 | `npm run board` | Runs the leaderboard server on this computer. Downloads Wrangler, needs internet |
 | `npm run board:deploy` | Puts it online, see [server/README.md](server/README.md) |
+| `npm run board:test` | Posts a test card to Discord. Asks for the webhook address |
 | `npm run engine` | Builds the sound engine for the browser. Needs clang, see [engine/README.md](engine/README.md) |
 | `npm run panel` | Draws `img/drawing.svg` |
 | `npm run icon` | Draws `favicon.ico` |
