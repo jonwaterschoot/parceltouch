@@ -115,7 +115,7 @@
       $('send').hidden = over || ship < 0;
       if (ship >= 0) $('send').textContent = `Send ${slotName(ship)} mixed, +${plural(R.sendDelay(s, ship), 'day')}`;
       $('next').hidden = !over && !g.home;
-      $('next').textContent = game.free ? g.won ? 'Play it again' : 'Start over' : g.home ? `Back to stage ${g.level + 1}` : g.bankrupt ? 'Start over' : g.unwrapped ? 'Order again' : g.arrived ? 'Open the parcel' : g.level === game.levels.length - 1 ? 'Open the door' : 'Next stage';
+      $('next').textContent = game.free ? g.won ? 'Play it again' : 'Start over' : g.home ? g.arrived ? 'Back to your studio' : `Back to stage ${g.level + 1}` : g.bankrupt ? 'Start over' : g.unwrapped ? 'Order again' : g.arrived ? 'Open the parcel' : g.level === game.levels.length - 1 ? 'Open the door' : 'Next stage';
       const end = g.arrived || g.bankrupt;
       $('racks').hidden = end || g.home;
       $('goals').hidden = end || g.home || !$('goals').children.length;
@@ -127,7 +127,7 @@
       const play = g.mine >= 0; // the pads of the instrument take the place of the buttons for the stage
       $('keys').hidden = $('sound-of').hidden = !play;
       for (const id of ['undo', 'push', 'throwOut', 'stock', 'hint', 'listen', 'restart', 'auto']) $(id).hidden = play || g.home;
-      $('rooms').hidden = !g.home;
+      $('rooms').hidden = !g.home && !g.unwrapped;
       $('rooms').querySelectorAll('button').forEach((el, i) => el.setAttribute('aria-pressed', g.friend === (i === 1)));
       if (play) {
         faces(g.friend && g.mode === 0);
@@ -141,7 +141,7 @@
       there = g.friend;
       $('studio').hidden = !inRoom();
       if (inRoom()) furnish();
-      if (entering || moving) { lookAt(0); if (g.home && g.mine >= 0) reveal(g.mine); }
+      if (entering || moving) { lookAt(0); if (g.mine >= 0) reveal(g.mine); }
       return gained;
     }
     // In Room, each pad shows its instrument.
@@ -270,7 +270,7 @@
       knob: () => '',
       band: e => !e.on ? 'Only you play.' : game.others().length ? 'The other instruments play along.' : 'The creatures play along. More instruments join once you have them.',
       octave: () => ['Low notes.', 'Middle notes.', 'High notes.'][g.octave],
-      home: e => g.friend ? (g.opened ? 'Welcome back. Play anything you like.' : 'Your friend has them all already. Nobody knows how.') : !e.on ? (g.won ? 'All sorted.' : 'Back to sorting.') : !g.opened ? 'An empty table. Your first order will stand here.' : `Pick an instrument and play. Next: ${g.opened < places.length ? a(nameOf(g.opened)) : 'one for a friend'}.`,
+      home: e => g.friend ? (g.opened ? 'Welcome back. Play anything you like.' : 'Your friend has them all already. Nobody knows how.') : !e.on ? (g.arrived ? 'Back in your own studio.' : g.won ? 'All sorted.' : 'Back to sorting.') : !g.opened ? 'An empty table. Your first order will stand here.' : `Pick an instrument and play. Next: ${g.opened < places.length ? a(nameOf(g.opened)) : 'one for a friend'}.`,
     };
     // A short scene over the playing field. The next stage is already in place below it.
     let ride = null;
@@ -289,7 +289,7 @@
       (function frame(now) {
         const t = Math.max(0, (now - t0) / ms), f = Math.floor(t * ms / 60);
         if (t >= 1) return stop();
-        if (f !== last) { last = f; atDoor ? S.door(c, t, { T: f >> 1, count: before() }) : A.journey(c, leg, t); }
+        if (f !== last) { last = f; atDoor ? S.door(c, t, { T: f >> 1, count: before(), computer: !!hunt }) : A.journey(c, leg, t); }
         ride.id = requestAnimationFrame(frame);
       })(t0);
     }
@@ -308,7 +308,7 @@
       const now = performance.now(), t = act.ms ? Math.min(1, (now - act.t0) / act.ms) : 1;
       if (t === 1 && act.phase === 'enter') act = { phase: 'shut', ms: 0 };
       const on = places.map((_, i) => i).filter(i => until[i] > now || (i === g.mine && held.size));
-      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? game.kept() : before(), on, friend: g.friend, computer: !!hunt && g.home });
+      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? game.kept() : before(), on, friend: g.friend, computer: !!hunt });
       if (follow && look !== undefined) lookAt(look); // small screens show a part of the room
       if (t === 1) follow = false;
       return t < 1 || on.length > 0;
@@ -341,7 +341,7 @@
       const phase = g.home ? 'home' : g.unwrapped ? 'open' : 'shut';
       if (act.phase !== phase) act = { phase, ms: 0 };
       const at = (x, y, bw, bh, attrs, tag = 'button') => `<${tag} ${attrs} style="left:${(w / 2 + x) / w * 100}%;top:${y / S.H * 100}%;width:${bw / w * 100}%;height:${bh / S.H * 100}%"></${tag}>`;
-      const pc = S.COMPUTER, computer = hunt && g.home ? at(pc.x, pc.y, pc.w, pc.h, `href="${hunt.file}" title="${hunt.play}" aria-label="Computer: ${hunt.play}"`, 'a') : '';
+      const pc = S.COMPUTER, computer = hunt && (g.home || g.unwrapped) ? at(pc.x, pc.y, pc.w, pc.h, `href="${hunt.file}" title="${hunt.play}" aria-label="Computer: ${hunt.play}"`, 'a') : '';
       const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Take the ${kinds[p.kind].name}" aria-pressed="${i === g.mine}"`)).join('') + computer
         : at(-22, 134, 44, 32, 'data-cmd="next" aria-label="Open the parcel"');
       if (stands !== html) { // only when it changed, and the focus stays
