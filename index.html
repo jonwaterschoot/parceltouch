@@ -12,7 +12,7 @@
   <canvas id="scene" width="240" height="140" aria-hidden="true"></canvas>
   <header>
     <h1>ParcelTouch</h1>
-    <nav class="swap" aria-label="Mode"><a href="index.html" title="Game" aria-current="page"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 3h10v8H1zM3 1h6v1H3z"/><path class="in" d="M5 3h2v3H5z"/></svg><span>Game</span></a><a href="standalone.html" title="Standalone" aria-label="Standalone"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 0h8v12H2z"/><path class="in" d="M3 2h2v2H3zM7 2h2v2H7zM3 6h2v5H3zM6 6h3v2H6zM6 9h3v2H6z"/></svg><span>Standalone</span></a></nav>
+    <nav class="swap" data-page="index.html" aria-label="Pages"></nav>
     <p class="stats"><span id="delay"></span><span id="money" title="Cones: game money"></span></p>
   </header>
   <div class="trip">
@@ -41,7 +41,6 @@
     <button id="hint" data-cmd="hint">Hint <kbd>H</kbd></button>
     <button id="listen" data-cmd="listen" aria-pressed="false">Listen <kbd>L</kbd></button>
     <button id="restart" data-cmd="restart">Restart stage <kbd>R</kbd></button>
-    <button id="music" data-cmd="menu">Menu <kbd>M</kbd></button>
     <button id="auto" data-cmd="auto" aria-pressed="false">Autoplay <small>half pay</small><kbd>A</kbd></button>
     <label id="pace"><span>Tempo <output id="bpm" for="tempo"></output></span><input type="range" id="tempo" step="4"></label>
   </div>
@@ -79,6 +78,7 @@
 <dialog id="menu" aria-labelledby="menuTitle">
   <div class="sheet">
     <div class="bar"><h2 id="menuTitle">Menu</h2><span id="purse"></span><button id="close" aria-label="Close">Close</button></div>
+    <nav class="places" aria-label="Pages"></nav>
     <button id="visit">Visit your studio</button>
     <button id="visitFriend">Visit your friend's studio <kbd>F</kbd></button>
     <button id="openRanks" hidden>Leaderboard</button>
@@ -123,13 +123,14 @@
 <p><b>Cones <span class="sign"></span>:</b> the depot's game money. They only exist here, and there is nothing to buy. Throwing a parcel out costs 6 cones and a new one waits in Stock. A clean load earns 1. Below 0 the depot is bankrupt. Scales in the Menu cost cones too, and you keep them.</p>
 <p><b>Autoplay:</b> the creatures finish the stage in your tempo. From then on, clean loads in that stage earn half a cone. Tap a rack to take over.</p>
 <p><b>Keys:</b> numbers 1 to 8 pick racks and vehicles. Arrow keys and Enter work too. Listen, then a rack, plays it top to bottom.</p>
-<p><b>Studio:</b> the red door leads to your instruments. Tap one, then play the seven pads or keys 1 to 7. Hold a note of the Audrey III or the Spotykach and it goes on. Band lets the others play along. The two buttons above the room, or F, switch between your studio and your friend's.</p>
+<p><b>Studio:</b> the red door leads to your instruments. Tap one, then play the seven pads or keys 1 to 7. Hold a note of the Audrey III or the Spotykach and it goes on. Band lets the others play along. The two buttons above the room, or F, switch between your studio and your friend's. <b>Play bug hunt</b> and the computer beside the rug open the bug hunt.</p>
 <p><b>Your friend's studio:</b> no instrument yet? A friend with an unlimited budget has them all, delivered before yours. You are always welcome there, also without playing the game. It has the controls of the standalone mode: Room, Play, Arp, the knobs and every scale.</p>
 <p class="withRanks" hidden><b>Leaderboard:</b> after you open the parcel, <b>Submit score</b> adds the order to the list. Whoever sorts the most parcels in clean loads, in orders with a profit, is Employee of the week. It keeps your nickname and totals, and you can remove them there.</p>
 <p><b>Simple Touch:</b> pads P03 to P09 are racks and vehicles 1 to 7, and P00 is number 8. P02 undoes. The top pads are Hint and Next. Knobs set the tone of each creature, echo and scale. Faders set tempo and loop level. The right switch picks where the sound comes from. In the studio the pads are notes, P00 picks the next instrument, P02 is the band and the left switch the octave.</p>
 <p><b>Firmware:</b> your Simple Touch needs it to play the game, and with it also plays the instruments by itself. Press <b>Upload to device</b> in the library that opens, in Chrome or Edge on a computer.</p>
 <p><a class="install" href="https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch" target="_blank" rel="noopener">Install firmware ↗</a></p>
 <p>ParcelTouch is a community project, not an official Synthux product. Audrey III, Simple Touch and Spotykach are instruments by Synthux Academy, drawn here by a fan. Prototype: prices and sounds are first guesses. <a href="https://github.com/jonwaterschoot/parceltouch">Source, changelog and roadmap on GitHub</a>.</p></footer>
+<script src="js/places.js"></script>
 <script src="js/full.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/solver.js"></script>

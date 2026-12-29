@@ -42,5 +42,3 @@
   #controls #portrait{position:absolute;left:50%;top:51.6%;translate:-50% -50%;height:14.4%;width:auto;pointer-events:none}
 }
 .on-pad{image-rendering:pixelated;filter:drop-shadow(0 0 0 var(--d))}
-@media(max-width:400px){.alone .swap svg{display:none}}
-@media(max-width:480px){.can-fill.alone .swap svg{display:none}.can-fill.alone .swap a{padding-inline:8px}.can-fill h1{font-size:17px}}
