@@ -2,13 +2,15 @@
    Plays every stage to the end through the same commands as the browser, then plays badly on purpose. */
 const assert = require('node:assert');
 const path = require('node:path');
-for (const f of ['rules', 'solver', 'deal', 'levels', 'scales', 'collection', 'progress', 'bugs', 'band', 'game', 'board']) require(path.join(__dirname, '..', 'js', f + '.js'));
+for (const f of ['rules', 'solver', 'deal', 'levels', 'scales', 'collection', 'progress', 'bugs', 'throw', 'band', 'game', 'board']) require(path.join(__dirname, '..', 'js', f + '.js'));
 const { rules: R, levels, solve, createGame, KINDS } = globalThis.PT;
 let seed = 5;
 const rnd = n => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n;
 const free = s => s.slots.reduce((n, x) => n + (x.type === 'rack' && !x.boxes.length ? x.cap - x.items.length : 0), 0);
 // Stages wait for the one before, so tests that start later load a run that got there.
 const startAt = (game, n) => game.load({ v: 2, level: n, acts: [], starts: Array.from({ length: n + 1 }, () => ({ money: R.COST.startMoney, delay: R.COST.startDelay })), opened: game.state.opened });
+// To the next stage, past the ducks.
+const on = game => { game.send('next'); if (game.state.ducks) game.send('next'); };
 const count = s => s.slots.reduce((n, x) => n + x.items.length, 0);
 
 for (const l of levels) {
@@ -33,7 +35,23 @@ levels.forEach((l, n) => {
   for (const [, a, b] of path) { press(a); press(b); }
   assert(g.won && g.state.done.every(d => d.clean), `${l.name}: solution did not win`);
   console.log(`ok  stage ${n + 1} "${l.name}": ${path.length} moves, ${path.count} states searched`);
+  const deals = g.deals.join();
   game.send('next');
+  if (n === levels.length - 1) return;
+  // Between two stages: three bugs for the ducks. Sorting waits, a look at the studio leads back, and the last ones fly in the wind.
+  assert(g.ducks && g.won && g.level === n);
+  const before = JSON.stringify([g.state, g.acts]);
+  for (const c of [['press', 0], ['undo'], ['restart'], ['throwOut'], ['auto'], ['hint'], ['throw', -1, 5], ['settle']]) game.send(...c);
+  assert.equal(JSON.stringify([g.state, g.acts]), before, 'the finished stage stays as it is');
+  assert.equal(!!g.ducks.state.wind, n === levels.length - 2);
+  const saved = createGame(levels); saved.load(JSON.parse(JSON.stringify(game.save()))); assert(saved.state.won && !saved.state.ducks);
+  if (n === 0) { game.send('home'); assert(!g.ducks && g.home); game.send('home'); game.send('next'); assert(g.ducks); }
+  if (n === 1) return game.send('next'); // skipped
+  for (let i = 0; i < 3; i++) { assert.equal(g.ducks.state.phase, 'hunt'); game.send('throw', ...g.ducks.best()); game.send('settle'); }
+  assert.equal(g.ducks.state.phase, 'ready');
+  assert.equal(JSON.stringify([g.state, g.acts]), before, 'ducks cost and earn nothing');
+  game.send('next');
+  assert(!g.ducks && g.level === n + 1 && !g.won);
 });
 assert(g.arrived);
 assert.equal(g.best, R.COST.startDelay, 'a clean run is only the first day late');
@@ -143,7 +161,7 @@ for (const mess of [0, 25]) {
     assert.equal(a.state.money - before, clean * R.COST.cleanPay / 2, `${l.name}: autoplay must pay half`);
     const copy = createGame(levels); copy.load(JSON.parse(JSON.stringify(auto.save())));
     assert.deepEqual(copy.state.state, a.state);
-    auto.send('next');
+    on(auto);
     if (n < levels.length - 1) assert(!a.state.helped, 'the next stage pays in full again');
   });
 }
@@ -295,7 +313,7 @@ console.log('ok  two packed boxes share a rack, and older saves and orders play 
   assert.deepEqual(copy().state, v.state, 'a save keeps the layout');
   orders.send('undo'); assert.equal(JSON.stringify(v.state.slots), first);
   orders.send('press', from); orders.send('press', to); orders.send('restart'); assert.equal(JSON.stringify(v.state.slots), first);
-  finish(); orders.send('next'); orders.send('level', 0); assert.equal(JSON.stringify(v.state.slots), first, 'going back keeps the layout');
+  finish(); on(orders); orders.send('level', 0); assert.equal(JSON.stringify(v.state.slots), first, 'going back keeps the layout');
   for (let n = 1; n < levels.length; n++) { orders.send('level', n); finish(); assert.deepEqual(copy().state, v.state); }
   for (let i = 0; i < 3; i++) orders.send('next');
   assert(v.level === 0 && v.deals.length === 1 && start() !== first, 'a new order is a new layout');
@@ -306,7 +324,7 @@ console.log('ok  two packed boxes share a rack, and older saves and orders play 
   old.load({ v: 2, level: 1, acts: plan, starts: [null, { money: 18, delay: 1 }] });
   assert(old.state.acts.length === 5 && old.state.deals[0] === 0 && old.state.deals[1] === 0);
   old.send('auto'); while (old.state.auto) old.send('autoStep');
-  old.send('next'); assert(old.state.level === 2 && old.state.deals[2] > 0);
+  on(old); assert(old.state.level === 2 && old.state.deals[2] > 0);
 }
 console.log('ok  a layout stays through undo, restart and saves, and older saves go on');
 

@@ -1,7 +1,7 @@
 /* The page of the bug hunt: draws js/bugs.js, keeps its beat with the sound, and wires pointer, keyboard and Simple Touch.
-   Level 2 and 3 are js/throw.js, drawn by js/yard.js. All levels share the points, the pull requests and this page.
+   While the owl throws ducks, js/yard.js draws instead: ducks says whether it is on the page.
    All input goes through hunt.send().
-   ?play= in the address plays one level from the playground: 1 to 3 is one part of a round of level 1, 4 is level 2 and 5 is level 3.
+   ?play= in the address plays one part of a round from the playground: see PARTS.
    Nothing of that is kept. */
 {
   const KEY = 'parceltouch-bugs', PT = globalThis.PT, T = PT.TEMPO;
@@ -9,28 +9,13 @@
   const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
   const saved = read(KEY), parcels = read('parceltouch'); // the scale and the sound come from the game
   const count = n => Number.isInteger(n) && n > 0 ? n : 0;
-  const fresh = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1, trial = Math.min(PT.trial, PT.BUGS.length + 2); // trial: what is played from the playground, or 0
-  let hunt, g, level; // the rules of the level that is on, and their state
-  function use(to, seed, merged, points) {
-    level = Math.min(open(merged), to);
-    hunt = level > 1 ? PT.createThrow(seed, merged, level === 3) : PT.createHunt(seed, merged);
-    begin(points);
-  }
-  // One part or level by itself, with any of the five files.
-  function tryOut() {
-    const seed = fresh(), file = seed % PT.FILES.length, part = trial - 1;
-    level = Math.max(1, trial - PT.BUGS.length + 1);
-    hunt = level > 1 ? PT.createThrow(seed, PT.FILES.length * (level - 1) + file, level === 3, true) : PT.createHunt(seed, file, part);
-    begin(count(saved.points));
-  }
-  function begin(points) {
-    g = hunt.state;
-    g.points = points;
-    PT.hunt = hunt; // for trying commands from the browser console
-  }
-  // How many levels there are to pick from.
-  function open(merged) { return trial ? 1 : PT.levelsOpen(merged); }
-  if (trial) tryOut(); else use(count(saved.level) || 1, count(saved.seed) || fresh(), count(saved.merged), count(saved.points));
+  const fresh = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1;
+  const PARTS = [[0], [2], [3], [1], [1, true]], trial = Math.min(PT.trial, PARTS.length); // the commit, and whether it is windy. trial: what is played from the playground, or 0
+  const hunt = trial ? PT.createHunt(fresh(), fresh() % PT.FILES.length + (PARTS[trial - 1][0] === 1 ? PT.FILES.length : 0), ...PARTS[trial - 1]) : PT.createHunt(count(saved.seed) || fresh(), count(saved.merged));
+  const g = hunt.state;
+  g.points = count(saved.points);
+  PT.hunt = hunt; // for trying commands from the browser console
+  let ducks = false; // the duck throw is on the page. It comes a moment after its commit begins
   let faults = count(saved.faults); // features hit by mistake in all merged rounds
   const ranks = PT.createRanks('nerd');
   // Developers: cones for the one at work, which stay paid after a reload, and cones and pull requests donated so far.
@@ -69,7 +54,7 @@
   const total = list => list.reduce((a, b) => a + b, 0);
   const pick = list => list[Math.random() * list.length | 0];
 
-  const { creature, typeOf, parts } = PT.critters;
+  const { creature, typeOf, parts, examples: samples } = PT.critters;
 
   // What the sound and the OLED need to know, in the shape of the game. Every commit adds a loop.
   const ears = [], rack = () => ({ type: 'rack', only: -1, items: [], boxes: [] }), stock = rack(); // the stock stays empty
@@ -87,7 +72,7 @@
     const m = music.state;
     m.won = g.phase === 'merged' || g.phase === 'ready'; // then the tune plays
     m.level = g.file;
-    m.hunt = level > 1 ? 'throw' : 'hunt';
+    m.hunt = ducks ? 'throw' : 'hunt';
     m.state.done = g.phase === 'issue' ? [] : LOOPS.slice(0, g.phase === 'hunt' ? 1 + g.commit : 4).map(kind => ({ kind }));
     const typed = PT.FILES[g.file].typed;
     // Only places that have a head already: MIDI refuses any other number, and that would stop the page.
@@ -101,8 +86,8 @@
   const B = PT.board, field = $('field'), ground = $('ground');
   let places = [], built = '';
   function build() {
-    field.hidden = level > 1;
-    $('yard').hidden = level === 1;
+    field.hidden = ducks;
+    $('yard').hidden = !ducks;
     const now = hunt.onPads() ? 'pads' : 'sides';
     if (built === now) return;
     built = now;
@@ -243,60 +228,36 @@
     if (paid || pay()) { keep(); hunt.send('hire'); } else { play('nothing'); card(); }
   }
   function sums() {
-    const { points, real } = hunt.result(), hit = g.broken, times = level > 1 ? PT.throwTimes(g.firsts) : PT.huntTimes(g.slowest);
-    const why = level > 1 ? `${g.firsts} with the first duck` : `Tempo ${g.slowest}`;
+    const { points, real } = hunt.result(), hit = g.broken, times = PT.huntTimes(g.slowest), sharp = PT.sharp(g.firsts);
     if (g.hired) return `<ul class="sums">${row('Bugs caught by your developer', total(g.need))}${row('Paid', `¤${paid}`)}${row('Points', 'none, it is a donation')}</ul>`;
     return `<ul class="sums">${row('Bugs caught', total(g.need))}${row('Features hit by mistake', hit, hit ? 'bad' : '')}`
-      + `${level > 1 ? row('Ducks thrown', g.throws.length) : ''}${row('Pull request', '+4')}${times > 1 ? row(why, `× ${times}`) : ''}${real ? row('Tested on hardware', '+1') : ''}${hit ? row('Features hit', `−${hit}`, 'bad') : ''}${row('Points', points, 'total')}</ul>`;
+      + `${row('Ducks thrown', g.ducks)}${row('Pull request', '+4')}${times > 1 ? row(`Tempo ${g.slowest}`, `× ${times}`) : ''}${sharp ? row(`${g.firsts} bugs with the first duck`, '+1') : ''}${real ? row('Tested on hardware', '+1') : ''}${hit ? row('Features hit', `−${hit}`, 'bad') : ''}${row('Points', points, 'total')}</ul>`;
   }
-  const ODD = 'One is not like the others', LEVELS = ['Spot it', 'Duck throw', 'In the wind'];
-  // The levels that are open, to pick from before a round.
-  function choice() {
-    const all = open(g.merged);
-    if (all < 2) return '';
-    return `<div class="levels" role="group" aria-label="Level"><kbd>P08</kbd>${LEVELS.slice(0, all).map((name, i) => `<button data-level="${i + 1}" aria-pressed="${i + 1 === level}">${name}</button>`).join('')}<kbd>P09</kbd></div>`;
-  }
-  function pickLevel(to) {
-    if (g.phase !== 'issue' || to === level || to < 1 || to > open(g.merged)) return;
-    use(to, g.seed, g.merged, g.points);
-    hunt.on(react);
-    hunt.send('tempo', music.state.tempo);
-    place();
-    play('level');
-    keep();
-    show(level === 1 ? 'Read the issue, then start.' : `${LEVELS[level - 1]}: help the owl throw a rubber duck at the bug.`);
-    card();
-    $('card').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
-  }
+  const ODD = 'One is not like the others';
+  // The issue of the file does not count while they all look the same.
+  const same = () => hunt.kind() === 'crowd' || (hunt.kind() === 'throw' && !!g.tell);
   function card() {
-    const f = PT.FILES[g.file], el = $('card'), crowd = (g.phase === 'hunt' || trial) && g.commit === 1;
+    const f = PT.FILES[g.file], el = $('card'), crowd = (g.phase === 'hunt' || trial) && hunt.kind() === 'crowd', toss = (g.phase === 'hunt' || trial) && hunt.kind() === 'throw';
     el.hidden = g.phase === 'hunt' && !brief;
     el.classList.toggle('brief', !!brief);
     if (el.hidden) return;
     if (g.phase === 'issue' || brief) {
       const say = (c, type) => `<em>${f.typed && !crowd ? typeOf(type) : ''}${creature(c)}</em>`;
-      const examples = crowd ? [[{ kind: 0, left: true }], [{ kind: 0, left: false }]] : [
-        [[{ kind: 0, antennae: true }], [{ kind: 0 }]],
-        [[{ kind: 1, one: true }], [{ kind: 1, antennae: true }]],
-        [[{ kind: 2 }, 1], [{ kind: 2 }, 2]],
-        [[{ kind: 3, five: true }], [{ kind: 3 }]],
-        [[{ kind: 2, one: true, antennae: true }], [{ kind: 2, one: true }]],
-      ][g.file];
+      const examples = crowd ? [[{ kind: 0, left: true }], [{ kind: 0, left: false }]] : samples(g.file);
       const purse = brief || paid || trial ? 0 : depot().game.earned();
       const dev = brief || trial ? '' : `<button class="hire" ${paid || purse >= PT.HIRE ? '' : 'disabled'}>${paid ? 'Let your developer go on' : `Hire a developer <span class="cones">¤${PT.HIRE}</span>`} <kbd>P10</kbd></button>
         <small class="cones">${paid ? 'Already paid.' : `You earned ¤${purse} in the parcel game. A developer does this round for you, as a donation without points.`}</small>`;
-      el.innerHTML = `<div class="note">${brief ? `<small>${crowd ? 'For this part' : `Same goal, ${level > 1 ? 'higher stacks' : 'now on the pads'}`}</small>` : ''}<h3></h3><div class="kinds"><div><span>Bug</span><span>${say(...examples[0])}</span></div><div><span>Feature</span><span>${say(...examples[1])}</span></div></div><p></p>${brief ? '' : choice()}${go(brief ? 'Go on' : 'Start')}${dev}</div>`;
+      el.innerHTML = `<div class="note">${brief ? `<small>${crowd ? 'For this part' : `Same goal, now ${toss ? 'with rubber ducks' : 'on the pads'}`}</small>` : ''}<h3></h3><div class="kinds"><div><span>Bug</span><span>${say(...examples[0])}</span></div><div><span>Feature</span><span>${say(...examples[1])}</span></div></div><p></p>${go(brief ? 'Go on' : 'Start')}${dev}</div>`;
       el.querySelector('h3').textContent = crowd ? ODD : f.issue;
-      el.querySelector('p').textContent = crowd ? 'They all look the same, but one small thing is off on the bug: where it looks, a leg, an eye or an antenna.' : f.more;
+      el.querySelector('p').textContent = crowd ? 'They all look the same, but one small thing is off on the bug: where it looks, a leg, an eye or an antenna.' : toss ? `${state.on ? 'Aim with the two faders and throw with P08 or P09' : 'Drag in the picture to aim, then press Throw'}. The dots show only the start of the way. A miss is free.` : f.more;
     }
     if (g.phase === 'ready') el.innerHTML = `<div class="note"><h3>All bugs caught</h3>${trial ? `<ul class="sums">${row('Bugs caught', total(g.need))}${row('Features hit by mistake', g.broken)}</ul>${go('Play it again')}<a class="install" href="playground.html">Back to the playground</a>` : sums() + go('Submit PR')}</div>`;
     if (g.phase === 'merged') {
       const last = g.merged % PT.FILES.length === 0;
       const won = g.hired ? `<b class="cones">¤${PT.HIRE} donated</b>` : `<b>+${hunt.result().points} points</b>`;
       const rows = g.hired ? row('Donated to open source', `¤${donated}`) + row('Pull requests donated', gifts) : row('Features hit this round', g.broken, g.broken ? 'bad' : '') + row('In all rounds', faults);
-      const opened = last && PT.levelsOpen(g.merged) > PT.levelsOpen(g.merged - 1), nextLevel = PT.levelsOpen(g.merged), wait = PT.FILES.length - g.merged % PT.FILES.length;
-      el.innerHTML = `<div class="note"><h3>${last ? `Release ${g.merged / PT.FILES.length} is out` : `Pull request ${g.merged}`}</h3><div class="review">${PT.art.courier}<p></p></div><div class="won"><b class="stamp">Merged</b>${won}</div><ul class="sums faults">${rows}${!last && nextLevel < LEVELS.length ? row(`Until ${nextLevel < 2 ? 'the duck throw' : 'the wind'}`, `${wait} more`) : ''}</ul>${go('Next issue')}${PT.BOARD && !ranks.named() ? '<button class="rank">Put it on the leaderboard</button>' : ''}</div>`;
-      el.querySelector('p').textContent = opened ? (nextLevel === 2 ? 'Five files, all merged. I found a box of rubber ducks. Pick Duck throw on the next issue, and we aim them together.' : 'Another five merged. The wind is up. Pick In the wind on the next issue, if you dare.') : last ? 'Five files, all merged. The next release has bigger crowds. I will be on my branch.' : pick(g.hired ? THANKS : OWL[Math.min(2, g.broken)]);
+      el.innerHTML = `<div class="note"><h3>${last ? `Release ${g.merged / PT.FILES.length} is out` : `Pull request ${g.merged}`}</h3><div class="review">${PT.art.courier}<p></p></div><div class="won"><b class="stamp">Merged</b>${won}</div><ul class="sums faults">${rows}</ul>${go('Next issue')}${PT.BOARD && !ranks.named() ? '<button class="rank">Put it on the leaderboard</button>' : ''}</div>`;
+      el.querySelector('p').textContent = last ? (g.merged === PT.FILES.length ? 'Five files, all merged. The next release has bigger crowds, and the wind is up. Hold on to your ducks.' : 'Five files, all merged. The next release is a bit harder. I will be on my branch.') : pick(g.hired ? THANKS : OWL[Math.min(2, g.broken)]);
     }
     for (const x of el.querySelectorAll('.cones, .sums b')) if (x.textContent.includes('¤')) PT.art.write(x, x.textContent);
     effects();
@@ -304,12 +265,12 @@
   function show(text) {
     const f = PT.FILES[g.file];
     document.body.classList.toggle('paused', g.paused);
-    $('issue').textContent = g.phase === 'issue' ? `Issue in ${f.name}` : (g.phase === 'hunt' || trial) && g.commit === 1 ? ODD : f.issue;
+    $('issue').textContent = g.phase === 'issue' ? `Issue in ${f.name}` : (g.phase === 'hunt' || trial) && same() ? ODD : f.issue;
     $('merged').textContent = `${g.points} points`;
     $('merged').title = `${g.merged} pull requests merged`;
     code();
-    $('diff').innerHTML = g.need.map((n, c) => `<span>${Array.from({ length: n }, (_, i) => `<i class="${c < g.commit || g.phase === 'ready' || g.phase === 'merged' || (c === g.commit && i < g.caught) ? 'in' : i >= PT.BUGS[c] ? 'extra' : ''}"></i>`).join('')}</span>`).join('');
-    $('diff').setAttribute('aria-label', `${trial && level === 1 ? '' : `Commit ${g.commit + 1} of 3, `}${g.caught} of ${g.need[g.commit]} bugs`);
+    $('diff').innerHTML = g.need.map((n, c) => `<span>${Array.from({ length: n }, (_, i) => `<i class="${c < g.commit || g.phase === 'ready' || g.phase === 'merged' || (c === g.commit && i < g.caught) ? 'in' : i >= (trial ? PT.ALONE : PT.BUGS)[c] ? 'extra' : ''}"></i>`).join('')}</span>`).join('');
+    $('diff').setAttribute('aria-label', `${trial ? '' : `Commit ${g.commit + 1} of ${g.need.length}, `}${g.caught} of ${g.need[g.commit]} bugs`);
     $('next').hidden = !g.paused; // everything else goes on from the card
     $('pause').disabled = g.phase !== 'hunt';
     $('pause').setAttribute('aria-pressed', g.paused);
@@ -326,58 +287,58 @@
     ...['echo', 'tone', 'length', 'drift', 'grit'].map(effect),
     { name: 'Scale', turn(v) { const s = owned[Math.min(owned.length - 1, Math.floor(v * owned.length))]; if (s.id !== scale) { scale = s.id; play('scale'); } }, text: () => PT.SCALES[music.scale()].name },
   ];
-  // The faders: tempo and loops, or the aim in level 2 and 3. Tempo and loops are then on the screen only.
-  const angle = () => { const a = Math.round((yard.aim - 63.5) / 63.5 * 75); return `${Math.abs(a)}° ${a < 0 ? 'left' : 'right'}`; };
+  // The faders: tempo and loops, or the aim while ducks fly. Tempo and loops are then on the screen only.
+
   let loud = 0.5; // the loops
   const loops = v => { loud = Math.max(0, Math.min(1, v)); sound.loops(loud); $('loops').value = Math.round(loud * 100); };
   const FADERS = [
     [{ name: 'Tempo', turn: v => tempo(T.min + v * (T.max - T.min)), text: () => `${music.state.tempo} beats per minute` }, { name: 'Loops', what: ' level', turn: loops }],
-    [{ name: 'Aim', turn: v => yard.set(v * 127, yard.force), text: angle }, { name: 'Force', turn: v => yard.set(yard.aim, v * 127), text: () => `${Math.round(yard.force / 1.27)}` }],
+    [{ name: 'Aim', turn: v => yard.set(v * 127, yard.force), text: () => yard.angle() }, { name: 'Force', turn: v => yard.set(yard.aim, v * 127), text: () => `${Math.round(yard.force / 1.27)}` }],
   ];
   pots.push(...FADERS[0]);
-  // The aim changes all sounds. Direction is a filter: it closes to the left and takes the bass away to the right.
-  // Force is grit and echo. Without a duck in hand everything sounds as usual.
+  // The aim changes all sounds, see js/yard.js. Without a duck in hand everything sounds as usual.
   function effects() {
-    const side = yard.aim / 63.5 - 1, f = yard.force / 127, on = level > 1 && g.phase === 'hunt' && !brief, base = state.pots[0];
-    const to = on ? { filter: Math.abs(side) < 0.02 ? 0.5 : 0.5 + Math.sign(side) * Math.sqrt(Math.abs(side)) * (side < 0 ? 0.46 : 0.4), echo: Math.min(1, base * 0.2 + f * 0.9), dirt: 0.2 + f * 0.7 } : { filter: 0.5, echo: base, dirt: 0 };
+    const base = state.pots[0], to = ducks && g.phase === 'hunt' && !brief ? yard.effects(base) : { filter: 0.5, echo: base, dirt: 0 };
     for (const [name, v] of Object.entries(to)) if (music.state.knobs[name] !== v) { music.state.knobs[name] = v; play('knob', { name }); }
   }
-  const felt = []; // where the faders of a connected Simple Touch are
-  // Puts the level on the page.
+  const meet = PT.createMeet(), { felt } = meet; // where the faders of a connected Simple Touch are
+  // Puts the part that is on, on the page.
   function place() {
-    document.body.classList.toggle('throwing', level > 1);
-    pots.splice(6, 2, ...FADERS[level > 1 ? 1 : 0]);
-    state.pots[6] = level > 1 ? yard.aim / 127 : (music.state.tempo - T.min) / (T.max - T.min);
-    state.pots[7] = level > 1 ? yard.force / 127 : loud;
+    const was = ducks;
+    ducks = hunt.kind() === 'throw';
+    document.body.classList.toggle('throwing', ducks);
+    pots.splice(6, 2, ...FADERS[ducks ? 1 : 0]);
+    state.pots[6] = ducks ? yard.aim / 127 : (music.state.tempo - T.min) / (T.max - T.min);
+    state.pots[7] = ducks ? yard.force / 127 : loud;
+    // The faders stay where they aimed. Without this, a touch would change the tempo, and the slowest one counts.
+    if (was && !ducks && state.on) meet.loosen(); else meet.clear();
     panel.rename(pots);
     build();
-    if (level > 1) { yard.open(hunt); if (state.on && felt.length) yard.set((felt[6] ?? yard.aim / 127) * 127, (felt[7] ?? yard.force / 127) * 127); hand(); } else yard.close();
+    if (ducks) { yard.open(hunt); if (state.on && felt.length) yard.set((felt[6] ?? yard.aim / 127) * 127, (felt[7] ?? yard.force / 127) * 127); hand(); } else yard.close();
     effects();
   }
   // The Throw button.
   function hand() {
-    if (level === 1) return;
+    if (!ducks) return;
     $('throw').setAttribute('aria-disabled', !yard.ready() || g.paused || g.hired || !!brief); // a disabled button would lose the focus and the space bar
-    $('at').textContent = `${angle()}, force ${FADERS[1][1].text()}`;
+    $('at').textContent = yard.said();
   }
-  const fire = real => { if (level > 1 && yard.ready() && !brief) hunt.send('throw', yard.aim, yard.force, real); };
+  const fire = real => { if (ducks && yard.ready() && !brief) hunt.send('throw', yard.aim, yard.force, real); };
   const said = i => pots[i].text ? pots[i].text() : Math.round(state.pots[i] * 100);
   function draw() {
     hand();
     if (!$('board').offsetWidth) return;
     const on = g.phase === 'hunt' && !g.paused && !brief;
     panel.labels.forEach((el, n) => { const i = PADS().indexOf(n); el.textContent = { [PAUSE]: 'Pause', [HIRE]: g.phase === 'issue' && !trial ? 'Hire' : '', [NEXT]: 'Next' }[n] || (i < 0 ? '' : n); });
-    const levels = g.phase === 'issue' && open(g.merged) > 1;
-    if (levels || level > 1) for (const n of [8, 9]) panel.labels[n].textContent = levels ? (n === 8 ? '◂' : '▸') : g.phase === 'hunt' ? 'Throw' : '';
+    if (ducks) for (const n of [8, 9]) panel.labels[n].textContent = g.phase === 'hunt' ? 'Throw' : '';
     state.pads = hit.map((down, n) => {
       if (down) return 'hit';
       if (g.phase === 'ready' && lit[n]) return 'hit';
       if (n === NEXT) return on || late ? 'off' : 'hint';
       if (n === PAUSE) return g.phase === 'hunt' ? 'idle' : 'off';
       if (n === HIRE && g.phase === 'issue' && !trial) return 'idle';
-      if (levels && (n === 8 || n === 9)) return 'idle';
       const i = PADS().indexOf(n);
-      if (level > 1) return i < 0 || !on ? 'off' : yard.ready() ? 'hint' : 'idle';
+      if (ducks) return i < 0 || !on ? 'off' : yard.ready() ? 'hint' : 'idle';
       return i < 0 || !on ? 'off' : g.out.some(c => c.place === i) ? 'held' : 'idle';
     });
     PT.board.draw($('board'), state);
@@ -390,10 +351,10 @@
       hit[n] = down;
       draw();
       if (!down) return;
-      if (n === NEXT) next(); else if (n === HIRE) hire(); else if (n === PAUSE) hunt.send('pause'); else if (g.phase === 'issue') { if (n === 8 || n === 9) pickLevel(level + (n === 8 ? -1 : 1)); } else if (level > 1) { if (n === 8 || n === 9) fire(real); } else if (PADS().includes(n)) hunt.send('hit', PADS().indexOf(n), real);
+      if (n === NEXT) next(); else if (n === HIRE) hire(); else if (n === PAUSE) hunt.send('pause'); else if (ducks) { if (n === 8 || n === 9) fire(real); } else if (PADS().includes(n)) hunt.send('hit', PADS().indexOf(n), real);
     },
-    pot(i, v) {
-      if (i > 5) felt[i] = v;
+    pot(i, v, real) {
+      if (real && i > 5) { if (!meet.takes(i, v, state.pots[i])) { $('dial').textContent = `${pots[i].name}${pots[i].what || ''} stays at ${said(i)} until the fader gets there`; return; } }
       state.pots[i] = Math.max(0, Math.min(1, v));
       pots[i].turn(state.pots[i]);
       $('dial').textContent = `${pots[i].name}${pots[i].what || ''}: ${said(i)}`;
@@ -407,13 +368,13 @@
     canSound(send, version) {
       sound.device(send, version > 1);
       oled.connect(send, version);
-      if (version < 4 && (level > 1 || open(g.merged) > 1)) setTimeout(() => { document.querySelector('.midi').textContent = 'Connected. For the filter and grit of the duck throw, install the new firmware or turn the right switch to the computer.'; });
+      if (version < 4) setTimeout(() => { document.querySelector('.midi').textContent = 'Connected. For the filter and grit of the duck throw, install the new firmware or turn the right switch to the computer.'; });
     },
-    connected(on) { state.on = on; document.body.classList.toggle('board', on); hit.fill(false); sound.device(null); oled.connect(null); draw(); },
+    connected(on) { state.on = on; meet.clear(); if (!on) felt.length = 0; document.body.classList.toggle('board', on); hit.fill(false); sound.device(null); oled.connect(null); draw(); },
   };
   const panel = PT.createPanel($('controls'), $('board'), { pots, value: i => state.pots[i], said, pot: device.pot, pad: (n, down) => device.pad(n, down), switches: ['Left switch: not used here', 'Right switch: where the sound comes from'], flip: i => device.turnSwitch(i, (state.switches[i] + 1) % 3) });
   new ResizeObserver(draw).observe($('board'));
-  const midi = PT.createMidi({ ...device, pad: (n, down) => device.pad(n, down, true) }, text => { document.querySelector('.midi').textContent = /blocked/.test(text) && self !== top ? 'This preview has no access to MIDI. Open the game in Chrome itself to use a Simple Touch.' : text; });
+  const midi = PT.createMidi({ ...device, pad: (n, down) => device.pad(n, down, true), pot: (i, v) => device.pot(i, v, true) }, text => { document.querySelector('.midi').textContent = /blocked/.test(text) && self !== top ? 'This preview has no access to MIDI. Open the game in Chrome itself to use a Simple Touch.' : text; });
 
   // The clock of the hunt: one step on every beat of the loops.
   let timer = 0;
@@ -422,12 +383,12 @@
     if (g.phase === 'hunt' && !g.paused && !brief) timer = setTimeout(() => { if (!document.hidden && !yard.flying) hunt.send('beat'); wait(); }, sound.untilBeat());
   }
   let closed = false; // true once the online copy of the game came in its place
-  function keep() { if (!trial && !closed) try { localStorage.setItem(KEY, JSON.stringify({ points: g.points, faults, paid, donated, gifts, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, level, tempo: music.state.tempo })); } catch {} }
+  function keep() { if (!trial && !closed) try { localStorage.setItem(KEY, JSON.stringify({ points: g.points, faults, paid, donated, gifts, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, tempo: music.state.tempo })); } catch {} }
   // Points for the tempo. The slowest one of a hunt counts.
-  function times() { if (level === 1) $('times').textContent = `× ${PT.huntTimes(g.phase === 'hunt' ? g.slowest : g.tempo)}`; } // only seen in level 1
+  function times() { $('times').textContent = `× ${PT.huntTimes(g.phase === 'hunt' ? g.slowest : g.tempo)}`; }
   function tempo(n) {
     music.state.tempo = Math.max(T.min, Math.min(T.max, Math.round(n)));
-    if (level === 1) state.pots[6] = (music.state.tempo - T.min) / (T.max - T.min);
+    if (!ducks) state.pots[6] = (music.state.tempo - T.min) / (T.max - T.min);
     $('tempo').value = $('bpm').textContent = music.state.tempo;
     hunt.send('tempo', music.state.tempo);
     times();
@@ -437,16 +398,26 @@
     draw();
   }
 
-  const GOALS = ['Which side has the bug?', 'They look the same, but one small thing is off. Which side?', 'Now on the pads, with the issue above. Where is the bug?'];
+  const GOALS = { sides: 'Which side has the bug?', crowd: 'They look the same, but one small thing is off. Which side?', pads: 'Now on the pads, with the issue above. Where is the bug?' };
   const TOLD = { left: 'It looked the other way.', five: 'It had a leg less.', sleepy: 'It had a sleepy eye.', bare: 'One antenna had no tip.' };
-  const THROWS = ['Aim, and throw the duck at the bug.', 'They look the same, but one small thing is off on the bug.', 'The issue above again, now behind higher stacks.'];
-  const goal = () => g.hired ? 'Your developer is on it. Sit back and listen.' : level === 1 ? GOALS[g.commit] : THROWS[g.commit] + (g.wind ? ` Wind to the ${g.wind < 0 ? 'left' : 'right'}, ${PT.windStrength(g.wind)} of 5.` : '');
+  const goal = () => g.hired ? 'Your developer is on it. Sit back and listen.' : GOALS[hunt.kind()] || (g.tell ? 'They look the same, but one small thing is off on the bug.' : 'Aim, and throw the duck at the bug.') + (g.wind ? ` Wind to the ${g.wind < 0 ? 'left' : 'right'}, ${PT.windStrength(g.wind)} of 5.` : '');
+  // The next commit comes on the page a moment after the last bug of the one before, so that you can see that one go.
+  let turning = 0;
+  function turn() {
+    clearTimeout(turning);
+    turning = 0;
+    place();
+    types(false);
+    if (g.phase !== 'hunt') return;
+    if (ducks) show(`Commit ${g.commit} of ${g.need.length} is in. ${goal()}`); // now the wind is known
+    if (g.hired) draw(); else remind();
+  }
   // Everything the page does for what the rules report.
   function react(e) {
-    if (level > 1 && e.type === 'show') { yard.show(); play('pick', { parcel: g.out[0].kind }); if (g.phase === 'hunt') show(goal()); }
+    if (turning && ['show', 'throw'].includes(e.type) && !(e.type === 'show' && hunt.kind() === 'throw')) turn(); // the beats came faster than that moment
+    if (hunt.kind() === 'throw' && e.type === 'show') { if (ducks) { yard.show(); play('pick', { parcel: g.out[0].kind }); if (g.phase === 'hunt') show(goal()); } }
     else if (e.type === 'throw') { yard.toss(e); play('undo'); }
     else if (e.type === 'show') {
-      build(); // if the beats came faster than the pause after a commit
       types(true);
       for (const c of g.out) {
         const el = Object.assign(document.createElement('span'), { className: 'critter', innerHTML: creature(c) });
@@ -469,11 +440,11 @@
       show(g.tell ? `Wrong side. ${TOLD[g.tell].replace('It', 'The bug')} One more to catch.` : 'That was a feature. One more bug to catch.');
     } else if (e.type === 'miss') play('nothing');
     else if (e.type === 'start') { play('start'); card(); times(); show(goal()); }
-    else if (e.type === 'commit') { play('packed'); if (level > 1) { if (!g.hired) remind(); } else setTimeout(() => { if (g.phase === 'hunt') { build(); types(false); if (g.hired) draw(); else remind(); } }, 420); show(`Commit ${g.commit} of 3 is in. ${goal()}`); }
+    else if (e.type === 'commit') { play('packed'); turning = setTimeout(turn, ducks ? 0 : 420); show(`Commit ${g.commit} of ${g.need.length} is in. ${goal()}`); }
     else if (e.type === 'ready') { play('packed'); celebrate(); show(trial ? 'All caught.' : 'Your pull request is ready.'); }
     else if (e.type === 'merged') { ranks.add({ pr: e.pr }); faults += g.broken; calm(); play('merged'); card(); show('The owl merged your pull request.'); }
     else if (e.type === 'donated') { ranks.add({ gift: g.seed }); donated += paid; gifts++; paid = 0; calm(); play('merged'); card(); show('The owl merged your donation.'); }
-    else if (e.type === 'issue') { play('level', { travel: true }); clear(); if (level > 1) yard.show(); build(); types(false); card(); show('Read the issue, then start.'); }
+    else if (e.type === 'issue') { play('level', { travel: true }); clear(); place(); types(false); card(); show('Read the issue, then start.'); }
     else if (e.type === 'pause') show(g.paused ? 'Paused. Read the code, take a breath.' : goal());
     if (e.type !== 'beat' && e.type !== 'miss') draw();
     if (['start', 'pause'].includes(e.type)) wait();
@@ -482,7 +453,7 @@
   hunt.on(react);
   const yard = PT.createYard($('yard'), {
     still, parts: c => Object.values(parts(c)).flat(),
-    aim(a, f) { if (level > 1) { state.pots[6] = a / 127; state.pots[7] = f / 127; effects(); draw(); } },
+    aim(a, f) { if (ducks) { state.pots[6] = a / 127; state.pots[7] = f / 127; effects(); draw(); } },
     touch(e, kind) {
       if (e.type === 'bug') { play('move', { parcel: kind }); show(`${pick(['Quack. Bug fixed.', 'You explained it to the duck. Bug gone.', 'The duck found it.'])} ${TOLD[g.tell] || ''}`); }
       else if (e.type === 'feature') { play('wrong'); if (!still) tearing = 5; show('That was a feature. One more bug to catch.'); }
@@ -502,7 +473,7 @@
   });
   const mute = on => { sound.mute(on); $('sound').textContent = on ? 'Sound off' : 'Sound on'; };
   $('next').addEventListener('click', next);
-  $('card').addEventListener('click', e => { if (e.target.closest('.go')) next(); else if (e.target.closest('.hire')) hire(); else if (e.target.closest('.rank')) ranks.open(g.hired ? 'patron' : 'nerd'); else pickLevel(+e.target.closest('[data-level]')?.dataset.level); });
+  $('card').addEventListener('click', e => { if (e.target.closest('.go')) next(); else if (e.target.closest('.hire')) hire(); else if (e.target.closest('.rank')) ranks.open(g.hired ? 'patron' : 'nerd'); });
   $('openRanks').addEventListener('click', () => ranks.open());
   $('pause').addEventListener('click', () => hunt.send('pause'));
   $('sound').addEventListener('click', () => mute(!sound.muted));
@@ -515,10 +486,9 @@
   addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
     const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], step = e.shiftKey ? 5 : 1;
-    if (way && level > 1 && g.phase === 'hunt' && !brief && !e.target.closest?.('[type=range], [role=slider]')) { e.preventDefault(); return yard.set(yard.aim + way[0] * step, yard.force + way[1] * step); }
-    if (e.key === ' ' && level > 1 && !e.target.closest?.('button, a')) { e.preventDefault(); if (!e.repeat) fire(); return; }
+    if (way && ducks && g.phase === 'hunt' && !brief && !e.target.closest?.('[type=range], [role=slider]')) { e.preventDefault(); return yard.set(yard.aim + way[0] * step, yard.force + way[1] * step); }
+    if (e.key === ' ' && ducks && !e.target.closest?.('button, a')) { e.preventDefault(); if (!e.repeat) fire(); return; }
     if (e.repeat) return;
-    if (way?.[0] && g.phase === 'issue' && !e.target.closest?.('[type=range], [role=slider]')) return pickLevel(level + way[0]);
     const digit = /^(?:Digit|Numpad)([3-9])$/.exec(e.code), k = e.key.toLowerCase();
     if (!hunt.onPads() && (k === 'arrowleft' || k === 'arrowright') && !e.target.closest?.('[type=range], [role=slider]')) { e.preventDefault(); hunt.send('hit', +(k === 'arrowright')); }
     else if (digit) { if (PADS().includes(+digit[1])) hunt.send('hit', PADS().indexOf(+digit[1])); }
@@ -528,9 +498,9 @@
   });
 
   // Another tab played on or opened a saved game: start again from that, or this page would write its old state over it.
-  const same = () => { if (trial) return true; const x = read(KEY); return [['points', g.points], ['merged', g.merged], ['faults', faults], ['paid', paid], ['donated', donated], ['gifts', gifts]].every(([k, v]) => count(x[k]) === v); };
-  addEventListener('storage', e => { if ((e.key === KEY || e.key === null) && !same()) location.reload(); });
-  addEventListener('pageshow', e => { if (e.persisted && !same()) location.reload(); });
+  const mine = () => { if (trial) return true; const x = read(KEY); return [['points', g.points], ['merged', g.merged], ['faults', faults], ['paid', paid], ['donated', donated], ['gifts', gifts]].every(([k, v]) => count(x[k]) === v); };
+  addEventListener('storage', e => { if ((e.key === KEY || e.key === null) && !mine()) location.reload(); });
+  addEventListener('pageshow', e => { if (e.persisted && !mine()) location.reload(); });
 
   if (!trial) PT.createLogin(() => { closed = true; });
 

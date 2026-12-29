@@ -22,5 +22,13 @@
     return svg(20, 22, draw(antennae) + `<g transform="translate(0 4)">${heads[c.kind]}</g>` + draw(eyes) + `<g class="feet">${draw(feet)}</g>`);
   }
   const typeOf = k => svg(20, 15, heads[k]);
-  PT.critters = { creature, typeOf, parts };
+  // A bug and a feature of each file in js/bugs.js, as [creature, the kind of head its place is for].
+  const examples = file => [
+    [[{ kind: 0, antennae: true }], [{ kind: 0 }]],
+    [[{ kind: 1, one: true }], [{ kind: 1, antennae: true }]],
+    [[{ kind: 2 }, 1], [{ kind: 2 }, 2]],
+    [[{ kind: 3, five: true }], [{ kind: 3 }]],
+    [[{ kind: 2, one: true, antennae: true }], [{ kind: 2, one: true }]],
+  ][file];
+  PT.critters = { creature, typeOf, parts, examples };
 }

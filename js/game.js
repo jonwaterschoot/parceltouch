@@ -5,6 +5,9 @@
    A stage waits until the one before it has delivered in this run. level(n) then only reports what it waits for.
    After the last stage, next brings the parcel in, unwraps it and starts a new run.
    room(0 or 1) goes to your own studio, also an empty one, or to the friend's, which has every instrument from the start.
+   Between two stages the owl throws ducks at bugs that got into the boxes: g.ducks is one part of the bug hunt in js/bugs.js.
+   throw(aim, force) and settle go to it, and next goes on, also before all bugs are caught. Nothing there is paid or saved:
+   leaving it leads back to the end of the stage.
    friend goes from one to the other. At the friend's the standalone controls work too:
    mode(0 to 2) for Room, Play and Arp, hold and order for the arp, knob(name, 0 to 1), and every scale for free.
    home leads to the friend as well while there is no instrument of your own.
@@ -29,10 +32,11 @@
   PT.TEMPO = { min: 40, max: 200, start: 72 }; // beats per minute, for the loops and the creatures
   // The knobs of the friend's studio, as on the standalone page. 0 to 1.
   PT.KNOBS = { echo: 0.35, tone: 0.5, length: 0.5, drift: 0.25, grit: 0, volume: 0.8, input: 0, exciter: 0 };
+  const BUGS = 3, FILES = [0, 1, 3, 4]; // bugs between two stages, and which file of the bug hunt tells what a bug looks like
   const ROOM = 0, PLAY = 1, ARP = 2;
   PT.createGame = function (levels, seed = 0, free = false) {
     const R = PT.rules, listeners = [], random = PT.random(seed);
-    const g = { level: 0, state: null, held: -1, acts: [], starts: [], deals: [], log: [], won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, best: null, auto: false, tempo: PT.TEMPO.start,
+    const g = { level: 0, state: null, held: -1, acts: [], starts: [], deals: [], log: [], won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, ducks: null, best: null, auto: false, tempo: PT.TEMPO.start,
       scale: 0, owned: PT.SCALES.map((_, i) => free || i === 0),
       mine: -1, octave: 1, band: true,
       friend: false, mode: PLAY, lent: 0, knobs: { ...PT.KNOBS }, // lent: the scale there
@@ -44,7 +48,7 @@
 
     function begin(n, acts = []) {
       g.deals[n] ??= seed ? PT.deal(levels[n], random) : 0;
-      Object.assign(g, { level: n, state: R.create(PT.layout(levels[n], g.deals[n]), g.starts[n]), held: -1, acts, arrived: false, unwrapped: false, home: false, friend: false, mode: PLAY, mine: -1 });
+      Object.assign(g, { level: n, state: R.create(PT.layout(levels[n], g.deals[n]), g.starts[n]), held: -1, acts, arrived: false, unwrapped: false, home: false, friend: false, mode: PLAY, mine: -1, ducks: null });
       stopArp();
       acts.forEach(a => R[a[0]](g.state, a[1], a[2]));
       g.won = R.isWon(g.state);
@@ -77,6 +81,12 @@
       stopArp();
       takeSeat();
       emit('home', { on: home });
+    }
+    // The last ones are in the wind, before the delivery route.
+    function ducks() {
+      g.ducks = PT.createHunt((g.deals[g.level] || 0) % 1e9 + g.level + 1, FILES[g.level % FILES.length], 1, g.level === levels.length - 2, BUGS);
+      g.ducks.send('next');
+      emit('ducks');
     }
     // What is spent stays in the list of actions, so a save or a restart cannot give it back.
     function spend(cones) {
@@ -166,6 +176,12 @@
         if (over()) return;
         if (g.held < 0 || !R.canThrow(g.state, g.held)) return emit('nothrow', { fromStock: g.held >= 0 });
         act('throwOut', g.held);
+      },
+      throw(aim, force) { g.ducks?.send('throw', aim, force); if (g.ducks) emit('duck'); },
+      settle() {
+        if (!g.ducks || g.ducks.state.phase !== 'hunt') return;
+        g.ducks.send('settle');
+        emit(g.ducks.state.phase === 'ready' ? 'caught' : 'duck');
       },
       send() { const i = sendable(); if (!over() && i >= 0) act('send', i); },
       undo() {
@@ -273,6 +289,7 @@
       next() {
         if (free) { if (!over()) return; if (g.won) g.deals[g.level] = undefined; begin(g.level); return emit('level'); }
         if (g.home) return commands.home();
+        if (g.won && g.level < levels.length - 1 && !g.ducks && PT.throwView) return ducks();
         if (g.won && g.level < levels.length - 1) { settleUp(); begin(g.level + 1); return emit('level', { travel: true }); }
         if (g.won && !g.arrived) { g.arrived = true; return emit('arrived'); }
         if (g.arrived && !g.unwrapped) { g.unwrapped = true; g.opened++; takeSeat(); return emit('unwrap', { kind: PT.collection.kindAt(g.opened - 1), stays: g.opened <= PT.collection.places.length }); }
@@ -303,6 +320,7 @@
       },
     };
     const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'room', 'mode', 'hold', 'order', 'knob'];
+    const WITH_DUCKS = ['throw', 'settle', 'next', 'level', 'tempo', 'scale', 'reset'], AWAY = ['home', 'friend', 'room'];
     begin(0);
     return {
       state: g, levels, free, sendable, isOpen, earned, kept, others,
@@ -311,6 +329,8 @@
       send(command, slot, value) {
         if (free && ['home', 'friend', 'room', 'hire', 'reset'].includes(command)) return;
         if (!['keyDown', 'keyUp', 'tempo', 'band', 'hold', 'order', 'knob'].includes(command)) letGo();
+        if (g.ducks && AWAY.includes(command)) g.ducks = null;
+        if (g.ducks && !WITH_DUCKS.includes(command)) return;
         // Any other command takes the game back from the creatures. A tap on a rack does only that.
         if (g.auto && !['auto', 'autoStep', 'tempo', 'scale'].includes(command)) {
           stopAuto();

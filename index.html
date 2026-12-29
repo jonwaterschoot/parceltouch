@@ -6,6 +6,7 @@
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Pixelify+Sans:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="yard.css">
 </head><body>
 <header>
   <h1>ParcelTouch</h1>
@@ -23,6 +24,7 @@
   <div id="floor" data-mode="">
     <div id="goals" role="group" aria-label="Destinations"></div>
     <div id="racks" role="group" aria-label="Racks"></div>
+    <div id="yard" hidden></div>
     <div id="ending" hidden></div>
     <div id="studio" role="group" aria-label="Studio" hidden><div id="room"><canvas width="528" height="180" aria-hidden="true"></canvas><div id="stands"></div></div></div>
     <div id="crew" aria-hidden="true"></div>
@@ -124,11 +126,12 @@
 <p><b>Late:</b> every parcel starts 1 day late. A mixed load adds 1 day per odd parcel, and pushing a rack over adds 1 day. There is no clock.</p>
 <p><b>Cones <span class="sign"></span>:</b> the depot's game money. They only exist here, and there is nothing to buy. Throwing a parcel out costs 6 cones and a new one waits in Stock. A clean load earns 1. Below 0 the depot is bankrupt. Scales in the Menu cost cones too, and you keep them.</p>
 <p><b>Autoplay:</b> the creatures finish the stage in your tempo. From then on, clean loads in that stage earn half a cone. Tap a rack to take over.</p>
+<p><b>Ducks:</b> between two stages, bugs get into the boxes. Drag in the picture to aim, sideways for direction and up for force, then press Throw. The arrow keys and the space bar work too. Three bugs, and a miss is free. It costs and earns no cones, and you can skip it.</p>
 <p><b>Keys:</b> numbers 1 to 8 pick racks and vehicles. Arrow keys and Enter work too. Listen, then a rack, plays it top to bottom.</p>
 <p><b>Studio:</b> the red door leads to your instruments. Tap one, then play the seven pads or keys 1 to 7. Hold a note of the Audrey III or the Spotykach and it goes on. Band lets the others play along. The two buttons above the room, or F, switch between your studio and your friend's. <b>Play bug hunt</b> and the computer beside the rug open the bug hunt.</p>
 <p><b>Your friend's studio:</b> no instrument yet? A friend with an unlimited budget has them all, delivered before yours. You are always welcome there, also without playing the game. It has the controls of the standalone mode: Room, Play, Arp, the knobs and every scale.</p>
 <p class="withRanks" hidden><b>Leaderboard:</b> after you open the parcel, <b>Submit score</b> adds the order to the list. Whoever sorts the most parcels in clean loads, in orders with a profit, is Employee of the week. The bug hunt has two more titles: Nerd of the week, and Patron of the week for cones donated to open source. It keeps your nickname and totals, and you can remove them there.</p>
-<p><b>Simple Touch:</b> pads P03 to P09 are racks and vehicles 1 to 7, and P00 is number 8. P02 undoes. The top pads are Hint and Next. Knobs set the tone of each creature, echo and scale. Faders set tempo and loop level. The right switch picks where the sound comes from. In the studio the pads are notes, P00 picks the next instrument, P02 is the band and the left switch the octave.</p>
+<p><b>Simple Touch:</b> pads P03 to P09 are racks and vehicles 1 to 7, and P00 is number 8. P02 undoes. The top pads are Hint and Next. Knobs set the tone of each creature, echo and scale. Faders set tempo and loop level. Between two stages they aim the duck, and P08 or P09 throws it. The right switch picks where the sound comes from. In the studio the pads are notes, P00 picks the next instrument, P02 is the band and the left switch the octave.</p>
 <p><b>Firmware:</b> your Simple Touch needs it to play the game, and with it also plays the instruments by itself. Press <b>Upload to device</b> in the library that opens, in Chrome or Edge on a computer.</p>
 <p><a class="install" href="https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch" target="_blank" rel="noopener">Install firmware ↗</a></p>
 <p>ParcelTouch is a community project, not an official Synthux product. Audrey III, Simple Touch and Spotykach are instruments by Synthux Academy, drawn here by a fan. Prototype: prices and sounds are first guesses. <a href="https://github.com/jonwaterschoot/parceltouch">Source, changelog and roadmap on GitHub</a> · <a href="privacy.html">Privacy</a>.</p></footer>
@@ -143,15 +146,20 @@
 <script src="js/collection.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/band.js"></script>
+<script src="js/bugs.js"></script>
+<script src="js/throw.js"></script>
 <script src="js/game.js"></script>
 <script src="js/art.js"></script>
 <script src="js/engine-wasm.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/studio.js"></script>
+<script src="js/critters.js"></script>
+<script src="js/yard.js"></script>
 <script src="js/view.js"></script>
 <script src="js/input.js"></script>
 <script src="js/board.js"></script>
 <script src="js/panel.js"></script>
+<script src="js/ducks.js"></script>
 <script src="js/device.js"></script>
 <script src="js/oled.js"></script>
 <script src="js/midi.js"></script>

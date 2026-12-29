@@ -4,6 +4,7 @@
   const PT = root.PT = root.PT || {};
   const MOVES = [15, 34, 24, 39, 31]; // per stage, the middle of what js/deal.js gives. The test checks them.
   const MOVE = 0.1; // minutes per move, with time to look. A guess.
+  const DUCKS = 0.5; // minutes for the ducks between two stages
   const HUNT = 2; // minutes for one pull request in the bug hunt, at its first tempo
   const FILES = 5; // pull requests in a release, as in js/bugs.js
 
@@ -22,12 +23,13 @@
 
   // merged: pull requests in the bug hunt so far.
   PT.progress = function (game, merged = 0) {
-    const g = game.state, kinds = PT.collection.kinds.length, whole = MOVES.reduce((a, b) => a + b) * MOVE;
+    const g = game.state, kinds = PT.collection.kinds.length, last = game.levels.length - 1, whole = MOVES.reduce((a, b) => a + b) * MOVE + last * DUCKS;
     const stages = game.levels.map((l, i) => {
       const total = PT.loads(l), done = i < g.level || (i === g.level && g.won) ? total : i === g.level ? Math.min(total, g.state.done.length) : 0;
       return { name: l.name, unit: l.route ? 'stop' : l.vans ? 'load' : 'rack', total, done, now: i === g.level && done < total, minutes: MOVES[i] * MOVE * (1 - done / total) };
     });
-    const minutes = stages.reduce((n, s) => n + s.minutes, 0), have = Math.min(g.opened, kinds);
+    const caught = g.ducks?.state.phase === 'ready' ? 1 : 0; // they come once the stage is done
+    const minutes = stages.reduce((n, s) => n + s.minutes, 0) + (last - g.level - caught) * DUCKS, have = Math.min(g.opened, kinds);
     const rest = g.unwrapped ? kinds - have : kinds - have - 1; // orders after this one, until every instrument is there
     return {
       stages, minutes,

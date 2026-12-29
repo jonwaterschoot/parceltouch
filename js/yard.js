@@ -1,5 +1,5 @@
-/* Draws level 2 and 3 of the bug hunt, js/throw.js: the owl, stacks of boxes, wind and flying ducks.
-   It keeps the aim and shows a throw at the speed it flies. Knows no points, texts or sounds: js/hunt.js does those. */
+/* Draws the duck throw of the bug hunt, js/throw.js: the owl, stacks of boxes, wind and flying ducks.
+   It keeps the aim and shows a throw at the speed it flies. Knows no points, texts or sounds: js/hunt.js does those, and js/ducks.js in the parcel game. */
 (function (root) {
   const PT = root.PT = root.PT || {};
   const GLITCH = 700, LINE = 3 / 8; // milliseconds, and the share of the way that the guide line shows at most
@@ -9,11 +9,14 @@
   // 1 to 5, from what the wind does to a duck. 0 is no wind.
   PT.windStrength = w => w ? Math.max(1, Math.min(5, Math.round((Math.abs(w) - 2) / 2))) : 0;
 
-  // host: holds .view with the canvases .sky, .back and .front and the .owl. o.parts(c): a creature as a list of [x, y, w, h, colour].
+  const HTML = `<div class="stand"><div class="view"><canvas class="sky" width="180" height="160"></canvas><canvas class="boxes" width="180" height="160"></canvas><div class="owl"></div>
+    <canvas class="front" width="180" height="160" role="img" aria-label="The owl, stacks of boxes and the creatures on them. Drag to aim."></canvas></div><button id="throw">Throw <small id="at"></small></button></div>`;
+  // host: gets the picture and the Throw button. css: yard.css. o.parts(c): a creature as a list of [x, y, w, h, colour].
   // o.aim(aim, force): the aim changed. o.touch(event, kind): the duck touches something. o.landed(event): it lies still.
   // o.still: no movement for people who asked for less of it.
   PT.createYard = function (host, o) {
     const { W, H, FLOOR, X, COLS, HALF, BOX } = PT.THROW, C = PT.art.colours, KINDS = [...PT.KINDS], still = o.still;
+    host.innerHTML = HTML;
     const $ = name => host.querySelector('.' + name), field = $('view');
     let hunt = null, g = null, aim = 84, force = 70, goal = null, flight = null, view = { wind: 0, out: [] }, trail = [], litter = [], bits = [];
     let time = 0, drift = 0, ticks = 0, due = 0, turn = 0, running = 0, last = 0; // turn: goes up with every view, so that a late timer does nothing
@@ -32,7 +35,7 @@
     const topOf = b => FLOOR - b.stack * BOX;
     // The ground, the boxes and the creatures. When every place is for one kind of head, that head is printed on the boxes.
     function paint() {
-      const c = $('back').getContext('2d');
+      const c = $('boxes').getContext('2d');
       c.clearRect(0, 0, W, H);
       r(c, 0, FLOOR, W, 'm', 1); r(c, 0, FLOOR + 1, W, 'n', H);
       for (let x = 0; x < W; x += 3) if (x * 7 % 5 < 3) r(c, x, FLOOR - 1, 2, 'g', 1);
@@ -206,10 +209,18 @@
       if (g.hired) goal = [...hunt.best()];
       paint();
     }
+    const angle = () => { const a = Math.round((aim - 63.5) / 63.5 * 75); return `${Math.abs(a)}° ${a < 0 ? 'left' : 'right'}`; };
     return {
-      show, set, ready,
+      show, set, ready, angle,
+      said: () => `${angle()}, force ${Math.round(force / 1.27)}`,
+      // The aim changes all sounds. Direction is a filter: it closes to the left and takes the bass away to the right.
+      // Force is grit and echo. base: where the echo knob is. All from 0 to 1.
+      effects(base) {
+        const side = Math.round(aim) / 63.5 - 1, f = Math.round(force) / 127;
+        return { filter: Math.abs(side) < 0.02 ? 0.5 : 0.5 + Math.sign(side) * Math.sqrt(Math.abs(side)) * (side < 0 ? 0.46 : 0.4), echo: Math.min(1, base * 0.2 + f * 0.9), dirt: 0.2 + f * 0.7 };
+      },
       get aim() { return Math.round(aim); }, get force() { return Math.round(force); }, get flying() { return !!flight; },
-      // Level 2 or 3 is on the page, or no longer.
+      // The duck throw is on the page, or no longer.
       open(h) { hunt = h; g = h.state; show(); if (!running) { last = 0; running = requestAnimationFrame(frame); } },
       close() { turn++; cancelAnimationFrame(running); running = 0; flight = goal = g = null; bits = []; },
       // A throw by js/throw.js, to show now.

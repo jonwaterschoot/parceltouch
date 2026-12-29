@@ -11,6 +11,7 @@
   const sound = PT.createSound(game);
   PT.createFriend(game, sound); // before the view, which measures the space its controls leave
   const view = PT.createView(game);
+  const ducks = PT.createDucks(game, sound, view);
   sound.onBand(view.light);
   let seen = saved.intro === true; // the intro opens by itself only once
   let closed = false; // true once another game was opened from a file
@@ -23,7 +24,7 @@
   const login = trial ? null : PT.createLogin(() => { closed = true; });
   const menu = PT.createMenu(game, sound, keep, intro, ranks, transfer, PT.createFar(game), login);
   const input = PT.createInput(game, view, { menu: menu.open });
-  const device = PT.createDevice(game, sound, view, input, PT.createOled(game));
+  const device = PT.createDevice(game, sound, view, input, PT.createOled(game), ducks);
   const midi = PT.createMidi(device, text => { for (const el of document.querySelectorAll('.midi')) el.textContent = text; });
   const solo = on => { document.body.classList.toggle('solo', on); $('mirror').setAttribute('aria-pressed', !on); };
   solo(saved.hideTouch === true);

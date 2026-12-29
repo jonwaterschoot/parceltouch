@@ -8,8 +8,9 @@
   document.getElementById('owl').innerHTML = A.courier;
 
   const parcels = n => ({ url: `index.html?play=${n + 1}`, name: PT.levels[n].name, screen: c => sorting(c, n) });
-  const bugs = (n, name) => ({ url: `bugs.html?play=${n + 1}`, name, size: `${PT.BUGS[n]} bugs`, screen: c => hunting(c, n) });
-  const ducks = (n, name) => ({ url: `bugs.html?play=${PT.BUGS.length + n + 1}`, name, size: `${PT.THROW.BUGS.reduce((a, b) => a + b)} bugs`, screen: c => throwing(c, !!n) });
+  // part: which commit of a round, see js/bugs.js. The addresses are in PARTS in js/hunt.js.
+  const bugs = (n, name, part) => ({ url: `bugs.html?play=${n}`, name, size: `${PT.ALONE[part]} bugs`, screen: c => hunting(c, part) });
+  const ducks = (n, name, windy) => ({ url: `bugs.html?play=${n}`, name, size: `${PT.ALONE[1]} bugs`, screen: c => throwing(c, windy) });
   const LEVELS = [
     { title: 'Parcel sorting', all: [
       { ...parcels(0), tint: 'o', text: 'One kind and one label to a rack.' },
@@ -19,13 +20,13 @@
       { ...parcels(4), tint: 'l', text: 'Deliver house by house, in the right order.' },
     ] },
     { title: 'Bug hunt', all: [
-      { ...bugs(0, 'Left or right'), tint: 'g', text: 'Read what a bug looks like, then hit its side.' },
-      { ...bugs(1, 'Look-alikes'), tint: 'p', text: 'One of the crowd has a small thing wrong.' },
-      { ...bugs(2, 'All pads'), tint: 'o', text: 'The bug hides on one of seven pads.' },
+      { ...bugs(1, 'Left or right', 0), tint: 'g', text: 'Read what a bug looks like, then hit its side.' },
+      { ...bugs(2, 'Look-alikes', 2), tint: 'p', text: 'One of the crowd has a small thing wrong.' },
+      { ...bugs(3, 'All pads', 3), tint: 'o', text: 'The bug hides on one of seven pads.' },
     ] },
     { title: 'Duck throw', all: [
-      { ...ducks(0, 'Duck throw'), tint: 'o', text: 'Aim, and throw a rubber duck at the bug.' },
-      { ...ducks(1, 'In the wind'), tint: 'l', text: 'The same, but the wind takes the duck along.' },
+      { ...ducks(4, 'Duck throw', false), tint: 'o', text: 'Aim, and throw a rubber duck at the bug.' },
+      { ...ducks(5, 'In the wind', true), tint: 'l', text: 'The same, but the wind takes the duck along.' },
     ] },
   ];
 
@@ -92,7 +93,7 @@
 
   // One part of a bug hunt. The bug is found, squashed, and the next ones come up.
   function hunting(canvas, part) {
-    const pads = part === 2, W = pads ? 200 : 208, H = pads ? 125 : 130, TOP = 101; // TOP: the first row of the pads on the board
+    const pads = part === 3, W = pads ? 200 : 208, H = pads ? 125 : 130, TOP = 101; // TOP: the first row of the pads on the board
     Object.assign(canvas, { width: W, height: H });
     let hunt, g, hit = null;
     function begin() { hunt = PT.createHunt(7 + part, part ? 0 : 3, part); g = hunt.state; hunt.send('next'); come(); }
@@ -131,13 +132,13 @@
     } };
   }
 
-  // The duck throw, by the hired developer of js/throw.js: a duck flies to the bug, and then the next ones come up.
+  // The duck throw, by the real rules: a duck flies to the bug, and then the next ones come up.
   function throwing(canvas, windy) {
     const { W, FLOOR, X, Y, COLS, HALF, BOX } = PT.THROW, H = 112, UP = FLOOR + 5 - H; // UP: the first row that shows
     Object.assign(canvas, { width: W, height: H });
     let hunt, g, duck = null, down = false; // down: the duck has taken the place of the bug
     const art = c => picture(JSON.stringify([c.kind, c.antennae, c.one, c.five, c.left, c.sleepy, c.bare]), () => PT.critters.creature(c));
-    function begin() { hunt = PT.createThrow(windy ? 12 : 11, windy ? 10 : 5, windy, true); g = hunt.state; hunt.on(e => { if (e.type === 'show') g.out.forEach(art); else if (e.type === 'throw') duck = e; }); hunt.send('next'); }
+    function begin() { hunt = PT.createHunt(windy ? 12 : 11, 5, 1, windy); g = hunt.state; hunt.on(e => { if (e.type === 'show') g.out.forEach(art); else if (e.type === 'throw') duck = e; }); hunt.send('next'); }
     let at = 0;
     function draw() {
       const x = canvas.getContext('2d'), r = (a, b, w, h, k) => { x.fillStyle = C[k]; x.fillRect(Math.round(a), Math.round(b) - UP, w, h); };

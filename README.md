@@ -8,7 +8,7 @@ I'm Jon, aka **jonwtr** on socials and on Discord. ParcelTouch is my own communi
 
 Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. On an Android phone, the button with four corners at the top hides the browser's bars. **Standalone** at the top swaps the game for a [playable Simple Touch](#standalone-in-the-browser). The pixel fonts load from Google Fonts and fall back to a monospace font offline.
 
-Curious about one level? The [playground](https://jonwaterschoot.github.io/parceltouch/playground.html) has every parcel stage, every part of the bug hunt and the duck throw to play by itself. Nothing there counts, and your own game stays as it is.
+Curious about one level? The [playground](https://jonwaterschoot.github.io/parceltouch/playground.html) has every parcel stage, every part of the bug hunt and the ducks to play by itself. Nothing there counts, and your own game stays as it is.
 
 Only here for the instruments? Go straight to [your friend's studio](https://jonwaterschoot.github.io/parceltouch/#friend). It has them all.
 
@@ -43,6 +43,8 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | Send a mixed load | Send | `S` |
 | Show the next step | Hint | `H` |
 | Hear a rack top to bottom | Listen, then a rack | `L`, then a number, or `Shift` + number |
+| Between two stages: aim the duck | Drag in the picture | Arrow keys, faster with `Shift` |
+| Between two stages: throw it, or go on | Throw, Skip the ducks | `Space`, `N` |
 | Let the creatures play, or take over | Autoplay, or tap a rack to take over | `A` |
 | Tempo, 40 to 200 beats per minute | Tempo slider | `-`, `+` |
 | Visit the studio, or go back to the stage | Red door at the end of the line, or Menu | `D` |
@@ -194,6 +196,8 @@ The audio input is on in the centre and lower positions, also for other sound fr
 
 Sound off in the Menu silences the game on both sides.
 
+Between two stages and in the bug hunt you throw rubber ducks: S36 is then the direction, S37 the force, and P08 or P09 throws. Afterwards both faders take over again once they pass the tempo and the loop level that are set.
+
 The game sends CC 119 to ask for all positions. Tone, echo and loop level are not saved: a connected device sends its own.
 
 ## Rules
@@ -206,7 +210,8 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 | 5 Delivery route | Kind | Every house got its parcel, in order |
 
 - **Stages:** a stage waits until the one before it has delivered. Tap it to read what it needs. Earlier stages stay open. A new order or a bankruptcy starts again at the depot.
-- **How far you are:** the stages, instruments and bug hunt you have done, and about how many minutes the rest takes. The minutes come from the moves that are left, at 6 seconds per move, which is a guess. They only go down when a load is done, and nothing times you.
+- **Ducks:** between two stages, three bugs sit on the boxes. Throw a rubber duck at each one. The line above the picture says what a bug looks like, and the dots show only the start of the way. A miss is free, and a hit feature adds one bug. The last ones, before the delivery route, are in the wind. It costs and earns nothing, and you can skip it.
+- **How far you are:** the stages, instruments and bug hunt you have done, and about how many minutes the rest takes. The minutes come from the moves that are left, at 6 seconds per move, and half a minute for the ducks between two stages. Both are a guess. They only go down when a load is done, and nothing times you.
 - **Layout:** every order puts the parcels in other places, and changes the delivery route. Each layout is checked: it can be finished without delay or costs. Restart stage, undo and going back to an earlier stage keep the layout.
 - **Full vehicle:** leaves, and comes back empty.
 - **Full rack:** is packed into one box, which keeps the rack closed. Move the box onto another packed box to free its rack. A rack holds two boxes, of any kind.
@@ -342,8 +347,9 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/sound.js` | Tells the engine what happens in the game |
 | `js/engine-wasm.js` | The engine for the browser, built from `engine/`. Do not edit |
 | `playground.html`, `playground.css`, `js/playground.js` | The playground: a room with every small level, to play one without the rest |
-| `bugs.html`, `bugs.css`, `js/bugs.js`, `js/hunt.js` | The bug hunt: page, rules of the first level, and its drawing and controls |
-| `js/throw.js`, `js/yard.js` | The duck throw, level 2 and 3 of the bug hunt: rules, and its drawing |
+| `bugs.html`, `bugs.css`, `js/bugs.js`, `js/hunt.js` | The bug hunt: page, rules of a round, and its drawing and controls |
+| `js/throw.js`, `js/yard.js`, `yard.css` | The rubber ducks: how they fly, and their drawing. For the bug hunt and between two stages |
+| `js/ducks.js` | The ducks between two stages of the parcel game: texts, sounds and keys |
 | `js/critters.js` | Draws the creatures of the bug hunt |
 | `js/oled.js` | Tells the optional OLED of a Simple Touch what to show, and reads its screen for the standalone page |
 | `js/board.js`, `js/panel.js` | Picture of the Simple Touch, and how you touch it. Used by both pages |
@@ -362,7 +368,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
 
-`rules.js`, `solver.js`, `deal.js`, `levels.js`, `scales.js`, `collection.js`, `progress.js`, `band.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Cones are the exception: they move in steps of 0.5, so count half cones there.
+`rules.js`, `solver.js`, `deal.js`, `levels.js`, `scales.js`, `collection.js`, `progress.js`, `band.js`, `bugs.js`, `throw.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Cones are the exception: they move in steps of 0.5, so count half cones there.
 
 A controller calls the same commands as the keyboard. No stage has more than 8 racks and vehicles, so each has its own pad on the Simple Touch. Try it in the browser console:
 

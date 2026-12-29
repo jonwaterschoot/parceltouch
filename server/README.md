@@ -10,7 +10,7 @@ Needs Node.js and a Cloudflare account. Run these in the main folder of the repo
 2. `npm run board:deploy` makes the database, puts the server online and prints its address, such as `https://parceltouch.NAME.workers.dev`. The first time it may ask you to choose NAME. It also writes the id of the database to `wrangler.toml`. That id is no secret, so commit it.
 3. Put the address in `PT.BOARD` at the top of `js/ranks.js`, without a slash at the end. An empty address hides the leaderboard in the game.
 
-Deploy again after a change in `server/`, `js/rules.js`, `js/deal.js`, `js/levels.js`, `js/score.js`, `js/card.js`, `js/bugs.js` or `wrangler.toml`. Until then the server plays orders by the old rules and refuses new ones.
+Deploy again after a change in `server/`, `js/rules.js`, `js/deal.js`, `js/levels.js`, `js/score.js`, `js/card.js`, `js/bugs.js`, `js/throw.js` or `wrangler.toml`. Until then the server plays orders by the old rules and refuses new ones.
 
 ## Post the title to Discord
 

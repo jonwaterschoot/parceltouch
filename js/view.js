@@ -58,6 +58,8 @@
     }
     new ResizeObserver(fit).observe($('racks'));
 
+    // The ducks between two stages.
+    const bugs = () => g.ducks.state.need.reduce((a, b) => a + b) - g.ducks.state.caught, caught = () => g.ducks.state.phase === 'ready';
     // Returns how many parcels each slot gained, for the animations.
     function render() {
       const s = g.state, l = level(), gained = [];
@@ -88,7 +90,7 @@
         if (x.type === 'stock') { el.setAttribute('aria-label', `Stock, ${list || 'empty'}`); el.disabled = !x.items.length; }
       });
       const left = total() - s.done.length;
-      $('order').textContent = g.home ? g.mine >= 0 ? capital(nameOf(g.mine)) : 'No instruments yet' : g.unwrapped ? capital(nameOf(g.mine)) : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? game.free ? 'All sorted' : l.won : `${l.name}: ${plural(left, unit())} to go`;
+      $('order').textContent = g.home ? g.mine >= 0 ? capital(nameOf(g.mine)) : 'No instruments yet' : g.unwrapped ? capital(nameOf(g.mine)) : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.ducks ? caught() ? 'No bugs left in the boxes' : `Bugs in the boxes: ${bugs()} to go` : g.won ? game.free ? 'All sorted' : l.won : `${l.name}: ${plural(left, unit())} to go`;
       $('courier').style.left = (g.level + s.done.length / total()) * 100 / game.levels.length + '%';
       for (const [id, text] of [['delay', `${plural(s.delay, 'day')} late`], ['money', (s.money < 0 ? '-' : '') + cones(Math.abs(s.money))]]) {
         const el = $(id);
@@ -115,10 +117,11 @@
       $('send').hidden = over || ship < 0;
       if (ship >= 0) $('send').textContent = `Send ${slotName(ship)} mixed, +${plural(R.sendDelay(s, ship), 'day')}`;
       $('next').hidden = !over && !g.home;
-      $('next').textContent = game.free ? g.won ? 'Play it again' : 'Start over' : g.home ? g.arrived ? 'Back to your studio' : `Back to stage ${g.level + 1}` : g.bankrupt ? 'Start over' : g.unwrapped ? 'Order again' : g.arrived ? 'Open the parcel' : g.level === game.levels.length - 1 ? 'Open the door' : 'Next stage';
+      $('next').textContent = game.free ? g.won ? 'Play it again' : 'Start over' : g.home ? g.arrived ? 'Back to your studio' : `Back to stage ${g.level + 1}` : g.bankrupt ? 'Start over' : g.unwrapped ? 'Order again' : g.arrived ? 'Open the parcel' : g.level === game.levels.length - 1 ? 'Open the door' : g.ducks && !caught() ? 'Skip the ducks' : 'Next stage';
       const end = g.arrived || g.bankrupt;
-      $('racks').hidden = end || g.home;
-      $('goals').hidden = end || g.home || !$('goals').children.length;
+      $('yard').hidden = !g.ducks;
+      $('racks').hidden = end || g.home || !!g.ducks;
+      $('goals').hidden = end || g.home || !!g.ducks || !$('goals').children.length;
       $('ending').hidden = !g.bankrupt || g.home;
       if (g.bankrupt) $('ending').innerHTML = A.sign('OOPS') + `<div class="parcel awake">${A.courier}</div>`;
       if (g.home) for (const id of ['undo', 'push', 'throwOut', 'stock', 'hint', 'listen', 'restart', 'auto']) $(id).disabled = true; // the stage waits
@@ -126,7 +129,7 @@
       if (g.home) $('send').hidden = true;
       const play = g.mine >= 0; // the pads of the instrument take the place of the buttons for the stage
       $('keys').hidden = $('sound-of').hidden = !play;
-      for (const id of ['undo', 'push', 'throwOut', 'stock', 'hint', 'listen', 'restart', 'auto']) $(id).hidden = play || g.home;
+      for (const id of ['undo', 'push', 'throwOut', 'stock', 'hint', 'listen', 'restart', 'auto']) $(id).hidden = play || g.home || !!g.ducks;
       $('rooms').hidden = !g.home && !g.unwrapped;
       $('rooms').querySelectorAll('button').forEach((el, i) => el.setAttribute('aria-pressed', g.friend === (i === 1)));
       if (play) {
@@ -209,7 +212,7 @@
     function crew(e) {
       const all = [...$('crew').children];
       if (e.type === 'auto' && e.on) { turn = 0; crewTo(0, 0); crewTo(1, 1); }
-      else if (e.type === 'level' || e.type === 'auto' || g.arrived || g.bankrupt) all.forEach(el => { el.hidden = true; });
+      else if (e.type === 'level' || e.type === 'auto' || g.arrived || g.bankrupt || g.ducks) all.forEach(el => { el.hidden = true; });
       if (!g.auto && e.type !== 'won') return;
       if (e.type === 'pick') { all[2].hidden = true; crewTo(turn, e.slot); }
       if (e.type === 'move') { crewTo(turn, e.slot); turn = 1 - turn; }
@@ -258,6 +261,9 @@
       auto: e => e.on ? 'The creatures take over. This stage now pays half.' : 'Your turn again.',
       tempo: () => '',
       won: () => game.free ? 'Well sorted. The next one has other parcels.' : 'All sorted.',
+      ducks: () => `Bugs got into the boxes. Aim, and throw ducks.${g.ducks.state.wind ? ' It is windy.' : ''}`,
+      duck: () => '',
+      caught: () => 'All bugs caught. On to the next stage.',
       stuck: () => 'Nothing fits. Push a rack over, or throw a parcel out.',
       bankrupt: () => 'Too many parcels thrown out. The owl bought the depot.',
       hint: e => e.act === 'push' ? `Knotted. Push ${slotName(e.from)} over.` : e.act === 'send' ? `Send ${slotName(e.from)} as it is.` : `Try ${slotName(e.from)} to ${slotName(e.to)}.`,
@@ -439,7 +445,7 @@
     }, 120);
     // On click, not pointer down: the rest of the tap would reach the rack underneath.
     for (const el of [$('ride'), picture]) el.addEventListener('click', stop);
-    return { remember, topParcel, slotEl, skip: stop,
+    return { say, glitch() { if (!still.matches) tearing = 5; }, remember, topParcel, slotEl, skip: stop,
       // The band and the arp: the first instrument of this kind in the room shows it, or the one in hand. key: the pad of an arp, or -1.
       light(kind, ms, key) {
         if (g.mine < 0) return;

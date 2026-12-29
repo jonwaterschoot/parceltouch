@@ -6,16 +6,17 @@
   // Pads by what they do. P01 is hard to touch, so it does nothing. P03 to P09 follow the racks from left to right.
   const SLOT_PADS = [3, 4, 5, 6, 7, 8, 9, 0], UNDO = 2, HINT = 10, NEXT = 11;
   const SWAP = 0, BAND = 2, LENGTH = 90; // in the studio. A Simple Touch sends no velocity to a game, so all its notes are fairly long
+  const THROW = [8, 9]; // while ducks fly
   const INPUT = 10, EXCITER = 11; // in the friend's studio, held for the left fader
   const TAP = 300, STAY = 4000; // ms: the longest tap, and how long one keeps the fader on the input or the exciter
 
-  PT.createDevice = function (game, sound, view, input, oled) {
+  PT.createDevice = function (game, sound, view, input, oled, ducks) {
     const g = game.state, R = PT.rules, B = PT.board, T = PT.TEMPO;
     const canvas = $('board'), hit = new Array(12).fill(false);
     const tempoAt = v => T.min + v * (T.max - T.min), tempoPot = () => (g.tempo - T.min) / (T.max - T.min);
     // One line per pot, S30 to S37. turn() gets a value from 0 to 1.
     const pots = [
-      { name: 'Echo', turn: v => sound.echo(v) },
+      { name: 'Echo', turn: v => ducks.echo(v) },
       ...['tree', 'drop', 'brain', 'pad'].map((name, i) => ({ name: name[0].toUpperCase() + name.slice(1), what: ' tone', turn: v => sound.tone('tdbp'[i], v) })),
       { name: 'Scale', // only the scales you own, so a turn never spends money
         turn(v) { const mine = PT.SCALES.map((_, i) => i).filter(i => g.owned[i]); game.send('scale', mine[Math.min(mine.length - 1, Math.floor(v * mine.length))]); },
@@ -47,12 +48,14 @@
       }
       draw();
     }
+    const duckPots = [...pots.slice(0, 6), ...ducks.pots], meet = PT.createMeet(), { felt } = meet; // the faders aim while ducks fly
+    let throwing = false;
     let fader = null, visiting = false; // where the left fader of a real one was
-    const now = () => g.friend ? friendPots : pots;
-    const value = i => g.friend ? friendPots[i].at() : state.pots[i];
+    const now = () => g.friend ? friendPots : ducks.on ? duckPots : pots;
+    const value = i => now()[i].at ? now()[i].at() : state.pots[i];
     function turn(i, v) {
       v = Math.max(0, Math.min(1, v));
-      if (!g.friend) state.pots[i] = v;
+      if (!now()[i].at) state.pots[i] = v;
       now()[i].turn(v);
       tell(`${now()[i].name}${now()[i].what || ''}: ${said(i)}`);
       draw();
@@ -80,15 +83,17 @@
           panel.rename(friendPots);
           return panel.show();
         }
-        panel.rename(pots);
-        const use = room ? { [SWAP]: true, [BAND]: true, [HINT]: false, [NEXT]: true } : { [UNDO]: !over && (g.acts.length > 0 || g.held >= 0), [HINT]: !over, [NEXT]: over || game.sendable() >= 0 };
-        state.pads = hit.map((on, pad) => on ? 'hit' : pad in use ? use[pad] ? 'idle' : 'off' : room ? SLOT_PADS.includes(pad) ? 'idle' : 'off' : look(SLOT_PADS.indexOf(pad)));
-        B.draw(canvas, state);
+        panel.rename(now());
+        const toss = ducks.on, aiming = ducks.playing();
+        const use = toss ? { [UNDO]: false, [HINT]: false, [NEXT]: true } : room ? { [SWAP]: true, [BAND]: true, [HINT]: false, [NEXT]: true } : { [UNDO]: !over && (g.acts.length > 0 || g.held >= 0), [HINT]: !over, [NEXT]: over || game.sendable() >= 0 };
+        state.pads = hit.map((on, pad) => on ? 'hit' : pad in use ? use[pad] ? 'idle' : 'off' : room ? SLOT_PADS.includes(pad) ? 'idle' : 'off' : toss ? THROW.includes(pad) && aiming ? ducks.ready() ? 'hint' : 'idle' : 'off' : look(SLOT_PADS.indexOf(pad)));
+        B.draw(canvas, { ...state, pots: state.pots.map((_, i) => value(i)) });
+        for (const pad of THROW) panel.labels[pad].textContent = toss ? 'Throw' : SLOT_PADS.indexOf(pad) + 1;
         panel.labels[NEXT].textContent = !over && game.sendable() >= 0 ? 'Send' : 'Next';
         panel.labels[HINT].textContent = 'Hint';
         panel.labels[SWAP].textContent = room ? 'Swap' : 8;
         panel.labels[BAND].textContent = room ? 'Band' : 'Undo';
-        $('modes').textContent = `${room ? 'Pads are notes' : MODE_NAMES[state.switches[0]]}. ${soundFrom()}.`;
+        $('modes').textContent = `${toss ? 'Faders aim, P08 or P09 throws' : room ? 'Pads are notes' : MODE_NAMES[state.switches[0]]}. ${soundFrom()}.`;
         panel.show();
       });
     }
@@ -125,6 +130,7 @@
           if (n === SWAP) game.send('swap', 1); else if (n === BAND) game.send('band'); else if (note >= 0) game.send('keyDown', note, LENGTH);
           return;
         }
+        if (ducks.playing() && THROW.includes(n)) return ducks.fire();
         if (n === UNDO) return game.send('undo');
         if (n === HINT) return game.send('hint');
         if (n === NEXT) return game.send(over ? 'next' : 'send'); // send does nothing without a mixed load
@@ -137,6 +143,7 @@
         const was = fader, level = value(i);
         if (i === 6) fader = v;
         if (g.friend && i === 6 && was !== null && v !== was) v = v > was ? level + (1 - level) * (v - was) / (1 - was) : level * v / was;
+        if (i > 5 && !meet.takes(i, v, value(i))) return tell(`${now()[i].name}${now()[i].what || ''} stays at ${said(i)} until the fader gets there`);
         turn(i, v);
       },
       turnSwitch(i, at) {
@@ -162,6 +169,8 @@
         state.sounds = state.keys = false;
         sound.device(null);
         oled.connect(null);
+        meet.clear();
+        if (!on) felt.length = 0;
         const lost = state.on && !on;
         state.on = on;
         if (!on) hit.fill(false);
@@ -187,6 +196,15 @@
         sound.place(state.switches[1]);
       }
       visiting = g.friend;
+      draw();
+    });
+    // The faders of a real one aim from where they are, and wait for the tempo and the loops afterwards.
+    ducks.onChange(() => {
+      if (throwing !== ducks.on) {
+        throwing = ducks.on;
+        meet.clear();
+        if (!throwing) meet.loosen(); else if (state.on && (felt[6] ?? felt[7]) !== undefined) ducks.set((felt[6] ?? value(6)) * 127, (felt[7] ?? value(7)) * 127);
+      }
       draw();
     });
     new ResizeObserver(draw).observe(canvas);

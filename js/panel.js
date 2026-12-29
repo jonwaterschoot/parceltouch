@@ -4,6 +4,25 @@
   const PT = root.PT = root.PT || {};
   const make = (tag, props) => Object.assign(document.createElement(tag), props);
 
+  // For faders that had another use for a while: they are somewhere else than what they set, and take over only
+  // from the moment that they reach or pass it. felt: where they are.
+  PT.createMeet = function () {
+    const felt = [], loose = new Set();
+    return {
+      felt,
+      loosen() { for (const i of [6, 7]) if (felt[i] !== undefined) loose.add(i); },
+      clear() { loose.clear(); },
+      // Whether fader i, now at v, sets what is at the value to.
+      takes(i, v, to) {
+        const before = felt[i];
+        felt[i] = v;
+        if (loose.has(i) && Math.abs(v - to) > 0.03 && (before - to) * (v - to) > 0) return false;
+        loose.delete(i);
+        return true;
+      },
+    };
+  };
+
   // o.pots: 8 of { name, what }, S30 to S37. o.switches: what the left and right switch do, for screen readers.
   // o.value(i): where a pot is, from 0 to 1. o.said(i): the same in words.
   // o.pot(i, value), o.flip(i) and o.pad(n, on, force) are called when someone plays. force is 0 to 1, higher on a pad is harder.

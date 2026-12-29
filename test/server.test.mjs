@@ -24,7 +24,7 @@ function play(seed, before = () => {}) {
     while (!g.won) for (const [act, a, b] of solve(g.state, { limit: 2000 }) || solve(g.state, { mixed: true, limit: 2000 })) {
       if (act === 'move') { game.send('press', a); game.send('press', b); } else game.send('send');
     }
-    if (n < levels.length - 1) game.send('next');
+    if (n < levels.length - 1) { game.send('next'); game.send('next'); } // past the ducks
   });
   return game;
 }
@@ -121,27 +121,21 @@ globalThis.fetch = real;
 function hunt(seed, merged = 0, broken = 0) {
   const h = PT.createHunt(seed, merged), g = h.state;
   h.send('next');
-  while (g.phase === 'hunt') { h.send('beat'); if (g.out.length) h.send('hit', g.broken < broken ? g.out.find(c => c.place !== g.out.find(c => c.bug).place).place : g.out.find(c => c.bug).place); }
+  while (g.phase === 'hunt') { if (h.kind() === 'throw') { h.send('throw', ...h.best()); h.send('settle'); continue; } h.send('beat'); if (g.out.length) h.send('hit', g.broken < broken ? g.out.find(c => c.place !== g.out.find(c => c.bug).place).place : g.out.find(c => c.bug).place); }
   return { seed, merged, hits: g.hits, tempo: 100, real: false };
 }
 sql.exec('UPDATE players SET hidden = 0');
 r = await ask('/hunt', { ...ann, prs: [hunt(11), { ...hunt(12, 1), real: true }, hunt(13, 2, 3)], gifts: [] });
-assert.deepEqual([r.prs, r.bad, r.nerd.week], [3, 0, [{ name: 'Ann', prs: 3, points: 6 + 7 + 3 }]], JSON.stringify(r));
-r = await ask('/hunt', { ...ann, prs: [hunt(11), hunt(14), hunt(14)] }); assert.deepEqual([r.nerd.week[0].prs, r.nerd.week[0].points], [4, 22], 'a pull request counts once');
+assert.deepEqual([r.prs, r.bad, r.nerd.week], [3, 0, [{ name: 'Ann', prs: 3, points: 7 + 8 + 4 }]], JSON.stringify(r));
+r = await ask('/hunt', { ...ann, prs: [hunt(11), hunt(14), hunt(14)] }); assert.deepEqual([r.nerd.week[0].prs, r.nerd.week[0].points], [4, 26], 'a pull request counts once');
 const pr = hunt(15);
-// Rounds of the duck throw.
-function toss(seed, merged, level) {
-  const h = PT.createThrow(seed, merged, level === 3), g = h.state;
-  h.send('next');
-  while (g.phase === 'hunt') { h.send('throw', ...h.best()); h.send('settle'); }
-  return { level, seed, merged, throws: g.throws, real: false };
+// The ducks in it are checked too, and pull requests of older versions are refused.
+const at = pr.hits.findIndex(h => h.length === 3), other = (...h) => pr.hits.map((x, i) => i === at ? h : x), [when, aim, force] = pr.hits[at];
+assert(at === 4 && pr.hits.filter(h => h.length === 3).length === 4);
+for (const hits of [other(when, 127 - aim, 0), other(when + 1, aim, force), other(when, aim), other(when, aim, 128), other(when, 0), Array(301).fill([when, 1, 1]), 7]) {
+  r = await ask('/hunt', { ...ann, prs: [{ ...pr, hits }] }); assert(r.status === 200 && r.bad === 1, JSON.stringify(hits).slice(0, 80));
 }
-const duck = toss(31, 6, 2), cat = { key: 'd'.repeat(36), name: 'Dee' };
-r = await ask('/hunt', { ...cat, prs: [duck, toss(32, 12, 3)] }); assert.deepEqual([r.prs, r.bad, r.nerd.week.find(x => x.name === 'Dee').points], [2, 0, 16], JSON.stringify(r));
-for (const bad of [{ ...duck, seed: 33 }, { ...duck, level: 3 }, { ...duck, level: 4 }, { ...duck, merged: 4 }, { ...duck, throws: duck.throws.slice(1) }, { ...duck, throws: 7 }, { ...duck, throws: [7] }, { ...duck, throws: Array(301).fill([1, 1]) }, { ...pr, level: 2 }]) {
-  r = await ask('/hunt', { ...cat, prs: [bad] }); assert(r.status === 200 && r.bad === 1, JSON.stringify(bad).slice(0, 60));
-}
-assert.equal((await ask('/forget', { key: cat.key })).status, 200);
+r = await ask('/hunt', { ...ann, prs: [{ level: 2, seed: 31, merged: 6, throws: [[60, 60]], real: false }] }); assert.equal(r.bad, 1);
 for (const bad of [null, 7, {}, { ...pr, seed: 16 }, { ...pr, hits: pr.hits.slice(1) }, { ...pr, hits: [1, 2] }, { ...pr, hits: [[1e9, 0]] }, { ...pr, tempo: 1e9 }, { ...pr, tempo: '100' }, { ...pr, merged: -1 }]) {
   r = await ask('/hunt', { ...ann, prs: [bad] }); assert(r.status === 200 && r.bad === 1 && r.nerd.week[0].prs === 4, JSON.stringify(bad).slice(0, 60));
 }
@@ -156,7 +150,7 @@ sql.exec("UPDATE players SET hidden = 1 WHERE name = 'Bobby'");
 // The other titles have their own minute.
 posts.length = 0; globalThis.fetch = async (url, init) => { posts.push(JSON.parse(init.body.get('payload_json')).content); return { ok: true }; };
 for (const minute of [4, 5, 6, 7, 8]) await worker.scheduled({ scheduledTime: env.NOW + WEEK + minute * 6e4 }, env);
-assert.deepEqual(posts.map(t => t.split('. ')[0]), ['**Ann** is Nerd of the week: 22 points for 4 PRs', '**Ann** is Patron of the week: 20 cones to open source']);
+assert.deepEqual(posts.map(t => t.split('. ')[0]), ['**Ann** is Nerd of the week: 26 points for 4 PRs', '**Ann** is Patron of the week: 20 cones to open source']);
 assert.equal((await ask('/test', { webhook: env.DISCORD_WEBHOOK, title: 'nerd' })).status, 200); assert.equal((await ask('/test', { webhook: env.DISCORD_WEBHOOK, title: 'king' })).status, 400);
 globalThis.fetch = real;
 r = await ask('/forget', { key: ann.key }); assert(PT.TITLES.every(t => !r[t.id].all.length && !r[t.id].last));
