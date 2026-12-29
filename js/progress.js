@@ -1,0 +1,39 @@
+/* How far the player is, and about how long the rest takes. No browser calls and no clock:
+   the minutes come from the moves that are left, so they only go down when a load leaves. js/far.js shows them. */
+(function (root) {
+  const PT = root.PT = root.PT || {};
+  const MOVES = [12, 28, 24, 36, 31]; // per stage, the middle of what js/deal.js gives. The test checks them.
+  const MOVE = 0.1; // minutes per move, with time to look. A guess.
+  const HUNT = 2; // minutes for one pull request in the bug hunt, at its first tempo
+  const FILES = 5; // pull requests in a release, as in js/bugs.js
+
+  // Packed racks, vehicle loads or stops in a whole stage.
+  PT.loads = function (level) {
+    const R = PT.rules, s = R.create(level), all = s.slots.flatMap(x => x.items);
+    if (level.route) return s.route.length;
+    return level.vans ? s.slots.reduce((n, x) => n + (x.type === 'van' ? all.filter(p => R.kindOf(p) === x.only).length / x.cap : 0), 0) : all.length / level.height;
+  };
+  // Rounded up, and coarser when it is longer: a guess should look like one.
+  PT.minutes = function (m) {
+    if (m > 90) return `${Math.ceil(m / 30) / 2} hours`;
+    const n = m > 10 ? Math.ceil(m / 5) * 5 : Math.max(1, Math.ceil(m - 1e-9));
+    return `${n} min`;
+  };
+
+  // merged: pull requests in the bug hunt so far.
+  PT.progress = function (game, merged = 0) {
+    const g = game.state, kinds = PT.collection.kinds.length, whole = MOVES.reduce((a, b) => a + b) * MOVE;
+    const stages = game.levels.map((l, i) => {
+      const total = PT.loads(l), done = i < g.level || (i === g.level && g.won) ? total : i === g.level ? Math.min(total, g.state.done.length) : 0;
+      return { name: l.name, unit: l.route ? 'stop' : l.vans ? 'load' : 'rack', total, done, now: i === g.level && done < total, minutes: MOVES[i] * MOVE * (1 - done / total) };
+    });
+    const minutes = stages.reduce((n, s) => n + s.minutes, 0), have = Math.min(g.opened, kinds);
+    const rest = g.unwrapped ? kinds - have : kinds - have - 1; // orders after this one, until every instrument is there
+    return {
+      stages, minutes,
+      studio: { have, kinds, opened: g.opened, places: PT.collection.places.length, minutes: have === kinds ? 0 : (g.unwrapped ? 0 : minutes) + rest * whole },
+      hunt: { merged: merged % FILES, files: FILES, release: Math.floor(merged / FILES) + 1, minutes: HUNT },
+    };
+  };
+  PT.STAGE_MOVES = MOVES;
+})(globalThis);

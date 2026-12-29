@@ -18,7 +18,7 @@
   const intro = PT.createIntro(() => { seen = true; keep(); }, () => { game.send('room', 1); });
   const ranks = PT.createRanks(game, saved.ranks, () => keep());
   const transfer = PT.createTransfer(() => { ranks.key(); keep(); }, () => { closed = true; });
-  const menu = PT.createMenu(game, sound, keep, intro, ranks, transfer);
+  const menu = PT.createMenu(game, sound, keep, intro, ranks, transfer, PT.createFar(game));
   const input = PT.createInput(game, view, { menu: menu.open });
   const device = PT.createDevice(game, sound, view, input, PT.createOled(game));
   const midi = PT.createMidi(device, text => { for (const el of document.querySelectorAll('.midi')) el.textContent = text; });

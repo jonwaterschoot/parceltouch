@@ -4,6 +4,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+- Added **How far you are**: the button above the racks shows about how many minutes of sorting are left. It opens a summary of the stages, the instruments in your studio and the bug hunt, and is in the Menu too. The minutes come from the moves that are left. There is still no clock.
 - Changed full racks: the packed box leaves, and its rack is empty and free to use again. Before, a packed box kept its rack until the end of the stage. New orders start a little more mixed up in those stages to make up for the extra room. A game in progress goes on, with its packed racks free.
 - Changed **Menu**: it is now at the top right of every page and stays there, also in the studio. It starts with what you can play: **Play parcel sorting**, **Play standalone** and **Play bug hunt**. On a phone that replaces the switch in the header.
 - Added a Menu to the standalone page and the bug hunt, with **Install firmware** and the source.

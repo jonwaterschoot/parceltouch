@@ -16,13 +16,7 @@
     const slotEl = i => i === stock() ? $('stock') : $('slot' + i);
     const slotName = i => { const x = g.state.slots[i]; return x.type === 'van' ? 'the ' + A.vehicles[PT.KINDS[x.only]].name : x.type === 'route' ? 'the route' : x.type === 'stock' ? 'the stock' : `rack ${i + 1}`; };
     const unit = () => level().route ? 'stop' : level().vans ? 'load' : 'rack';
-    // Packed racks, vehicle loads or stops in the whole stage.
-    function total() {
-      const s = R.create(level());
-      if (level().route) return s.route.length;
-      const all = s.slots.flatMap(x => x.items);
-      return level().vans ? s.slots.reduce((n, x) => n + (x.type === 'van' ? all.filter(p => R.kindOf(p) === x.only).length / x.cap : 0), 0) : all.length / level().height;
-    }
+    const total = () => PT.loads(level());
     const sprites = {}; // drawing a sprite costs more than reusing its text, which counts on a phone
     const item = p => sprites[(g.level < 2) + '-' + p] ??= (g.level < 2 ? A.parcel : A.crate)(letter(p), R.labelOf(p));
 
