@@ -2,7 +2,7 @@
    Plays every stage to the end through the same commands as the browser, then plays badly on purpose. */
 const assert = require('node:assert');
 const path = require('node:path');
-for (const f of ['rules', 'solver', 'deal', 'levels', 'scales', 'collection', 'band', 'game', 'board']) require(path.join(__dirname, '..', 'js', f + '.js'));
+for (const f of ['rules', 'solver', 'deal', 'levels', 'scales', 'collection', 'progress', 'bugs', 'band', 'game', 'board']) require(path.join(__dirname, '..', 'js', f + '.js'));
 const { rules: R, levels, solve, createGame, KINDS } = globalThis.PT;
 let seed = 5;
 const rnd = n => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n;
@@ -316,6 +316,28 @@ console.log('ok  bankruptcy, no refunds, broken saves ignored');
 const { board } = globalThis.PT;
 board.middle.forEach(([x, y], n) => assert.equal(board.padAt(x, y), n, `pad ${n} is not where its label is`));
 console.log('ok  12 pads on the drawn Simple Touch');
+
+// How far you are: the minutes count sorting, so they only go down, and the moves behind them are those of the layouts.
+{
+  const { progress, minutes, STAGE_MOVES, FILES, deal, layout, random } = globalThis.PT;
+  levels.forEach((l, n) => {
+    const next = random(n + 1), all = Array.from({ length: 9 }, () => solve(R.create(layout(l, deal(l, next)))).length).sort((a, b) => a - b);
+    assert(Math.abs(all[4] - STAGE_MOVES[n]) <= STAGE_MOVES[n] * 0.2, `${l.name}: takes about ${all[4]} moves, STAGE_MOVES in js/progress.js says ${STAGE_MOVES[n]}`);
+  });
+  const x = createGame(levels, 3), s = x.state;
+  let left = progress(x).minutes;
+  const start = left;
+  x.on(() => { const now = progress(x).minutes; assert(now <= left + 1e-9, 'the minutes went up'); left = now; });
+  assert.equal(progress(x).stages[0].now, true);
+  while (!s.arrived) { x.send('auto'); while (s.auto) x.send('autoStep'); x.send('next'); }
+  assert.equal(left, 0);
+  assert.equal(progress(x).studio.have, 0);
+  x.send('next');
+  const p = progress(x, 7);
+  assert.deepEqual([p.studio.have, Math.round(p.studio.minutes / start), p.hunt.merged, p.hunt.release, p.hunt.files], [1, 5, 2, 2, FILES.length]);
+  assert.deepEqual([minutes(0.2), minutes(7.1), minutes(11), minutes(80), minutes(100)], ['1 min', '8 min', '15 min', '80 min', '2 hours']);
+}
+console.log('ok  how far you are');
 
 // The playground: every stage is open, starts fresh, comes back with other parcels, and has no studio.
 {

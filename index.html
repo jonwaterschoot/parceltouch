@@ -19,7 +19,7 @@
     <nav id="levels" aria-label="Stages"></nav>
     <button id="door" data-cmd="home" aria-label="Studio" title="Studio" aria-pressed="false"><i></i></button><span id="courier" aria-hidden="true"></span>
   </div>
-  <div class="over"><h2 id="order"></h2><div id="rooms" class="pick" role="group" aria-label="Studio" hidden><button data-cmd="room" data-slot="0">My studio</button><button data-cmd="room" data-slot="1">Friend's studio</button></div></div>
+  <div class="over"><h2 id="order"></h2><button id="far" aria-haspopup="dialog"></button><div id="rooms" class="pick" role="group" aria-label="Studio" hidden><button data-cmd="room" data-slot="0">My studio</button><button data-cmd="room" data-slot="1">Friend's studio</button></div></div>
   <div id="floor" data-mode="">
     <div id="goals" role="group" aria-label="Destinations"></div>
     <div id="racks" role="group" aria-label="Racks"></div>
@@ -79,6 +79,7 @@
   <div class="sheet">
     <div class="bar"><h2 id="menuTitle">Menu</h2><span id="purse"></span><button id="close" aria-label="Close">Close</button></div>
     <nav class="places" aria-label="Pages"></nav>
+    <button id="openFar">How far you are</button>
     <button id="visit">Visit your studio</button>
     <button id="visitFriend">Visit your friend's studio <kbd>F</kbd></button>
     <button id="openRanks" hidden>Leaderboard</button>
@@ -98,6 +99,23 @@
     <small class="fileNote">One file with your runs and your nickname, to go on in another browser. Whoever has it can play under your name.</small>
     <button id="reset">Reset full game</button>
     <div id="sure" role="group" aria-label="Reset full game" hidden><p>Erase all stages, cones, scales, your best score and the studio?</p><button id="erase">Erase all</button><button id="keep">Keep playing</button></div>
+  </div>
+</dialog>
+<dialog id="progress" aria-labelledby="farTitle">
+  <div class="sheet">
+    <div class="bar"><h2 id="farTitle">How far you are</h2><button id="farClose" aria-label="Close">Close</button></div>
+    <h3>Your order</h3>
+    <p id="farOrder"></p>
+    <ol id="farStages"></ol>
+    <small>There is no clock. The minutes are a guess, so take as long as you like.</small>
+    <h3>Your studio</h3>
+    <div id="farKinds" aria-hidden="true"></div>
+    <p id="farStudio"></p>
+    <small id="farBest"></small>
+    <div id="farHunt" class="sheet-part"><h3>Bug hunt</h3>
+      <div id="farFiles" aria-hidden="true"></div>
+      <p id="farBugs"></p>
+      <a class="install" id="farPlay"></a></div>
   </div>
 </dialog>
 <footer>
@@ -122,6 +140,7 @@
 <script src="js/score.js"></script>
 <script src="js/scales.js"></script>
 <script src="js/collection.js"></script>
+<script src="js/progress.js"></script>
 <script src="js/band.js"></script>
 <script src="js/game.js"></script>
 <script src="js/art.js"></script>
@@ -141,6 +160,7 @@
 <script src="js/card.js"></script>
 <script src="js/ranks.js"></script>
 <script src="js/transfer.js"></script>
+<script src="js/far.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/main.js"></script>
 </body></html>

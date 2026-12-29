@@ -10,6 +10,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added wind to the duck throw as a third level, after ten pull requests. A windsock, clouds and specks show how strong it is.
 - Added a choice of level before each round of the bug hunt, once a second one is open. All levels fill the same pull requests, and count for Nerd of the week.
 - Added a filter and grit over everything to the sound engine, also over the loops and the echo.
+- Added **How far you are**: the button above the racks shows about how many minutes of sorting are left. It opens a summary of the stages, the instruments in your studio and the bug hunt, and is in the Menu too. The minutes come from the moves that are left. There is still no clock.
 - Added stacking packed boxes: move a packed box onto another one, and its rack is free to use again. A rack holds two boxes, of any kind. Before, a packed box kept its rack until the end of the stage. A game in progress goes on.
 - Changed **Menu**: it is now at the top right of every page and stays there, also in the studio. It starts with what you can play: **Play parcel sorting**, **Play standalone** and **Play bug hunt**. On a phone that replaces the switch in the header.
 - Changed the header: it is as wide as the page, with the Simple Touch below it, and its buttons stay in the same place when you switch between Game, Standalone and Bug hunt. `M` opens the Menu on all three.
