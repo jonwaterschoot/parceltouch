@@ -42,6 +42,7 @@
   function sorting(canvas, n) {
     const l = PT.levels[n], small = n > 1, path = PT.solve(R.create(l)), letter = p => PT.KINDS[R.kindOf(p)];
     const art = p => picture(small + '-' + p, () => (small ? A.crate : A.parcel)(letter(p), R.labelOf(p)));
+    const pack = b => picture(`${small}-box-${b.kind}-${b.label}`, () => A.pack(PT.KINDS[b.kind], b.label, true, small)), BOX = 72, lift = small ? 52 : 66; // lift: what a packed box adds to a stack
     const [w, h] = small ? [40, 36] : [40, 54], high = small ? 30 : 48; // high: what a parcel adds to a stack
     const first = R.create(l), racks = first.slots.filter(x => x.type === 'rack').length, goals = first.slots.length - 1 - racks;
     const tall = l.height * high + (h - high) + 6, head = goals ? 56 : 0;
@@ -49,32 +50,36 @@
     Object.assign(canvas, { width: W, height: H });
     const left = i => Math.round((W - racks * 50) / 2 + i * 50 + 5), floor = goals ? H - 14 : Math.round((H + tall) / 2);
     const goal = i => (W - goals * 66) / 2 + (i - racks) * 66 + 7;
-    first.slots.flatMap(x => x.items).forEach(art); // load all of them now
+    first.slots.flatMap(x => x.items).forEach(p => { art(p); if (first.packs) pack({ kind: R.kindOf(p), label: R.labelOf(p) }); }); // load all of them now
     for (const v of l.vans || []) picture('v' + v.kind, () => A.vehicle(v.kind));
     const house = (p, next) => picture(`h${next}-${p}`, () => A.house(letter(p), R.labelOf(p), next));
     if (l.route) first.route.forEach(p => { house(p, true); house(p, false); });
     let s = first, at = 0, hop = null;
-    // Where the top parcel of a slot is, or where the next one will land with more = 1.
+    // Where the top parcel or box of a slot is, or where the next one will land with more = 1.
     const spot = (s, i, more = 0) => s.slots[i].type === 'rack' ? [left(i), floor - 4 - h - (s.slots[i].items.length - 1 + more) * high] : s.slots[i].type === 'van' ? [goal(i) + 6, 12] : [14, 12];
+    const boxAt = (i, k) => [left(i), floor - 4 - BOX - k * lift];
     function draw() {
       const x = canvas.getContext('2d');
       x.imageSmoothingEnabled = false;
       x.fillStyle = C.d; x.fillRect(0, 0, W, H);
       s.slots.forEach((slot, i) => {
         if (slot.type === 'rack') {
-          box(x, left(i) - 4, floor - tall, 48, tall, 'o');
-          slot.items.forEach((p, k) => { if (!hop || hop.to !== i || k < slot.items.length - 1) put(x, art(p), left(i), floor - 4 - h - k * high, w, h); });
+          box(x, left(i) - 4, floor - tall, 48, tall, slot.boxes.length && !(hop?.to === i && !hop.box) ? 'g' : 'o');
+          const { items, boxes } = hop?.to === i ? hop.before : slot; // as it was, until the hop lands
+          items.forEach((p, k) => put(x, art(p), left(i), floor - 4 - h - k * high, w, h));
+          boxes.forEach((b, k) => put(x, pack(b), ...boxAt(i, k), w, BOX));
         } else if (slot.type === 'van') {
           put(x, picture('v' + PT.KINDS[slot.only], () => A.vehicle(PT.KINDS[slot.only])), goal(i), 12, 52, 26);
           for (let k = 0; k < slot.cap; k++) { x.fillStyle = C[slot.items[k] === undefined ? 'm' : 'l']; x.fillRect(goal(i) + 8 + k * 13, 42, 10, 6); }
         } else if (slot.type === 'route') s.route.slice(s.at, s.at + Math.floor((W - 16) / 54)).forEach((p, k) => put(x, house(p, !k), 10 + k * 54, 4));
       });
-      if (hop) put(x, art(hop.parcel), hop.a[0] + (hop.b[0] - hop.a[0]) * hop.t, hop.a[1] + (hop.b[1] - hop.a[1]) * hop.t - Math.sin(hop.t * Math.PI) * 26, w, h);
+      if (hop) put(x, hop.box ? pack(hop.box) : art(hop.parcel), hop.a[0] + (hop.b[0] - hop.a[0]) * hop.t, hop.a[1] + (hop.b[1] - hop.a[1]) * hop.t - Math.sin(hop.t * Math.PI) * 26, w, hop.box ? BOX : h);
     }
     return { draw, size: `about ${path.length} moves`, step() {
       if (at === path.length) { s = R.create(l); at = 0; return draw(); }
-      const [, from, to] = path[at++], a = spot(s, from), b = spot(s, to, 1);
-      hop = { to, a, b, t: 0, parcel: s.slots[from].items.at(-1) };
+      const [, from, to] = path[at++], box = R.hasBox(s, from) && s.slots[from].boxes[0];
+      const [a, b] = box ? [boxAt(from, 0), boxAt(to, 1)] : [spot(s, from), spot(s, to, 1)];
+      hop = { to, a, b, t: 0, box, parcel: s.slots[from].items.at(-1), before: R.clone(s).slots[to] };
       R.move(s, from, to);
       const timer = setInterval(() => { hop.t += 0.17; if (hop.t >= 1) { hop = null; clearInterval(timer); } draw(); }, 50);
     } };
