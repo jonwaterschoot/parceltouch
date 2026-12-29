@@ -1,4 +1,4 @@
-/* The creatures of the bug hunt as SVG text, and as a list of rectangles for a canvas. Uses the heads of js/art.js. */
+/* The creatures of the bug hunt as SVG text for js/hunt.js and the playground, and as a list of rectangles for a canvas. Uses the heads of js/art.js. */
 {
   const PT = globalThis.PT;
   // A creature, 20 by 22: antennae, a head of the game, six legs or five.

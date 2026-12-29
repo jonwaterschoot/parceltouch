@@ -71,4 +71,15 @@ const d = createThrow(9, 7), heard = []; d.on(e => heard.push(e.type)); d.send('
 for (let i = 0; i < 300 && d.state.phase === 'hunt'; i++) { d.send('beat'); d.send('throw', 1, 1); d.send('settle'); }
 assert.deepEqual([d.state.phase, d.state.throws.length, d.state.broken, d.state.firsts], ['ready', 12, 0, 12]);
 d.send('next'); assert(heard.includes('donated') && !heard.includes('merged') && d.state.points === 0 && d.state.merged === 8);
+// A round for the playground never counts.
+for (const windy of [false, true]) {
+  const p = createThrow(9, windy ? 12 : 7, windy, true), types = []; p.on(e => types.push(e.type));
+  p.send('hire'); assert.equal(p.state.phase, 'issue', 'no developer in the playground');
+  for (let round = 0; round < 3; round++) {
+    p.send('next');
+    while (p.state.phase === 'hunt') { p.send('throw', ...p.best()); p.send('settle'); }
+    p.send('next'); assert.deepEqual([p.state.phase, p.state.release, p.state.throws.length], ['issue', windy ? 2 : 1, 0]);
+  }
+  assert(p.state.points === 0 && !types.includes('merged') && !types.includes('donated'));
+}
 console.log(`Duck throw: ${rounds} rounds, ${Math.round(ducks / rounds)} ducks each on average.`);

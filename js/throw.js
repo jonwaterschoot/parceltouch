@@ -81,7 +81,8 @@
   PT.levelsOpen = merged => Math.min(LEVELS, 1 + Math.floor(merged / OPENS));
 
   // seed: a whole number, not 0. merged: how many PRs came before, which picks the file and the release. windy: level 3.
-  PT.createThrow = function (seed, merged = 0, windy = false) {
+  // trial: a round for the playground. It fills no PR, gives no points and never ends with merged.
+  PT.createThrow = function (seed, merged = 0, windy = false, trial = false) {
     const listeners = [];
     // out: the creatures in view, each with its place and the boxes under it. due: the bug is gone, and the next view waits for settle.
     // tries: ducks thrown in this view. firsts: bugs hit with the first duck. guide: ticks of the guide line.
@@ -155,11 +156,12 @@
       },
       beat() { if (g.hired && g.phase === 'hunt' && !g.paused && !g.due && ++looked >= LOOK) toss(...best); },
       // Start the round with a developer. Whoever calls this has seen to the pay.
-      hire() { if (g.phase === 'issue') { g.hired = true; commands.next(); } },
+      hire() { if (g.phase === 'issue' && !trial) { g.hired = true; commands.next(); } },
       // Start the round, submit the PR, or open the next issue.
       next() {
         if (g.paused) return commands.pause();
         if (g.phase === 'issue') { g.phase = 'hunt'; show(); return emit('start'); }
+        if (g.phase === 'ready' && trial) { begin(random(), g.release * PT.FILES.length + random() % PT.FILES.length); return emit('issue'); }
         if (g.phase === 'ready') {
           if (g.hired) { g.phase = 'merged'; g.merged++; return emit('donated'); }
           const { real, points } = result();
