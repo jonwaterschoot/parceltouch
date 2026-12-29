@@ -11,11 +11,13 @@ import '../js/deal.js';
 import '../js/levels.js';
 import '../js/score.js';
 import '../js/bugs.js';
+import '../js/throw.js';
 import '../js/card.js';
 
 const PT = globalThis.PT;
 const ORIGINS = ['https://jonwaterschoot.github.io', 'http://localhost:8080'];
 const DAY = 864e5, ROWS = 20, ORDERS_A_DAY = 40, MOST_BYTES = 200000;
+const MOST_THROWS = 300; // ducks in one round
 const MOST_PRS = 10, HIRE = 4; // pull requests in one post, and the cones for one donated round: PT.HIRE in js/game.js
 const ALL = 0; // the week number of the all-time totals
 
@@ -88,10 +90,16 @@ async function addOrder(db, now, { key, name, deals, log }) {
   return { score };
 }
 
-// Points for a pull request, or 0 when its hits do not fill it. The tempo and the real Simple Touch are what the browser says.
+// Points for a pull request, or 0 when its hits or throws do not fill it. The tempo and the real Simple Touch are what the browser says.
 function pointsOf(pr) {
   const whole = (n, from, to) => Number.isInteger(n) && n >= from && n <= to;
-  if (!pr || !whole(pr.seed, 1, 0xffffffff) || !whole(pr.merged, 0, 1e6) || !whole(pr.tempo, 40, 200)) return 0;
+  if (!pr || !whole(pr.seed, 1, 0xffffffff) || !whole(pr.merged, 0, 1e6)) return 0;
+  if (pr.level) { // the duck throw
+    if (!whole(pr.level, 2, 3) || !Array.isArray(pr.throws) || pr.throws.length > MOST_THROWS || !pr.throws.every(Array.isArray)) return 0;
+    const done = PT.replayThrow(pr.seed, pr.merged, pr.throws, pr.level);
+    return done ? PT.throwPoints(done.firsts, pr.real === true, done.broken) : 0;
+  }
+  if (!whole(pr.tempo, 40, 200)) return 0;
   if (!Array.isArray(pr.hits) || pr.hits.length > 100 || !pr.hits.every(Array.isArray)) return 0;
   const done = PT.replayHunt(pr.seed, pr.merged, pr.hits);
   return done ? PT.huntPoints(pr.tempo, pr.real === true, done.broken) : 0;

@@ -111,6 +111,30 @@ for (let key = 0; key < 48; key++) for (const octave of [0, 1, 2]) {
   e.x.message(0xd0, 16, 0); e.run(0.5);
   check(e.run(0.5).peak < 0.002, 'a loop goes on after its key is let go');
 }
+// The filter and the grit over everything: strong at the ends, open in the middle, and off again with a game.
+{
+  const [FILTER, DIRT] = [37, 38];
+  function loops(knobs, sweep) {
+    const e = start(), out = new Float32Array(384000);
+    e.say(42, 15);
+    for (const [k, v] of knobs) e.say(k, v);
+    let peak = 0;
+    for (let i = 0; i < 3000; i++) {
+      if (sweep) e.say(sweep, i * 5 % 128);
+      out.set(new Float32Array(e.x.memory.buffer, e.x.process(128), 128), i * 128);
+    }
+    let power = 0, slope = 0;
+    out.forEach((v, i) => { power += v * v; peak = Math.max(peak, Math.abs(v)); if (i) slope += (v - out[i - 1]) ** 2; });
+    return { out, power, bright: Math.sqrt(slope / power), peak };
+  }
+  const plain = loops([]), dull = loops([[FILTER, 0]]), thin = loops([[FILTER, 127]]), dirty = loops([[DIRT, 127]]), both = loops([[FILTER, 127], [DIRT, 127]]);
+  check(dull.bright < plain.bright * 0.7 && thin.bright > plain.bright * 1.5, `filter on the loops: ${dull.bright.toFixed(4)}, ${plain.bright.toFixed(4)}, ${thin.bright.toFixed(4)}`);
+  check(dirty.bright > plain.bright * 2 && dirty.power / plain.power > 0.3 && dirty.power / plain.power < 6, `grit on the loops: ${dirty.bright.toFixed(4)}, power ${(dirty.power / plain.power).toFixed(2)}`);
+  check(loops([[FILTER, 64], [DIRT, 0]]).out.every((v, i) => v === plain.out[i]), 'the filter in the middle changes the sound');
+  check(loops([[FILTER, 0], [DIRT, 127], [40, 3]]).out.every((v, i) => v === plain.out[i]), 'filter and grit stay on after a game takes over');
+  for (const r of [dull, thin, dirty, both, loops([], FILTER), loops([[FILTER, 0]], DIRT)]) check(Number.isFinite(r.power) && r.peak > 0.01 && r.peak <= 1, `filter and grit: peak ${r.peak.toFixed(2)}`);
+  for (const rate of [22050, 192000]) for (const v of [0, 127]) { const e = start(rate); e.say(42, 15); e.say(FILTER, v); e.say(DIRT, 127); good(e.run(4), `filter ${v} at ${rate} Hz`); }
+}
 // Sound from outside: silent until it is asked for, through the knobs, tuned by the keys, and off again with a game.
 {
   const [BRIGHT, LONG, DRIFT, GRIT, INPUT, EXCITE] = [30, 31, 32, 33, 34, 35];

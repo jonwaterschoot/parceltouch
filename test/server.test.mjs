@@ -129,6 +129,19 @@ r = await ask('/hunt', { ...ann, prs: [hunt(11), { ...hunt(12, 1), real: true },
 assert.deepEqual([r.prs, r.bad, r.nerd.week], [3, 0, [{ name: 'Ann', prs: 3, points: 6 + 7 + 3 }]], JSON.stringify(r));
 r = await ask('/hunt', { ...ann, prs: [hunt(11), hunt(14), hunt(14)] }); assert.deepEqual([r.nerd.week[0].prs, r.nerd.week[0].points], [4, 22], 'a pull request counts once');
 const pr = hunt(15);
+// Rounds of the duck throw.
+function toss(seed, merged, level) {
+  const h = PT.createThrow(seed, merged, level === 3), g = h.state;
+  h.send('next');
+  while (g.phase === 'hunt') { h.send('throw', ...h.best()); h.send('settle'); }
+  return { level, seed, merged, throws: g.throws, real: false };
+}
+const duck = toss(31, 6, 2), cat = { key: 'd'.repeat(36), name: 'Dee' };
+r = await ask('/hunt', { ...cat, prs: [duck, toss(32, 12, 3)] }); assert.deepEqual([r.prs, r.bad, r.nerd.week.find(x => x.name === 'Dee').points], [2, 0, 16], JSON.stringify(r));
+for (const bad of [{ ...duck, seed: 33 }, { ...duck, level: 3 }, { ...duck, level: 4 }, { ...duck, merged: 4 }, { ...duck, throws: duck.throws.slice(1) }, { ...duck, throws: 7 }, { ...duck, throws: [7] }, { ...duck, throws: Array(301).fill([1, 1]) }, { ...pr, level: 2 }]) {
+  r = await ask('/hunt', { ...cat, prs: [bad] }); assert(r.status === 200 && r.bad === 1, JSON.stringify(bad).slice(0, 60));
+}
+assert.equal((await ask('/forget', { key: cat.key })).status, 200);
 for (const bad of [null, 7, {}, { ...pr, seed: 16 }, { ...pr, hits: pr.hits.slice(1) }, { ...pr, hits: [1, 2] }, { ...pr, hits: [[1e9, 0]] }, { ...pr, tempo: 1e9 }, { ...pr, tempo: '100' }, { ...pr, merged: -1 }]) {
   r = await ask('/hunt', { ...ann, prs: [bad] }); assert(r.status === 200 && r.bad === 1 && r.nerd.week[0].prs === 4, JSON.stringify(bad).slice(0, 60));
 }

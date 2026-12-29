@@ -6,7 +6,7 @@
   const $ = id => document.getElementById(id);
   PT.BOARD = 'https://parceltouch.jonwtr.workers.dev';
   if (location.hostname === 'localhost') PT.BOARD = 'http://localhost:8787'; // npm run board
-  const AT_ONCE = 10; // pull requests in one post, as the server takes them
+  const AT_ONCE = 10, THROWS = 2; // pull requests in one post, as the server takes them, and how many of the duck throw: those take longer to check
 
   // Who you are on the leaderboard. Its own entry in the browser, because both pages use it, also at the same time:
   // so it is read again before every use.
@@ -152,7 +152,7 @@
     async function sendHunt(name) {
       let text = '', bad = 0, done = 0;
       for (let turn = 0; turn < 6; turn++) {
-        const { key, prs, gifts } = me.read(), some = prs.slice(0, AT_ONCE);
+        const { key, prs, gifts } = me.read(), some = prs.slice(0, AT_ONCE).filter((p, i, all) => !p.level || all.slice(0, i).filter(q => q.level).length < THROWS);
         if (!some.length && (turn || !gifts.length)) break;
         const x = await ask('/hunt', { key, name, prs: some, gifts });
         if (x.error) return problem(x);

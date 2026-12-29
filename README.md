@@ -8,7 +8,7 @@ I'm Jon, aka **jonwtr** on socials and on Discord. ParcelTouch is my own communi
 
 Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. On an Android phone, the button with four corners at the top hides the browser's bars. **Standalone** at the top swaps the game for a [playable Simple Touch](#standalone-in-the-browser). The pixel fonts load from Google Fonts and fall back to a monospace font offline.
 
-Curious about one level? The [playground](https://jonwaterschoot.github.io/parceltouch/playground.html) has every parcel stage and every part of the bug hunt to play by itself. Nothing there counts, and your own game stays as it is.
+Curious about one level? The [playground](https://jonwaterschoot.github.io/parceltouch/playground.html) has every parcel stage, every part of the bug hunt and the duck throw to play by itself. Nothing there counts, and your own game stays as it is.
 
 Only here for the instruments? Go straight to [your friend's studio](https://jonwaterschoot.github.io/parceltouch/#friend). It has them all.
 
@@ -337,8 +337,9 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/sound.js` | Tells the engine what happens in the game |
 | `js/engine-wasm.js` | The engine for the browser, built from `engine/`. Do not edit |
 | `playground.html`, `playground.css`, `js/playground.js` | The playground: a room with every small level, to play one without the rest |
+| `bugs.html`, `bugs.css`, `js/bugs.js`, `js/hunt.js` | The bug hunt: page, rules of the first level, and its drawing and controls |
+| `js/throw.js`, `js/yard.js` | The duck throw, level 2 and 3 of the bug hunt: rules, and its drawing |
 | `js/critters.js` | Draws the creatures of the bug hunt |
-| `bugs.html`, `bugs.css`, `js/bugs.js`, `js/hunt.js` | The bug hunt, a first version: page, rules, and its drawing and controls |
 | `js/oled.js` | Tells the optional OLED of a Simple Touch what to show, and reads its screen for the standalone page |
 | `js/board.js`, `js/panel.js` | Picture of the Simple Touch, and how you touch it. Used by both pages |
 | `js/device.js`, `js/midi.js` | What its controls do in the game, USB MIDI |

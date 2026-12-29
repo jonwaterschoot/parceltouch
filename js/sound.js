@@ -6,7 +6,7 @@
   const PT = root.PT = root.PT || {};
   const CONTROL = 0xb0, SCALE = 0xc0, TEMPO = 0xe0, KEY = 0x90, HOLD = 0xd0, LENGTH = 0xa0;
   const ECHO = 20, TONE = 21, LOOPS = 27, PARTS = 40, FADE = 41, SONG = 42, BAR = 43, PICK = 50, PLACE = 51, LISTEN = 52, CUE = 53, TRY = 54, UNWRAP = 55, JAM = 56, RIFF = 57;
-  const BRIGHT = 30, LONG = 31, DRIFT = 32, GRIT = 33, LINE_IN = 34, EXCITE = 35, VOLUME = 36;
+  const BRIGHT = 30, LONG = 31, DRIFT = 32, GRIT = 33, LINE_IN = 34, EXCITE = 35, VOLUME = 36, FILTER = 37, DIRT = 38;
   const CUES = ['back', 'nothing', 'wrong', 'push', 'throwOut', 'send', 'packed', 'bankrupt', 'scale', 'arrived', 'visit', 'leave'];
   const RESIDENTS = 1 | 4; // the tree and the brain live in the studio, so their loops carry the band
   const TAPS = 1, SONGS = 2, INPUT = 4;
@@ -138,14 +138,14 @@
         if (!to || want[i] === parts[i]) return;
         to([CONTROL, PARTS, want[i]]); // sets the knobs of the friend's studio back
         parts[i] = want[i];
-        if (guest) Object.keys(PT.KNOBS).forEach(name => turn(name, to));
+        if (guest) Object.keys(game.state.knobs).forEach(name => turn(name, to));
       });
     }
     // One knob of the friend's studio.
     function turn(name, to) {
       if (to === there && !keys) return;
-      const v = game.state.knobs[name], a = { echo: ECHO, tone: BRIGHT, length: LONG, drift: DRIFT, grit: GRIT, volume: VOLUME, input: LINE_IN, exciter: EXCITE }[name];
-      to([CONTROL, a, ['echo', 'tone', 'length'].includes(name) ? knob(v) : Math.round(v * 127)]);
+      const v = game.state.knobs[name], a = { echo: ECHO, tone: BRIGHT, length: LONG, drift: DRIFT, grit: GRIT, volume: VOLUME, input: LINE_IN, exciter: EXCITE, filter: FILTER, dirt: DIRT }[name];
+      to([CONTROL, a, ['echo', 'tone', 'length', 'filter'].includes(name) ? knob(v) : Math.round(v * 127)]);
       if (name === 'volume' && to === here) loud?.gain.setTargetAtTime(v * (1.5 - 0.5 * v), ac.currentTime, 0.01); // as in firmware/sound.cpp
     }
     // In or out of the friend's studio. The game gets its own tones and echo back.

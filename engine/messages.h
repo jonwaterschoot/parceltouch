@@ -33,6 +33,9 @@ enum Msg : uint8_t {
 
     // Volume of the Simple Touch in the friend's studio. Firmware only: the browser has its own, and the engine ignores it.
     kVolume = 36,
+    // Over everything, also the loops and the echo. For the aim in the bug hunt. kParts sets them back.
+    kFilter = 37, // 64 is open. Lower: a low-pass closes. Higher: a high-pass takes the bass away. Both with resonance
+    kDirt   = 38, // as kGrit
 
     kParts = 40, // which parts sound here, see Part. The rest stays silent
     kFade  = 41, // the running loops fade out, value in tenths of a second

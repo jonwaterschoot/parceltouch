@@ -62,3 +62,13 @@ assert.equal(screen.kShowStock, 1);
 oled.connect(null); sent = 0; game.send('undo');
 assert.equal(sent, 0, 'nothing is sent without a Simple Touch');
 console.log(`ok  the OLED follows the game through all stages, at most ${most} messages per tap`);
+
+// The bug hunt: its own screens, only on firmware that has them.
+{
+  const seen = {}, hunting = createGame(levels), o = createOled(hunting);
+  for (const [version, mode, state] of [[3, 'hunt', 0], [4, 'hunt', 6], [4, 'throw', 7], [4, undefined, 0]]) {
+    hunting.state.hunt = mode;
+    o.connect(([, a, b]) => { seen[a] = b; }, version);
+    assert.equal(seen[79], state, `firmware ${version}, ${mode}`);
+  }
+}

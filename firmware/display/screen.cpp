@@ -23,6 +23,8 @@ static const char* const kLeftNames[] = { "Pads play", "Pads push over", "Pads l
 static const char* const kRightNames[] = { "Sound: device", "Taps here, loops PC", "Sound: computer" };
 // Without a game.
 static const char* const kAlonePotNames[] = { "Echo", "Tone", "Length", "Drift", "Grit", "Scale", "Level", "Tempo" }; // Level only in the friend's studio
+static const char* const kHuntPotNames[] = { "Echo", "Tone", "Length", "Drift", "Grit", "Scale", "Tempo", "Loops" };
+static const char* const kThrowNames[] = { "Aim", "Force" }; // the faders
 static const char* const kFaderNames[] = { "Volume", "Input", "Exciter" };
 static const char* const kOctaveNames[] = { "Octave: low", "Octave: middle", "Octave: high" };
 static const char* const kModeNames[] = { "Room", "Play", "Arp" };
@@ -78,11 +80,22 @@ void Screen::_top(Oled& o, uint32_t now) {
         return;
     }
     if (_moved != kNothing) {
-        const bool sorting = _game && _state != kFriend;
+        const bool sorting = _game && _state != kFriend, hunt = _game && _state >= kHunt;
+        if (_state == kThrow && _game && _moved >= 6 && _moved < 8) { // the aim is 0 when it goes straight up
+            const bool aim = _moved == 6;
+            const int off = aim ? (_value < 64 ? 63 - _value : _value - 64) : _value;
+            char* end = text;
+            if (aim && off) { *end++ = _value < 64 ? 'L' : 'R'; *end++ = ' '; }
+            Number(end, aim ? (off * 100 + 31) / 63 : (off * 100 + 63) / 127);
+            o.Text(0, 0, kThrowNames[_moved - 6]);
+            o.Text(Right(text), 0, text);
+            return;
+        }
+        if (hunt && _moved == kLeft) return;
         if (_moved == kLeft) { o.Text(0, 0, (sorting ? kLeftNames : kOctaveNames)[_value]); return; }
         if (_moved == kRight) { o.Text(0, 0, (sorting ? kRightNames : kModeNames)[_value]); return; }
         if (_moved == 5) { o.Text(0, 0, kScaleNames[std::min<uint8_t>(_scale, 6)]); return; }
-        o.Text(0, 0, (sorting ? kPotNames : kAlonePotNames)[_moved]);
+        o.Text(0, 0, (hunt ? kHuntPotNames : sorting ? kPotNames : kAlonePotNames)[_moved]);
         Number(text, _moved == (sorting ? 6 : 7) ? _tempo : (_value * 100 + 63) / 127);
         o.Text(Right(text), 0, text);
         return;
@@ -104,6 +117,7 @@ void Screen::_top(Oled& o, uint32_t now) {
         return;
     }
     if (_state == kStudio || _state == kFriend) { o.Text(0, 0, "Studio: tap a pad"); return; }
+    if (_state == kHunt || _state == kThrow) { o.Text(0, 0, _state == kHunt ? "Bug hunt" : "Duck throw"); return; }
     if (_state == kBankrupt) { o.Text(0, 0, "Bankrupt. P11: again"); return; }
     if (_state == kAtDoor) { o.Text(0, 0, "Knock knock. P11"); return; }
     // The stage on the left, cones and days on the right. The sign is a small version of CONE in js/art.js.

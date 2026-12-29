@@ -26,7 +26,7 @@ Every Monday from 00:05 to 00:07 UTC the three titles appear there, each with a 
 - The game sends the layouts and actions of an order. The server plays it again with the same rules, and adds up the result itself.
 - Parcels in clean loads count, from before the creatures took over. The order must end with a profit: cones earned minus cones thrown out. Scales do not count as a loss.
 - Employee of the week has the most parcels of the past week. A tie goes to more profit, then to fewer days late.
-- Nerd of the week has the most points in the bug hunt. The server plays each pull request again and counts the features hit by mistake itself. The tempo and playing on a real Simple Touch are what the browser says: a replay cannot prove them.
+- Nerd of the week has the most points in the bug hunt. The server plays each pull request again, and counts the features hit by mistake and the bugs hit with the first duck itself. The tempo and playing on a real Simple Touch are what the browser says: a replay cannot prove them.
 - Patron of the week donated the most cones, 4 for each round by a hired developer. A round that plays itself cannot be checked, so donations only count up to the profit of the orders that this player submitted. The rest waits in the browser.
 - An order or pull request counts once, and at most 40 of each a day per player.
 - Someone who writes a program to solve orders can still get on the list. The rules cannot tell a program from a person.

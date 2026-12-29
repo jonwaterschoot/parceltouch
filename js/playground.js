@@ -1,6 +1,6 @@
 /* The playground: a cabinet for every small level. Its screen shows the level being played, and a tap opens it.
    LEVELS is the only list. A level opens a page with ?play= and its number, see PT.trial in js/places.js.
-   The screens play by the real rules: the parcels follow the solver, the bug hunt is a real hunt. */
+   The screens play by the real rules: the parcels follow the solver, the bug hunt and the duck throw are real rounds. */
 {
   const PT = globalThis.PT, R = PT.rules, A = PT.art, C = A.colours, B = PT.board;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9,6 +9,7 @@
 
   const parcels = n => ({ url: `index.html?play=${n + 1}`, name: PT.levels[n].name, screen: c => sorting(c, n) });
   const bugs = (n, name) => ({ url: `bugs.html?play=${n + 1}`, name, size: `${PT.BUGS[n]} bugs`, screen: c => hunting(c, n) });
+  const ducks = (n, name) => ({ url: `bugs.html?play=${PT.BUGS.length + n + 1}`, name, size: `${PT.THROW.BUGS.reduce((a, b) => a + b)} bugs`, screen: c => throwing(c, !!n) });
   const LEVELS = [
     { title: 'Parcel sorting', all: [
       { ...parcels(0), tint: 'o', text: 'One kind and one label to a rack.' },
@@ -21,6 +22,10 @@
       { ...bugs(0, 'Left or right'), tint: 'g', text: 'Read what a bug looks like, then hit its side.' },
       { ...bugs(1, 'Look-alikes'), tint: 'p', text: 'One of the crowd has a small thing wrong.' },
       { ...bugs(2, 'All pads'), tint: 'o', text: 'The bug hides on one of seven pads.' },
+    ] },
+    { title: 'Duck throw', all: [
+      { ...ducks(0, 'Duck throw'), tint: 'o', text: 'Aim, and throw a rubber duck at the bug.' },
+      { ...ducks(1, 'In the wind'), tint: 'l', text: 'The same, but the wind takes the duck along.' },
     ] },
   ];
 
@@ -123,6 +128,39 @@
       hit = { out: g.out, place: bug.place };
       hunt.send('hit', bug.place);
       draw();
+    } };
+  }
+
+  // The duck throw, by the hired developer of js/throw.js: a duck flies to the bug, and then the next ones come up.
+  function throwing(canvas, windy) {
+    const { W, FLOOR, X, Y, COLS, HALF, BOX } = PT.THROW, H = 112, UP = FLOOR + 5 - H; // UP: the first row that shows
+    Object.assign(canvas, { width: W, height: H });
+    let hunt, g, duck = null, down = false; // down: the duck has taken the place of the bug
+    const art = c => picture(JSON.stringify([c.kind, c.antennae, c.one, c.five, c.left, c.sleepy, c.bare]), () => PT.critters.creature(c));
+    function begin() { hunt = PT.createThrow(windy ? 12 : 11, windy ? 10 : 5, windy, true); g = hunt.state; hunt.on(e => { if (e.type === 'show') g.out.forEach(art); else if (e.type === 'throw') duck = e; }); hunt.send('next'); }
+    let at = 0;
+    function draw() {
+      const x = canvas.getContext('2d'), r = (a, b, w, h, k) => { x.fillStyle = C[k]; x.fillRect(Math.round(a), Math.round(b) - UP, w, h); };
+      x.imageSmoothingEnabled = false;
+      r(0, UP, W, H, 'd');
+      for (let i = 0; i < Math.abs(g.wind) * 3; i++) r((i * 53) % W, UP + (i * 37) % 80, 4 + Math.abs(g.wind), 1, i % 4 ? 'b' : 'g');
+      r(0, FLOOR, W, 9, 'n'); r(0, FLOOR, W, 1, 'g');
+      put(x, picture('owl', () => A.courier), X - 13, Y - UP, 26, 28);
+      for (const c of g.out) {
+        const top = FLOOR - c.stack * BOX, a = COLS[c.place];
+        for (let i = 0; i < c.stack; i++) { r(a - HALF, top + i * BOX, HALF * 2, BOX, 'b'); r(a - HALF + 1, top + i * BOX + 1, HALF * 2 - 2, BOX - 1, 'n'); r(a - 2, top + i * BOX + 1, 4, BOX - 1, 'm'); }
+        if (!(down && c.bug)) put(x, art(c), a - 10, top - 22 - UP);
+      }
+      const bug = g.out.find(c => c.bug), [a, b] = down ? [COLS[bug.place], FLOOR - bug.stack * BOX - 3] : duck ? duck.path[at] : [X, Y - 2];
+      r(a - 4, b, 8, 3, 'o'); r(a, b - 4, 4, 4, 'o'); r(a + 4, b - 2, 2, 1, 'h');
+    }
+    begin();
+    return { draw, step() {
+      if (duck && !down) return; // still in the air
+      if (down) { down = false; duck = null; hunt.send('settle'); if (g.phase !== 'hunt') begin(); return draw(); }
+      hunt.send('throw', ...hunt.best());
+      at = 0;
+      const timer = setInterval(() => { at += 3; if (at >= duck.path.length) { down = true; clearInterval(timer); } draw(); }, 50);
     } };
   }
 
