@@ -418,11 +418,11 @@
   $('tempo').max = T.max;
   $('tempo').addEventListener('input', e => tempo(+e.target.value));
   addEventListener('keydown', e => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || document.querySelector('dialog[open]')) return;
     const digit = /^(?:Digit|Numpad)([3-9])$/.exec(e.code), k = e.key.toLowerCase();
     if (!hunt.onPads() && (k === 'arrowleft' || k === 'arrowright') && !e.target.closest?.('[type=range], [role=slider]')) { e.preventDefault(); hunt.send('hit', +(k === 'arrowright')); }
     else if (digit) { if (PADS().includes(+digit[1])) hunt.send('hit', PADS().indexOf(+digit[1])); }
-    else if (k === 'n' || (k === 'enter' && !e.target.closest?.('button'))) next();
+    else if (k === 'n' || (k === 'enter' && !e.target.closest?.('button, a'))) next();
     else if (k === 'h') hire();
     else if (k === 'p') hunt.send('pause');
   });
