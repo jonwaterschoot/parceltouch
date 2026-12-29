@@ -1,5 +1,5 @@
 /* The bug hunt, on top of style.css. */
-.hunt .game{height:max(700px,100svh)}
+.hunt .game{height:max(640px,100svh - var(--head))}
 .hunt #floor{min-height:0}
 .hunt .swap a{min-height:44px}
 .hunt h2{font-family:"DM Mono",monospace}

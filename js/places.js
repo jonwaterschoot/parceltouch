@@ -1,4 +1,5 @@
 /* The header of every page: the switch between the pages, and the Menu button, always at the right end.
+   Every button is at the same place on every page, so nothing jumps when you switch.
    PLACES is the only list of pages. A page names its own file in data-page of nav.swap.
    A page without a #menu dialog gets a short one here. Runs before full.js. */
 {
@@ -27,6 +28,9 @@
   }
   menu.querySelector('.places').innerHTML = links('play');
   // The game opens its own menu, through js/input.js.
-  header.insertAdjacentHTML('beforeend', `<button id="open-menu"${own ? ' data-cmd="menu"' : ''} aria-haspopup="dialog">Menu${own ? ' <kbd>M</kbd>' : ''}</button>`);
-  if (!own) document.getElementById('open-menu').addEventListener('click', () => menu.showModal());
+  header.insertAdjacentHTML('beforeend', `<button id="open-menu"${own ? ' data-cmd="menu"' : ''} aria-haspopup="dialog">Menu <kbd>M</kbd></button>`);
+  if (!own) {
+    document.getElementById('open-menu').addEventListener('click', () => menu.showModal());
+    addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.repeat && !document.querySelector('dialog[open]')) menu.showModal(); });
+  }
 }
