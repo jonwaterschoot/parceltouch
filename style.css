@@ -1,19 +1,20 @@
 :root{color-scheme:dark;--d:#12130f;--l:#f3ead6}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--d);color:var(--l);font:16px/1.5 "DM Mono",ui-monospace,monospace;overflow-x:clip}
+html{scrollbar-gutter:stable}
+body{--head:68px;margin:0;background:var(--d);color:var(--l);font:16px/1.5 "DM Mono",ui-monospace,monospace;overflow-x:clip}
 h1,h2,p{margin:0;font-weight:500}
 h1,h2,button{font-family:"Pixelify Sans","DM Mono",monospace}
 button{color:inherit;font-size:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--l);outline-offset:2px}
 
-.game{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;min-height:max(600px,100svh)}
+.game{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;min-height:max(540px,100svh - var(--head))}
 #scene{position:absolute;inset:0 0 auto;width:100%;height:calc(100% - 126px);object-fit:cover;object-position:60% 50%;image-rendering:pixelated;z-index:-1}
-header{container-type:inline-size;display:flex;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px clamp(12px,3vw,28px)}
+header{container-type:inline-size;height:var(--head);display:flex;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px clamp(12px,3vw,28px)}
 h1{font-size:22px;background:var(--d);padding:0 8px;margin-left:-8px}
 .tools button,#next,#send,#score{min-height:44px;min-width:44px;padding:6px 12px;border:2px solid var(--l);background:var(--d)}
-header h1{margin-right:auto}
+.swap{margin-right:auto}header h1{flex:none;width:144px}
 .swap{display:flex}
 .swap a{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px;border:2px solid var(--l);background:var(--d);color:var(--l);font:500 16px "Pixelify Sans",monospace;text-decoration:none}
 .swap a+a{border-left:0}
@@ -21,11 +22,12 @@ header h1{margin-right:auto}
 .swap svg,.places svg{width:24px;fill:currentColor;shape-rendering:crispEdges}.swap .in,.places .in{fill:var(--d)}.swap [aria-current] .in,.places [aria-current] .in{fill:var(--l)}
 #open-menu{flex:none;min-height:44px;padding:4px 12px;border:2px solid var(--l);background:var(--d)}
 .places{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.places a{display:grid;justify-items:center;gap:4px;padding:8px 4px;border:2px solid var(--l);color:var(--l);font:500 16px "Pixelify Sans",monospace;text-align:center;line-height:1.1;text-decoration:none}.places a+a{border-left:0}.places [aria-current]{background:var(--l);color:var(--d)}
-/* A narrow header keeps the name of this page only, and then leaves the switch to the Menu. */
-@container(max-width:960px){.swap a:not([aria-current]) span{display:none}}
-@container(max-width:760px){.swap{display:none}}
+@media(max-width:480px){.places:has(a:nth-child(4)){grid-auto-flow:row;grid-template-columns:1fr 1fr;gap:6px}.places:has(a:nth-child(4)) a{border-left:2px solid var(--l)}} /* four pages do not fit in a row */
+/* A narrow header shows only the icons of the pages, and then leaves the switch to the Menu. The same on every page. */
+@container(max-width:1100px){.swap span{display:none}}
+@container(max-width:760px){.swap{display:none}header h1{width:auto;margin-right:auto}}
 #full{flex:none;width:44px;height:44px;padding:0;border:2px solid var(--l);background:var(--d);display:grid;place-items:center}#full svg{width:20px;fill:currentColor;shape-rendering:crispEdges}
-.stats{display:flex;gap:8px;font-weight:500;font-size:18px}
+.stats{flex:none;display:flex;gap:8px;font-weight:500;font-size:18px}
 .stats span{display:block;white-space:nowrap;background:var(--d);padding:2px 10px;border:2px solid var(--h)}
 .stats #money{border-color:var(--g)}.stats #money.low{background:var(--h);color:#fff;border-color:var(--h)}
 .cone{width:10px;height:11px;margin-right:2px;vertical-align:-1px}.amount{white-space:nowrap}.stats .amount{display:inline;padding:0;border:0;background:none}.sign .cone{margin-right:0}
@@ -185,7 +187,7 @@ footer a{color:inherit}footer b{font-weight:500;color:var(--p)}footer{padding:20
 .desk{display:block}.game{container-type:inline-size}#touch{display:none}
 #mirror{display:none}
 @media(min-width:1180px){.desk{display:grid;grid-template-columns:minmax(0,1fr) 332px}.solo .desk{display:block}#mirror{display:block}body:not(.solo) #touch{display:grid}}
-#touch{align-content:start;gap:8px;padding:14px 16px;border-left:4px solid var(--l);background:var(--d)}
+#touch{align-content:start;gap:8px;padding:14px 16px;border:solid var(--l);border-width:4px 0 0 4px;background:var(--d)}
 #touch .bar h2{font-family:"Pixelify Sans",monospace}#touch button:not(.flip){min-height:44px;padding:4px 12px;border:2px solid var(--l);background:var(--d)}
 #touch p{font-size:15px;line-height:1.35;min-height:1.35em}#dial{font-weight:500}#touch small,.sheet small.midi{font-size:14px;line-height:1.3;color:var(--p)}.midi:empty{display:none}
 #controls{position:relative;width:300px;height:480px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -197,12 +199,11 @@ footer a{color:inherit}footer b{font-weight:500;color:var(--p)}footer{padding:20
 .knob[aria-orientation=vertical] span{left:max(50%,2em)}.knob[aria-orientation=vertical]+.knob[aria-orientation=vertical] span{left:min(50%,100% - 2em)}
 .flip{border:0;background:none;padding:0}
 @container(max-width:980px){.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#stock{min-width:0}#auto,#pace,#restart{grid-column:span 2}#auto[hidden]~#pace{grid-column:1/-1}#sound-of{grid-column:1/-1;flex-wrap:wrap}#knobs{grid-template-columns:repeat(2,minmax(0,1fr))}#mode,#arp{flex:1 1 280px}.more label,.hear{flex:1 1 280px;flex-wrap:wrap}#scale,#source{flex:1 1 180px}#octaves,#band{flex:1}#octaves button{flex:1}}
-@media(max-width:720px){kbd{display:none}.tools button{padding:4px 2px;font-size:15px;line-height:1.1}.trip{height:78px}header{padding-block:8px}.stats{font-size:14px;gap:6px}.stats span{padding:2px 7px;white-space:nowrap}h1{font-size:19px}header{gap:8px}.over .pick{flex:0 1 auto}.over h2{min-width:min-content;margin-right:0;padding-right:0}.over .pick button,#rooms a{white-space:normal;padding:4px 5px;font-size:15px;line-height:1.1}#rooms a{margin-left:6px}.say{height:92px;line-height:1.35;flex-wrap:nowrap}#send{flex:0 1 150px;line-height:1.1}.cargo i{width:20px;height:14px}.van{padding-inline:2px}}
+@media(max-width:720px){kbd{display:none}.tools button{padding:4px 2px;font-size:15px;line-height:1.1}.trip{height:78px}body{--head:60px}header{padding-block:8px}.stats{font-size:14px;gap:6px}.stats span{padding:2px 7px;white-space:nowrap}h1{font-size:19px}header{gap:8px}.over .pick{flex:0 1 auto}.over h2{min-width:min-content;margin-right:0;padding-right:0}.over .pick button,#rooms a{white-space:normal;padding:4px 5px;font-size:15px;line-height:1.1}#rooms a{margin-left:6px}.say{height:92px;line-height:1.35;flex-wrap:nowrap}#send{flex:0 1 150px;line-height:1.1}.cargo i{width:20px;height:14px}.van{padding-inline:2px}}
 /* The full screen button needs the room of the title on a narrow phone. */
-@media(max-width:480px){.can-fill .game h1{font-size:15px;padding-right:2px}}
-@media(max-width:400px){.can-fill .game h1{position:absolute;clip-path:inset(50%)}.can-fill .stats{margin-left:auto}}
-@media(max-width:380px){.game h1{font-size:16px;padding-right:2px}}
-@media(max-width:340px){.game h1{position:absolute;clip-path:inset(50%)}.game .stats{margin-left:auto}}
+@media(max-width:480px){header h1{font-size:15px;padding-right:2px}}
+@media(max-width:430px){.can-fill header h1{position:absolute;clip-path:inset(50%)}.can-fill .stats{margin-left:auto}}
+@media(max-width:360px){header h1{position:absolute;clip-path:inset(50%)}.stats{margin-left:auto}}
 @keyframes step{50%{transform:translateY(-2px)}}
 @keyframes sway{50%{transform:translateY(-4%)}}
 @keyframes blink{94%{opacity:0}98%{opacity:1}}
