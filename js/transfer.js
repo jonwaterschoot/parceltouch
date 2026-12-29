@@ -3,7 +3,7 @@
 (function (root) {
   const PT = root.PT = root.PT || {};
   const $ = id => document.getElementById(id);
-  const KEYS = ['parceltouch', 'parceltouch-bugs']; // the browser's entries: the game, and the bug hunt on its own page
+  const KEYS = ['parceltouch', 'parceltouch-bugs', 'parceltouch-rank']; // the browser's entries: the game, the bug hunt, and who you are on the leaderboard
   const MOST = 2e6; // characters
   const plain = x => !!x && typeof x === 'object' && !Array.isArray(x);
 
