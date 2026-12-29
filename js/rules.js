@@ -101,10 +101,14 @@
     s.slots[stockOf(s)].items.push(s.slots[i].items.pop());
     s.money -= COST.throwOut;
   }
+  // Whether an action from a save, or from someone else, is allowed. It may hold anything.
+  const canDo = (s, a) => Array.isArray(a) && !!s.slots[a[1]] && Number.isInteger(a[1]) && (
+    a[0] === 'move' ? Number.isInteger(a[2]) && !!s.slots[a[2]] && canMove(s, a[1], a[2])
+      : a[0] === 'send' ? canSend(s, a[1]) : a[0] === 'push' ? canPush(s, a[1]) : a[0] === 'throwOut' && canThrow(s, a[1]));
   const buy = (s, price) => { s.money -= price; };
   const isBankrupt = s => s.money < 0;
   const isWon = s => s.slots.every(x => x.sealed || !x.items.length) && s.at === s.route.length;
 
   PT.KINDS = 'tdbp';
-  PT.rules = { COST, create, clone, parse, kindOf, labelOf, stockOf, canPick, canMove, whyNot, move, canSend, sendDelay, send, canPush, push, canThrow, throwOut, buy, help, pay, isBankrupt, isWon };
+  PT.rules = { COST, create, clone, parse, kindOf, labelOf, stockOf, canPick, canMove, whyNot, move, canSend, sendDelay, send, canPush, push, canThrow, throwOut, canDo, buy, help, pay, isBankrupt, isWon };
 })(globalThis);
