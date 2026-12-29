@@ -57,6 +57,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | At your friend's: what the pads do | Room, Play, Arp | `R`, `P`, `A` |
 | At your friend's, in Arp: keep the notes, change their order | Hold, Order | `H`, `O` |
 | At your friend's: sound, scale and sound input | Sliders and buttons below the pads | Arrow keys on a slider |
+| See how far you are | Button above the racks, or Menu | |
 | Restart stage, next stage | Restart stage, Next stage | `R`, `N` |
 | Sound on or off, scales, full reset, other pages | Menu, at the top right | `M` |
 
@@ -205,6 +206,7 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 | 5 Delivery route | Kind | Every house got its parcel, in order |
 
 - **Stages:** a stage waits until the one before it has delivered. Tap it to read what it needs. Earlier stages stay open. A new order or a bankruptcy starts again at the depot.
+- **How far you are:** the stages, instruments and bug hunt you have done, and about how many minutes the rest takes. The minutes come from the moves that are left, at 6 seconds per move, which is a guess. They only go down when a load is done, and nothing times you.
 - **Layout:** every order puts the parcels in other places, and changes the delivery route. Each layout is checked: it can be finished without delay or costs. Restart stage, undo and going back to an earlier stage keep the layout.
 - **Full vehicle:** leaves, and comes back empty.
 - **Full rack:** is packed into one box, which keeps the rack closed. Move the box onto another packed box to free its rack. A rack holds two boxes, of any kind.
@@ -320,6 +322,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/solver.js` | Finds a solution, for hints and tests |
 | `js/deal.js` | Lays out the parcels anew for each order |
 | `js/score.js` | What a finished order is worth on the leaderboard |
+| `js/progress.js`, `js/far.js` | How far you are: the estimate, and its window |
 | `js/transfer.js` | Save my game and Open my game |
 | `js/ranks.js` | The leaderboard window |
 | `js/card.js` | Draws the share card, in the game and on the server |
@@ -353,7 +356,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
 
-`rules.js`, `solver.js`, `deal.js`, `levels.js`, `scales.js`, `collection.js`, `band.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Cones are the exception: they move in steps of 0.5, so count half cones there.
+`rules.js`, `solver.js`, `deal.js`, `levels.js`, `scales.js`, `collection.js`, `progress.js`, `band.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Cones are the exception: they move in steps of 0.5, so count half cones there.
 
 A controller calls the same commands as the keyboard. No stage has more than 8 racks and vehicles, so each has its own pad on the Simple Touch. Try it in the browser console:
 
