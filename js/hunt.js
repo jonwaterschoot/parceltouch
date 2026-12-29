@@ -57,7 +57,8 @@
     m.level = g.file;
     m.state.done = g.phase === 'issue' ? [] : LOOPS.slice(0, g.phase === 'hunt' ? 1 + g.commit : 4).map(kind => ({ kind }));
     const typed = PT.FILES[g.file].typed;
-    m.state.slots = [...PADS().map((_, i) => ({ ...rack(), type: typed ? 'van' : 'rack', only: typed ? g.types[i] ?? -1 : -1, items: g.out.filter(c => c.place === i).map(c => c.kind | 3 << 3) })), stock];
+    // Only places that have a head already: MIDI refuses any other number, and that would stop the page.
+    m.state.slots = [...PADS().map((_, i) => ({ ...rack(), ...(typed && i in g.types ? { type: 'van', only: g.types[i] } : {}), items: g.out.filter(c => c.place === i).map(c => c.kind | 3 << 3) })), stock];
     ears.forEach(fn => fn({ type, ...data }, m));
   }
   const sound = PT.createSound(music), oled = PT.createOled(music);
