@@ -47,6 +47,7 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - The OLED is optional and shares I2C1 with the touch chip: call `WaitIdle()` before any other transfer. `display/screen.cpp` only draws what it is told and knows no rules.
 - The firmware has 128 KB of flash, 90 % used. `firmware/stubs.cpp` leaves out libDaisy's SPI, UART and USB host: remove a stub before you use that part.
 - The bug hunt is its own page: rules in `js/bugs.js` (no browser calls), page and pads in `js/hunt.js`. A hunt is a seed plus its hits, and `PT.replayHunt()` checks it. The pads on that page are drawn from `js/board.js`. It uses `js/sound.js` and `js/oled.js` through a small copy of the game's state, `music` in `js/hunt.js`: a new field they read from the game belongs there too. A hired developer is paid through `hire` in `js/game.js`, which spends cones from the save of the parcel game. Its rounds end with the event `donated`, never `merged`: they must not count for Nerd of the week.
+- The playground (`playground.html`) opens one level of another page with `?play=` and its number: `PT.trial` in `js/places.js`. That page must then keep nothing, pay nothing and send nothing to the leaderboard. A new small level goes in `LEVELS` in `js/playground.js`. In the game itself, the stages keep waiting for each other.
 - Firefox for Android and iPhones have no Web MIDI.
 
 ## Related repos

@@ -1,0 +1,146 @@
+/* The playground: a cabinet for every small level. Its screen shows the level being played, and a tap opens it.
+   LEVELS is the only list. A level opens a page with ?play= and its number, see PT.trial in js/places.js.
+   The screens play by the real rules: the parcels follow the solver, the bug hunt is a real hunt. */
+{
+  const PT = globalThis.PT, R = PT.rules, A = PT.art, C = A.colours, B = PT.board;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const [k, v] of Object.entries(C)) document.documentElement.style.setProperty('--' + k, v);
+  document.getElementById('owl').innerHTML = A.courier;
+
+  const parcels = n => ({ url: `index.html?play=${n + 1}`, name: PT.levels[n].name, screen: c => sorting(c, n) });
+  const bugs = (n, name) => ({ url: `bugs.html?play=${n + 1}`, name, size: `${PT.BUGS[n]} bugs`, screen: c => hunting(c, n) });
+  const LEVELS = [
+    { title: 'Parcel sorting', all: [
+      { ...parcels(0), tint: 'o', text: 'One kind and one label to a rack.' },
+      { ...parcels(1), tint: 'h', text: 'The same, with more racks and more knots.' },
+      { ...parcels(2), tint: 'g', text: 'Load the car, the truck, the plane and the boat.' },
+      { ...parcels(3), tint: 'p', text: 'Here the labels must match, not the kinds.' },
+      { ...parcels(4), tint: 'l', text: 'Deliver house by house, in the right order.' },
+    ] },
+    { title: 'Bug hunt', all: [
+      { ...bugs(0, 'Left or right'), tint: 'g', text: 'Read what a bug looks like, then hit its side.' },
+      { ...bugs(1, 'Look-alikes'), tint: 'p', text: 'One of the crowd has a small thing wrong.' },
+      { ...bugs(2, 'All pads'), tint: 'o', text: 'The bug hides on one of seven pads.' },
+    ] },
+  ];
+
+  // SVG text of js/art.js as a picture for a canvas. ready() runs when the last one has loaded.
+  const pictures = {}, screens = [];
+  let loading = 0;
+  function picture(key, make) {
+    if (pictures[key]) return pictures[key];
+    const text = make(), [w, h] = /viewBox="0 0 (\d+) (\d+)"/.exec(text).slice(1), img = new Image(+w, +h);
+    loading++;
+    img.onload = img.onerror = () => { if (!--loading) screens.forEach(s => s.draw()); };
+    img.src = 'data:image/svg+xml,' + encodeURIComponent(text.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" `).replace(/<g class="(legs|eyes)">.*?<\/g>/g, '').replace(/var\(--(\w)\)/g, (_, k) => C[k]));
+    return pictures[key] = img;
+  }
+  const put = (x, img, a, b, w = img.width, h = img.height) => { if (img.complete && img.naturalWidth) x.drawImage(img, Math.round(a), Math.round(b), Math.round(w), Math.round(h)); };
+  const box = (x, a, b, w, h, edge) => { x.fillStyle = C[edge]; x.fillRect(a, b, w, h); x.fillStyle = C.n; x.fillRect(a + 2, b + 2, w - 4, h - 4); };
+
+  // One parcel stage. Each step is a move of the solver.
+  function sorting(canvas, n) {
+    const l = PT.levels[n], small = n > 1, path = PT.solve(R.create(l)), letter = p => PT.KINDS[R.kindOf(p)];
+    const art = p => picture(small + '-' + p, () => (small ? A.crate : A.parcel)(letter(p), R.labelOf(p)));
+    const [w, h] = small ? [40, 36] : [40, 54], high = small ? 30 : 48; // high: what a parcel adds to a stack
+    const first = R.create(l), racks = first.slots.filter(x => x.type === 'rack').length, goals = first.slots.length - 1 - racks;
+    const tall = l.height * high + (h - high) + 6, head = goals ? 56 : 0;
+    const H = Math.ceil(Math.max(tall + head + 40, (racks * 50 + 20) / 1.6)), W = Math.round(H * 1.6);
+    Object.assign(canvas, { width: W, height: H });
+    const left = i => Math.round((W - racks * 50) / 2 + i * 50 + 5), floor = goals ? H - 14 : Math.round((H + tall) / 2);
+    const goal = i => (W - goals * 66) / 2 + (i - racks) * 66 + 7;
+    first.slots.flatMap(x => x.items).forEach(art); // load all of them now
+    for (const v of l.vans || []) picture('v' + v.kind, () => A.vehicle(v.kind));
+    const house = (p, next) => picture(`h${next}-${p}`, () => A.house(letter(p), R.labelOf(p), next));
+    if (l.route) first.route.forEach(p => { house(p, true); house(p, false); });
+    let s = first, at = 0, hop = null;
+    // Where the top parcel of a slot is, or where the next one will land with more = 1.
+    const spot = (s, i, more = 0) => s.slots[i].type === 'rack' ? [left(i), floor - 4 - h - (s.slots[i].items.length - 1 + more) * high] : s.slots[i].type === 'van' ? [goal(i) + 6, 12] : [14, 12];
+    function draw() {
+      const x = canvas.getContext('2d');
+      x.imageSmoothingEnabled = false;
+      x.fillStyle = C.d; x.fillRect(0, 0, W, H);
+      s.slots.forEach((slot, i) => {
+        if (slot.type === 'rack') {
+          box(x, left(i) - 4, floor - tall, 48, tall, 'o');
+          slot.items.forEach((p, k) => { if (!hop || hop.to !== i || k < slot.items.length - 1) put(x, art(p), left(i), floor - 4 - h - k * high, w, h); });
+        } else if (slot.type === 'van') {
+          put(x, picture('v' + PT.KINDS[slot.only], () => A.vehicle(PT.KINDS[slot.only])), goal(i), 12, 52, 26);
+          for (let k = 0; k < slot.cap; k++) { x.fillStyle = C[slot.items[k] === undefined ? 'm' : 'l']; x.fillRect(goal(i) + 8 + k * 13, 42, 10, 6); }
+        } else if (slot.type === 'route') s.route.slice(s.at, s.at + Math.floor((W - 16) / 54)).forEach((p, k) => put(x, house(p, !k), 10 + k * 54, 4));
+      });
+      if (hop) put(x, art(hop.parcel), hop.a[0] + (hop.b[0] - hop.a[0]) * hop.t, hop.a[1] + (hop.b[1] - hop.a[1]) * hop.t - Math.sin(hop.t * Math.PI) * 26, w, h);
+    }
+    return { draw, size: `about ${path.length} moves`, step() {
+      if (at === path.length) { s = R.create(l); at = 0; return draw(); }
+      const [, from, to] = path[at++], a = spot(s, from), b = spot(s, to, 1);
+      hop = { to, a, b, t: 0, parcel: s.slots[from].items.at(-1) };
+      R.move(s, from, to);
+      const timer = setInterval(() => { hop.t += 0.17; if (hop.t >= 1) { hop = null; clearInterval(timer); } draw(); }, 50);
+    } };
+  }
+
+  // One part of a bug hunt. The bug is found, squashed, and the next ones come up.
+  function hunting(canvas, part) {
+    const pads = part === 2, W = pads ? 200 : 208, H = pads ? 125 : 130, TOP = 101; // TOP: the first row of the pads on the board
+    Object.assign(canvas, { width: W, height: H });
+    let hunt, g, hit = null;
+    function begin() { hunt = PT.createHunt(7 + part, part ? 0 : 3, part); g = hunt.state; hunt.send('next'); come(); }
+    function come() { for (let i = 0; i < 9 && !g.out.length; i++) hunt.send('beat'); g.out.forEach(art); }
+    const art = c => picture(JSON.stringify([c.kind, c.antennae, c.one, c.five, c.left, c.sleepy, c.bare]), () => PT.critters.creature(c));
+    function where(c, out) {
+      if (pads) { const [a, b] = B.middle[c.place + 3]; return [Math.min(a * 2 - 14, W - 32), Math.min((b - TOP) * 2 - 14, H - 35), 30, 33]; }
+      const crowd = out.filter(o => o.place === c.place), k = crowd.indexOf(c), one = crowd.length === 1;
+      return one ? [c.place * 102 + 23, 26, 60, 66] : [c.place * 102 + 11 + (k % 2) * 44 + (k === 2 && crowd.length === 3 ? 22 : 0), 14 + (k >> 1) * 54, 40, 44];
+    }
+    function draw() {
+      const x = canvas.getContext('2d'), out = hit ? hit.out : g.out, on = hit && hit.place;
+      x.imageSmoothingEnabled = false;
+      x.fillStyle = C.d; x.fillRect(0, 0, W, H);
+      if (pads) {
+        for (let b = TOP; b < B.H; b++) for (let a = 0; a < B.W; a++) {
+          const n = B.padAt(a, b);
+          if (n < 3 || n > 9) continue;
+          const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => a + i < 0 || a + i >= B.W || b + j >= B.H || B.padAt(a + i, b + j) !== n);
+          x.fillStyle = C[edge ? n - 3 === on ? 'g' : 'o' : n - 3 === on ? 'm' : 'n'];
+          x.fillRect(a * 2, (b - TOP) * 2, 2, 2);
+        }
+      } else for (const i of [0, 1]) box(x, i * 102 + 4, 4, 98, 122, i === on ? 'g' : 'o');
+      for (const c of out) {
+        const [a, b, w, h] = where(c, out);
+        if (hit && c.bug) put(x, art(c), a - 3, b + h - 8, w + 6, 8); else put(x, art(c), a, b, w, h);
+      }
+    }
+    begin();
+    return { draw, step() {
+      if (hit) { hit = null; if (g.phase === 'ready') begin(); else come(); return draw(); }
+      const bug = g.out.find(c => c.bug);
+      hit = { out: g.out, place: bug.place };
+      hunt.send('hit', bug.place);
+      draw();
+    } };
+  }
+
+  const main = document.querySelector('main');
+  let count = 0;
+  for (const { title, all } of LEVELS) {
+    main.insertAdjacentHTML('beforeend', `<h2>${title}</h2><div class="row"></div>`);
+    for (const l of all) {
+      const el = Object.assign(document.createElement('a'), { className: 'cabinet', href: l.url, innerHTML: `<h3>${l.name}</h3><canvas aria-hidden="true"></canvas><div class="desk-top"><p>${l.text}<small></small></p><b>Play</b></div>` });
+      el.style.setProperty('--tint', `var(--${l.tint})`);
+      const screen = l.screen(el.querySelector('canvas'));
+      el.querySelector('small').textContent = l.size || screen.size;
+      if (count === 1 || count === 6) el.insertAdjacentHTML('beforeend', `<span class="walker" aria-hidden="true">${A.crew[count % 2]}</span>`);
+      main.lastElementChild.append(el);
+      screens.push({ ...screen, el, seen: false, wait: count++ % 4 });
+      screen.draw();
+    }
+  }
+  // Calm: every screen makes a step only once in a while, never all at the same time, and only while it is in view.
+  if (!still) {
+    const watch = new IntersectionObserver(list => list.forEach(e => { screens.find(s => s.el === e.target).seen = e.isIntersecting; }));
+    screens.forEach(s => watch.observe(s.el));
+    let tick = 0;
+    setInterval(() => { tick++; if (!document.hidden && !loading) screens.forEach(s => { if (s.seen && tick % 4 === s.wait) s.step(); }); }, 400);
+  }
+}

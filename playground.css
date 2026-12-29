@@ -1,0 +1,14 @@
+/* The playground, on top of style.css: a room with a cabinet for every level. */
+.playground{background:radial-gradient(circle,var(--n) 1px,transparent 1.5px) 0 0/16px 16px var(--d)}
+.playground main{container-type:inline-size;max-width:1240px;margin:auto;padding:4px clamp(12px,3vw,28px) 0}
+#hello{display:flex;align-items:end;gap:12px;max-width:72ch}#owl{flex:none;width:52px;animation:sway 1.2s steps(1) infinite}#owl svg{display:block}
+.playground h2{margin:22px 0 0;padding:0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:26px 22px;padding:18px 0 14px;border-bottom:10px solid var(--m);box-shadow:0 4px 0 var(--g)}
+.cabinet{position:relative;display:grid;grid-template-rows:auto auto 1fr;max-width:460px;width:100%;margin:auto auto 0;height:100%;color:var(--l);text-decoration:none;background:var(--n);border:4px solid var(--tint)}
+.cabinet h3{margin:0;padding:5px 12px;background:var(--tint);color:var(--d);font:700 20px/1.2 "Pixelify Sans",monospace;font-variant-ligatures:none}
+.cabinet canvas{display:block;width:100%;aspect-ratio:8/5;object-fit:contain;image-rendering:pixelated;background:var(--d);border-bottom:4px solid var(--tint)}
+.desk-top{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:end;padding:10px 12px 12px;font-size:15px;line-height:1.35}
+.desk-top p{align-self:start}.desk-top small{display:block;margin-top:4px;font-size:14px;color:var(--p)}
+.desk-top b{display:grid;place-items:center;min-height:44px;padding:4px 18px;background:var(--h);color:#fff;font:700 18px "Pixelify Sans",monospace}
+.cabinet:hover,.cabinet:focus-visible{border-color:var(--l)}.cabinet:hover b{background:var(--l);color:var(--d)}
+.walker{position:absolute;right:16px;bottom:100%;width:24px;animation:step .8s steps(1) infinite}.walker svg{display:block}
