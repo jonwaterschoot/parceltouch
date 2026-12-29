@@ -16,13 +16,13 @@
   });
 
   function create(level, carry) {
-    const slot = (type, cap, only, items) => ({ type, cap, only, items, sealed: false });
+    const slot = (type, cap, only, items) => ({ type, cap, only, items, left: false }); // left: a load has gone from this rack
     const slots = level.racks.map(r => slot('rack', level.height, -1, parse(PT.KINDS, r)));
     for (const v of level.vans || []) slots.push(slot('van', v.cap, PT.KINDS.indexOf(v.kind), []));
     if (level.route) slots.push(slot('route', 1, -1, []));
     slots.push(slot('stock', 99, -1, []));
     return {
-      match: level.match, seals: !level.vans && !level.route, slots,
+      match: level.match, ships: !level.vans && !level.route, slots, // ships: full racks leave, and come back empty
       route: parse(PT.KINDS, level.route || ''), at: 0,
       helped: false, // true once the creatures played a part of this stage
       done: [], // one { kind, label, clean } per packed rack, departed vehicle or delivered stop
@@ -34,13 +34,12 @@
   const stockOf = s => s.slots.length - 1;
   const same = (s, a, b) => s.match === 'kind' ? kindOf(a) === kindOf(b) : labelOf(a) === labelOf(b);
   const isFull = (s, i) => s.slots[i].items.length >= s.slots[i].cap;
-  const canPick = (s, i) => s.slots[i].items.length > 0 && !s.slots[i].sealed;
+  const canPick = (s, i) => s.slots[i].items.length > 0;
 
   // '' when the move is allowed, otherwise the reason it is not.
   function whyNot(s, from, to) {
     const p = top(s.slots[from]), x = s.slots[to];
     if (x.type === 'stock') return 'stock';
-    if (x.sealed) return 'sealed';
     if (x.type === 'route') return p === s.route[s.at] ? '' : 'route';
     if (isFull(s, to)) return 'full';
     if (x.type === 'van') return kindOf(p) === x.only ? '' : 'van';
@@ -56,12 +55,13 @@
     const x = s.slots[i], p = top(x);
     s.done.push({ kind: kindOf(p), label: labelOf(p), clean });
     if (clean && x.type !== 'route') s.money += pay(s);
-    if (x.type === 'rack') x.sealed = true; else x.items = [];
+    if (x.type === 'rack') x.left = true;
+    x.items = [];
   }
   function settle(s, i) {
     const x = s.slots[i];
     if (x.type === 'route') { finish(s, i, true); s.at++; }
-    else if (x.type === 'stock' || x.sealed || !isFull(s, i) || (x.type === 'rack' && !s.seals)) return;
+    else if (x.type === 'stock' || !isFull(s, i) || (x.type === 'rack' && !s.ships)) return;
     else if (odd(x.items) === 0) finish(s, i, true);
   }
   function move(s, from, to) {
@@ -71,7 +71,7 @@
   // A full rack or vehicle that matches but is not clean. It may leave, at the price of a longer trip.
   function canSend(s, i) {
     const x = s.slots[i];
-    if (x.sealed || !(x.type === 'van' || (x.type === 'rack' && s.seals)) || !isFull(s, i)) return false;
+    if (!(x.type === 'van' || (x.type === 'rack' && s.ships)) || !isFull(s, i)) return false;
     return odd(x.items) > 0 && x.items.every(p => same(s, p, x.items[0]) || x.type === 'van');
   }
   const sendDelay = (s, i) => odd(s.slots[i].items);
@@ -79,15 +79,17 @@
 
   // Parcels roll onto the other racks in turn, whatever they land on.
   // The pushed slot always ends up empty while the racks have one rack of free space in total.
+  // Up to version 0.4.0 a rack stayed closed once its load was packed. A push in an older save or order comes without all,
+  // and skips those racks as it did then. Nothing else in an old list of actions depends on it.
   const canPush = (s, i) => ['rack', 'van'].includes(s.slots[i].type) && canPick(s, i)
-    && s.slots.some((x, j) => j !== i && x.type === 'rack' && !x.sealed && !isFull(s, j));
-  function push(s, i) {
+    && s.slots.some((x, j) => j !== i && x.type === 'rack' && !isFull(s, j));
+  function push(s, i, all) {
     const n = s.slots.length, from = s.slots[i].items;
     let j = i, misses = 0;
     while (from.length && misses < n) {
       j = (j + 1) % n;
       const x = s.slots[j];
-      if (j === i || x.type !== 'rack' || x.sealed || isFull(s, j)) { misses++; continue; }
+      if (j === i || x.type !== 'rack' || (x.left && !all) || isFull(s, j)) { misses++; continue; }
       x.items.push(from.pop());
       misses = 0;
     }
@@ -107,7 +109,7 @@
       : a[0] === 'send' ? canSend(s, a[1]) : a[0] === 'push' ? canPush(s, a[1]) : a[0] === 'throwOut' && canThrow(s, a[1]));
   const buy = (s, price) => { s.money -= price; };
   const isBankrupt = s => s.money < 0;
-  const isWon = s => s.slots.every(x => x.sealed || !x.items.length) && s.at === s.route.length;
+  const isWon = s => s.slots.every(x => !x.items.length) && s.at === s.route.length;
 
   PT.KINDS = 'tdbp';
   PT.rules = { COST, create, clone, parse, kindOf, labelOf, stockOf, canPick, canMove, whyNot, move, canSend, sendDelay, send, canPush, push, canThrow, throwOut, canDo, buy, help, pay, isBankrupt, isWon };

@@ -6,7 +6,7 @@ for (const f of ['rules', 'solver', 'deal', 'levels', 'scales', 'collection', 'b
 const { rules: R, levels, solve, createGame, KINDS } = globalThis.PT;
 let seed = 5;
 const rnd = n => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n;
-const free = s => s.slots.reduce((n, x) => n + (x.type === 'rack' && !x.sealed ? x.cap - x.items.length : 0), 0);
+const free = s => s.slots.reduce((n, x) => n + (x.type === 'rack' ? x.cap - x.items.length : 0), 0);
 // Stages wait for the one before, so tests that start later load a run that got there.
 const startAt = (game, n) => game.load({ v: 2, level: n, acts: [], starts: Array.from({ length: n + 1 }, () => ({ money: R.COST.startMoney, delay: R.COST.startDelay })), opened: game.state.opened });
 const count = s => s.slots.reduce((n, x) => n + x.items.length, 0);
@@ -58,7 +58,7 @@ levels.forEach((l, n) => {
     const now = JSON.stringify([f.state, f.won, f.bankrupt]), copy = createGame(levels);
     copy.load(JSON.parse(JSON.stringify(fresh.save())));
     assert.equal(JSON.stringify([copy.state.state, copy.state.won, copy.state.bankrupt]), now, 'save and load changed the state');
-    if (!l.vans && !l.route) assert.equal(count(f.state), total, 'parcels got lost');
+    if (!l.vans && !l.route) assert.equal(count(f.state) + f.state.done.length * l.height, total, 'parcels got lost');
     tally.games++; tally.stuck += stuck;
     if (f.bankrupt) { tally.broke++; continue; }
     let hint;
@@ -220,6 +220,21 @@ places.map(box).forEach((p, i, all) => {
 });
 console.log('ok  the studio keeps one more instrument each run');
 
+// A full rack leaves and comes back empty. Saves and orders from when it stayed closed still play as they did.
+{
+  const s = R.create({ match: 'kind', height: 2, racks: ['d1b1', 't1', 't1', ''] }), sizes = x => x.slots.map(y => y.items.length).join('');
+  R.move(s, 2, 1);
+  assert(s.done.length === 1 && sizes(s) === '20000' && R.canMove(s, 0, 1), 'the rack is free again');
+  const old = R.clone(s);
+  R.push(old, 0); assert.equal(sizes(old), '00110', 'an old push skips the rack that was closed');
+  R.push(s, 0, 1); assert.equal(sizes(s), '01100');
+  // The same through the game: new pushes are marked, and a save plays them again as they were.
+  const x = createGame(levels), y = createGame(levels);
+  x.send('push', 0); assert.deepEqual(x.state.acts, [['push', 0, 1]]);
+  y.load(JSON.parse(JSON.stringify(x.save()))); assert.deepEqual(y.state.state, x.state.state);
+}
+console.log('ok  a full rack leaves and is free again, and older pushes play as before');
+
 // Every order has its own layout, which can be finished cleanly, and which stays the same until the next order.
 {
   const { deal, layout, random } = globalThis.PT, sorted = t => t.match(/../g).sort().join(), next = random(7);
@@ -237,7 +252,7 @@ console.log('ok  the studio keeps one more instrument each run');
       assert.deepEqual(x.racks.map(r => r.length), l.racks.map(r => r.length));
       if (l.route) assert.equal(sorted(x.route), sorted(l.route));
       const start = R.create(x);
-      if (start.seals) for (const r of start.slots) assert(r.type !== 'rack' || r.items.length < r.cap || r.items.some(p => l.match === 'kind' ? R.kindOf(p) !== R.kindOf(r.items[0]) : R.labelOf(p) !== R.labelOf(r.items[0])), 'a rack starts sorted');
+      if (start.ships) for (const r of start.slots) assert(r.type !== 'rack' || r.items.length < r.cap || r.items.some(p => l.match === 'kind' ? R.kindOf(p) !== R.kindOf(r.items[0]) : R.labelOf(p) !== R.labelOf(r.items[0])), 'a rack starts sorted');
       seen.add(x.racks.join() + x.route); found.push(path.length);
     }
     assert(same === 0 && seen.size > 95, `${l.name}: ${seen.size} layouts in 100, ${same} times the written one`);

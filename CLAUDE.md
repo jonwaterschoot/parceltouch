@@ -26,7 +26,7 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 
 - All input goes through `game.send()`: pointer, keyboard, MIDI and autoplay.
 - `rules.js`, `solver.js`, `deal.js`, `levels.js`, `score.js`, `card.js`, `scales.js`, `collection.js`, `band.js` and `game.js` make no browser calls, so they can be ported to C++.
-- Saves keep the layout of each stage as a number for `js/deal.js`. A change to `random()` or `layout()` there, or to the parcels in `levels.js`, breaks games in progress.
+- Saves keep the layout of each stage as a number for `js/deal.js`. A change to `random()` or `layout()` there, or to the parcels in `levels.js`, breaks games in progress. So does a change to what an action in `rules.js` does: give it a mark, like the `1` in `['push', 0, 1]`, and keep the old way for actions without it.
 - The leaderboard server (`server/worker.mjs`) plays every order again with `rules.js`, `deal.js`, `levels.js` and `score.js`. After a change there it needs a new deploy, or it refuses orders. The Discord webhook is a Cloudflare secret: never write it in a file.
 - The owl and colours in `js/card.js` are those of `js/art.js`: change them together.
 - At most 8 slots per stage: pads P03 to P09 are slots 1 to 7, P00 is slot 8. P02 is Undo, P10 Hint, P11 Next. P01 is hard to touch and stays unused. In the studio P03 to P09 are notes, P00 is the next instrument, P02 the band.

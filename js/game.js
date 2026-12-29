@@ -80,8 +80,9 @@
     function act(type, a, b) {
       const s = g.state, before = s.done.length, delay = s.delay;
       const p = topOf(a);
-      R[type](s, a, b);
-      g.acts.push(b === undefined ? [type, a] : [type, a, b]);
+      const did = type === 'push' ? [type, a, 1] : b === undefined ? [type, a] : [type, a, b]; // 1: also onto racks that a load has left
+      R[type](s, a, did[2]);
+      g.acts.push(did);
       g.held = -1;
       if (plan.length && plan[0].join() === [type, a, b].slice(0, b === undefined ? 2 : 3).join()) plan.shift(); else plan = [];
       emit(type, { slot: b === undefined ? a : b, from: a, parcel: p, days: s.delay - delay });
@@ -102,7 +103,6 @@
       if (!s.slots[i] || over()) return;
       const isStock = i === R.stockOf(s);
       if (g.held < 0) {
-        if (s.slots[i].sealed) return emit('listen', { slot: i });
         if (!R.canPick(s, i)) return emit('empty', { slot: i });
         g.held = i;
         return emit('pick', { slot: i, parcel: topOf(i) });
@@ -123,7 +123,7 @@
     function bestPush() {
       const s = g.state, can = s.slots.map((_, i) => i).filter(i => R.canPush(s, i));
       can.sort((a, b) => s.slots[b].items.length - s.slots[a].items.length);
-      const good = can.find(i => { const t = R.clone(s); R.push(t, i); return PT.solve(t, { limit: 500 }); });
+      const good = can.find(i => { const t = R.clone(s); R.push(t, i, 1); return PT.solve(t, { limit: 500 }); });
       return good ?? can[0];
     }
     // The next thing to do, or undefined when nothing helps.

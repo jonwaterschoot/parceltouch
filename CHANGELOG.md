@@ -4,6 +4,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+- Changed full racks: the packed box leaves, and its rack is empty and free to use again. Before, a packed box kept its rack until the end of the stage. New orders start a little more mixed up in those stages to make up for the extra room. A game in progress goes on, with its packed racks free.
 - Added a leaderboard: **Submit score** after you open the parcel, with lists for this week and all time in the Menu. Whoever sorts the most parcels in clean loads, in orders with a profit, is Employee of the week. An order that began before this version cannot be submitted.
 - Added **Save my game** and **Open my game** to the Menu: one file with your runs and nickname, to go on in another browser. Opening it replaces the game there.
 - Added a share card: a pixel picture of your title or your parcels, to save or share. The Employee of the week can also be posted to Discord every Monday.
