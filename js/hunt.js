@@ -1,12 +1,14 @@
 /* The page of the bug hunt: draws js/bugs.js, keeps its beat with the sound, and wires pointer, keyboard and Simple Touch.
-   All input goes through hunt.send(). */
+   All input goes through hunt.send().
+   bugs.html?play=1 to 3 plays one part of a round, from the playground. Nothing of that is kept. */
 {
   const KEY = 'parceltouch-bugs', PT = globalThis.PT, T = PT.TEMPO;
   const $ = id => document.getElementById(id);
   const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
   const saved = read(KEY), parcels = read('parceltouch'); // the scale and the sound come from the game
   const count = n => Number.isInteger(n) && n > 0 ? n : 0;
-  const hunt = PT.createHunt(count(saved.seed) || crypto.getRandomValues(new Uint32Array(1))[0] || 1, count(saved.merged)), g = hunt.state;
+  const fresh = crypto.getRandomValues(new Uint32Array(1))[0] || 1, trial = Math.min(PT.trial, PT.BUGS.length); // trial: the only part that is played, or 0
+  const hunt = trial ? PT.createHunt(fresh, fresh % PT.FILES.length, trial - 1) : PT.createHunt(count(saved.seed) || fresh, count(saved.merged)), g = hunt.state;
   g.points = count(saved.points);
   let faults = count(saved.faults); // features hit by mistake in all merged rounds
   // Developers: cones for the one at work, which stay paid after a reload, and cones and pull requests donated so far.
@@ -45,23 +47,7 @@
   const total = list => list.reduce((a, b) => a + b, 0);
   const pick = list => list[Math.random() * list.length | 0];
 
-  // A creature, 20 by 22: antennae, a head of the game, six legs or five.
-  const px = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--${c})"/>`;
-  const svg = (w, h, s) => `<svg viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;
-  const heads = [...PT.KINDS].map(k => { let s = ''; for (let y = 0; y < 15; y++) for (let x = 0; x < 20; x++) { const c = PT.art.head(k, x, y); if (c) s += px(x, y, 1.03, 1.03, c); } return s; });
-  const EYES = [...PT.KINDS].map(k => k === 't' || k === 'p' ? 9 : 7), TOP = [...PT.KINDS].map(k => k === 'p' ? 2 : 0);
-  function creature(c) {
-    const y = EYES[c.kind] + 4, t = TOP[c.kind];
-    // Eyes look right, or left. A sleepy one is half closed.
-    const lid = c.sleepy ? 2 : 0, to = c.left ? 0 : 2;
-    const eyes = c.one ? px(7, y - 1 + lid, 6, 5 - lid, 'l') + px('left' in c ? 8 + to : 9, y + 1, 2, 2, 'd')
-      : px(5, y, 4, 4, 'l') + px(11, y + lid, 4, 4 - lid, 'l') + px(5 + to, y + 1, 2, 2, 'd') + px(11 + to, y + 1 + lid / 2, 2, 2 - lid / 2, 'd');
-    const antennae = c.antennae ? [[8, 11, 3 + t], [6, 13, 2], [5, 14, 1]].map(([a, b, h]) => px(a, h > 2 ? 2 : h, 1, h > 2 ? h : 2, 'l') + px(b, h > 2 ? 2 : h, 1, h > 2 ? h : 2, 'l')).join('') + px(6.5, 2, 2, 1, 'l') + px(11.5, 2, 2, 1, 'l') + px(3, 0, 3, 2, 'o') + (c.bare ? '' : px(14, 0, 3, 2, 'o')) : '';
-    const gap = c.five ? 1 + c.kind : -1;
-    const feet = [0, 1, 2, 3, 4, 5].map(i => i === gap ? '' : px(1 + i * 3 + (i > 2 ? 1 : 0), 19, 2, 3, 'l')).join('');
-    return svg(20, 22, antennae + `<g transform="translate(0 4)">${heads[c.kind]}</g>` + eyes + `<g class="feet">${feet}</g>`);
-  }
-  const typeOf = k => svg(20, 15, heads[k]);
+  const { creature, typeOf } = PT.critters;
 
   // What the sound and the OLED need to know, in the shape of the game. Every commit adds a loop.
   const ears = [], rack = () => ({ type: 'rack', only: -1, items: [] }), stock = rack(); // the stock stays empty
@@ -228,7 +214,7 @@
   const go = text => `<button class="go">${text} <kbd>P11</kbd></button>`;
   const row = (name, value, kind = '') => `<li class="${kind}"><span>${name}</span><b>${value}</b></li>`;
   function hire() {
-    if (g.phase !== 'issue') return;
+    if (g.phase !== 'issue' || trial) return;
     if (paid || pay()) { keep(); hunt.send('hire'); } else { play('nothing'); card(); }
   }
   function sums() {
@@ -239,7 +225,7 @@
   }
   const ODD = 'One is not like the others';
   function card() {
-    const f = PT.FILES[g.file], el = $('card'), crowd = g.phase === 'hunt' && g.commit === 1;
+    const f = PT.FILES[g.file], el = $('card'), crowd = (g.phase === 'hunt' || trial) && g.commit === 1;
     el.hidden = g.phase === 'hunt' && !brief;
     el.classList.toggle('brief', !!brief);
     if (el.hidden) return;
@@ -252,14 +238,14 @@
         [[{ kind: 3, five: true }], [{ kind: 3 }]],
         [[{ kind: 2, one: true, antennae: true }], [{ kind: 2, one: true }]],
       ][g.file];
-      const purse = brief || paid ? 0 : depot().game.earned();
-      const dev = brief ? '' : `<button class="hire" ${paid || purse >= PT.HIRE ? '' : 'disabled'}>${paid ? 'Let your developer go on' : `Hire a developer <span class="cones">¤${PT.HIRE}</span>`} <kbd>P10</kbd></button>
+      const purse = brief || paid || trial ? 0 : depot().game.earned();
+      const dev = brief || trial ? '' : `<button class="hire" ${paid || purse >= PT.HIRE ? '' : 'disabled'}>${paid ? 'Let your developer go on' : `Hire a developer <span class="cones">¤${PT.HIRE}</span>`} <kbd>P10</kbd></button>
         <small class="cones">${paid ? 'Already paid.' : `You earned ¤${purse} in the parcel game. A developer does this round for you, as a donation without points.`}</small>`;
       el.innerHTML = `<div class="note">${brief ? `<small>${crowd ? 'For this part' : 'Same goal, now on the pads'}</small>` : ''}<h3></h3><div class="kinds"><div><span>Bug</span><span>${say(...examples[0])}</span></div><div><span>Feature</span><span>${say(...examples[1])}</span></div></div><p></p>${go(brief ? 'Go on' : 'Start')}${dev}</div>`;
       el.querySelector('h3').textContent = crowd ? ODD : f.issue;
       el.querySelector('p').textContent = crowd ? 'They all look the same, but one small thing is off on the bug: where it looks, a leg, an eye or an antenna.' : f.more;
     }
-    if (g.phase === 'ready') el.innerHTML = `<div class="note"><h3>All bugs caught</h3>${sums()}${go('Submit PR')}</div>`;
+    if (g.phase === 'ready') el.innerHTML = `<div class="note"><h3>All bugs caught</h3>${trial ? `<ul class="sums">${row('Bugs caught', total(g.need))}${row('Features hit by mistake', g.broken)}</ul>${go('Play it again')}<a class="install" href="playground.html">Back to the playground</a>` : sums() + go('Submit PR')}</div>`;
     if (g.phase === 'merged') {
       const last = g.merged % PT.FILES.length === 0;
       const won = g.hired ? `<b class="cones">¤${PT.HIRE} donated</b>` : `<b>+${hunt.result().points} points</b>`;
@@ -272,12 +258,12 @@
   function show(text) {
     const f = PT.FILES[g.file];
     document.body.classList.toggle('paused', g.paused);
-    $('issue').textContent = g.phase === 'issue' ? `Issue in ${f.name}` : g.phase === 'hunt' && g.commit === 1 ? ODD : f.issue;
+    $('issue').textContent = g.phase === 'issue' ? `Issue in ${f.name}` : (g.phase === 'hunt' || trial) && g.commit === 1 ? ODD : f.issue;
     $('merged').textContent = `${g.points} points`;
     $('merged').title = `${g.merged} pull requests merged`;
     code();
     $('diff').innerHTML = g.need.map((n, c) => `<span>${Array.from({ length: n }, (_, i) => `<i class="${c < g.commit || g.phase === 'ready' || g.phase === 'merged' || (c === g.commit && i < g.caught) ? 'in' : i >= PT.BUGS[c] ? 'extra' : ''}"></i>`).join('')}</span>`).join('');
-    $('diff').setAttribute('aria-label', `Commit ${g.commit + 1} of 3, ${g.caught} of ${g.need[g.commit]} bugs`);
+    $('diff').setAttribute('aria-label', `${trial ? '' : `Commit ${g.commit + 1} of 3, `}${g.caught} of ${g.need[g.commit]} bugs`);
     $('next').hidden = !g.paused; // everything else goes on from the card
     $('pause').disabled = g.phase !== 'hunt';
     $('pause').setAttribute('aria-pressed', g.paused);
@@ -300,13 +286,13 @@
   function draw() {
     if (!$('board').offsetWidth) return;
     const on = g.phase === 'hunt' && !g.paused && !brief;
-    panel.labels.forEach((el, n) => { const i = PADS().indexOf(n); el.textContent = { [PAUSE]: 'Pause', [HIRE]: g.phase === 'issue' ? 'Hire' : '', [NEXT]: 'Next' }[n] || (i < 0 ? '' : n); });
+    panel.labels.forEach((el, n) => { const i = PADS().indexOf(n); el.textContent = { [PAUSE]: 'Pause', [HIRE]: g.phase === 'issue' && !trial ? 'Hire' : '', [NEXT]: 'Next' }[n] || (i < 0 ? '' : n); });
     state.pads = hit.map((down, n) => {
       if (down) return 'hit';
       if (g.phase === 'ready' && lit[n]) return 'hit';
       if (n === NEXT) return on || late ? 'off' : 'hint';
       if (n === PAUSE) return g.phase === 'hunt' ? 'idle' : 'off';
-      if (n === HIRE && g.phase === 'issue') return 'idle';
+      if (n === HIRE && g.phase === 'issue' && !trial) return 'idle';
       const i = PADS().indexOf(n);
       return i < 0 || !on ? 'off' : g.out.some(c => c.place === i) ? 'held' : 'idle';
     });
@@ -346,7 +332,7 @@
     clearTimeout(timer);
     if (g.phase === 'hunt' && !g.paused && !brief) timer = setTimeout(() => { if (!document.hidden) hunt.send('beat'); wait(); }, sound.untilBeat());
   }
-  function keep() { try { localStorage.setItem(KEY, JSON.stringify({ points: g.points, faults, paid, donated, gifts, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, tempo: music.state.tempo })); } catch {} }
+  function keep() { if (!trial) try { localStorage.setItem(KEY, JSON.stringify({ points: g.points, faults, paid, donated, gifts, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, tempo: music.state.tempo })); } catch {} }
   // Points for the tempo. The slowest one of a hunt counts.
   function times() { $('times').textContent = `× ${PT.huntTimes(g.phase === 'hunt' ? g.slowest : g.tempo)}`; }
   function tempo(n) {
@@ -390,7 +376,7 @@
     } else if (e.type === 'miss') play('nothing');
     else if (e.type === 'start') { play('start'); card(); times(); show(goal()); }
     else if (e.type === 'commit') { play('packed'); setTimeout(() => { if (g.phase === 'hunt') { build(); types(false); if (g.hired) draw(); else remind(); } }, 420); show(`Commit ${g.commit} of 3 is in. ${goal()}`); }
-    else if (e.type === 'ready') { play('packed'); celebrate(); show('Your pull request is ready.'); }
+    else if (e.type === 'ready') { play('packed'); celebrate(); show(trial ? 'All caught.' : 'Your pull request is ready.'); }
     else if (e.type === 'merged') { faults += g.broken; calm(); play('merged'); card(); show('The owl merged your pull request.'); }
     else if (e.type === 'donated') { donated += paid; gifts++; paid = 0; calm(); play('merged'); card(); show('The owl merged your donation.'); }
     else if (e.type === 'issue') { play('level', { travel: true }); clear(); build(); types(false); card(); show('Read the issue, then start.'); }
@@ -428,7 +414,7 @@
   });
 
   // Another tab played on or opened a saved game: start again from that, or this page would write its old state over it.
-  const same = () => { const x = read(KEY); return [['points', g.points], ['merged', g.merged], ['faults', faults], ['paid', paid], ['donated', donated], ['gifts', gifts]].every(([k, v]) => count(x[k]) === v); };
+  const same = () => { if (trial) return true; const x = read(KEY); return [['points', g.points], ['merged', g.merged], ['faults', faults], ['paid', paid], ['donated', donated], ['gifts', gifts]].every(([k, v]) => count(x[k]) === v); };
   addEventListener('storage', e => { if ((e.key === KEY || e.key === null) && !same()) location.reload(); });
   addEventListener('pageshow', e => { if (e.persisted && !same()) location.reload(); });
 

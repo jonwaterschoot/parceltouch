@@ -22,7 +22,7 @@ header h1{margin-right:auto}
 #open-menu{flex:none;min-height:44px;padding:4px 12px;border:2px solid var(--l);background:var(--d)}
 .places{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.places a{display:grid;justify-items:center;gap:4px;padding:8px 4px;border:2px solid var(--l);color:var(--l);font:500 16px "Pixelify Sans",monospace;text-align:center;line-height:1.1;text-decoration:none}.places a+a{border-left:0}.places [aria-current]{background:var(--l);color:var(--d)}
 /* A narrow header keeps the name of this page only, and then leaves the switch to the Menu. */
-@container(max-width:960px){.swap a:not([aria-current]) span{display:none}}
+@container(max-width:1100px){.swap a:not([aria-current]) span{display:none}}
 @container(max-width:760px){.swap{display:none}}
 #full{flex:none;width:44px;height:44px;padding:0;border:2px solid var(--l);background:var(--d);display:grid;place-items:center}#full svg{width:20px;fill:currentColor;shape-rendering:crispEdges}
 .stats{display:flex;gap:8px;font-weight:500;font-size:18px}
@@ -45,7 +45,10 @@ nav [aria-current=true] b{background:var(--l)}
 h2{font-size:clamp(17px,2.4vw,22px);line-height:1.2;width:fit-content;background:var(--d);padding:2px 8px;margin:2px clamp(4px,2.2vw,20px) 6px}
 
 .over{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;padding-right:clamp(12px,3vw,28px)}.over .pick{flex:none;margin-bottom:6px}.over .pick button{flex:auto;white-space:nowrap}
-#rooms a{display:grid;place-items:center;min-height:44px;margin-left:8px;padding:4px 10px;border:2px solid var(--l);background:var(--d);color:var(--l);font:500 16px "Pixelify Sans",monospace;text-align:center;text-decoration:none;white-space:nowrap}
+/* One level from the playground: no studio, no leaderboard and no save. */
+.trial :is(#door,#score,#merged,#times,#visit,#visitFriend,#openRanks,#purse,#files,.fileNote,#reset){display:none!important}
+.back{margin-bottom:6px;flex:none}
+#rooms a,.back{display:grid;place-items:center;min-height:44px;margin-left:8px;padding:4px 10px;border:2px solid var(--l);background:var(--d);color:var(--l);font:500 16px "Pixelify Sans",monospace;text-align:center;text-decoration:none;white-space:nowrap}
 #floor{position:relative;flex:1;display:flex;flex-direction:column;min-height:300px}
 .slot{--edge:var(--o);touch-action:none;user-select:none;-webkit-user-select:none}
 .slot>*,.pile{pointer-events:none}

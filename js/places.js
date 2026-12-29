@@ -7,9 +7,18 @@
     { file: 'index.html', name: 'Game', play: 'Play parcel sorting', icon: ['M1 3h10v8H1zM3 1h6v1H3z', 'M5 3h2v3H5z'] },
     { file: 'standalone.html', name: 'Standalone', play: 'Play standalone', icon: ['M2 0h8v12H2z', 'M3 2h2v2H3zM7 2h2v2H7zM3 6h2v5H3zM6 6h3v2H6zM6 9h3v2H6z'] },
     { file: 'bugs.html', name: 'Bug hunt', play: 'Play bug hunt', icon: ['M2 0h2v2H2zM8 0h2v2H8zM4 2h4v2H4zM3 4h6v7H3zM0 3h1v2h2v1H0zM12 3h-1v2H9v1h3zM0 8h3v1H1v2H0zM12 8H9v1h2v2h1z', 'M4 5h1v2H4zM7 5h1v2H7zM5 8h2v1H5z'] },
+    { file: 'playground.html', name: 'Playground', play: 'Pick one level', icon: ['M0 1h12v2H0zM0 3h2v9H0zM10 3h2v9h-2zM4 3h1v6H4zM7 3h1v6H7zM3 9h6v2H3z', ''] },
   ];
-  (globalThis.PT = globalThis.PT || {}).pages = PLACES; // the studio gets its computer and link once bugs.html is in the list
+  const PT = globalThis.PT = globalThis.PT || {};
+  PT.pages = PLACES; // the studio gets its computer and link once bugs.html is in the list
+  // ?play=3 in the address: level 3 of that page, from the playground. The pages keep nothing of it.
+  PT.trial = +(/^[1-9]$/.exec(new URLSearchParams(location.search).get('play')) || 0);
   const header = document.querySelector('header'), swap = header.querySelector('.swap');
+  if (PT.trial) {
+    swap.dataset.page = 'playground.html';
+    document.body.classList.add('trial');
+    document.querySelector('.over h2').insertAdjacentHTML('afterend', '<a class="back" href="playground.html">Back to the playground</a>');
+  }
   const links = text => PLACES.map(({ file, [text]: name, icon }) => `<a href="${file}" title="${name}" aria-label="${name}"${file === swap.dataset.page ? ' aria-current="page"' : ''}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${icon[0]}"/><path class="in" d="${icon[1]}"/></svg><span>${name}</span></a>`).join('');
   swap.innerHTML = links('name');
   let menu = document.getElementById('menu');

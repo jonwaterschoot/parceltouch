@@ -305,3 +305,23 @@ console.log('ok  bankruptcy, no refunds, broken saves ignored');
 const { board } = globalThis.PT;
 board.middle.forEach(([x, y], n) => assert.equal(board.padAt(x, y), n, `pad ${n} is not where its label is`));
 console.log('ok  12 pads on the drawn Simple Touch');
+
+// The playground: every stage is open, starts fresh, comes back with other parcels, and has no studio.
+{
+  const free = createGame(levels, 11, true), f = free.state;
+  levels.forEach((l, n) => {
+    free.send('level', n);
+    assert.equal(f.level, n);
+    const deal = f.deals[n];
+    for (const [, a, b] of solve(f.state)) { free.send('press', a); free.send('press', b); }
+    assert(f.won && f.starts.length === 0 && f.best === null, `${l.name}: nothing may carry over`);
+    free.send('next');
+    assert(f.level === n && !f.won && f.deals[n] !== deal && f.state.money === R.COST.startMoney);
+  });
+  for (const c of ['home', 'friend', 'hire', 'reset']) free.send(c);
+  free.send('room', 1);
+  assert(!f.home && !f.friend && f.level === levels.length - 1);
+  free.send('scale', 1);
+  assert(f.scale === 1 && f.state.money === R.COST.startMoney);
+  console.log('ok  the playground opens every stage and keeps nothing');
+}

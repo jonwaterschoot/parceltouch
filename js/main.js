@@ -1,18 +1,20 @@
-/* Wires the parts together and remembers progress in this browser. */
+/* Wires the parts together and remembers progress in this browser.
+   index.html?play=1 to 5 plays one stage from the playground: the run that is kept in the browser stays as it is. */
 {
   const KEY = 'parceltouch', PT = globalThis.PT;
   const $ = id => document.getElementById(id);
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
-  const game = PT.createGame(PT.levels, crypto.getRandomValues(new Uint32Array(1))[0] || 1);
-  game.load(saved.game);
+  const trial = Math.min(PT.trial, PT.levels.length);
+  const game = PT.createGame(PT.levels, crypto.getRandomValues(new Uint32Array(1))[0] || 1, trial > 0);
+  if (trial) { game.send('tempo', saved.game?.tempo); game.send('scale', PT.SCALES.findIndex(s => s.id === saved.game?.scale)); game.send('level', trial - 1); } else game.load(saved.game);
   const sound = PT.createSound(game);
   PT.createFriend(game, sound); // before the view, which measures the space its controls leave
   const view = PT.createView(game);
   sound.onBand(view.light);
   let seen = saved.intro === true; // the intro opens by itself only once
   let closed = false; // true once another game was opened from a file
-  const keep = () => { if (!closed) try { localStorage.setItem(KEY, JSON.stringify({ game: game.save(), muted: sound.muted, hideTouch: document.body.classList.contains('solo'), intro: seen, ranks: ranks.save() })); } catch {} };
+  const keep = () => { if (!closed && !trial) try { localStorage.setItem(KEY, JSON.stringify({ game: game.save(), muted: sound.muted, hideTouch: document.body.classList.contains('solo'), intro: seen, ranks: ranks.save() })); } catch {} };
   sound.mute(saved.muted === true);
   PT.createAutoplay(game, sound.untilBeat);
   const intro = PT.createIntro(() => { seen = true; keep(); }, () => { game.send('room', 1); });
@@ -30,10 +32,10 @@
   });
   game.on(e => { if (e.type !== 'keyDown' && e.type !== 'keyUp' && e.type !== 'knob') keep(); });
   // The bug hunt spent cones while this page was open or kept by the browser: start again from the save.
-  const hired = () => { try { if (JSON.parse(localStorage.getItem(KEY))?.hired) location.reload(); } catch {} };
+  const hired = () => { if (!trial) try { if (JSON.parse(localStorage.getItem(KEY))?.hired) location.reload(); } catch {} };
   addEventListener('storage', e => { if (e.key === KEY) hired(); });
   addEventListener('pageshow', e => { if (e.persisted) hired(); });
   // index.html#friend skips the game.
-  if (location.hash === '#friend') game.send('room', 1); else if (!seen) intro.open();
+  if (!trial) { if (location.hash === '#friend') game.send('room', 1); else if (!seen) intro.open(); }
   PT.game = game; // for trying commands from the browser console
 }

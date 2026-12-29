@@ -93,7 +93,7 @@
         if (x.type === 'stock') { el.setAttribute('aria-label', `Stock, ${list || 'empty'}`); el.disabled = !x.items.length; }
       });
       const left = total() - s.done.length;
-      $('order').textContent = g.home ? g.mine >= 0 ? capital(nameOf(g.mine)) : 'No instruments yet' : g.unwrapped ? capital(nameOf(g.mine)) : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? l.won : `${l.name}: ${plural(left, unit())} to go`;
+      $('order').textContent = g.home ? g.mine >= 0 ? capital(nameOf(g.mine)) : 'No instruments yet' : g.unwrapped ? capital(nameOf(g.mine)) : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.won ? game.free ? 'All sorted' : l.won : `${l.name}: ${plural(left, unit())} to go`;
       $('courier').style.left = (g.level + s.done.length / total()) * 100 / game.levels.length + '%';
       for (const [id, text] of [['delay', `${plural(s.delay, 'day')} late`], ['money', (s.money < 0 ? '-' : '') + cones(Math.abs(s.money))]]) {
         const el = $(id);
@@ -104,7 +104,7 @@
       }
       $('money').classList.toggle('low', s.money < C.throwOut);
       game.levels.forEach((x, i) => {
-        const past = i < g.level || (i === g.level && g.won), waits = !game.isOpen(i);
+        const past = !game.free && (i < g.level || (i === g.level && g.won)), waits = !game.isOpen(i);
         $('lv' + i).setAttribute('aria-current', i === g.level);
         $('lv' + i).classList.toggle('past', past);
         $('lv' + i).classList.toggle('waits', waits);
@@ -120,7 +120,7 @@
       $('send').hidden = over || ship < 0;
       if (ship >= 0) $('send').textContent = `Send ${slotName(ship)} mixed, +${plural(R.sendDelay(s, ship), 'day')}`;
       $('next').hidden = !over && !g.home;
-      $('next').textContent = g.home ? `Back to stage ${g.level + 1}` : g.bankrupt ? 'Start over' : g.unwrapped ? 'Order again' : g.arrived ? 'Open the parcel' : g.level === game.levels.length - 1 ? 'Open the door' : 'Next stage';
+      $('next').textContent = game.free ? g.won ? 'Play it again' : 'Start over' : g.home ? `Back to stage ${g.level + 1}` : g.bankrupt ? 'Start over' : g.unwrapped ? 'Order again' : g.arrived ? 'Open the parcel' : g.level === game.levels.length - 1 ? 'Open the door' : 'Next stage';
       const end = g.arrived || g.bankrupt;
       $('racks').hidden = end || g.home;
       $('goals').hidden = end || g.home || !$('goals').children.length;
@@ -269,7 +269,7 @@
       poor: e => `${PT.SCALES[e.slot].name} costs ¤${PT.SCALES[e.slot].price}. Clean loads earn cones.`,
       auto: e => e.on ? 'The creatures take over. This stage now pays half.' : 'Your turn again.',
       tempo: () => '',
-      won: () => 'All sorted.',
+      won: () => game.free ? 'Well sorted. The next one has other parcels.' : 'All sorted.',
       stuck: () => 'Nothing fits. Push a rack over, or throw a parcel out.',
       bankrupt: () => 'Too many parcels thrown out. The owl bought the depot.',
       hint: e => e.act === 'push' ? `Knotted. Push ${slotName(e.from)} over.` : e.act === 'send' ? `Send ${slotName(e.from)} as it is.` : `Try ${slotName(e.from)} to ${slotName(e.to)}.`,
