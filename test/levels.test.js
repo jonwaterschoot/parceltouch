@@ -6,7 +6,7 @@ for (const f of ['rules', 'solver', 'deal', 'levels', 'scales', 'collection', 'b
 const { rules: R, levels, solve, createGame, KINDS } = globalThis.PT;
 let seed = 5;
 const rnd = n => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n;
-const free = s => s.slots.reduce((n, x) => n + (x.type === 'rack' ? x.cap - x.items.length : 0), 0);
+const free = s => s.slots.reduce((n, x) => n + (x.type === 'rack' && !x.boxes.length ? x.cap - x.items.length : 0), 0);
 // Stages wait for the one before, so tests that start later load a run that got there.
 const startAt = (game, n) => game.load({ v: 2, level: n, acts: [], starts: Array.from({ length: n + 1 }, () => ({ money: R.COST.startMoney, delay: R.COST.startDelay })), opened: game.state.opened });
 const count = s => s.slots.reduce((n, x) => n + x.items.length, 0);
@@ -227,20 +227,31 @@ places.map(box).forEach((p, i, all) => {
 });
 console.log('ok  the studio keeps one more instrument each run');
 
-// A full rack leaves and comes back empty. Saves and orders from when it stayed closed still play as they did.
+// A packed box closes its rack. Two of them fit together, which frees a rack. Older saves and orders still play as they did.
 {
-  const s = R.create({ match: 'kind', height: 2, racks: ['d1b1', 't1', 't1', ''] }), sizes = x => x.slots.map(y => y.items.length).join('');
+  const s = R.create({ match: 'kind', height: 2, racks: ['d1b1', 't1', 't1', 'p1', 'p1', ''] }), sizes = x => x.slots.map(y => y.boxes.length ? 'x'.repeat(y.boxes.length) : y.items.length).join('');
   R.move(s, 2, 1);
-  assert(s.done.length === 1 && sizes(s) === '20000' && R.canMove(s, 0, 1), 'the rack is free again');
-  const old = R.clone(s);
-  R.push(old, 0); assert.equal(sizes(old), '00110', 'an old push skips the rack that was closed');
-  R.push(s, 0, 1); assert.equal(sizes(s), '01100');
-  // The same through the game: new pushes are marked, and a save plays them again as they were.
-  const x = createGame(levels), y = createGame(levels);
-  x.send('push', 0); assert.deepEqual(x.state.acts, [['push', 0, 1]]);
-  y.load(JSON.parse(JSON.stringify(x.save()))); assert.deepEqual(y.state.state, x.state.state);
+  assert.equal(sizes(s), '2x01100'); assert(!R.canMove(s, 0, 1) && R.whyNot(s, 0, 1) === 'packed', 'a box closes its rack');
+  assert(R.canPick(s, 1) && !R.canMove(s, 1, 2) && !R.canMove(s, 1, 6) && !R.canThrow(s, 1) && !R.canPush(s, 1), 'a box only goes onto a box');
+  const one = R.clone(s), two = R.clone(s), three = R.clone(s);
+  R.push(one, 0); assert.equal(sizes(one), '0x12100', 'the first version skips the rack that was packed');
+  R.push(two, 0, 1); assert.equal(sizes(two), '0111100', 'then it was free again');
+  R.push(three, 0, 2); assert.equal(sizes(three), sizes(one));
+  assert(R.canDo(s, ['move', 0, 1]), 'an old move onto a rack that was free again'); R.move(one, 3, 1); assert(!one.slots[1].boxes.length);
+  R.move(s, 4, 3); assert.equal(sizes(s), '2x0x000');
+  R.move(s, 1, 3); assert.equal(sizes(s), '200xx000', 'two boxes on one rack'); assert(!R.canPick(s, 3) && R.canMove(s, 0, 1));
+  // The same through the game: new pushes are marked, a box can be put back with undo, and a save plays it all again.
+  const x = createGame(levels), y = createGame(levels), f = x.state, same = () => { y.load(JSON.parse(JSON.stringify(x.save()))); assert.deepEqual(y.state.state, f.state); };
+  const singles = () => f.state.slots.flatMap((z, i) => z.boxes.length === 1 ? [i] : []);
+  x.send('push', 0); assert.deepEqual(f.acts, [['push', 0, 2]]); same(); x.send('restart');
+  while (singles().length < 2) { const [, a, b] = solve(f.state)[0]; x.send('press', a); x.send('press', b); }
+  const [a, b] = singles(), before = JSON.stringify(f.state);
+  x.send('press', a); assert.equal(f.held, a); x.send('throwOut'); assert.equal(f.held, a, 'a box cannot be thrown out');
+  x.send('press', b); assert(!f.state.slots[a].boxes.length && f.state.slots[b].boxes.length === 2); same();
+  x.send('press', b); assert(f.held < 0, 'two boxes stay');
+  x.send('undo'); assert.equal(JSON.stringify(f.state), before); same();
 }
-console.log('ok  a full rack leaves and is free again, and older pushes play as before');
+console.log('ok  two packed boxes share a rack, and older saves and orders play as before');
 
 // Every order has its own layout, which can be finished cleanly, and which stays the same until the next order.
 {
@@ -259,7 +270,7 @@ console.log('ok  a full rack leaves and is free again, and older pushes play as 
       assert.deepEqual(x.racks.map(r => r.length), l.racks.map(r => r.length));
       if (l.route) assert.equal(sorted(x.route), sorted(l.route));
       const start = R.create(x);
-      if (start.ships) for (const r of start.slots) assert(r.type !== 'rack' || r.items.length < r.cap || r.items.some(p => l.match === 'kind' ? R.kindOf(p) !== R.kindOf(r.items[0]) : R.labelOf(p) !== R.labelOf(r.items[0])), 'a rack starts sorted');
+      if (start.packs) for (const r of start.slots) assert(r.type !== 'rack' || r.items.length < r.cap || r.items.some(p => l.match === 'kind' ? R.kindOf(p) !== R.kindOf(r.items[0]) : R.labelOf(p) !== R.labelOf(r.items[0])), 'a rack starts sorted');
       seen.add(x.racks.join() + x.route); found.push(path.length);
     }
     assert(same === 0 && seen.size > 95, `${l.name}: ${seen.size} layouts in 100, ${same} times the written one`);

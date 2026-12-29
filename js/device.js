@@ -69,7 +69,7 @@
         if (!canvas.offsetWidth) return; // hidden, or a small screen
         const s = g.state, last = R.stockOf(s), over = g.won || g.bankrupt || g.home, hints = view.hints();
         const room = g.mine >= 0;
-        const look = n => n < 0 || n >= last || over ? 'off' : g.held === n ? 'held' : hints.includes(n) ? 'hint' : 'idle';
+        const look = n => n < 0 || n >= last || over ? 'off' : g.held === n ? 'held' : hints.includes(n) ? 'hint' : s.slots[n].boxes.length ? 'done' : 'idle';
         const arp = g.mode === 2;
         if (g.friend) {
           const look = n => g.mode === 0 ? n < PT.collection.kinds.length ? n === PT.collection.kindAt(g.mine) ? 'held' : 'idle' : 'off' : g.arp.set[n] ? 'held' : 'idle';

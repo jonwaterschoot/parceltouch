@@ -4,7 +4,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-- Changed full racks: the packed box leaves, and its rack is empty and free to use again. Before, a packed box kept its rack until the end of the stage. New orders start a little more mixed up in those stages to make up for the extra room. A game in progress goes on, with its packed racks free.
+- Added stacking packed boxes: move a packed box onto another one, and its rack is free to use again. A rack holds two boxes, of any kind. Before, a packed box kept its rack until the end of the stage. A game in progress goes on.
 - Changed **Menu**: it is now at the top right of every page and stays there, also in the studio. It starts with what you can play: **Play parcel sorting**, **Play standalone** and **Play bug hunt**. On a phone that replaces the switch in the header.
 - Changed the header: it is as wide as the page, with the Simple Touch below it, and its buttons stay in the same place when you switch between Game, Standalone and Bug hunt. `M` opens the Menu on all three.
 - Added a Menu to the standalone page and the bug hunt, with **Install firmware** and the source.
