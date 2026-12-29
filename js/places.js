@@ -13,6 +13,7 @@
   const header = document.querySelector('header'), swap = header.querySelector('.swap');
   const links = text => PLACES.map(({ file, [text]: name, icon }) => `<a href="${file}" title="${name}" aria-label="${name}"${file === swap.dataset.page ? ' aria-current="page"' : ''}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${icon[0]}"/><path class="in" d="${icon[1]}"/></svg><span>${name}</span></a>`).join('');
   swap.innerHTML = links('name');
+  if (!header.querySelector('.stats')) swap.insertAdjacentHTML('afterend', '<p class="stats"></p>'); // it keeps the buttons after it at the right
   let menu = document.getElementById('menu');
   const own = !!menu;
   if (!own) {
