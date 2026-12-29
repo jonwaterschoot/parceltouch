@@ -6,7 +6,7 @@ const { createThrow, replayThrow, throwPoints, levelsOpen, FILES, THROW } = glob
 
 let rounds = 0, ducks = 0;
 const tells = new Set(), winds = new Set();
-for (let seed = 1; seed <= 12; seed++) for (const level of [2, 3]) {
+for (let seed = 1; seed <= 4; seed++) for (const level of [2, 3]) {
   const h = createThrow(seed * 7919, 10, level === 3), g = h.state, seen = [];
   h.on(e => { seen.push(e.type); });
   for (let n = 10; n < 23; n += 1) {

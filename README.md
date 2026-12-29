@@ -286,10 +286,13 @@ No instruments yet? Visit your friend with the unlimited budget. Somehow all the
 
 ## Leaderboard
 
-After you open the parcel, **Submit score** adds the order to the leaderboard under a nickname. The lists are also in the Menu, for this week and all time.
+After you open the parcel, **Submit score** adds the order to the leaderboard under a nickname. The lists are also in the Menu and on the page of the bug hunt, for this week and all time.
 
 - **Employee of the week:** whoever sorted the most parcels in clean loads. A new week starts on Monday, 00:00 UTC.
-- **What counts:** orders that end with a profit. Loads by the creatures and mixed loads do not count.
+- **Nerd of the week:** most points for pull requests in the bug hunt. A tie goes to fewer pull requests.
+- **Patron of the week:** most cones donated to open source, by hiring a developer in the bug hunt.
+- **What counts:** orders that end with a profit. Loads by the creatures and mixed loads do not count. Donated cones count up to the profit of the orders you submitted.
+- **Bug hunt:** pull requests and donations wait until you submit them. Once you have a nickname, they go on the lists by themselves.
 - **Share card:** a pixel picture of your title or your parcels.
 - **Your data:** your nickname and totals are public. There is no account, and **Remove me from the leaderboard** deletes them. The nickname belongs to the browser you made it in.
 
@@ -326,7 +329,9 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `engine/` | Sound engine in C++: voices, melody, loops, echo, compressor. [How to build it](engine/README.md) |
 | `js/sound.js` | Tells the engine what happens in the game |
 | `js/engine-wasm.js` | The engine for the browser, built from `engine/`. Do not edit |
-| `bugs.html`, `bugs.css`, `js/bugs.js`, `js/hunt.js` | The bug hunt, a first version: page, rules, and its drawing and controls |
+| `bugs.html`, `bugs.css`, `js/bugs.js`, `js/hunt.js` | The bug hunt: page, rules of the first level, and its drawing and controls |
+| `js/throw.js`, `js/yard.js` | The duck throw, level 2 and 3 of the bug hunt: rules, and its drawing |
+| `js/critters.js` | The creatures of the bug hunt |
 | `js/oled.js` | Tells the optional OLED of a Simple Touch what to show, and reads its screen for the standalone page |
 | `js/board.js`, `js/panel.js` | Picture of the Simple Touch, and how you touch it. Used by both pages |
 | `js/device.js`, `js/midi.js` | What its controls do in the game, USB MIDI |

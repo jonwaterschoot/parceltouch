@@ -44,7 +44,9 @@
       if (x < -4 * U || x > (W + 4) * U) { touch('out'); break; }
       let bug = false;
       for (const c of g.out) {
-        const mid = COLS[c.place] * U, top = FLOOR - c.stack * BOX, d = x - mid, away = d < 0 ? -1 : 1;
+        const mid = COLS[c.place] * U, d = x - mid;
+        if (d >= HALF * U + D || d <= -HALF * U - D) continue;
+        const top = FLOOR - c.stack * BOX, away = d < 0 ? -1 : 1;
         if (!done.has(c.place) && y > (top - TALL) * U - D && y < top * U && Math.abs(d) < WIDE * U + D) {
           if (quick) return c.bug;
           done.add(c.place);
@@ -56,7 +58,7 @@
           vx = away * Math.max(130, Math.abs(part(vx, 35))); vy = -Math.min(330, 120 + Math.abs(part(vy, 25)));
           break;
         }
-        if (!c.stack || y <= top * U - D || Math.abs(d) >= HALF * U + D) continue;
+        if (!c.stack || y <= top * U - D) continue;
         // Its middle over the box: it lands on top. Otherwise it is at the side, or tips over the edge.
         if (Math.abs(d) <= HALF * U && y - vy <= top * U - D + 2 * U) land(top);
         else { x = mid + away * (HALF * U + D); if (vx * away < 0) { if (Math.abs(vx) > 100) touch('bounce'); vx = -part(vx, 30); } else vx = Math.max(Math.abs(vx), 20) * away; }

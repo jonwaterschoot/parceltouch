@@ -10,10 +10,11 @@ import '../js/collection.js';
 import '../js/band.js';
 import '../js/score.js';
 import '../js/game.js';
+import '../js/bugs.js';
 import '../js/transfer.js';
 import { readFileSync } from 'node:fs';
 import worker, { weekOf } from '../server/worker.mjs';
-const { createGame, levels, solve, scoreOrder, rules: R, isName } = globalThis.PT;
+const { PT } = globalThis, { createGame, levels, solve, scoreOrder, rules: R, isName } = globalThis.PT;
 
 // Plays an order on hints. before(game, stage) may make a mess first.
 function play(seed, before = () => {}) {
@@ -84,7 +85,7 @@ async function ask(path, body, origin = home) {
   return { status: res.status, allowed: res.headers.get('Access-Control-Allow-Origin'), ...await res.json() };
 }
 const ann = { key: 'a'.repeat(36), name: 'Ann' }, bob = { key: 'b'.repeat(36), name: 'Bob' };
-assert.deepEqual((await ask('/board')).employee, { week: [], all: [], last: null }, 'makes its own tables');
+{ const { status, allowed, ...lists } = await ask('/board'); assert.deepEqual(Object.keys(lists), PT.TITLES.map(t => t.id)); for (const l of Object.values(lists)) assert.deepEqual(l, { week: [], all: [], last: null }, 'makes its own tables'); }
 let r = await ask('/order', { ...ann, ...good });
 assert.equal(r.status, 200); assert.equal(r.allowed, home);
 assert.deepEqual(r.employee.week, [{ name: 'Ann', orders: 1, ...best }]);
@@ -104,19 +105,61 @@ sql.exec("UPDATE players SET hidden = 1 WHERE name = 'Bobby'"); r = await ask('/
 // Monday's post.
 const posts = [], real = globalThis.fetch;
 globalThis.fetch = async (url, init) => { posts.push([url, JSON.parse(init.body.get('payload_json')), new Uint8Array(await init.body.get('files[0]').arrayBuffer())]); return { ok: posts.length < 2, status: 404 }; };
-await worker.scheduled({ scheduledTime: env.NOW }, env); assert.equal(posts.length, 0, 'no webhook, no post');
+await worker.scheduled({ scheduledTime: env.NOW + 5 * 6e4 }, env); assert.equal(posts.length, 0, 'no webhook, no post');
 env.DISCORD_WEBHOOK = 'https://discord.example/secret';
-await worker.scheduled({ scheduledTime: env.NOW + 5 * WEEK }, env); assert.equal(posts.length, 0, 'no winner, no post');
-await worker.scheduled({ scheduledTime: env.NOW }, env);
-assert(posts[0][1].content.startsWith(`**Ann** is Employee of the week: ${most} parcels sorted, in 1 order.`)); assert(posts[0][1].content.endsWith('\n-# A community game by jonwtr, not an official Synthux product.')); assert.deepEqual(posts[0][1].allowed_mentions, { parse: [] });
+await worker.scheduled({ scheduledTime: env.NOW + 5 * WEEK + 5 * 6e4 }, env); assert.equal(posts.length, 0, 'no winner, no post');
+await worker.scheduled({ scheduledTime: env.NOW + 5 * 6e4 }, env);
+assert(posts[0][1].content.startsWith(`**Ann** is Employee of the week: ${most} parcels sorted. A new week`)); assert(posts[0][1].content.endsWith('\n-# A community game by jonwtr, not an official Synthux product.')); assert.deepEqual(posts[0][1].allowed_mentions, { parse: [] });
 assert.deepEqual([...posts[0][2].slice(1, 4)], [80, 78, 71]);
-await assert.rejects(worker.scheduled({ scheduledTime: env.NOW }, env), e => /404/.test(e.message) && !e.message.includes('example'));
+await assert.rejects(worker.scheduled({ scheduledTime: env.NOW + 5 * 6e4 }, env), e => /404/.test(e.message) && !e.message.includes('example'));
 posts.length = 0;
 assert.equal((await ask('/test', { webhook: 'https://discord.example/other' })).error, 'webhook'); assert.equal((await ask('/test', {})).status, 403); assert.equal(posts.length, 0, 'only for who knows the address');
 assert.equal((await ask('/test', { webhook: env.DISCORD_WEBHOOK })).status, 200); assert(posts[0][1].content.startsWith('Test, not a real result. **Ann**'));
 globalThis.fetch = async () => ({ ok: false, status: 401 }); r = await ask('/test', { webhook: env.DISCORD_WEBHOOK }); assert(r.status === 502 && r.error.includes('401') && !r.error.includes('example'));
 globalThis.fetch = real;
-r = await ask('/forget', { key: ann.key }); assert(!r.employee.all.length && !r.employee.last);
+// Pull requests of the bug hunt.
+function hunt(seed, merged = 0, broken = 0) {
+  const h = PT.createHunt(seed, merged), g = h.state;
+  h.send('next');
+  while (g.phase === 'hunt') { h.send('beat'); if (g.out.length) h.send('hit', g.broken < broken ? g.out.find(c => c.place !== g.out.find(c => c.bug).place).place : g.out.find(c => c.bug).place); }
+  return { seed, merged, hits: g.hits, tempo: 100, real: false };
+}
+sql.exec('UPDATE players SET hidden = 0');
+r = await ask('/hunt', { ...ann, prs: [hunt(11), { ...hunt(12, 1), real: true }, hunt(13, 2, 3)], gifts: [] });
+assert.deepEqual([r.prs, r.bad, r.nerd.week], [3, 0, [{ name: 'Ann', prs: 3, points: 6 + 7 + 3 }]], JSON.stringify(r));
+r = await ask('/hunt', { ...ann, prs: [hunt(11), hunt(14), hunt(14)] }); assert.deepEqual([r.nerd.week[0].prs, r.nerd.week[0].points], [4, 22], 'a pull request counts once');
+const pr = hunt(15);
+// Rounds of the duck throw.
+function toss(seed, merged, level) {
+  const h = PT.createThrow(seed, merged, level === 3), g = h.state;
+  h.send('next');
+  while (g.phase === 'hunt') { h.send('throw', ...h.best()); h.send('settle'); }
+  return { level, seed, merged, throws: g.throws, real: false };
+}
+const duck = toss(31, 6, 2), cat = { key: 'd'.repeat(36), name: 'Dee' };
+r = await ask('/hunt', { ...cat, prs: [duck, toss(32, 12, 3)] }); assert.deepEqual([r.prs, r.bad, r.nerd.week.find(x => x.name === 'Dee').points], [2, 0, 16], JSON.stringify(r));
+for (const bad of [{ ...duck, seed: 33 }, { ...duck, level: 3 }, { ...duck, level: 4 }, { ...duck, merged: 4 }, { ...duck, throws: duck.throws.slice(1) }, { ...duck, throws: 7 }, { ...duck, throws: [7] }, { ...duck, throws: Array(301).fill([1, 1]) }, { ...pr, level: 2 }]) {
+  r = await ask('/hunt', { ...cat, prs: [bad] }); assert(r.status === 200 && r.bad === 1, JSON.stringify(bad).slice(0, 60));
+}
+assert.equal((await ask('/forget', { key: cat.key })).status, 200);
+for (const bad of [null, 7, {}, { ...pr, seed: 16 }, { ...pr, hits: pr.hits.slice(1) }, { ...pr, hits: [1, 2] }, { ...pr, hits: [[1e9, 0]] }, { ...pr, tempo: 1e9 }, { ...pr, tempo: '100' }, { ...pr, merged: -1 }]) {
+  r = await ask('/hunt', { ...ann, prs: [bad] }); assert(r.status === 200 && r.bad === 1 && r.nerd.week[0].prs === 4, JSON.stringify(bad).slice(0, 60));
+}
+assert.equal((await ask('/hunt', { ...ann, prs: Array(11).fill(pr) })).status, 400); assert.equal((await ask('/hunt', { ...bob, name: 'ann', prs: [pr] })).error, 'taken');
+// Donations: as many as the profit in checked orders pays for. Ann has 23 cones, so five of 4.
+assert.equal(PT.HIRE, 4, 'the server has the price of a developer');
+r = await ask('/hunt', { ...ann, gifts: [1, 2, 3] }); assert.deepEqual([r.gifts, r.patron.week], [3, [{ name: 'Ann', gifts: 3, cones: 12 }]]);
+r = await ask('/hunt', { ...ann, gifts: [3, 4, 5, 6, 7] }); assert.deepEqual([r.gifts, r.patron.all[0].cones], [3, 20], 'no more than the profit');
+r = await ask('/hunt', { key: 'c'.repeat(36), name: 'Cy', gifts: [1] }); assert.equal(r.gifts, 0); assert.equal(sql.prepare("SELECT count(*) n FROM players WHERE name = 'Cy'").get().n, 0);
+assert.equal((await ask('/hunt', { ...ann, gifts: ['x'] })).status, 400);
+sql.exec("UPDATE players SET hidden = 1 WHERE name = 'Bobby'");
+// The other titles have their own minute.
+posts.length = 0; globalThis.fetch = async (url, init) => { posts.push(JSON.parse(init.body.get('payload_json')).content); return { ok: true }; };
+for (const minute of [4, 5, 6, 7, 8]) await worker.scheduled({ scheduledTime: env.NOW + WEEK + minute * 6e4 }, env);
+assert.deepEqual(posts.map(t => t.split('. ')[0]), ['**Ann** is Nerd of the week: 22 points for 4 PRs', '**Ann** is Patron of the week: 20 cones to open source']);
+assert.equal((await ask('/test', { webhook: env.DISCORD_WEBHOOK, title: 'nerd' })).status, 200); assert.equal((await ask('/test', { webhook: env.DISCORD_WEBHOOK, title: 'king' })).status, 400);
+globalThis.fetch = real;
+r = await ask('/forget', { key: ann.key }); assert(PT.TITLES.every(t => !r[t.id].all.length && !r[t.id].last));
 assert.equal(sql.prepare('SELECT count(*) n FROM orders').get().n, 2, 'only the orders of the other one are left');
 for (let i = 0; i < 40; i++) sql.prepare('INSERT INTO orders VALUES ((SELECT id FROM players), ?, ?)').run('x' + i, env.NOW);
 assert.equal((await ask('/order', { ...bob, ...order(play(5)) })).status, 429);

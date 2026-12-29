@@ -17,6 +17,7 @@
   }
   use(count(saved.level) || 1, count(saved.seed) || crypto.getRandomValues(new Uint32Array(1))[0] || 1, count(saved.merged), count(saved.points));
   let faults = count(saved.faults); // features hit by mistake in all merged rounds
+  const ranks = PT.createRanks('nerd');
   // Developers: cones for the one at work, which stay paid after a reload, and cones and pull requests donated so far.
   let paid = count(saved.paid), donated = count(saved.donated), gifts = count(saved.gifts);
   // The cones are those of the parcel game. Its own rules read and change its save.
@@ -53,27 +54,7 @@
   const total = list => list.reduce((a, b) => a + b, 0);
   const pick = list => list[Math.random() * list.length | 0];
 
-  // A creature, 20 by 22: antennae, a head of the game, six legs or five.
-  const px = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--${c})"/>`;
-  const svg = (w, h, s) => `<svg viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;
-  const heads = [...PT.KINDS].map(k => { let s = ''; for (let y = 0; y < 15; y++) for (let x = 0; x < 20; x++) { const c = PT.art.head(k, x, y); if (c) s += px(x, y, 1.03, 1.03, c); } return s; });
-  const EYES = [...PT.KINDS].map(k => k === 't' || k === 'p' ? 9 : 7), TOP = [...PT.KINDS].map(k => k === 'p' ? 2 : 0);
-  // Everything but the head, as [x, y, width, height, colour]. Also for the canvas of js/yard.js.
-  function parts(c) {
-    const y = EYES[c.kind] + 4, t = TOP[c.kind];
-    // Eyes look right, or left. A sleepy one is half closed.
-    const lid = c.sleepy ? 2 : 0, to = c.left ? 0 : 2;
-    const eyes = c.one ? [[7, y - 1 + lid, 6, 5 - lid, 'l'], ['left' in c ? 8 + to : 9, y + 1, 2, 2, 'd']]
-      : [[5, y, 4, 4, 'l'], [11, y + lid, 4, 4 - lid, 'l'], [5 + to, y + 1, 2, 2, 'd'], [11 + to, y + 1 + lid / 2, 2, 2 - lid / 2, 'd']];
-    const antennae = c.antennae ? [[8, 11, 3 + t], [6, 13, 2], [5, 14, 1]].flatMap(([a, b, h]) => [a, b].map(x => [x, h > 2 ? 2 : h, 1, h > 2 ? h : 2, 'l'])).concat([[6.5, 2, 2, 1, 'l'], [11.5, 2, 2, 1, 'l'], [3, 0, 3, 2, 'o']], c.bare ? [] : [[14, 0, 3, 2, 'o']]) : [];
-    const gap = c.five ? 1 + c.kind : -1;
-    return { antennae, eyes, feet: [0, 1, 2, 3, 4, 5].filter(i => i !== gap).map(i => [1 + i * 3 + (i > 2 ? 1 : 0), 19, 2, 3, 'l']) };
-  }
-  function creature(c) {
-    const { antennae, eyes, feet } = parts(c), draw = list => list.map(p => px(...p)).join('');
-    return svg(20, 22, draw(antennae) + `<g transform="translate(0 4)">${heads[c.kind]}</g>` + draw(eyes) + `<g class="feet">${draw(feet)}</g>`);
-  }
-  const typeOf = k => svg(20, 15, heads[k]);
+  const { creature, typeOf, parts } = PT.critters;
 
   // What the sound and the OLED need to know, in the shape of the game. Every commit adds a loop.
   const ears = [], rack = () => ({ type: 'rack', only: -1, items: [] }), stock = rack(); // the stock stays empty
@@ -299,7 +280,7 @@
       const won = g.hired ? `<b class="cones">¤${PT.HIRE} donated</b>` : `<b>+${hunt.result().points} points</b>`;
       const rows = g.hired ? row('Donated to open source', `¤${donated}`) + row('Pull requests donated', gifts) : row('Features hit this round', g.broken, g.broken ? 'bad' : '') + row('In all rounds', faults);
       const opened = last && PT.levelsOpen(g.merged) > PT.levelsOpen(g.merged - 1), nextLevel = PT.levelsOpen(g.merged), wait = PT.FILES.length - g.merged % PT.FILES.length;
-      el.innerHTML = `<div class="note"><h3>${last ? `Release ${g.merged / PT.FILES.length} is out` : `Pull request ${g.merged}`}</h3><div class="review">${PT.art.courier}<p></p></div><div class="won"><b class="stamp">Merged</b>${won}</div><ul class="sums faults">${rows}${!last && nextLevel < LEVELS.length ? row(`Until ${nextLevel < 2 ? 'the duck throw' : 'the wind'}`, `${wait} more`) : ''}</ul>${go('Next issue')}</div>`;
+      el.innerHTML = `<div class="note"><h3>${last ? `Release ${g.merged / PT.FILES.length} is out` : `Pull request ${g.merged}`}</h3><div class="review">${PT.art.courier}<p></p></div><div class="won"><b class="stamp">Merged</b>${won}</div><ul class="sums faults">${rows}${!last && nextLevel < LEVELS.length ? row(`Until ${nextLevel < 2 ? 'the duck throw' : 'the wind'}`, `${wait} more`) : ''}</ul>${go('Next issue')}${PT.BOARD && !ranks.named() ? '<button class="rank">Put it on the leaderboard</button>' : ''}</div>`;
       el.querySelector('p').textContent = opened ? (nextLevel === 2 ? 'Five files, all merged. I found a box of rubber ducks. Pick Duck throw on the next issue, and we aim them together.' : 'Another five merged. The wind is up. Pick In the wind on the next issue, if you dare.') : last ? 'Five files, all merged. The next release has bigger crowds. I will be on my branch.' : pick(g.hired ? THANKS : OWL[Math.min(2, g.broken)]);
     }
     for (const x of el.querySelectorAll('.cones, .sums b')) if (x.textContent.includes('¤')) PT.art.write(x, x.textContent);
@@ -346,6 +327,7 @@
     const to = on ? { filter: Math.abs(side) < 0.02 ? 0.5 : 0.5 + Math.sign(side) * Math.sqrt(Math.abs(side)) * (side < 0 ? 0.46 : 0.4), echo: Math.min(1, base * 0.2 + f * 0.9), dirt: 0.2 + f * 0.7 } : { filter: 0.5, echo: base, dirt: 0 };
     for (const [name, v] of Object.entries(to)) if (music.state.knobs[name] !== v) { music.state.knobs[name] = v; play('knob', { name }); }
   }
+  const felt = []; // where the faders of a connected Simple Touch are
   // Puts the level on the page.
   function place() {
     document.body.classList.toggle('throwing', level > 1);
@@ -354,7 +336,7 @@
     state.pots[7] = level > 1 ? yard.force / 127 : loud;
     panel.rename(pots);
     build();
-    if (level > 1) { yard.open(hunt); hand(); } else yard.close();
+    if (level > 1) { yard.open(hunt); if (state.on && felt.length) yard.set((felt[6] ?? yard.aim / 127) * 127, (felt[7] ?? yard.force / 127) * 127); hand(); } else yard.close();
     effects();
   }
   // The Throw button.
@@ -396,6 +378,7 @@
       if (n === NEXT) next(); else if (n === HIRE) hire(); else if (n === PAUSE) hunt.send('pause'); else if (g.phase === 'issue') { if (n === 8 || n === 9) pickLevel(level + (n === 8 ? -1 : 1)); } else if (level > 1) { if (n === 8 || n === 9) fire(real); } else if (PADS().includes(n)) hunt.send('hit', PADS().indexOf(n), real);
     },
     pot(i, v) {
+      if (i > 5) felt[i] = v;
       state.pots[i] = Math.max(0, Math.min(1, v));
       pots[i].turn(state.pots[i]);
       $('dial').textContent = `${pots[i].name}${pots[i].what || ''}: ${said(i)}`;
@@ -472,8 +455,8 @@
     else if (e.type === 'start') { play('start'); card(); times(); show(goal()); }
     else if (e.type === 'commit') { play('packed'); if (level > 1) { if (!g.hired) remind(); } else setTimeout(() => { if (g.phase === 'hunt') { build(); types(false); if (g.hired) draw(); else remind(); } }, 420); show(`Commit ${g.commit} of 3 is in. ${goal()}`); }
     else if (e.type === 'ready') { play('packed'); celebrate(); show('Your pull request is ready.'); }
-    else if (e.type === 'merged') { faults += g.broken; calm(); play('merged'); card(); show('The owl merged your pull request.'); }
-    else if (e.type === 'donated') { donated += paid; gifts++; paid = 0; calm(); play('merged'); card(); show('The owl merged your donation.'); }
+    else if (e.type === 'merged') { ranks.add({ pr: e.pr }); faults += g.broken; calm(); play('merged'); card(); show('The owl merged your pull request.'); }
+    else if (e.type === 'donated') { ranks.add({ gift: g.seed }); donated += paid; gifts++; paid = 0; calm(); play('merged'); card(); show('The owl merged your donation.'); }
     else if (e.type === 'issue') { play('level', { travel: true }); clear(); if (level > 1) yard.show(); build(); types(false); card(); show('Read the issue, then start.'); }
     else if (e.type === 'pause') show(g.paused ? 'Paused. Read the code, take a breath.' : goal());
     if (e.type !== 'beat' && e.type !== 'miss') draw();
@@ -503,7 +486,8 @@
   });
   const mute = on => { sound.mute(on); $('sound').textContent = on ? 'Sound off' : 'Sound on'; };
   $('next').addEventListener('click', next);
-  $('card').addEventListener('click', e => { if (e.target.closest('.go')) next(); else if (e.target.closest('.hire')) hire(); else pickLevel(+e.target.closest('[data-level]')?.dataset.level); });
+  $('card').addEventListener('click', e => { if (e.target.closest('.go')) next(); else if (e.target.closest('.hire')) hire(); else if (e.target.closest('.rank')) ranks.open(g.hired ? 'patron' : 'nerd'); else pickLevel(+e.target.closest('[data-level]')?.dataset.level); });
+  $('openRanks').addEventListener('click', () => ranks.open());
   $('pause').addEventListener('click', () => hunt.send('pause'));
   $('sound').addEventListener('click', () => mute(!sound.muted));
   $('connect').addEventListener('click', midi.connect);

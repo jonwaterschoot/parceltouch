@@ -32,6 +32,7 @@
   <div class="tools">
     <button id="pause" aria-pressed="false">Pause <kbd>P</kbd></button>
     <button id="sound">Sound on</button>
+    <button id="openRanks" hidden>Leaderboard</button>
     <button id="connect">Connect Simple Touch</button>
     <label id="pace"><span>Tempo <output id="bpm" for="tempo"></output> <b id="times" title="Points for this tempo"></b></span><input type="range" id="tempo" step="4"></label>
     <label id="level"><span>Loops</span><input type="range" id="loops" min="0" max="100" value="50"></label>
@@ -47,11 +48,13 @@
 <footer>
 <p><b>Bug hunt:</b> each file has an issue that tells bugs from features. One bug hides in every view: hit the place where it is.</p>
 <p><b>A round:</b> one pull request, with three commits. First four bugs, left or right. Then eight in a crowd that looks the same: the bug looks the other way, misses a leg, has a sleepy eye or an antenna without its tip. Then eight on the pads, with the issue of the file again. The owl reviews it. Five pull requests make a release, and the next release has bigger crowds.</p>
+<p><b>Duck throw:</b> after five pull requests you can pick a second level before each round. The owl throws a rubber duck at the bug, over stacks of boxes. Drag in the picture, sideways for direction and up for force, then press Throw. A miss is free. After ten pull requests there is a third level, in the wind.</p>
 <p><b>No hurry:</b> creatures move on the beat, and waiting costs nothing. A hit feature is one more bug to catch.</p>
-<p><b>Points:</b> 4 for a pull request. Tempo 100 or more gives × 1.5, and 140 or more × 2. The slowest tempo of the round counts. Playing most of it on a real Simple Touch adds 1, because you tested on hardware. Each hit feature takes 1 off, but a pull request always gives at least 1.</p>
+<p><b>Points:</b> 4 for a pull request. Tempo 100 or more gives × 1.5, and 140 or more × 2. The slowest tempo of the round counts. In the duck throw it is not the tempo but the first duck: 6 bugs hit with the first duck give × 1.5, and 9 or more × 2. Playing most of it on a real Simple Touch adds 1, because you tested on hardware. Each hit feature takes 1 off, but a pull request always gives at least 1.</p>
 <p><b>Developer for hire:</b> for 4 cones, a developer does the round for you. Cones are the game money of the parcel game, and only the ones you earned there count: the first 15 stay with the depot. These pull requests give no points. They are donations to open source, with a count of their own.</p>
-<p><b>Keys:</b> 3 to 9 are the pads P03 to P09. The left side is 8 and the right side 9, and the arrow keys work too. N goes on, H hires a developer, P pauses.</p>
-<p><b>Simple Touch:</b> P08 is left and P09 is right, then P03 to P09 are all in play. P11 starts, submits and goes on. P10 hires a developer. P02 pauses. S31 to S34 are effects on all sounds: tone, length, drift and grit.</p>
+<p><b>Keys:</b> 3 to 9 are the pads P03 to P09. The left side is 8 and the right side 9, and the arrow keys work too. N goes on, H hires a developer, P pauses. In the duck throw the arrow keys aim, faster with Shift, and the space bar throws.</p>
+<p><b>Simple Touch:</b> P08 is left and P09 is right, then P03 to P09 are all in play. P11 starts, submits and goes on. P10 hires a developer. P02 pauses. S31 to S34 are effects on all sounds: tone, length, drift and grit. In the duck throw, fader S36 is the direction, S37 the force, and P08 or P09 throws. Before a round, P08 and P09 pick the level.</p>
+<p class="withRanks" hidden><b>Leaderboard:</b> most points in a week makes you Nerd of the week, and most donated cones Patron of the week. Choose a nickname once, and your later pull requests go on the list when you submit them. Donated cones count up to the profit of the orders you submitted in the parcel game.</p>
 <p>The pull requests are pretend: nothing is sent to GitHub. ParcelTouch is a community project, not an official Synthux product.</p></footer>
 <script src="js/places.js"></script>
 <script src="js/full.js"></script>
@@ -63,7 +66,11 @@
 <script src="js/game.js"></script>
 <script src="js/bugs.js"></script>
 <script src="js/throw.js"></script>
+<script src="js/score.js"></script>
+<script src="js/card.js"></script>
 <script src="js/art.js"></script>
+<script src="js/critters.js"></script>
+<script src="js/ranks.js"></script>
 <script src="js/engine-wasm.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/board.js"></script>

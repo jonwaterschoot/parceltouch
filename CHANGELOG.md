@@ -4,9 +4,12 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-**Flash again** for the names of the bug hunt on the OLED. With older firmware it names S31 to S34 after the creatures. Everything else works as before with older firmware.
+**Flash again** for the bug hunt. With older firmware the filter and grit of the duck throw are missing when the sound comes from the Simple Touch, and the OLED names S31 to S34 after the creatures. Everything else works as before with older firmware.
 
-- Added a filter and grit over everything to the sound engine, also over the loops and the echo. Nothing uses them yet.
+- Added the duck throw to the bug hunt, a second level after five pull requests. The owl throws a rubber duck at the bug, over stacks of boxes. Aim with the faders of the Simple Touch, S36 for direction and S37 for force, and throw with P08 or P09. On a phone, drag to aim and press **Throw**. The arrow keys and the space bar work too. A dotted line shows only the start of the way. Aiming also changes the sound: direction is a filter, force is grit and echo.
+- Added wind to the duck throw as a third level, after ten pull requests. A windsock, clouds and specks show how strong it is.
+- Added a choice of level before each round of the bug hunt, once a second one is open. All levels fill the same pull requests, and count for Nerd of the week.
+- Added a filter and grit over everything to the sound engine, also over the loops and the echo.
 - Changed full racks: the packed box leaves, and its rack is empty and free to use again. Before, a packed box kept its rack until the end of the stage. New orders start a little more mixed up in those stages to make up for the extra room. A game in progress goes on, with its packed racks free.
 - Changed **Menu**: it is now at the top right of every page and stays there, also in the studio. It starts with what you can play: **Play parcel sorting**, **Play standalone** and **Play bug hunt**. On a phone that replaces the switch in the header.
 - Added a Menu to the standalone page and the bug hunt, with **Install firmware** and the source.
@@ -14,8 +17,9 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added a developer for hire to the bug hunt: for 4 cones earned in the parcel game, the round plays by itself. It gives no points and counts as a donation to open source. The first 15 cones stay with the depot.
 - Added effects to the bug hunt: S31 to S34 set the tone, length, drift and grit of all sounds. On the OLED they get these names with the new firmware.
 - Added a leaderboard: **Submit score** after you open the parcel, with lists for this week and all time in the Menu. Whoever sorts the most parcels in clean loads, in orders with a profit, is Employee of the week. An order that began before this version cannot be submitted.
+- Added two lists to the leaderboard: Nerd of the week for the most points in the bug hunt, and Patron of the week for the most cones donated to open source. Donated cones count up to the profit of the orders you submitted. Rounds from before this version cannot be submitted.
 - Added **Save my game** and **Open my game** to the Menu: one file with your runs and nickname, to go on in another browser. Opening it replaces the game there.
-- Added a share card: a pixel picture of your title or your parcels, to save or share. The Employee of the week can also be posted to Discord every Monday.
+- Added a share card: a pixel picture of your title or your parcels, to save or share. The three titles of the week can also be posted to Discord every Monday.
 - Added a new layout for each order: the parcels start in other places and the delivery route changes. Every layout can be finished without delay or costs. **Restart stage** and undo keep the layout, and a saved game keeps the stages it had already opened.
 - Added a second way to run the sound engine, for pages where the browser does not allow the first.
 - Added **Install firmware** to the game and the standalone page: it opens ParcelTouch in the Simple Touch library, where **Upload to device** installs the latest release. In the game it is beside the drawn Simple Touch, in the Menu and in the text below.
