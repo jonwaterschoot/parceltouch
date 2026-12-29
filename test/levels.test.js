@@ -164,11 +164,18 @@ for (let run = 1; run <= 5; run++) {
   assert(o.won && !o.arrived);
   home.send('next'); assert(o.arrived && !o.unwrapped && o.opened === run - 1);
   heard.length = 0; home.send('press', 0); home.send('listen', 0); assert.deepEqual(heard, [], 'nothing plays before the parcel is open');
-  assert(reload().arrived && !reload().unwrapped);
+  assert(reload().arrived && !reload().unwrapped); home.send('room', 1); home.send('friend'); assert(!o.friend && !o.home, 'the parcel comes first');
   home.send('next'); assert(o.unwrapped && o.opened === run);
   assert(reload().unwrapped && reload().opened === run, 'a reload must not hand out another instrument');
   heard.length = 0; for (let i = -1; i < 30; i++) home.send('press', i);
   assert.equal(heard.length, run, 'every instrument plays, and nothing else answers');
+  // From the open parcel to the friend and back, each way there is. The parcel stays open, and the order is still there.
+  const kept = JSON.stringify(home.save());
+  for (const back of [['room', 0], ['friend'], ['home'], ['next']]) {
+    home.send('room', 1); assert(o.friend && o.home && o.unwrapped && home.kept() === globalThis.PT.collection.places.length);
+    home.send(...back); assert(!o.friend && !o.home && o.arrived && o.unwrapped && o.mine === run - 1, back[0]);
+  }
+  home.send('home'); home.send('room', 0); assert(!o.home, 'there already'); assert.equal(JSON.stringify(home.save()), kept);
   home.send('next'); assert(!o.arrived && !o.unwrapped && o.level === 0 && o.opened === run);
 }
 // A visit leaves the stage as it was.

@@ -9,7 +9,7 @@
     // A reset cannot be undone, so it takes a second tap.
     const ask = on => { $('reset').hidden = on; $('sure').hidden = !on; };
     function render() {
-      $('visit').hidden = $('visitFriend').hidden = g.arrived;
+      $('visit').hidden = $('visitFriend').hidden = g.arrived && !g.unwrapped; // the parcel first
       $('sound').textContent = sound.muted ? 'Sound off' : 'Sound on';
       $('sound').setAttribute('aria-pressed', !sound.muted);
       PT.art.write($('purse'), $('money').dataset.text);

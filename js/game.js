@@ -201,13 +201,17 @@
         if (!a) return stopAuto();
         if (a.act === 'move') press(a.from); else act(a.act, a.from);
       },
-      // Into the studio, or back to the stage as it was. After the last stage the player is there already.
+      // Into the studio, or back to the stage as it was. After the last stage the player is there already,
+      // and once the parcel is open only the friend's is a visit: home goes back to the own studio, with its parcel.
       home() {
-        if (g.arrived) return;
+        if (g.arrived) { if (g.friend) commands.room(0); return; }
         walk(!g.home, !g.home && !g.opened);
       },
       friend() { commands.room(g.friend ? 0 : 1); },
-      room(n) { if (!g.arrived && (!g.home || g.friend !== (n === 1))) walk(true, n === 1); },
+      room(n) {
+        const friend = n === 1;
+        if (g.arrived ? g.unwrapped && g.friend !== friend : !g.home || g.friend !== friend) walk(friend || !g.arrived, friend);
+      },
       mode(n) {
         if (!g.friend || ![ROOM, PLAY, ARP].includes(n) || n === g.mode) return;
         g.mode = n;
