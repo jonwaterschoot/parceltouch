@@ -28,6 +28,12 @@
     }
     return { parcels, profit: carry.money - R.COST.startMoney, days: carry.delay };
   };
+  // The titles of the week, each with its own list. line: what a card says about a row from the server.
+  PT.TITLES = [
+    { id: 'employee', name: 'Employee of the week', line: r => `${r.parcels} parcels sorted` },
+    { id: 'nerd', name: 'Nerd of the week', line: r => `${r.points} points for ${r.prs} PR${r.prs === 1 ? '' : 's'}` },
+    { id: 'patron', name: 'Patron of the week', line: r => `${r.cones} cones to open source` },
+  ];
   PT.counts = score => !!score && score.parcels > 0 && score.profit > 0;
 
   // 2 to 16 letters, digits, spaces, dots, dashes and underscores, with a letter or digit at both ends.
