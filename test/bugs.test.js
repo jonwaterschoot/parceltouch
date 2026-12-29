@@ -54,4 +54,10 @@ const h = createHunt(5); h.send('next'); h.send('beat'); h.send('pause'); h.send
 h.send('hit', 99); h.send('hit', -1);
 h.send('next'); assert(!h.state.paused, 'next goes on after a pause');
 h.send('tempo', 50); h.send('tempo', 200); assert.equal(h.state.slowest, 50, 'the slowest tempo counts');
+// A hired developer finishes by itself, gives no points and never reports a PR for the other title.
+const d = createHunt(9), heard = []; d.on(e => heard.push(e.type)); d.send('hire');
+for (let i = 0; i < 300 && d.state.phase === 'hunt'; i++) { d.send('beat'); d.send('hit', d.state.out.find(c => !c.bug)?.place ?? 0); }
+assert.equal(d.state.phase, 'ready'); assert.equal(d.state.broken, 0, 'taps do not disturb the developer');
+d.send('next'); assert(heard.includes('donated') && !heard.includes('merged') && d.state.points === 0 && d.state.merged === 1);
+d.send('next'); assert(d.state.phase === 'issue' && !d.state.hired);
 console.log(`Bug hunt: ${hunts} hunts, ${Math.round(beats / hunts)} beats each on average.`);

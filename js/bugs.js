@@ -5,7 +5,10 @@
    Hitting a feature adds a bug to the commit and takes a point off, so a hunt gets longer but is never lost. Waiting too long costs nothing.
    Five PRs, one for each file, make a release. In the next release the crowds are larger.
 
-   Commands: hit(place, real), beat, next, pause, tempo(bpm). real: it came from a real Simple Touch.
+   A hired developer can do a hunt instead: it hits every bug on the beat, and the PR is a donation. It gives no points,
+   and ends with the event donated instead of merged, so it cannot count for the same title.
+
+   Commands: hit(place, real), beat, next, hire, pause, tempo(bpm). real: it came from a real Simple Touch.
    No browser calls and no clock: whoever calls beat keeps the time.
    A hunt is its seed plus the list g.hits of [beat, place], so PT.replayHunt() can check it anywhere.
    A change to the random numbers or to show() breaks that check for hunts that were kept. */
@@ -14,7 +17,7 @@
   const BUGS = [4, 8, 8], COMMITS = BUGS.length, EXTRA = 4; // bugs per commit, and how many hit features can add to it
   // What can differ on the bug in a crowd: it looks the other way, misses a leg, has a sleepy eye, or an antenna without its tip.
   const TELLS = ['left', 'five', 'sleepy', 'bare'];
-  const PADS = 7;
+  const PADS = 7, LOOK = 2; // beats a developer needs to find a bug
   // bug: whether a creature on a place is one. It has a kind (0 to 3), antennae, one (eye) and five (legs).
   // plain: what never shows up in this file, so an issue only gets as hard as it reads.
   const FILES = [
@@ -34,8 +37,8 @@
   PT.createHunt = function (seed, merged = 0) {
     const listeners = [];
     // out: the creatures in view, each with its place. types: the kind of head each place is for, empty in a crowd. tell: what differs on the bug of a crowd.
-    const g = { merged: 0, points: 0, tempo: 72, seed: 0, file: 0, release: 0, phase: 'issue', paused: false, beat: 0, commit: 0, caught: 0, need: [], broken: 0, out: [], types: [], tell: '', hits: [], real: 0, slowest: 0 };
-    let random, until, from; // the beats at which the creatures leave, and at which the next ones may come
+    const g = { merged: 0, points: 0, tempo: 72, seed: 0, file: 0, release: 0, phase: 'issue', paused: false, beat: 0, commit: 0, caught: 0, need: [], broken: 0, out: [], types: [], tell: '', hits: [], real: 0, slowest: 0, hired: false };
+    let random, until, from, since; // the beats at which the creatures leave, at which the next ones may come, and at which these came
     const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
     const chance = n => random() % n === 0;
     const onPads = () => g.commit === COMMITS - 1;
@@ -43,7 +46,7 @@
     function begin(seed, merged) {
       random = PT.random(seed);
       until = from = 0;
-      Object.assign(g, { merged, seed, file: merged % FILES.length, release: Math.floor(merged / FILES.length), phase: 'issue', paused: false, beat: 0, commit: 0, caught: 0, need: [...BUGS], broken: 0, out: [], types: [], tell: '', hits: [], real: 0 });
+      Object.assign(g, { merged, seed, file: merged % FILES.length, release: Math.floor(merged / FILES.length), phase: 'issue', paused: false, beat: 0, commit: 0, caught: 0, need: [...BUGS], broken: 0, out: [], types: [], tell: '', hits: [], real: 0, hired: false });
     }
     function create(place, bug) {
       const file = FILES[g.file];
@@ -76,8 +79,26 @@
       }
       const bug = random() % places.length;
       g.out = g.commit === 1 ? crowd(places, bug) : places.map((place, i) => create(place, i === bug));
+      since = g.beat;
       until = g.beat + [5, 10, 8][g.commit] + random() % 3;
       emit('show');
+    }
+    function strike(place, real) {
+      const there = g.out.filter(c => c.place === place);
+      if (!there.length) return emit('miss', { place });
+      g.hits.push([g.beat, place]);
+      if (real) g.real++;
+      g.out = [];
+      from = g.beat + 1;
+      const bug = there.find(c => c.bug);
+      if (bug) g.caught++; else { g.broken++; g.need[g.commit] = Math.min(BUGS[g.commit] + EXTRA, g.need[g.commit] + 1); }
+      emit(bug ? 'squash' : 'break', { place, kind: (bug || there[0]).kind });
+      if (g.caught < g.need[g.commit]) return;
+      if (onPads()) { g.phase = 'ready'; return emit('ready'); }
+      g.commit++;
+      g.caught = 0;
+      from = g.beat + 3; // a moment to see the new places
+      emit('commit');
     }
     const commands = {
       beat() {
@@ -85,31 +106,18 @@
         g.beat++;
         if (g.out.length && until <= g.beat) { g.out = []; from = g.beat + 1; emit('gone'); }
         if (!g.out.length && from <= g.beat) show();
+        else if (g.hired && g.out.length && g.beat >= since + LOOK) strike(g.out.find(c => c.bug).place);
         emit('beat');
       },
-      hit(place, real) {
-        if (g.phase !== 'hunt' || g.paused) return;
-        const there = g.out.filter(c => c.place === place);
-        if (!there.length) return emit('miss', { place });
-        g.hits.push([g.beat, place]);
-        if (real) g.real++;
-        g.out = [];
-        from = g.beat + 1;
-        const bug = there.find(c => c.bug);
-        if (bug) g.caught++; else { g.broken++; g.need[g.commit] = Math.min(BUGS[g.commit] + EXTRA, g.need[g.commit] + 1); }
-        emit(bug ? 'squash' : 'break', { place, kind: (bug || there[0]).kind });
-        if (g.caught < g.need[g.commit]) return;
-        if (onPads()) { g.phase = 'ready'; return emit('ready'); }
-        g.commit++;
-        g.caught = 0;
-        from = g.beat + 3; // a moment to see the new places
-        emit('commit');
-      },
+      hit(place, real) { if (g.phase === 'hunt' && !g.paused && !g.hired) strike(place, real); },
+      // Start the hunt with a developer. Whoever calls this has seen to the pay.
+      hire() { if (g.phase === 'issue') { g.hired = true; commands.next(); } },
       // Start the hunt, submit the PR, or open the next issue.
       next() {
         if (g.paused) return commands.pause();
         if (g.phase === 'issue') { g.phase = 'hunt'; g.slowest = g.tempo; return emit('start'); }
         if (g.phase === 'ready') {
+          if (g.hired) { g.phase = 'merged'; g.merged++; return emit('donated'); }
           const { real, points } = result();
           g.phase = 'merged';
           g.points += points;

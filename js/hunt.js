@@ -9,6 +9,23 @@
   const hunt = PT.createHunt(count(saved.seed) || crypto.getRandomValues(new Uint32Array(1))[0] || 1, count(saved.merged)), g = hunt.state;
   g.points = count(saved.points);
   let faults = count(saved.faults); // features hit by mistake in all merged rounds
+  // Developers: cones for the one at work, which stay paid after a reload, and cones and pull requests donated so far.
+  let paid = count(saved.paid), donated = count(saved.donated), gifts = count(saved.gifts);
+  // The cones are those of the parcel game. Its own rules read and change its save.
+  function depot() {
+    const save = read('parceltouch'), game = PT.createGame(PT.levels);
+    game.load(save.game);
+    return { save, game };
+  }
+  // hired tells a parcel game in another tab to read its save again.
+  function pay() {
+    const { save, game } = depot();
+    if (game.earned() < PT.HIRE) return false;
+    game.send('hire');
+    try { localStorage.setItem('parceltouch', JSON.stringify({ ...save, game: game.save(), hired: true })); } catch { return false; }
+    paid = PT.HIRE;
+    return true;
+  }
 
   for (const [k, v] of Object.entries(PT.art.colours)) document.documentElement.style.setProperty('--' + k, v);
 
@@ -24,6 +41,7 @@
     ['Good. One feature got a bump, but you fixed that too.', 'Fine by me. That feature will walk it off.'],
     ['It works now. The features would like a word.', 'Merged. Please pet the features on your way out.'],
   ];
+  const THANKS = ['Open source thanks you. So do I, quietly.', 'A paid developer. We should frame this one.', 'Good code, and somebody could buy lunch.'];
   const total = list => list.reduce((a, b) => a + b, 0);
   const pick = list => list[Math.random() * list.length | 0];
 
@@ -48,7 +66,8 @@
   // What the sound and the OLED need to know, in the shape of the game. Every commit adds a loop.
   const ears = [], rack = () => ({ type: 'rack', only: -1, items: [], sealed: false }), stock = rack(); // the stock stays empty
   const music = {
-    state: { tempo: Math.max(T.min, Math.min(T.max, +saved.tempo || T.start)), mine: -1, band: false, won: false, level: 0, held: -1, friend: false, home: false, knobs: {}, octave: 1, arp: { set: [], length: [], order: 0 },
+    state: { tempo: Math.max(T.min, Math.min(T.max, +saved.tempo || T.start)), mine: -1, band: false, won: false, level: 0, held: -1, friend: true, home: false, knobs: { ...PT.KNOBS, echo: 0.5, drift: 0, volume: 1 }, // friend: its effects are on the knobs
+      octave: 1, arp: { set: [], length: [], order: 0 },
       state: { done: [], slots: [stock], route: [], at: 0, money: 0, delay: 0 } },
     scale: () => Math.max(0, PT.SCALES.findIndex(s => s.id === scale)), others: () => [],
     on: fn => ears.push(fn),
@@ -153,6 +172,22 @@
     }
     late = setTimeout(() => { late = 0; card(); }, 1800);
   }
+  // Other places: the goal comes back for a moment, and the beats wait for it. It goes away by itself, or with P11.
+  let brief = 0;
+  function remind() {
+    clearTimeout(brief);
+    brief = setTimeout(resume, 5000);
+    clearTimeout(timer); // the beat that was on its way
+    card();
+    draw();
+  }
+  function resume() {
+    clearTimeout(brief);
+    brief = 0;
+    card();
+    draw();
+    wait();
+  }
   function calm() {
     clearInterval(party);
     clearTimeout(late);
@@ -162,39 +197,53 @@
     paintPads();
   }
   const go = text => `<button class="go">${text} <kbd>P11</kbd></button>`;
+  const row = (name, value, kind = '') => `<li class="${kind}"><span>${name}</span><b>${value}</b></li>`;
+  function hire() {
+    if (g.phase !== 'issue') return;
+    if (paid || pay()) { keep(); hunt.send('hire'); } else { play('nothing'); card(); }
+  }
   function sums() {
     const { points, real } = hunt.result(), times = PT.huntTimes(g.slowest), hit = g.broken;
-    const row = (name, value, kind = '') => `<li class="${kind}"><span>${name}</span><b>${value}</b></li>`;
+    if (g.hired) return `<ul class="sums">${row('Bugs caught by your developer', total(g.need))}${row('Paid', `¤${paid}`)}${row('Points', 'none, it is a donation')}</ul>`;
     return `<ul class="sums">${row('Bugs caught', total(g.need))}${row('Features hit by mistake', hit, hit ? 'bad' : '')}`
       + `${row('Pull request', '+4')}${times > 1 ? row(`Tempo ${g.slowest}`, `× ${times}`) : ''}${real ? row('Tested on hardware', '+1') : ''}${hit ? row('Features hit', `−${hit}`, 'bad') : ''}${row('Points', points, 'total')}</ul>`;
   }
+  const ODD = 'One is not like the others';
   function card() {
-    const f = PT.FILES[g.file], el = $('card');
-    el.hidden = g.phase === 'hunt';
-    if (g.phase === 'issue') {
-      const say = (c, type) => `<em>${f.typed ? typeOf(type) : ''}${creature(c)}</em>`;
-      const examples = [
+    const f = PT.FILES[g.file], el = $('card'), crowd = g.phase === 'hunt' && g.commit === 1;
+    el.hidden = g.phase === 'hunt' && !brief;
+    el.classList.toggle('brief', !!brief);
+    if (el.hidden) return;
+    if (g.phase === 'issue' || brief) {
+      const say = (c, type) => `<em>${f.typed && !crowd ? typeOf(type) : ''}${creature(c)}</em>`;
+      const examples = crowd ? [[{ kind: 0, left: true }], [{ kind: 0, left: false }]] : [
         [[{ kind: 0, antennae: true }], [{ kind: 0 }]],
         [[{ kind: 1, one: true }], [{ kind: 1, antennae: true }]],
         [[{ kind: 2 }, 1], [{ kind: 2 }, 2]],
         [[{ kind: 3, five: true }], [{ kind: 3 }]],
         [[{ kind: 2, one: true, antennae: true }], [{ kind: 2, one: true }]],
       ][g.file];
-      el.innerHTML = `<div class="note"><h3></h3><div class="kinds"><div><span>Bug</span><span>${say(...examples[0])}</span></div><div><span>Feature</span><span>${say(...examples[1])}</span></div></div><p></p>${go('Start')}</div>`;
-      el.querySelector('h3').textContent = f.issue;
-      el.querySelector('p').textContent = f.more;
+      const purse = brief || paid ? 0 : depot().game.earned();
+      const dev = brief ? '' : `<button class="hire" ${paid || purse >= PT.HIRE ? '' : 'disabled'}>${paid ? 'Let your developer go on' : `Hire a developer <span class="cones">¤${PT.HIRE}</span>`} <kbd>P10</kbd></button>
+        <small class="cones">${paid ? 'Already paid.' : `You earned ¤${purse} in the parcel game. A developer does this round for you, as a donation without points.`}</small>`;
+      el.innerHTML = `<div class="note">${brief ? `<small>${crowd ? 'For this part' : 'Same goal, now on the pads'}</small>` : ''}<h3></h3><div class="kinds"><div><span>Bug</span><span>${say(...examples[0])}</span></div><div><span>Feature</span><span>${say(...examples[1])}</span></div></div><p></p>${go(brief ? 'Go on' : 'Start')}${dev}</div>`;
+      el.querySelector('h3').textContent = crowd ? ODD : f.issue;
+      el.querySelector('p').textContent = crowd ? 'They all look the same, but one small thing is off on the bug: where it looks, a leg, an eye or an antenna.' : f.more;
     }
     if (g.phase === 'ready') el.innerHTML = `<div class="note"><h3>All bugs caught</h3>${sums()}${go('Submit PR')}</div>`;
     if (g.phase === 'merged') {
       const last = g.merged % PT.FILES.length === 0;
-      el.innerHTML = `<div class="note"><h3>${last ? `Release ${g.merged / PT.FILES.length} is out` : `Pull request ${g.merged}`}</h3><div class="review">${PT.art.courier}<p></p></div><div class="won"><b class="stamp">Merged</b><b>+${hunt.result().points} points</b></div><ul class="sums faults"><li class="${g.broken ? 'bad' : ''}"><span>Features hit this round</span><b>${g.broken}</b></li><li><span>In all rounds</span><b>${faults}</b></li></ul>${go('Next issue')}</div>`;
-      el.querySelector('p').textContent = last ? 'Five files, all merged. The next release has bigger crowds. I will be on my branch.' : pick(OWL[Math.min(2, g.broken)]);
+      const won = g.hired ? `<b class="cones">¤${PT.HIRE} donated</b>` : `<b>+${hunt.result().points} points</b>`;
+      const rows = g.hired ? row('Donated to open source', `¤${donated}`) + row('Pull requests donated', gifts) : row('Features hit this round', g.broken, g.broken ? 'bad' : '') + row('In all rounds', faults);
+      el.innerHTML = `<div class="note"><h3>${last ? `Release ${g.merged / PT.FILES.length} is out` : `Pull request ${g.merged}`}</h3><div class="review">${PT.art.courier}<p></p></div><div class="won"><b class="stamp">Merged</b>${won}</div><ul class="sums faults">${rows}</ul>${go('Next issue')}</div>`;
+      el.querySelector('p').textContent = last ? 'Five files, all merged. The next release has bigger crowds. I will be on my branch.' : pick(g.hired ? THANKS : OWL[Math.min(2, g.broken)]);
     }
+    for (const x of el.querySelectorAll('.cones, .sums b')) if (x.textContent.includes('¤')) PT.art.write(x, x.textContent);
   }
   function show(text) {
     const f = PT.FILES[g.file];
     document.body.classList.toggle('paused', g.paused);
-    $('issue').textContent = g.phase === 'issue' ? `Issue in ${f.name}` : g.phase === 'hunt' && g.commit === 1 ? 'One is not like the others' : f.issue;
+    $('issue').textContent = g.phase === 'issue' ? `Issue in ${f.name}` : g.phase === 'hunt' && g.commit === 1 ? ODD : f.issue;
     $('merged').textContent = `${g.points} points`;
     $('merged').title = `${g.merged} pull requests merged`;
     code();
@@ -208,12 +257,12 @@
   }
 
   // The drawn Simple Touch and a real one call the same functions.
-  const PAUSE = 2, NEXT = 11;
-  const state = { pads: new Array(12).fill('off'), pots: [0.5, 0.5, 0.5, 0.5, 0.5, 0, 0, 0.5], switches: [0, 2], on: false }, hit = new Array(12).fill(false);
-  const tone = (name, k) => ({ name, what: ' tone', turn: v => sound.tone(k, v) });
+  const PAUSE = 2, HIRE = 10, NEXT = 11;
+  const state = { pads: new Array(12).fill('off'), pots: [0.5, 0.5, 0.5, 0, 0, 0, 0, 0.5], switches: [0, 2], on: false }, hit = new Array(12).fill(false);
+  // The effects of the standalone mode, on every sound.
+  const effect = name => ({ name: name[0].toUpperCase() + name.slice(1), turn(v) { music.state.knobs[name] = v; play('knob', { name }); } });
   const pots = [
-    { name: 'Echo', turn: v => sound.echo(v) },
-    tone('Tree', 't'), tone('Drop', 'd'), tone('Brain', 'b'), tone('Pad', 'p'),
+    ...['echo', 'tone', 'length', 'drift', 'grit'].map(effect),
     { name: 'Scale', turn(v) { const s = owned[Math.min(owned.length - 1, Math.floor(v * owned.length))]; if (s.id !== scale) { scale = s.id; play('scale'); } }, text: () => PT.SCALES[music.scale()].name },
     { name: 'Tempo', turn: v => tempo(T.min + v * (T.max - T.min)), text: () => `${music.state.tempo} beats per minute` },
     { name: 'Loops', what: ' level', turn: v => sound.loops(v) },
@@ -221,13 +270,14 @@
   const said = i => pots[i].text ? pots[i].text() : Math.round(state.pots[i] * 100);
   function draw() {
     if (!$('board').offsetWidth) return;
-    const on = g.phase === 'hunt' && !g.paused;
-    panel.labels.forEach((el, n) => { const i = PADS().indexOf(n); el.textContent = { [PAUSE]: 'Pause', [NEXT]: 'Next' }[n] || (i < 0 ? '' : n); });
+    const on = g.phase === 'hunt' && !g.paused && !brief;
+    panel.labels.forEach((el, n) => { const i = PADS().indexOf(n); el.textContent = { [PAUSE]: 'Pause', [HIRE]: g.phase === 'issue' ? 'Hire' : '', [NEXT]: 'Next' }[n] || (i < 0 ? '' : n); });
     state.pads = hit.map((down, n) => {
       if (down) return 'hit';
       if (g.phase === 'ready' && lit[n]) return 'hit';
       if (n === NEXT) return on || late ? 'off' : 'hint';
       if (n === PAUSE) return g.phase === 'hunt' ? 'idle' : 'off';
+      if (n === HIRE && g.phase === 'issue') return 'idle';
       const i = PADS().indexOf(n);
       return i < 0 || !on ? 'off' : g.out.some(c => c.place === i) ? 'held' : 'idle';
     });
@@ -241,7 +291,7 @@
       hit[n] = down;
       draw();
       if (!down) return;
-      if (n === NEXT) next(); else if (n === PAUSE) hunt.send('pause'); else if (PADS().includes(n)) hunt.send('hit', PADS().indexOf(n), real);
+      if (n === NEXT) next(); else if (n === HIRE) hire(); else if (n === PAUSE) hunt.send('pause'); else if (PADS().includes(n)) hunt.send('hit', PADS().indexOf(n), real);
     },
     pot(i, v) {
       state.pots[i] = Math.max(0, Math.min(1, v));
@@ -265,9 +315,9 @@
   let timer = 0;
   function wait() {
     clearTimeout(timer);
-    if (g.phase === 'hunt' && !g.paused) timer = setTimeout(() => { if (!document.hidden) hunt.send('beat'); wait(); }, sound.untilBeat());
+    if (g.phase === 'hunt' && !g.paused && !brief) timer = setTimeout(() => { if (!document.hidden) hunt.send('beat'); wait(); }, sound.untilBeat());
   }
-  function keep() { try { localStorage.setItem(KEY, JSON.stringify({ points: g.points, faults, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, tempo: music.state.tempo })); } catch {} }
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify({ points: g.points, faults, paid, donated, gifts, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, tempo: music.state.tempo })); } catch {} }
   // Points for the tempo. The slowest one of a hunt counts.
   function times() { $('times').textContent = `× ${PT.huntTimes(g.phase === 'hunt' ? g.slowest : g.tempo)}`; }
   function tempo(n) {
@@ -284,7 +334,7 @@
 
   const GOALS = ['Which side has the bug?', 'They look the same, but one small thing is off. Which side?', 'Now on the pads, with the issue above. Where is the bug?'];
   const TOLD = { left: 'It looked the other way.', five: 'It had a leg less.', sleepy: 'It had a sleepy eye.', bare: 'One antenna had no tip.' };
-  const goal = () => GOALS[g.commit];
+  const goal = () => g.hired ? 'Your developer is on it. Sit back and listen.' : GOALS[g.commit];
   hunt.on(e => {
     if (e.type === 'show') {
       build(); // if the beats came faster than the pause after a commit
@@ -309,16 +359,17 @@
       show(g.tell ? `Wrong side. ${TOLD[g.tell].replace('It', 'The bug')} One more to catch.` : 'That was a feature. One more bug to catch.');
     } else if (e.type === 'miss') play('nothing');
     else if (e.type === 'start') { play('start'); card(); times(); show(goal()); }
-    else if (e.type === 'commit') { play('packed'); setTimeout(() => { if (g.phase !== 'issue') { build(); types(false); draw(); } }, 420); show(`Commit ${g.commit} of 3 is in. ${goal()}`); }
+    else if (e.type === 'commit') { play('packed'); setTimeout(() => { if (g.phase === 'hunt') { build(); types(false); if (g.hired) draw(); else remind(); } }, 420); show(`Commit ${g.commit} of 3 is in. ${goal()}`); }
     else if (e.type === 'ready') { play('packed'); celebrate(); show('Your pull request is ready.'); }
     else if (e.type === 'merged') { faults += g.broken; calm(); play('merged'); card(); show('The owl merged your pull request.'); }
+    else if (e.type === 'donated') { donated += paid; gifts++; paid = 0; calm(); play('merged'); card(); show('The owl merged your donation.'); }
     else if (e.type === 'issue') { play('level', { travel: true }); clear(); build(); types(false); card(); show('Read the issue, then start.'); }
     else if (e.type === 'pause') show(g.paused ? 'Paused. Read the code, take a breath.' : goal());
     if (e.type !== 'beat' && e.type !== 'miss') draw();
     if (['start', 'pause'].includes(e.type)) wait();
-    if (['merged', 'issue'].includes(e.type)) { keep(); times(); }
+    if (['merged', 'donated', 'issue'].includes(e.type)) { keep(); times(); }
   });
-  const next = () => { if (!late && (g.phase !== 'hunt' || g.paused)) hunt.send('next'); };
+  const next = () => { if (brief && !g.paused) resume(); else if (!late && (g.phase !== 'hunt' || g.paused)) hunt.send('next'); };
 
   // The whole side or pad counts, not only the creature.
   field.addEventListener('pointerdown', e => {
@@ -329,7 +380,7 @@
   });
   const mute = on => { sound.mute(on); $('sound').textContent = on ? 'Sound off' : 'Sound on'; };
   $('next').addEventListener('click', next);
-  $('card').addEventListener('click', e => { if (e.target.closest('.go')) next(); });
+  $('card').addEventListener('click', e => { if (e.target.closest('.go')) next(); else if (e.target.closest('.hire')) hire(); });
   $('pause').addEventListener('click', () => hunt.send('pause'));
   $('sound').addEventListener('click', () => mute(!sound.muted));
   $('connect').addEventListener('click', midi.connect);
@@ -342,6 +393,7 @@
     if (!hunt.onPads() && (k === 'arrowleft' || k === 'arrowright') && !e.target.closest?.('[type=range], [role=slider]')) { e.preventDefault(); hunt.send('hit', +(k === 'arrowright')); }
     else if (digit) { if (PADS().includes(+digit[1])) hunt.send('hit', PADS().indexOf(+digit[1])); }
     else if (k === 'n' || (k === 'enter' && !e.target.closest?.('button'))) next();
+    else if (k === 'h') hire();
     else if (k === 'p') hunt.send('pause');
   });
 

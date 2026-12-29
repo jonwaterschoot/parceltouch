@@ -26,6 +26,10 @@
     if (e.target.closest('#mirror, #hide')) { solo(!document.body.classList.contains('solo')); keep(); }
   });
   game.on(e => { if (e.type !== 'keyDown' && e.type !== 'keyUp' && e.type !== 'knob') keep(); });
+  // The bug hunt spent cones while this page was open or kept by the browser: start again from the save.
+  const hired = () => { try { if (JSON.parse(localStorage.getItem(KEY))?.hired) location.reload(); } catch {} };
+  addEventListener('storage', e => { if (e.key === KEY) hired(); });
+  addEventListener('pageshow', e => { if (e.persisted) hired(); });
   // index.html#friend skips the game.
   if (location.hash === '#friend') game.send('room', 1); else if (!seen) intro.open();
   PT.game = game; // for trying commands from the browser console
