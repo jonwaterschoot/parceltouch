@@ -7,6 +7,7 @@
     { file: 'index.html', name: 'Game', icon: ['M1 3h10v8H1zM3 1h6v1H3z', 'M5 3h2v3H5z'] },
     { file: 'standalone.html', name: 'Standalone', icon: ['M2 0h8v12H2z', 'M3 2h2v2H3zM7 2h2v2H7zM3 6h2v5H3zM6 6h3v2H6zM6 9h3v2H6z'] },
   ];
+  (globalThis.PT = globalThis.PT || {}).pages = PLACES; // the studio gets its computer once bugs.html is in the list
   const header = document.querySelector('header'), swap = header.querySelector('.swap');
   const links = PLACES.map(({ file, name, icon }) => `<a href="${file}" title="${name}" aria-label="${name}"${file === swap.dataset.page ? ' aria-current="page"' : ''}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${icon[0]}"/><path class="in" d="${icon[1]}"/></svg><span>${name}</span></a>`).join('');
   swap.innerHTML = links;
