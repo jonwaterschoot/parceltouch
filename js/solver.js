@@ -6,7 +6,7 @@
   // Rack order does not matter for solving, so sorted racks merge mirrored states.
   const key = s => {
     const racks = [], rest = [s.at];
-    for (const x of s.slots) (x.type === 'rack' ? racks : rest).push((x.sealed ? '!' : '') + x.items.join());
+    for (const x of s.slots) (x.type === 'rack' ? racks : rest).push(x.items.join());
     return racks.sort().join('|') + '#' + rest.join('|');
   };
   // Rough distance to the end: parcels that sit on something different, and parcels split over racks.
@@ -14,8 +14,8 @@
     let h = 0;
     const seen = new Set();
     for (const x of s.slots) {
-      if (x.sealed || !x.items.length) continue;
-      if (!s.seals) h += x.items.length * 1.5;
+      if (!x.items.length) continue;
+      if (!s.ships) h += x.items.length * 1.5;
       if (x.type === 'stock') { h += x.items.length * 2; continue; }
       if (seen.has(x.items[0])) h += 1;
       seen.add(x.items[0]);

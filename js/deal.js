@@ -25,13 +25,14 @@
     return { ...level, racks: level.racks.map(r => all.slice(at, at += r.length)), route: level.route && mix(level.route) };
   };
   // Nothing may be finished, or ready to leave mixed, before the first move.
-  const isSorted = s => s.seals && s.slots.some(x => x.type === 'rack' && x.items.length === x.cap
+  const isSorted = s => s.ships && s.slots.some(x => x.type === 'rack' && x.items.length === x.cap
     && x.items.every(p => s.match === 'kind' ? PT.rules.kindOf(p) === PT.rules.kindOf(x.items[0]) : PT.rules.labelOf(p) === PT.rules.labelOf(x.items[0])));
   // Picks a layout that can be finished cleanly in about as many moves as the written one.
+  // Where full racks leave, the free racks make the end easier, so those stages look for a longer one.
   // When none of the tries comes that close, the nearest one will do.
   PT.deal = function (level, next) {
     const moves = n => { const s = PT.rules.create(PT.layout(level, n)); return isSorted(s) ? 0 : PT.solve(s, { limit: 250 })?.length || 0; };
-    const goal = moves(0);
+    const goal = moves(0) * (level.vans || level.route ? 1 : 1.2);
     let best = 0, off = Infinity;
     for (let i = 0; i < TRIES && off > goal * 0.2; i++) {
       const n = next(), m = moves(n);

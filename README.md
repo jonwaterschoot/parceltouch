@@ -196,13 +196,14 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 
 | Stage | Stack by | Done when |
 |---|---|---|
-| 1 Depot, 2 Busy depot | Kind | Every full rack is packed |
+| 1 Depot, 2 Busy depot | Kind | Every rack is sent off |
 | 3 Loading dock | Kind | Cars take pads, trucks trees, planes brains, boats drops |
-| 4 Sorting centre | Label | Every full rack is packed |
+| 4 Sorting centre | Label | Every rack is sent off |
 | 5 Delivery route | Kind | Every house got its parcel, in order |
 
 - **Stages:** a stage waits until the one before it has delivered. Tap it to read what it needs. Earlier stages stay open. A new order or a bankruptcy starts again at the depot.
 - **Layout:** every order puts the parcels in other places, and changes the delivery route. Each layout is checked: it can be finished without delay or costs. Restart stage, undo and going back to an earlier stage keep the layout.
+- **Full rack or vehicle:** only a full one can leave. It comes back empty, and you can use it again right away.
 - **Clean load:** same kind and same label. It leaves by itself and earns 1 cone.
 - **Mixed load:** leaves only with Send. Adds 1 day per odd parcel.
 - **Push over:** the parcels roll onto the other racks, in turn. Adds 1 day. The pushed rack always ends up empty.
