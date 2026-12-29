@@ -9,6 +9,7 @@
    and ends with the event donated instead of merged, so it cannot count for the same title.
 
    Commands: hit(place, real), beat, next, hire, pause, tempo(bpm). real: it came from a real Simple Touch.
+   This is level 1. The files, and what tells a bug from a feature, are also those of level 2 and 3 in js/throw.js.
    No browser calls and no clock: whoever calls beat keeps the time.
    A hunt is its seed plus the list g.hits of [beat, place], so PT.replayHunt() can check it anywhere.
    A change to the random numbers or to show() breaks that check for hunts that were kept. */
@@ -27,6 +28,22 @@
     { name: 'deliver.js', issue: 'Bugs have five legs', more: 'Features have six. Look for the gap.', bug: c => c.five, plain: [] },
     { name: 'arrive.js', issue: 'Bugs have antennae and one eye', more: 'Both together. With only one of the two, it is a feature.', bug: c => c.antennae && c.one, plain: ['five'] },
   ];
+  // A creature that is a bug in this file, or a feature. type: the kind of head its place is for.
+  function creature(random, file, type, bug) {
+    const chance = n => random() % n === 0;
+    let c;
+    do {
+      c = { kind: random() % 4, antennae: chance(2), one: chance(2), five: chance(2) };
+      for (const x of file.plain) c[x] = false;
+    } while (file.bug(c, type) !== bug);
+    return c;
+  }
+  // What all creatures in a crowd look like, and what differs on the bug.
+  function alike(random) {
+    const chance = n => random() % n === 0;
+    const same = { kind: random() % 4, antennae: chance(2), one: chance(2), five: false, left: chance(2), sleepy: false, bare: false };
+    return { same, tell: TELLS[random() % (same.antennae ? 4 : 3)] };
+  }
   // Points for a PR. A higher tempo gives more, and the slowest one of the hunt counts. broken: features that were hit.
   // A PR always gives at least 1.
   const TIMES = [[140, 2], [100, 1.5], [0, 1]];
@@ -40,7 +57,6 @@
     const g = { merged: 0, points: 0, tempo: 72, seed: 0, file: 0, release: 0, phase: 'issue', paused: false, beat: 0, commit: 0, caught: 0, need: [], broken: 0, out: [], types: [], tell: '', hits: [], real: 0, slowest: 0, hired: false };
     let random, until, from, since; // the beats at which the creatures leave, at which the next ones may come, and at which these came
     const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
-    const chance = n => random() % n === 0;
     const onPads = () => g.commit === COMMITS - 1;
 
     function begin(seed, merged) {
@@ -48,20 +64,12 @@
       until = from = 0;
       Object.assign(g, { merged, seed, file: merged % FILES.length, release: Math.floor(merged / FILES.length), phase: 'issue', paused: false, beat: 0, commit: 0, caught: 0, need: [...BUGS], broken: 0, out: [], types: [], tell: '', hits: [], real: 0, hired: false });
     }
-    function create(place, bug) {
-      const file = FILES[g.file];
-      let c;
-      do {
-        c = { kind: random() % 4, antennae: chance(2), one: chance(2), five: chance(2) };
-        for (const x of file.plain) c[x] = false;
-      } while (file.bug(c, g.types[place]) !== bug);
-      return { ...c, place, bug };
-    }
+    const create = (place, bug) => ({ ...creature(random, FILES[g.file], g.types[place], bug), place, bug });
     // A crowd of the same creature. The issue of the file does not count here.
     function crowd(places, bug) {
-      const same = { kind: random() % 4, antennae: chance(2), one: chance(2), five: false, left: chance(2), sleepy: false, bare: false };
-      g.tell = TELLS[random() % (same.antennae ? 4 : 3)];
-      return places.map((place, i) => ({ ...same, ...(i === bug ? { [g.tell]: !same[g.tell] } : {}), place, bug: i === bug }));
+      const { same, tell } = alike(random);
+      g.tell = tell;
+      return places.map((place, i) => ({ ...same, ...(i === bug ? { [tell]: !same[tell] } : {}), place, bug: i === bug }));
     }
     // Brings out one bug and its features.
     function show() {
@@ -146,6 +154,5 @@
     }
     return g.phase === 'ready' && { broken: g.broken };
   };
-  PT.FILES = FILES;
-  PT.BUGS = BUGS;
+  Object.assign(PT, { FILES, BUGS, creature, alike });
 })(globalThis);
