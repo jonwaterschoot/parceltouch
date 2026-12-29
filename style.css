@@ -52,7 +52,6 @@ h2{font-size:clamp(17px,2.4vw,22px);line-height:1.2;width:fit-content;background
 .slot .no,nav b,h2,#send{font-family:"DM Mono",monospace}
 .slot .no,nav b{font-size:16px}
 .slot .no{background:var(--d);font-weight:500;line-height:24px;height:24px;padding:0 8px}
-.slot.done{--edge:var(--g)}
 [data-mode=push] .slot{--edge:var(--h)}[data-mode=listen] .slot{--edge:var(--p)}
 .slot.hint{--edge:var(--l)}.slot.hint .no,#stock.hint{background:var(--l);color:var(--d)}
 #goals{display:flex;justify-content:center;gap:6px;padding:2px 8px 6px}
@@ -90,7 +89,8 @@ h2{font-size:clamp(17px,2.4vw,22px);line-height:1.2;width:fit-content;background
 .rack.held .parcel:first-child .legs,.awake .legs{animation:step .7s steps(1) infinite}
 .eyes{animation:blink 4s steps(1) infinite}
 .pack svg{animation:sway 1.68s steps(1) infinite}
-.rack:nth-child(2n) .pack svg{animation-delay:-.84s}
+.leaving{position:absolute;inset:4px 0 32px;display:flex;flex-direction:column;justify-content:end;align-items:center;overflow:hidden}
+.leaving .pack{width:var(--pw)}
 .dragged{z-index:5;pointer-events:none}
 .torn>svg{visibility:hidden}.torn>svg *{visibility:hidden!important}
 .slice{position:absolute;inset:0}
