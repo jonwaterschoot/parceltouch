@@ -108,7 +108,7 @@ await worker.scheduled({ scheduledTime: env.NOW }, env); assert.equal(posts.leng
 env.DISCORD_WEBHOOK = 'https://discord.example/secret';
 await worker.scheduled({ scheduledTime: env.NOW + 5 * WEEK }, env); assert.equal(posts.length, 0, 'no winner, no post');
 await worker.scheduled({ scheduledTime: env.NOW }, env);
-assert(posts[0][1].content.startsWith(`**Ann** is Employee of the week: ${most} parcels sorted, in 1 order.`)); assert.deepEqual(posts[0][1].allowed_mentions, { parse: [] });
+assert(posts[0][1].content.startsWith(`**Ann** is Employee of the week: ${most} parcels sorted, in 1 order.`)); assert(posts[0][1].content.endsWith('\n-# A community game by jonwtr, not an official Synthux product.')); assert.deepEqual(posts[0][1].allowed_mentions, { parse: [] });
 assert.deepEqual([...posts[0][2].slice(1, 4)], [80, 78, 71]);
 await assert.rejects(worker.scheduled({ scheduledTime: env.NOW }, env), e => /404/.test(e.message) && !e.message.includes('example'));
 posts.length = 0;
