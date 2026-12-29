@@ -397,6 +397,11 @@
     else if (k === 'p') hunt.send('pause');
   });
 
+  // Another tab played on or opened a saved game: start again from that, or this page would write its old state over it.
+  const same = () => { const x = read(KEY); return [['points', g.points], ['merged', g.merged], ['faults', faults], ['paid', paid], ['donated', donated], ['gifts', gifts]].every(([k, v]) => count(x[k]) === v); };
+  addEventListener('storage', e => { if ((e.key === KEY || e.key === null) && !same()) location.reload(); });
+  addEventListener('pageshow', e => { if (e.persisted && !same()) location.reload(); });
+
   let frame = 0;
   const paint = () => { if (!document.hidden) PT.art.scene($('scene'), frame++, 0); };
   paint();
