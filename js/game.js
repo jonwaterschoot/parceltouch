@@ -15,6 +15,9 @@
    Every order has its own layout of each stage: g.deals has their numbers, for deal.js. Restarting a stage keeps its layout.
    hire pays for a developer in the bug hunt, js/hunt.js, with cones that were earned: the first 15 stay with the depot.
 
+   createGame(levels, seed, true) is for the playground: every stage is open and starts with the usual cones, next deals the same
+   stage again, all scales are there, and there is no studio. Whoever makes it must not save it.
+
    createGame(levels, seed) takes a random whole number for them. Without it, all stages stay as written in levels.js.
 
    g.log has the actions that finished each stage of this order, for the leaderboard. See score.js.
@@ -27,10 +30,10 @@
   // The knobs of the friend's studio, as on the standalone page. 0 to 1.
   PT.KNOBS = { echo: 0.35, tone: 0.5, length: 0.5, drift: 0.25, grit: 0, volume: 0.8, input: 0, exciter: 0 };
   const ROOM = 0, PLAY = 1, ARP = 2;
-  PT.createGame = function (levels, seed = 0) {
+  PT.createGame = function (levels, seed = 0, free = false) {
     const R = PT.rules, listeners = [], random = PT.random(seed);
     const g = { level: 0, state: null, held: -1, acts: [], starts: [], deals: [], log: [], won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, best: null, auto: false, tempo: PT.TEMPO.start,
-      scale: 0, owned: PT.SCALES.map((_, i) => i === 0),
+      scale: 0, owned: PT.SCALES.map((_, i) => free || i === 0),
       mine: -1, octave: 1, band: true,
       friend: false, mode: PLAY, lent: 0, knobs: { ...PT.KNOBS }, // lent: the scale there
       arp: { set: new Array(7).fill(false), length: new Array(7).fill(64), hold: false, order: 0 } }; // the instrument in hand, by its place in the studio, or -1
@@ -56,7 +59,7 @@
       for (let k = 0; k <= g.level; k++) if (g.starts[k]) g.starts[k].money = Math.max(0, g.starts[k].money - paid);
     }
     // Winning a stage writes what the next one starts with. A new run clears that, so the stages wait again.
-    const isOpen = n => n === 0 || !!g.starts[n];
+    const isOpen = n => free || n === 0 || !!g.starts[n];
     const over = () => g.won || g.bankrupt;
     const inStudio = () => g.home || g.unwrapped, kept = () => g.friend ? PT.collection.places.length : Math.min(g.opened, PT.collection.places.length);
     // Some notes last as long as their key, so whatever changes the sound lets go of them first.
@@ -101,6 +104,7 @@
       if (R.isWon(s)) {
         g.won = true;
         g.auto = false;
+        if (free) return emit('won');
         g.starts[g.level + 1] = { money: s.money, delay: s.delay };
         g.log[g.level] = g.acts.filter(a => a[0] !== 'buy');
         if (g.level === levels.length - 1) g.best = g.best === null ? s.delay : Math.min(g.best, s.delay);
@@ -263,6 +267,7 @@
         begin(n); emit('level');
       },
       next() {
+        if (free) { if (!over()) return; if (g.won) g.deals[g.level] = undefined; begin(g.level); return emit('level'); }
         if (g.home) return commands.home();
         if (g.won && g.level < levels.length - 1) { settleUp(); begin(g.level + 1); return emit('level', { travel: true }); }
         if (g.won && !g.arrived) { g.arrived = true; return emit('arrived'); }
@@ -296,10 +301,11 @@
     const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'room', 'mode', 'hold', 'order', 'knob'];
     begin(0);
     return {
-      state: g, levels, sendable, isOpen, earned, kept, others,
+      state: g, levels, free, sendable, isOpen, earned, kept, others,
       scale: () => g.friend ? g.lent : g.scale, owns: i => g.friend || g.owned[i],
       on: fn => listeners.push(fn),
       send(command, slot, value) {
+        if (free && ['home', 'friend', 'room', 'hire', 'reset'].includes(command)) return;
         if (!['keyDown', 'keyUp', 'tempo', 'band', 'hold', 'order', 'knob'].includes(command)) letGo();
         // Any other command takes the game back from the creatures. A tap on a rack does only that.
         if (g.auto && !['auto', 'autoStep', 'tempo', 'scale'].includes(command)) {

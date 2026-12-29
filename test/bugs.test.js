@@ -60,4 +60,16 @@ for (let i = 0; i < 300 && d.state.phase === 'hunt'; i++) { d.send('beat'); d.se
 assert.equal(d.state.phase, 'ready'); assert.equal(d.state.broken, 0, 'taps do not disturb the developer');
 d.send('next'); assert(heard.includes('donated') && !heard.includes('merged') && d.state.points === 0 && d.state.merged === 1);
 d.send('next'); assert(d.state.phase === 'issue' && !d.state.hired);
+// One part, for the playground: only that commit, again and again, and it never counts.
+for (const part of [0, 1, 2]) {
+  const p = createHunt(9, 3, part), types = []; p.on(e => types.push(e.type));
+  p.send('hire'); assert.equal(p.state.phase, 'issue', 'no developer for one part');
+  for (let round = 0; round < 2; round++) {
+    p.send('next');
+    for (let i = 0; i < 300 && p.state.phase === 'hunt'; i++) { p.send('beat'); assert.equal(p.state.commit, part); if (p.state.out.length) p.send('hit', p.state.out.find(c => c.bug).place); }
+    assert(p.state.phase === 'ready' && p.state.caught === BUGS[part]);
+    p.send('next'); assert.equal(p.state.phase, 'issue');
+  }
+  assert(p.state.points === 0 && !types.includes('merged') && !types.includes('donated'));
+}
 console.log(`Bug hunt: ${hunts} hunts, ${Math.round(beats / hunts)} beats each on average.`);
