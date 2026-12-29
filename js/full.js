@@ -11,6 +11,6 @@ if (document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches) {
   button.addEventListener('click', () => { (on() ? document.exitFullscreen() : page.requestFullscreen({ navigationUI: 'hide' })).catch(() => {}); });
   document.addEventListener('fullscreenchange', show);
   show();
-  document.querySelector('header .swap').after(button);
+  document.getElementById('open-menu').before(button);
   document.body.classList.add('can-fill');
 }
