@@ -14,11 +14,11 @@
   sound.onBand(view.light);
   let seen = saved.intro === true; // the intro opens by itself only once
   let closed = false; // true once another game was opened from a file
-  const keep = () => { if (!closed && !trial) try { localStorage.setItem(KEY, JSON.stringify({ game: game.save(), muted: sound.muted, hideTouch: document.body.classList.contains('solo'), intro: seen, ranks: ranks.save() })); } catch {} };
+  const keep = () => { if (!closed && !trial) try { localStorage.setItem(KEY, JSON.stringify({ game: game.save(), muted: sound.muted, hideTouch: document.body.classList.contains('solo'), intro: seen })); } catch {} };
   sound.mute(saved.muted === true);
   PT.createAutoplay(game, sound.untilBeat);
   const intro = PT.createIntro(() => { seen = true; keep(); }, () => { game.send('room', 1); });
-  const ranks = PT.createRanks(game, saved.ranks, () => keep());
+  const ranks = PT.createRanks('employee', game);
   const transfer = PT.createTransfer(() => { ranks.key(); keep(); }, () => { closed = true; });
   const menu = PT.createMenu(game, sound, keep, intro, ranks, transfer);
   const input = PT.createInput(game, view, { menu: menu.open });

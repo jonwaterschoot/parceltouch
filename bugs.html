@@ -28,6 +28,7 @@
   <div class="tools">
     <button id="pause" aria-pressed="false">Pause <kbd>P</kbd></button>
     <button id="sound">Sound on</button>
+    <button id="openRanks" hidden>Leaderboard</button>
     <button id="connect">Connect Simple Touch</button>
     <label id="pace"><span>Tempo <output id="bpm" for="tempo"></output> <b id="times" title="Points for this tempo"></b></span><input type="range" id="tempo" step="4"></label>
     <small class="midi" role="status"></small>
@@ -47,6 +48,7 @@
 <p><b>Developer for hire:</b> for 4 cones, a developer does the round for you. Cones are the game money of the parcel game, and only the ones you earned there count: the first 15 stay with the depot. These pull requests give no points. They are donations to open source, with a count of their own.</p>
 <p><b>Keys:</b> 3 to 9 are the pads P03 to P09. The left side is 8 and the right side 9, and the arrow keys work too. N goes on, H hires a developer, P pauses.</p>
 <p><b>Simple Touch:</b> P08 is left and P09 is right, then P03 to P09 are all in play. P11 starts, submits and goes on. P10 hires a developer. P02 pauses. S31 to S34 are effects on all sounds: tone, length, drift and grit.</p>
+<p class="withRanks" hidden><b>Leaderboard:</b> most points in a week makes you Nerd of the week, and most donated cones Patron of the week. Choose a nickname once, and your later pull requests go on the list when you submit them. Donated cones count up to the profit of the orders you submitted in the parcel game.</p>
 <p>The pull requests are pretend: nothing is sent to GitHub. ParcelTouch is a community project, not an official Synthux product.</p></footer>
 <script src="js/places.js"></script>
 <script src="js/full.js"></script>
@@ -57,8 +59,11 @@
 <script src="js/levels.js"></script>
 <script src="js/game.js"></script>
 <script src="js/bugs.js"></script>
+<script src="js/score.js"></script>
+<script src="js/card.js"></script>
 <script src="js/art.js"></script>
 <script src="js/critters.js"></script>
+<script src="js/ranks.js"></script>
 <script src="js/engine-wasm.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/board.js"></script>

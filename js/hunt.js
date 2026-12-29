@@ -12,6 +12,7 @@
   g.points = count(saved.points);
   let faults = count(saved.faults); // features hit by mistake in all merged rounds
   // Developers: cones for the one at work, which stay paid after a reload, and cones and pull requests donated so far.
+  const ranks = PT.createRanks('nerd');
   let paid = count(saved.paid), donated = count(saved.donated), gifts = count(saved.gifts);
   // The cones are those of the parcel game. Its own rules read and change its save.
   function depot() {
@@ -250,7 +251,7 @@
       const last = g.merged % PT.FILES.length === 0;
       const won = g.hired ? `<b class="cones">¤${PT.HIRE} donated</b>` : `<b>+${hunt.result().points} points</b>`;
       const rows = g.hired ? row('Donated to open source', `¤${donated}`) + row('Pull requests donated', gifts) : row('Features hit this round', g.broken, g.broken ? 'bad' : '') + row('In all rounds', faults);
-      el.innerHTML = `<div class="note"><h3>${last ? `Release ${g.merged / PT.FILES.length} is out` : `Pull request ${g.merged}`}</h3><div class="review">${PT.art.courier}<p></p></div><div class="won"><b class="stamp">Merged</b>${won}</div><ul class="sums faults">${rows}</ul>${go('Next issue')}</div>`;
+      el.innerHTML = `<div class="note"><h3>${last ? `Release ${g.merged / PT.FILES.length} is out` : `Pull request ${g.merged}`}</h3><div class="review">${PT.art.courier}<p></p></div><div class="won"><b class="stamp">Merged</b>${won}</div><ul class="sums faults">${rows}</ul>${go('Next issue')}${PT.BOARD && !ranks.named() ? '<button class="rank">Put it on the leaderboard</button>' : ''}</div>`;
       el.querySelector('p').textContent = last ? 'Five files, all merged. The next release has bigger crowds. I will be on my branch.' : pick(g.hired ? THANKS : OWL[Math.min(2, g.broken)]);
     }
     for (const x of el.querySelectorAll('.cones, .sums b')) if (x.textContent.includes('¤')) PT.art.write(x, x.textContent);
@@ -377,8 +378,8 @@
     else if (e.type === 'start') { play('start'); card(); times(); show(goal()); }
     else if (e.type === 'commit') { play('packed'); setTimeout(() => { if (g.phase === 'hunt') { build(); types(false); if (g.hired) draw(); else remind(); } }, 420); show(`Commit ${g.commit} of 3 is in. ${goal()}`); }
     else if (e.type === 'ready') { play('packed'); celebrate(); show(trial ? 'All caught.' : 'Your pull request is ready.'); }
-    else if (e.type === 'merged') { faults += g.broken; calm(); play('merged'); card(); show('The owl merged your pull request.'); }
-    else if (e.type === 'donated') { donated += paid; gifts++; paid = 0; calm(); play('merged'); card(); show('The owl merged your donation.'); }
+    else if (e.type === 'merged') { ranks.add({ pr: e.pr }); faults += g.broken; calm(); play('merged'); card(); show('The owl merged your pull request.'); }
+    else if (e.type === 'donated') { ranks.add({ gift: g.seed }); donated += paid; gifts++; paid = 0; calm(); play('merged'); card(); show('The owl merged your donation.'); }
     else if (e.type === 'issue') { play('level', { travel: true }); clear(); build(); types(false); card(); show('Read the issue, then start.'); }
     else if (e.type === 'pause') show(g.paused ? 'Paused. Read the code, take a breath.' : goal());
     if (e.type !== 'beat' && e.type !== 'miss') draw();
@@ -396,7 +397,8 @@
   });
   const mute = on => { sound.mute(on); $('sound').textContent = on ? 'Sound off' : 'Sound on'; };
   $('next').addEventListener('click', next);
-  $('card').addEventListener('click', e => { if (e.target.closest('.go')) next(); else if (e.target.closest('.hire')) hire(); });
+  $('card').addEventListener('click', e => { if (e.target.closest('.go')) next(); else if (e.target.closest('.hire')) hire(); else if (e.target.closest('.rank')) ranks.open(g.hired ? 'patron' : 'nerd'); });
+  $('openRanks').addEventListener('click', () => ranks.open());
   $('pause').addEventListener('click', () => hunt.send('pause'));
   $('sound').addEventListener('click', () => mute(!sound.muted));
   $('connect').addEventListener('click', midi.connect);

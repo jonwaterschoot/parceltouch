@@ -100,23 +100,6 @@
     <div id="sure" role="group" aria-label="Reset full game" hidden><p>Erase all stages, cones, scales, your best score and the studio?</p><button id="erase">Erase all</button><button id="keep">Keep playing</button></div>
   </div>
 </dialog>
-<dialog id="ranks" aria-labelledby="ranksTitle">
-  <div class="sheet">
-    <div class="bar"><h2 id="ranksTitle">Leaderboard</h2><button id="ranksClose" aria-label="Close">Close</button></div>
-    <div id="title"><span id="badge" aria-hidden="true"></span><p><small>Employee of the week</small><b id="holder"></b><small id="holderSays"></small></p></div>
-    <div id="mine" hidden><p id="worth"></p>
-      <form id="sign"><label for="nick">Nickname</label><input id="nick" maxlength="16" autocomplete="off" spellcheck="false"><button id="submit">Submit score</button><small>Everybody can see your nickname and totals.</small></form></div>
-    <p id="ranksSay" role="status"></p>
-    <div id="span" class="pick" role="group" aria-label="Period"><button data-all="0">This week</button><button data-all="1">All time</button></div>
-    <p id="rowsHead" aria-hidden="true"><span>Nickname</span><span>Parcels</span><span>Profit</span></p>
-    <ol id="rows"></ol>
-    <p id="none" hidden>No orders yet. Finish one and yours is the first.</p>
-    <small>Parcels in clean loads count, from every order that ends with a profit. Loads by the creatures do not. A new week starts on Monday.</small>
-    <button id="card" hidden>Share card</button>
-    <button id="leave" hidden>Remove me from the leaderboard</button>
-    <div id="leaving" role="group" aria-label="Remove me from the leaderboard" hidden><p>Remove your nickname and all your scores?</p><button id="gone">Remove</button><button id="stay">Keep them</button></div>
-  </div>
-</dialog>
 <footer>
 <p><b>The parcel world:</b> nobody has to work on a Sunday to bring you a parcel. Small makers have enough on their plate, and most parcels do arrive. That is a small miracle.</p>
 <p><b>Late:</b> every parcel starts 1 day late. A mixed load adds 1 day per odd parcel, and pushing a rack over adds 1 day. There is no clock.</p>
@@ -125,7 +108,7 @@
 <p><b>Keys:</b> numbers 1 to 8 pick racks and vehicles. Arrow keys and Enter work too. Listen, then a rack, plays it top to bottom.</p>
 <p><b>Studio:</b> the red door leads to your instruments. Tap one, then play the seven pads or keys 1 to 7. Hold a note of the Audrey III or the Spotykach and it goes on. Band lets the others play along. The two buttons above the room, or F, switch between your studio and your friend's. <b>Play bug hunt</b> and the computer beside the rug open the bug hunt.</p>
 <p><b>Your friend's studio:</b> no instrument yet? A friend with an unlimited budget has them all, delivered before yours. You are always welcome there, also without playing the game. It has the controls of the standalone mode: Room, Play, Arp, the knobs and every scale.</p>
-<p class="withRanks" hidden><b>Leaderboard:</b> after you open the parcel, <b>Submit score</b> adds the order to the list. Whoever sorts the most parcels in clean loads, in orders with a profit, is Employee of the week. It keeps your nickname and totals, and you can remove them there.</p>
+<p class="withRanks" hidden><b>Leaderboard:</b> after you open the parcel, <b>Submit score</b> adds the order to the list. Whoever sorts the most parcels in clean loads, in orders with a profit, is Employee of the week. The bug hunt has two more titles: Nerd of the week, and Patron of the week for cones donated to open source. It keeps your nickname and totals, and you can remove them there.</p>
 <p><b>Simple Touch:</b> pads P03 to P09 are racks and vehicles 1 to 7, and P00 is number 8. P02 undoes. The top pads are Hint and Next. Knobs set the tone of each creature, echo and scale. Faders set tempo and loop level. The right switch picks where the sound comes from. In the studio the pads are notes, P00 picks the next instrument, P02 is the band and the left switch the octave.</p>
 <p><b>Firmware:</b> your Simple Touch needs it to play the game, and with it also plays the instruments by itself. Press <b>Upload to device</b> in the library that opens, in Chrome or Edge on a computer.</p>
 <p><a class="install" href="https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch" target="_blank" rel="noopener">Install firmware ↗</a></p>
