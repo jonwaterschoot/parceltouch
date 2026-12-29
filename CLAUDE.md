@@ -24,6 +24,7 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 
 ## Code
 
+- Every page has the same header from `js/places.js`: the switch between the pages and Menu, always at the right end. A new page goes in `PLACES` there.
 - All input goes through `game.send()`: pointer, keyboard, MIDI and autoplay.
 - `rules.js`, `solver.js`, `deal.js`, `levels.js`, `score.js`, `card.js`, `scales.js`, `collection.js`, `band.js` and `game.js` make no browser calls, so they can be ported to C++.
 - Saves keep the layout of each stage as a number for `js/deal.js`. A change to `random()` or `layout()` there, or to the parcels in `levels.js`, breaks games in progress.

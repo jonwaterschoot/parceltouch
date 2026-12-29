@@ -54,7 +54,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | At your friend's, in Arp: keep the notes, change their order | Hold, Order | `H`, `O` |
 | At your friend's: sound, scale and sound input | Sliders and buttons below the pads | Arrow keys on a slider |
 | Restart stage, next stage | Restart stage, Next stage | `R`, `N` |
-| Sound on or off, scales, full reset | Menu | `M` |
+| Sound on or off, scales, full reset, other pages | Menu, at the top right | `M` |
 
 ## Play on a Simple Touch
 
@@ -335,6 +335,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `img/drawing.svg` | The pixel art Simple Touch for that library, drawn from `js/board.js` by `npm run panel`. Do not edit |
 | `favicon.ico` | The owl in the browser tab, drawn by `npm run icon`. Do not edit |
 | `img/*.png` | The pictures in this README and the social preview. Taken by `npm run pictures` from `tools/pictures.html` |
+| `js/places.js` | The switch between the pages and the Menu button, in the header of every page |
 | `js/full.js` | The full screen button on Android |
 | `js/intro.js` | The intro. Its text is in `index.html`, its picture in `js/art.js` |
 | `js/autoplay.js` | Times the creatures to the beat |
