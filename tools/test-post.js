@@ -1,4 +1,4 @@
-/* Lets the leaderboard server post a test card to Discord. Run: npm run board:test
+/* Lets the leaderboard server post a test card of each title to Discord. Run: npm run board:test
    Asks for the webhook address, so that it is not kept in a file or in the history of the terminal. */
 const fs = require('node:fs'), path = require('node:path'), readline = require('node:readline');
 const board = process.env.BOARD || /PT\.BOARD = '(https:[^']+)'/.exec(fs.readFileSync(path.join(__dirname, '../js/ranks.js'), 'utf8'))?.[1];
@@ -12,10 +12,11 @@ const stop = text => { console.error(text); process.exitCode = 1; };
 const ask = readline.createInterface({ input: process.stdin, output: process.stdout });
 ask.question('Webhook address: ', async webhook => {
   ask.close();
-  try {
-    const res = await fetch(board + '/test', { method: 'POST', headers: { Origin: 'http://localhost:8080' }, body: JSON.stringify({ webhook: webhook.trim() }) });
-    if (res.ok) return console.log('Posted. Look in the Discord channel.');
-    const { error } = await res.json();
-    stop(why[error] || error);
-  } catch { stop(`No answer from ${board}. Check your connection and try again.`); }
+  for (const title of ['employee', 'nerd', 'patron']) {
+    try {
+      const res = await fetch(board + '/test', { method: 'POST', headers: { Origin: 'http://localhost:8080' }, body: JSON.stringify({ webhook: webhook.trim(), title }) });
+      if (!res.ok) { const { error } = await res.json(); return stop(why[error] || error); }
+    } catch { return stop(`No answer from ${board}. Check your connection and try again.`); }
+  }
+  console.log('Posted three cards. Look in the Discord channel.');
 });
