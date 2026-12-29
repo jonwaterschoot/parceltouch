@@ -21,6 +21,10 @@ A push to `main` publishes the game right away, with or without a new version nu
 - [ ] After a change to the drawn Simple Touch in `js/board.js`, run `npm run panel`, so the picture in the library matches.
 - [ ] After a change to what a control does, change its label in `tools/pictures.html` and run `npm run pictures guide-game guide-standalone`.
 
+## Leaderboard
+
+- [ ] After a change to `js/rules.js`, `js/deal.js`, `js/levels.js`, `js/score.js`, `js/card.js` or `server/`, run `npm run board:deploy` right after the merge. Until then the server refuses orders played by the new rules.
+
 ## Sound engine
 
 - [ ] After a change in `engine/`, run `npm run engine`, then go through **Firmware** below. `npm test` finds an old browser engine, but not an old `.bin`.

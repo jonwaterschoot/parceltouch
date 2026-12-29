@@ -10,7 +10,8 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - `npm run panel`: run after every change to `js/board.js` or the colours, owl or walkers in `js/art.js`. It writes `img/drawing.svg`.
 - `npm run icon`: run after a change to `tools/build-icon.js` or the colours in `js/art.js`. It writes `favicon.ico`.
 - `npm run pictures`: run after a visible change to the game, the standalone page or a control. It takes the README pictures and the social preview, set up in `tools/pictures.html`. Look at them before committing.
-- A push to `main` publishes the live site.
+- `npm run board`: the leaderboard server on this computer, for the game at localhost.
+- A push to `main` publishes the live site, but not the leaderboard server: `npm run board:deploy` does, with Jon's Cloudflare account.
 - Before merging, go through [doc/updating.md](doc/updating.md). It covers the changelog and version numbers.
 
 ## Keep
@@ -24,8 +25,10 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 ## Code
 
 - All input goes through `game.send()`: pointer, keyboard, MIDI and autoplay.
-- `rules.js`, `solver.js`, `deal.js`, `levels.js`, `scales.js`, `collection.js`, `band.js` and `game.js` make no browser calls, so they can be ported to C++.
+- `rules.js`, `solver.js`, `deal.js`, `levels.js`, `score.js`, `card.js`, `scales.js`, `collection.js`, `band.js` and `game.js` make no browser calls, so they can be ported to C++.
 - Saves keep the layout of each stage as a number for `js/deal.js`. A change to `random()` or `layout()` there, or to the parcels in `levels.js`, breaks games in progress.
+- The leaderboard server (`server/worker.mjs`) plays every order again with `rules.js`, `deal.js`, `levels.js` and `score.js`. After a change there it needs a new deploy, or it refuses orders. The Discord webhook is a Cloudflare secret: never write it in a file.
+- The owl and colours in `js/card.js` are those of `js/art.js`: change them together.
 - At most 8 slots per stage: pads P03 to P09 are slots 1 to 7, P00 is slot 8. P02 is Undo, P10 Hint, P11 Next. P01 is hard to touch and stays unused. In the studio P03 to P09 are notes, P00 is the next instrument, P02 the band.
 - Change these together: `simple-touch-labels.json`, the controls table in `README.md`, `firmware/config.h`, `js/midi.js`. What a pad does is in `js/device.js`: the firmware only sends pad numbers. What it does without a game is in `firmware/standalone.cpp`.
 - Firmware builds on the Synthux libDaisy fork, a submodule at the commit TouchMIDI uses. `firmware/touch/` comes from TouchMIDI: mark every change in its header comment.

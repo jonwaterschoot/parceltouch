@@ -282,6 +282,21 @@ No instruments yet? Visit your friend with the unlimited budget. Somehow all the
 - **Sound input** takes the microphone or a sound file. Input is its level. Exciter lets it shake strings tuned to your notes. Use headphones with the microphone.
 - It runs on the sound engine of the game, so it also works offline. [The standalone page](#standalone-in-the-browser) runs the real firmware instead.
 
+## Leaderboard
+
+After you open the parcel, **Submit score** adds the order to the leaderboard under a nickname. The lists are also in the Menu, for this week and all time.
+
+- **Employee of the week:** whoever sorted the most parcels in clean loads. A new week starts on Monday, 00:00 UTC.
+- **What counts:** orders that end with a profit. Loads by the creatures and mixed loads do not count.
+- **Share card:** a pixel picture of your title or your parcels.
+- **Your data:** your nickname and totals are public. There is no account, and **Remove me from the leaderboard** deletes them. The nickname belongs to the browser you made it in.
+
+How the server works and what it keeps is in [server/README.md](server/README.md). The leaderboard shows once a server address is set in `js/ranks.js`.
+
+## Take your game with you
+
+The game is kept in your browser. **Save my game** in the Menu writes it to `parceltouch-save.json`, with your runs, scales, studio and nickname. **Open my game** puts it in another browser, in place of the game there. After that the two go their own way: save again to take the newest one along. Whoever has the file can play under your nickname.
+
 ## Costs
 
 Every run starts 1 day late. Reset full game in the Menu erases stages, cones, scales, best score and the studio. Nothing depends on a clock. Prices and days are in `COST` at the top of `js/rules.js`.
@@ -295,6 +310,11 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/game.js` | Commands in, events out |
 | `js/solver.js` | Finds a solution, for hints and tests |
 | `js/deal.js` | Lays out the parcels anew for each order |
+| `js/score.js` | What a finished order is worth on the leaderboard |
+| `js/transfer.js` | Save my game and Open my game |
+| `js/ranks.js` | The leaderboard window |
+| `js/card.js` | Draws the share card, in the game and on the server |
+| `server/`, `wrangler.toml` | The leaderboard server on Cloudflare, [how to put it online](server/README.md) |
 | `js/art.js` | Sprites, colours, background. Replace to change the look |
 | `js/studio.js` | The front door, the studio and the instruments in the parcel |
 | `js/friend.js` | The controls of your friend's studio |
@@ -363,12 +383,14 @@ I made this with Claude, Anthropic's LLM. It wrote most of the code and text, an
 
 ## Run it locally
 
-Needs [Node.js](https://nodejs.org/), and nothing from npm. Works offline.
+Needs [Node.js](https://nodejs.org/), and nothing from npm except for the leaderboard server. Works offline.
 
 | Command | Function |
 |---|---|
 | `npm run dev` | Serves the game at http://localhost:8080. Reload after an edit |
 | `npm test` | Runs the tests below |
+| `npm run board` | Runs the leaderboard server on this computer. Downloads Wrangler, needs internet |
+| `npm run board:deploy` | Puts it online, see [server/README.md](server/README.md) |
 | `npm run engine` | Builds the sound engine for the browser. Needs clang, see [engine/README.md](engine/README.md) |
 | `npm run panel` | Draws `img/drawing.svg` |
 | `npm run icon` | Draws `favicon.ico` |
@@ -387,5 +409,7 @@ npm test
 `test/levels.test.js` fails when a stage or one of its shuffled layouts cannot be finished, or when hints cannot repair a messy game. Run it after every change to `levels.js` or `rules.js`.
 
 `test/sound.test.js` fails when a sound is missing or clips, or when `js/engine-wasm.js` is older than `engine/`.
+
+`test/server.test.mjs` fails when the leaderboard server counts an order differently from the game, or accepts a made-up one.
 
 Every push to `main` runs the tests and then publishes the game to GitHub Pages.

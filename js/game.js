@@ -17,6 +17,8 @@
 
    createGame(levels, seed) takes a random whole number for them. Without it, all stages stay as written in levels.js.
 
+   g.log has the actions that finished each stage of this order, for the leaderboard. See score.js.
+
    The state of a stage is its start plus a list of actions, so undo and saves simply replay the list. */
 (function (root) {
   const PT = root.PT = root.PT || {};
@@ -27,7 +29,7 @@
   const ROOM = 0, PLAY = 1, ARP = 2;
   PT.createGame = function (levels, seed = 0) {
     const R = PT.rules, listeners = [], random = PT.random(seed);
-    const g = { level: 0, state: null, held: -1, acts: [], starts: [], deals: [], won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, best: null, auto: false, tempo: PT.TEMPO.start,
+    const g = { level: 0, state: null, held: -1, acts: [], starts: [], deals: [], log: [], won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, best: null, auto: false, tempo: PT.TEMPO.start,
       scale: 0, owned: PT.SCALES.map((_, i) => i === 0),
       mine: -1, octave: 1, band: true,
       friend: false, mode: PLAY, lent: 0, knobs: { ...PT.KNOBS }, // lent: the scale there
@@ -99,6 +101,7 @@
         g.won = true;
         g.auto = false;
         g.starts[g.level + 1] = { money: s.money, delay: s.delay };
+        g.log[g.level] = g.acts.filter(a => a[0] !== 'buy');
         if (g.level === levels.length - 1) g.best = g.best === null ? s.delay : Math.min(g.best, s.delay);
         emit('won');
       } else if (!anyMove()) emit('stuck');
@@ -249,7 +252,7 @@
       octave(n) { if ([0, 1, 2].includes(n) && n !== g.octave) { g.octave = n; emit('octave'); } },
       band() { if (inStudio()) { g.band = !g.band; emit('band', { on: g.band }); } },
       reset() {
-        Object.assign(g, { starts: [], deals: [], best: null, opened: 0, scale: 0, owned: PT.SCALES.map((_, i) => i === 0) });
+        Object.assign(g, { starts: [], deals: [], log: [], best: null, opened: 0, scale: 0, owned: PT.SCALES.map((_, i) => i === 0) });
         begin(0);
         emit('level');
       },
@@ -267,6 +270,7 @@
         if (!over()) return;
         g.starts = [];
         g.deals = [];
+        g.log = [];
         begin(0);
         emit('level');
       },
@@ -305,7 +309,7 @@
         if (g.home && !IN_STUDIO.includes(command)) return; // the stage waits as it is
         commands[command](slot, value);
       },
-      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, deals: g.deals, best: g.best, tempo: g.tempo, arrived: g.arrived, unwrapped: g.unwrapped, opened: g.opened, band: g.band,
+      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, deals: g.deals, log: g.log, best: g.best, tempo: g.tempo, arrived: g.arrived, unwrapped: g.unwrapped, opened: g.opened, band: g.band,
         scale: PT.SCALES[g.scale].id, owned: PT.SCALES.filter((_, i) => g.owned[i]).map(s => s.id) }),
       // Checks every saved action, so a save from changed levels stops at the first one that no longer fits.
       load(d) {
@@ -314,16 +318,17 @@
         g.starts = d.starts.map(x => x && num(x.money) && num(x.delay) ? { money: x.money, delay: x.delay } : undefined);
         // Saves from before the layouts keep the written one in every stage that was open.
         g.deals = levels.map((_, n) => Array.isArray(d.deals) ? (Number.isInteger(d.deals[n]) ? d.deals[n] : undefined) : n <= d.level || g.starts[n] ? 0 : undefined);
+        g.log = Array.isArray(d.log) ? d.log : []; // score.js checks what is in it
         setTempo(d.tempo);
         g.best = num(d.best) ? d.best : null;
         if (Array.isArray(d.owned)) PT.SCALES.forEach((s, i) => { g.owned[i] = i === 0 || d.owned.includes(s.id); });
         g.scale = Math.max(0, PT.SCALES.findIndex((s, i) => s.id === d.scale && g.owned[i]));
         begin(d.level);
-        const s = g.state, ok = { move: (a, b) => s.slots[b] && R.canMove(s, a, b), send: a => R.canSend(s, a), push: a => R.canPush(s, a), throwOut: a => R.canThrow(s, a) }, paid = p => (p === PT.HIRE || PT.SCALES.some(x => x.price === p)) && s.money >= p;
+        const s = g.state, paid = p => (p === PT.HIRE || PT.SCALES.some(x => x.price === p)) && s.money >= p;
         for (const a of d.acts) {
           if (Array.isArray(a) && a[0] === 'help') { R.help(s); g.acts.push(a); continue; }
           if (Array.isArray(a) && a[0] === 'buy' && paid(a[1])) { R.buy(s, a[1]); g.acts.push(a); continue; }
-          if (!Array.isArray(a) || !Object.hasOwn(ok, a[0]) || !s.slots[a[1]] || !ok[a[0]](a[1], a[2])) break;
+          if (!R.canDo(s, a)) break;
           R[a[0]](s, a[1], a[2]);
           g.acts.push(a);
         }
