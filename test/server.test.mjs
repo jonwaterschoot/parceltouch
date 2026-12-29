@@ -10,6 +10,7 @@ import '../js/collection.js';
 import '../js/band.js';
 import '../js/score.js';
 import '../js/game.js';
+import '../js/transfer.js';
 import { readFileSync } from 'node:fs';
 import worker, { weekOf } from '../server/worker.mjs';
 const { createGame, levels, solve, scoreOrder, rules: R, isName } = globalThis.PT;
@@ -55,6 +56,14 @@ for (const bad of [
 ]) assert.equal(scoreOrder(levels, bad.deals, bad.log), null);
 for (const n of ['Jo', 'jonwtr', 'Moss Owl 42', 'Zoë', 'a.b-c_d']) assert(isName(n), n);
 for (const n of ['', 'a', ' ab', 'ab ', '<b>x</b>', 'a\nb', 'x'.repeat(17), 7, null]) assert(!isName(n), String(n));
+// A file of a saved game may hold anything.
+const { readSave } = globalThis.PT, pack = (saves, more) => JSON.stringify({ app: 'parceltouch', v: 1, saves, ...more });
+const mine = { parceltouch: { game: JSON.parse(JSON.stringify(half.save())), ranks: { key: 'k' } }, 'parceltouch-bugs': { points: 3 } };
+assert.deepEqual(readSave(pack(mine)), mine);
+assert.deepEqual(Object.keys(readSave(pack({ ...mine, other: {}, 'parceltouch-bugs': 7 }))), ['parceltouch'], 'only its own entries');
+for (const bad of ['', '[]', 'null', '{}', pack(mine, { v: 2 }), pack(mine, { app: 'x' }), pack(null), pack({ parceltouch: [] }), pack({ parceltouch: { game: { v: 2, level: 'length', acts: [], starts: [] } } })]) assert.equal(readSave(bad), null, bad.slice(0, 60));
+console.log('ok  a saved game travels in a file, and broken files are refused');
+
 const art = readFileSync(new URL('../js/art.js', import.meta.url), 'utf8');
 for (const c of Object.entries(globalThis.PT.CARD_COLOURS)) assert(art.includes(`${c[0]}:'${c[1]}'`), 'the card has the colours of art.js');
 assert(globalThis.PT.card({ title: 'x', name: 'Жук', line: '1' }).px.length, 'a name the font does not have is left out');

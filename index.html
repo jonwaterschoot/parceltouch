@@ -92,6 +92,10 @@
     <small>Press <b>Upload to device</b> in the library that opens, in Chrome or Edge on a computer.</small>
     <button id="mirror" aria-pressed="true">Show Simple Touch on screen</button>
     <button id="about">About this game</button>
+    <div id="files" role="group" aria-label="Your game as a file"><button id="saveGame">Save my game</button><button id="openGame">Open my game</button><input id="saveFile" type="file" accept=".json,application/json" hidden></div>
+    <div id="replace" role="group" aria-label="Open my game" hidden><p>Replace the game in this browser, and its nickname, with the one in the file?</p><button id="replaceMine">Replace</button><button id="keepMine">Keep this one</button></div>
+    <small id="fileSay" role="status"></small>
+    <small class="fileNote">One file with your runs and your nickname, to go on in another browser. Whoever has it can play under your name.</small>
     <button id="reset">Reset full game</button>
     <div id="sure" role="group" aria-label="Reset full game" hidden><p>Erase all stages, cones, scales, your best score and the studio?</p><button id="erase">Erase all</button><button id="keep">Keep playing</button></div>
   </div>
@@ -152,6 +156,7 @@
 <script src="js/friend.js"></script>
 <script src="js/card.js"></script>
 <script src="js/ranks.js"></script>
+<script src="js/transfer.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/main.js"></script>
 </body></html>

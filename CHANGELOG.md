@@ -5,6 +5,7 @@ Newest first. The game and the controller firmware share one version number, exp
 ## Unreleased
 
 - Added a leaderboard: **Submit score** after you open the parcel, with lists for this week and all time in the Menu. Whoever sorts the most parcels in clean loads, in orders with a profit, is Employee of the week. An order that began before this version cannot be submitted.
+- Added **Save my game** and **Open my game** to the Menu: one file with your runs and nickname, to go on in another browser. Opening it replaces the game there.
 - Added a share card: a pixel picture of your title or your parcels, to save or share. The Employee of the week can also be posted to Discord every Monday.
 - Added a new layout for each order: the parcels start in other places and the delivery route changes. Every layout can be finished without delay or costs. **Restart stage** and undo keep the layout, and a saved game keeps the stages it had already opened.
 - Added **Install firmware** to the game and the standalone page: it opens ParcelTouch in the Simple Touch library, where **Upload to device** installs the latest release. In the game it is beside the drawn Simple Touch, in the Menu and in the text below.

@@ -31,6 +31,8 @@ Every Monday at 00:05 UTC the Employee of the week appears there with a share ca
 
 The nickname, the totals per week, the layout numbers and time of each order, and a hash of a random key that the game made. No email address, and no IP address: Cloudflare sees it, and uses it for a minute to limit how often one address can post. **Remove me from the leaderboard** in the game deletes all of it.
 
+The key also travels in the file of **Save my game**. Whoever has that file can submit under the nickname, or remove it.
+
 ## Look after the names
 
 A few rude words are refused in `server/worker.mjs`. To hide a nickname that got through:

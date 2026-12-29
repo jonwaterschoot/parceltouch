@@ -293,6 +293,10 @@ After you open the parcel, **Submit score** adds the order to the leaderboard un
 
 How the server works and what it keeps is in [server/README.md](server/README.md). The leaderboard shows once a server address is set in `js/ranks.js`.
 
+## Take your game with you
+
+The game is kept in your browser. **Save my game** in the Menu writes it to `parceltouch-save.json`, with your runs, scales, studio and nickname. **Open my game** puts it in another browser, in place of the game there. After that the two go their own way: save again to take the newest one along. Whoever has the file can play under your nickname.
+
 ## Costs
 
 Every run starts 1 day late. Reset full game in the Menu erases stages, cones, scales, best score and the studio. Nothing depends on a clock. Prices and days are in `COST` at the top of `js/rules.js`.
@@ -307,6 +311,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/solver.js` | Finds a solution, for hints and tests |
 | `js/deal.js` | Lays out the parcels anew for each order |
 | `js/score.js` | What a finished order is worth on the leaderboard |
+| `js/transfer.js` | Save my game and Open my game |
 | `js/ranks.js` | The leaderboard window |
 | `js/card.js` | Draws the share card, in the game and on the server |
 | `server/`, `wrangler.toml` | The leaderboard server on Cloudflare, [how to put it online](server/README.md) |

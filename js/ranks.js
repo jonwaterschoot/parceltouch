@@ -10,7 +10,8 @@
   PT.createRanks = function (game, saved, keep) {
     const g = game.state, box = $('ranks');
     // key proves that the nickname is yours. sent: the layouts of the last order that is on the list.
-    const me = { key: '', name: '', sent: '', ...(saved && typeof saved === 'object' ? saved : {}) };
+    const text = k => typeof saved?.[k] === 'string' ? saved[k] : '', me = { key: text('key'), name: PT.isName(text('name')) ? saved.name : '', sent: text('sent') };
+    const key = () => { me.key ||= crypto.randomUUID(); return me.key; };
     let lists = null, all = false, busy = false;
     const order = () => g.deals.join(), days = n => `${n} ${n === 1 ? 'day' : 'days'} late`;
     const why = {
@@ -95,7 +96,7 @@
       if (busy) return;
       const name = $('nick').value.trim(), sent = order();
       if (!PT.isName(name)) return say(why.name);
-      if (!me.key) { me.key = crypto.randomUUID(); keep(); } // before it is sent, or a lost answer would lose the nickname
+      key(); keep(); // before it is sent, or a lost answer would lose the nickname
       say('Sending.');
       const x = await ask('/order', { key: me.key, name, deals: g.deals, log: g.log });
       if (x.error) return say(problem(x));
@@ -130,6 +131,6 @@
     $('badge').innerHTML = PT.art.courier;
     game.on(e => { if (['level', 'home', 'arrived', 'unwrap'].includes(e.type)) render(); });
     render();
-    return { open, save: () => me };
+    return { open, key, save: () => me };
   };
 })(globalThis);
