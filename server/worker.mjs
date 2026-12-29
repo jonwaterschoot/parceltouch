@@ -109,7 +109,7 @@ async function post(env, last, note = '') {
   const form = new FormData();
   form.append('payload_json', JSON.stringify({
     username: 'ParcelTouch depot', allowed_mentions: { parse: [] },
-    content: `${note}**${last.name.replace(/_/g, '\\_')}** is Employee of the week: ${parcels}, in ${last.orders} ${last.orders === 1 ? 'order' : 'orders'}. A new week at the depot starts today: <https://jonwaterschoot.github.io/parceltouch/>`,
+    content: `${note}**${last.name.replace(/_/g, '\\_')}** is Employee of the week: ${parcels}, in ${last.orders} ${last.orders === 1 ? 'order' : 'orders'}. A new week at the depot starts today: <https://jonwaterschoot.github.io/parceltouch/>\n-# A community game by jonwtr, not an official Synthux product.`, // -# is small text in Discord
     attachments: [{ id: 0, description: `Share card. Employee of the week: ${last.name}, ${parcels}` }],
   }));
   form.append('files[0]', new Blob([png], { type: 'image/png' }), 'employee-of-the-week.png');

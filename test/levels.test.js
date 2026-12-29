@@ -121,6 +121,13 @@ shop.send('level', 1); assert(h.level === 1 && eur() === R.COST.startMoney - 5);
 shop.send('level', 0); assert.equal(eur(), R.COST.startMoney - 5);
 console.log('ok  scales are paid once and kept');
 
+// A developer for the bug hunt is paid with earned cones, and a reload or restart does not give them back.
+const boss = createGame(levels); boss.send('hire'); assert.equal(boss.state.state.money, R.COST.startMoney, 'the first cones stay with the depot');
+boss.load({ v: 2, level: 1, acts: [], starts: [null, { money: R.COST.startMoney + PT.HIRE + 1, delay: 1 }] });
+boss.send('hire'); boss.send('hire'); assert.equal(boss.earned(), 1);
+const rehired = createGame(levels); rehired.load(JSON.parse(JSON.stringify(boss.save()))); assert.equal(rehired.earned(), 1);
+rehired.send('restart'); assert.equal(rehired.earned(), 1);
+
 // Autoplay finishes every stage, also after a mess. Clean loads then pay half, and taking over does not change that.
 for (const mess of [0, 25]) {
   const auto = createGame(levels), a = auto.state;

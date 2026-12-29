@@ -24,6 +24,7 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 
 ## Code
 
+- Every page has the same header from `js/places.js`: the switch between the pages and Menu, always at the right end. A new page goes in `PLACES` there.
 - All input goes through `game.send()`: pointer, keyboard, MIDI and autoplay.
 - `rules.js`, `solver.js`, `deal.js`, `levels.js`, `score.js`, `card.js`, `scales.js`, `collection.js`, `band.js` and `game.js` make no browser calls, so they can be ported to C++.
 - Saves keep the layout of each stage as a number for `js/deal.js`. A change to `random()` or `layout()` there, or to the parcels in `levels.js`, breaks games in progress. So does a change to what an action in `rules.js` does: give it a mark, like the `1` in `['push', 0, 1]`, and keep the old way for actions without it.
@@ -45,6 +46,7 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 - A page can follow the board (`kFollow` in `firmware/config.h`, `FOLLOW` in `js/oled.js`): the firmware then sends its screen, also without an OLED. This must never end play without a game. Only a game sends `kParts`.
 - The OLED is optional and shares I2C1 with the touch chip: call `WaitIdle()` before any other transfer. `display/screen.cpp` only draws what it is told and knows no rules.
 - The firmware has 128 KB of flash, 90 % used. `firmware/stubs.cpp` leaves out libDaisy's SPI, UART and USB host: remove a stub before you use that part.
+- The bug hunt is its own page: rules in `js/bugs.js` (no browser calls), page and pads in `js/hunt.js`. A hunt is a seed plus its hits, and `PT.replayHunt()` checks it. The pads on that page are drawn from `js/board.js`. It uses `js/sound.js` and `js/oled.js` through a small copy of the game's state, `music` in `js/hunt.js`: a new field they read from the game belongs there too. A hired developer is paid through `hire` in `js/game.js`, which spends cones from the save of the parcel game. Its rounds end with the event `donated`, never `merged`: they must not count for Nerd of the week.
 - Firefox for Android and iPhones have no Web MIDI.
 
 ## Related repos

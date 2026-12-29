@@ -13,6 +13,8 @@
    Everything that plays the game (pointer, keyboard, later MIDI) goes through send().
 
    Every order has its own layout of each stage: g.deals has their numbers, for deal.js. Restarting a stage keeps its layout.
+   hire pays for a developer in the bug hunt, js/hunt.js, with cones that were earned: the first 15 stay with the depot.
+
    createGame(levels, seed) takes a random whole number for them. Without it, all stages stay as written in levels.js.
 
    g.log has the actions that finished each stage of this order, for the leaderboard. See score.js.
@@ -20,6 +22,7 @@
    The state of a stage is its start plus a list of actions, so undo and saves simply replay the list. */
 (function (root) {
   const PT = root.PT = root.PT || {};
+  PT.HIRE = 4; // cones for one pull request in the bug hunt
   PT.TEMPO = { min: 40, max: 200, start: 72 }; // beats per minute, for the loops and the creatures
   // The knobs of the friend's studio, as on the standalone page. 0 to 1.
   PT.KNOBS = { echo: 0.35, tone: 0.5, length: 0.5, drift: 0.25, grit: 0, volume: 0.8, input: 0, exciter: 0 };
@@ -72,6 +75,13 @@
       takeSeat();
       emit('home', { on: home });
     }
+    // What is spent stays in the list of actions, so a save or a restart cannot give it back.
+    function spend(cones) {
+      R.buy(g.state, cones);
+      g.acts.push(['buy', cones]);
+      if (g.won && g.starts[g.level + 1]) g.starts[g.level + 1].money = g.state.money;
+    }
+    const earned = () => g.bankrupt ? 0 : Math.max(0, g.state.money - R.COST.startMoney);
     const topOf = i => g.state.slots[i].items.at(-1);
     const sendable = () => g.state.slots.findIndex((_, i) => R.canSend(g.state, i));
     const anyMove = () => sendable() >= 0 || g.state.slots.some((_, a) => g.state.slots.some((_, b) => R.canMove(g.state, a, b)));
@@ -264,6 +274,11 @@
         begin(0);
         emit('level');
       },
+      hire() {
+        if (earned() < PT.HIRE) return emit('nothing');
+        spend(PT.HIRE);
+        emit('hire');
+      },
       // Buys the scale the first time, then chooses it.
       scale(i) {
         const s = PT.SCALES[i];
@@ -271,9 +286,7 @@
         if (!s || i === g.scale) return;
         if (!g.owned[i]) {
           if (g.bankrupt || g.state.money < s.price) return emit('poor', { slot: i });
-          R.buy(g.state, s.price);
-          g.acts.push(['buy', s.price]);
-          if (g.won && g.starts[g.level + 1]) g.starts[g.level + 1].money = g.state.money;
+          spend(s.price);
           g.owned[i] = true;
         }
         g.scale = i;
@@ -283,7 +296,7 @@
     const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'room', 'mode', 'hold', 'order', 'knob'];
     begin(0);
     return {
-      state: g, levels, sendable, isOpen, kept, others,
+      state: g, levels, sendable, isOpen, earned, kept, others,
       scale: () => g.friend ? g.lent : g.scale, owns: i => g.friend || g.owned[i],
       on: fn => listeners.push(fn),
       send(command, slot, value) {
@@ -311,7 +324,7 @@
         if (Array.isArray(d.owned)) PT.SCALES.forEach((s, i) => { g.owned[i] = i === 0 || d.owned.includes(s.id); });
         g.scale = Math.max(0, PT.SCALES.findIndex((s, i) => s.id === d.scale && g.owned[i]));
         begin(d.level);
-        const s = g.state, paid = p => PT.SCALES.some(x => x.price === p) && s.money >= p;
+        const s = g.state, paid = p => (p === PT.HIRE || PT.SCALES.some(x => x.price === p)) && s.money >= p;
         for (const a of d.acts) {
           if (Array.isArray(a) && a[0] === 'help') { R.help(s); g.acts.push(a); continue; }
           if (Array.isArray(a) && a[0] === 'buy' && paid(a[1])) { R.buy(s, a[1]); g.acts.push(a); continue; }

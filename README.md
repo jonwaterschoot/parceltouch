@@ -49,12 +49,13 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | In the studio: play it | Tap or hold a pad. Higher on the pad is a harder tap | `1` to `7`, with `Shift` for a hard tap |
 | In the studio: octave | Low, Middle, High | `↑`, `↓` |
 | In the studio: the others play along or not | Band | `B` |
+| Open the bug hunt | Header or Menu. In the studio, the button above the room or the computer | |
 | Visit your friend's studio from a stage | Skip the game in the intro, or Menu | `F` |
 | At your friend's: what the pads do | Room, Play, Arp | `R`, `P`, `A` |
 | At your friend's, in Arp: keep the notes, change their order | Hold, Order | `H`, `O` |
 | At your friend's: sound, scale and sound input | Sliders and buttons below the pads | Arrow keys on a slider |
 | Restart stage, next stage | Restart stage, Next stage | `R`, `N` |
-| Sound on or off, scales, full reset | Menu | `M` |
+| Sound on or off, scales, full reset, other pages | Menu, at the top right | `M` |
 
 ## Play on a Simple Touch
 
@@ -325,6 +326,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `engine/` | Sound engine in C++: voices, melody, loops, echo, compressor. [How to build it](engine/README.md) |
 | `js/sound.js` | Tells the engine what happens in the game |
 | `js/engine-wasm.js` | The engine for the browser, built from `engine/`. Do not edit |
+| `bugs.html`, `bugs.css`, `js/bugs.js`, `js/hunt.js` | The bug hunt, a first version: page, rules, and its drawing and controls |
 | `js/oled.js` | Tells the optional OLED of a Simple Touch what to show, and reads its screen for the standalone page |
 | `js/board.js`, `js/panel.js` | Picture of the Simple Touch, and how you touch it. Used by both pages |
 | `js/device.js`, `js/midi.js` | What its controls do in the game, USB MIDI |
@@ -336,6 +338,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `img/drawing.svg` | The pixel art Simple Touch for that library, drawn from `js/board.js` by `npm run panel`. Do not edit |
 | `favicon.ico` | The owl in the browser tab, drawn by `npm run icon`. Do not edit |
 | `img/*.png` | The pictures in this README and the social preview. Taken by `npm run pictures` from `tools/pictures.html` |
+| `js/places.js` | The switch between the pages and the Menu button, in the header of every page |
 | `js/full.js` | The full screen button on Android |
 | `js/intro.js` | The intro. Its text is in `index.html`, its picture in `js/art.js` |
 | `js/autoplay.js` | Times the creatures to the beat |

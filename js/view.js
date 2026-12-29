@@ -133,7 +133,7 @@
       $('keys').hidden = $('sound-of').hidden = !play;
       for (const id of ['undo', 'push', 'throwOut', 'stock', 'hint', 'listen', 'restart', 'auto']) $(id).hidden = play || g.home;
       $('rooms').hidden = !g.home;
-      [...$('rooms').children].forEach((el, i) => el.setAttribute('aria-pressed', g.friend === (i === 1)));
+      $('rooms').querySelectorAll('button').forEach((el, i) => el.setAttribute('aria-pressed', g.friend === (i === 1)));
       if (play) {
         faces(g.friend && g.mode === 0);
         $('keys').setAttribute('aria-label', `Notes of the ${nameOf(g.mine)}`);
@@ -312,13 +312,15 @@
     const before = () => g.opened - (g.unwrapped ? 1 : 0); // parcels opened before the one in this scene
     const nameOf = n => kinds[kindAt(n)].name, a = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
     const picture = document.querySelector('#studio canvas');
+    const hunt = PT.pages.find(p => p.file === 'bugs.html'); // then the studio has a computer that opens it, and a link
+    if (hunt) $('rooms').insertAdjacentHTML('beforeend', `<a href="${hunt.file}">${hunt.play}</a>`);
     const viewWidth = () => { const b = $('studio'); return b.clientHeight ? Math.max(136, Math.min(640, Math.round(S.H * b.clientWidth / b.clientHeight))) : 180; };
     function paint() {
       if (!inRoom()) return;
       const now = performance.now(), t = act.ms ? Math.min(1, (now - act.t0) / act.ms) : 1;
       if (t === 1 && act.phase === 'enter') act = { phase: 'shut', ms: 0 };
       const on = places.map((_, i) => i).filter(i => until[i] > now || (i === g.mine && held.size));
-      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? game.kept() : before(), on, friend: g.friend });
+      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? game.kept() : before(), on, friend: g.friend, computer: !!hunt && g.home });
       if (follow && look !== undefined) lookAt(look); // small screens show a part of the room
       if (t === 1) follow = false;
       return t < 1 || on.length > 0;
@@ -350,8 +352,9 @@
       $('room').style.width = w / view * 100 + '%';
       const phase = g.home ? 'home' : g.unwrapped ? 'open' : 'shut';
       if (act.phase !== phase) act = { phase, ms: 0 };
-      const at = (x, y, bw, bh, attrs) => `<button ${attrs} style="left:${(w / 2 + x) / w * 100}%;top:${y / S.H * 100}%;width:${bw / w * 100}%;height:${bh / S.H * 100}%"></button>`;
-      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Take the ${kinds[p.kind].name}" aria-pressed="${i === g.mine}"`)).join('')
+      const at = (x, y, bw, bh, attrs, tag = 'button') => `<${tag} ${attrs} style="left:${(w / 2 + x) / w * 100}%;top:${y / S.H * 100}%;width:${bw / w * 100}%;height:${bh / S.H * 100}%"></${tag}>`;
+      const pc = S.COMPUTER, computer = hunt && g.home ? at(pc.x, pc.y, pc.w, pc.h, `href="${hunt.file}" title="${hunt.play}" aria-label="Computer: ${hunt.play}"`, 'a') : '';
+      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Take the ${kinds[p.kind].name}" aria-pressed="${i === g.mine}"`)).join('') + computer
         : at(-22, 134, 44, 32, 'data-cmd="next" aria-label="Open the parcel"');
       if (stands !== html) { // only when it changed, and the focus stays
         const at = [...$('stands').children].indexOf(document.activeElement);
