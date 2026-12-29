@@ -256,13 +256,17 @@
     for (let a = 290; a < m + 40; a += 60) { arch(m - a - 30, 12, 34, 50); arch(m + a - 4, 12, 34, 50); carton(m - a - 34, 130, 34, 28); carton(m + a, 130, 34, 28); }
     return rich;
   }
-  // A computer on a parcel, with a bug on its screen. It opens the bug hunt.
-  const COMPUTER = { x: 70, y: 122, w: 33, h: 46 };
+  // A computer on its own desk, with a bug on its screen. It opens the bug hunt.
+  const COMPUTER = { x: 68, y: 116, w: 42, h: 54 };
   const BUG = ['g.g.....g', '.g.....g.', '..ggggg..', 'g.gdgdg.g', '.ggggggg.', '..ggggg..', '.g.ggg.g.', 'g.......g'];
-  function computer(r, m, T) {
-    const x = m + COMPUTER.x, y = COMPUTER.y, a = x + 4;
-    r(x, y + 26, 33, 20, 'b'); r(x + 13, y + 26, 5, 20, 'm'); r(x + 29, y + 26, 4, 20, 'm'); r(x, y + 45, 33, 1, 'd'); r(x + 3, y + 31, 7, 5, 'l'); r(x + 5, y + 32, 3, 2, 'h');
-    r(a, y, 25, 20, 'l'); r(a, y + 18, 25, 2, 'b'); r(a + 2, y + 2, 21, 15, 'd'); r(a + 9, y + 20, 7, 3, 'b'); r(a + 4, y + 23, 17, 3, 'l');
+  function computer(r, m, T, friend) {
+    const x = m + COMPUTER.x, y = COMPUTER.y, a = x + 5, wood = friend ? 'o' : 'b', leg = friend ? 'l' : 'b';
+    r(x + 2, y + 32, 3, 22, leg); r(x + 37, y + 32, 3, 22, leg); // the desk, with a drawer
+    r(x, y + 28, 42, 4, wood); r(x, y + 32, 42, 2, 'd'); r(x + 23, y + 34, 14, 9, wood); r(x + 24, y + 35, 12, 7, 'd'); r(x + 28, y + 38, 4, 1, 'l');
+    r(a, y, 25, 20, 'l'); r(a, y + 18, 25, 2, 'b'); r(a + 2, y + 2, 21, 15, 'd'); r(a + 9, y + 20, 7, 3, 'b'); r(a + 2, y + 23, 21, 3, 'l'); // screen and keyboard
+    for (let i = 0; i < 9; i++) r(a + 4 + i * 2, y + 24, 1, 1, 'd');
+    r(x + 34, y + 23, 5, 5, 'h'); r(x + 39, y + 24, 1, 3, 'h'); r(x + 34, y + 23, 5, 1, 'd'); // a mug
+    r(a, y + 26, 25, 2, 'm');
     r(a + 3, y + 3, 4, 1, 'o'); r(a + 3, y + 5, 2, 1, 'p'); r(a + 20, y + 18, 2, 1, 'h');
     grid(r, BUG, a + 9 + (T >> 2) % 3, y + 6);
   }
@@ -311,7 +315,7 @@
     lamps(r, m, { on: s.phase === 'home' ? +(n > 0) : part(t, 0.86, 0.96), lit: on.length > 0, T, word: s.friend && TOYS });
     if (s.friend) ball(r, m + 76, T, on.length > 0);
     places.slice(0, n + (home ? 1 : 0)).forEach((p, i) => gift(r, p.kind, m + p.x, p.y - (on.includes(i) && T % 2 ? 1 : 0), { T, lit: on.includes(i) }));
-    if (s.computer) computer(r, m, T);
+    if (s.computer) computer(r, m, T, s.friend);
     const cheer = on.length > 0, bob = T % 8 < 4;
     const quiet = s.phase === 'empty' || s.phase === 'home', walkX = part(t, 0.5, 0.75);
     if (s.friend) {
