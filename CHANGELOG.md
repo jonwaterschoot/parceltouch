@@ -4,33 +4,53 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-**Flash again** for the bug hunt. With older firmware the filter and grit of the rubber ducks are missing when the sound comes from the Simple Touch, and the OLED names S31 to S34 after the creatures. Everything else works as before with older firmware.
+## 0.5.0 (2026-12-29)
 
-- Fixed the cards of the bug hunt on phones and in low windows: the top edge no longer slides behind the header. A tall card makes the page longer instead of being cut off.
-- Fixed **Leaderboard** beside **Order again** on phones: the word no longer runs out of its button.
-- Fixed **Back to the playground** on narrow phones: the button is no longer cut off at the right edge.
-- Fixed the way out of your studio after you open the parcel: **Friend's studio**, **Play bug hunt** and the computer on the desk are there too. **Back to your studio** brings you back, with **Submit score** and **Order again** as you left them.
-- Added rubber ducks to the bug hunt, in every round. The owl throws them at the bug, over stacks of boxes. Aim with the faders of the Simple Touch, S36 for direction and S37 for force, and throw with P08 or P09. On a phone, drag to aim and press **Throw**. The arrow keys and the space bar work too. A dotted line shows only the start of the way. Aiming also changes the sound: direction is a filter, force is grit and echo.
-- Added ducks between two stages of the parcel game, so an order is not only sorting: three bugs sit on the boxes. It costs and earns nothing, and **Skip the ducks** goes on. Before the delivery route it is windy.
-- Added wind to the ducks of the bug hunt, from the second release on. A windsock, clouds and specks show how strong it is.
-- Added a filter and grit over everything to the sound engine, also over the loops and the echo.
-- Added **How far you are**: the button above the racks shows about how many minutes of sorting are left. It opens a summary of the stages, the instruments in your studio and the bug hunt, and is in the Menu too. The minutes come from the moves that are left. There is still no clock.
+**Flash again** for the rubber ducks and the bug hunt. With older firmware the filter and grit of the ducks are missing when the sound comes from the Simple Touch, and the OLED names S31 to S34 after the creatures. Everything else works as before with older firmware.
+
+### Game
+
+- Added rubber ducks between two stages, so an order is not only sorting: three bugs sit on the boxes, and the owl throws ducks at them. It costs and earns nothing, and **Skip the ducks** goes on. Before the delivery route it is windy.
+- Added aiming with the faders of the Simple Touch: S36 for direction, S37 for force, and P08 or P09 to throw. On a phone, drag to aim and press **Throw**. The arrow keys and the space bar work too. A dotted line shows only the start of the way. Aiming also changes the sound: direction is a filter, force is grit and echo.
 - Added stacking packed boxes: move a packed box onto another one, and its rack is free to use again. A rack holds two boxes, of any kind. Before, a packed box kept its rack until the end of the stage. A game in progress goes on.
-- Changed **Menu**: it is now at the top right of every page and stays there, also in the studio. It starts with what you can play: **Play parcel sorting**, **Play standalone** and **Play bug hunt**. On a phone that replaces the switch in the header.
-- Changed the header: it is as wide as the page, with the Simple Touch below it, and its buttons stay in the same place when you switch between Game, Standalone and Bug hunt. `M` opens the Menu on all three.
-- Added a Menu to the standalone page and the bug hunt, with **Install firmware** and the source.
-- Added a first version of the bug hunt, on its own page. Open it with **Play bug hunt** in the Menu or above the studio, or with the computer on the desk in both studios. Find the bug among the features and hit its place. A round is one pretend pull request with four commits: left or right on P08 and P09, then rubber ducks, then a crowd of look-alikes where the bug has one small detail wrong, then all pads from P03 to P09. It works with a tap or the keys `3` to `9` too. A pull request gives 4 points, up to twice as many at a higher tempo, 1 more when played on a real Simple Touch, and 1 more for hitting at least 3 bugs with the first duck. Each feature hit by mistake glitches and takes 1 off.
-- Added a playground: a room where you pick one small level and play it right away, out of the five parcel stages, the parts of the bug hunt, and the ducks with and without wind. Open it with **Playground** in the header or **Pick one level** in the Menu. Your own game stays as it is, and the playground gives no cones, points or place on the leaderboard.
-- Added a developer for hire to the bug hunt: for 4 cones earned in the parcel game, the round plays by itself. It gives no points and counts as a donation to open source. The first 15 cones stay with the depot.
-- Added effects to the bug hunt: S31 to S34 set the tone, length, drift and grit of all sounds. On the OLED they get these names with the new firmware.
-- Added a leaderboard: **Submit score** after you open the parcel, with lists for this week and all time in the Menu. Whoever sorts the most parcels in clean loads, in orders with a profit, is Employee of the week. An order that began before this version cannot be submitted.
-- Added two lists to the leaderboard: Nerd of the week for the most points in the bug hunt, and Patron of the week for the most cones donated to open source. Donated cones count up to the profit of the orders you submitted. Rounds from before this version cannot be submitted.
+- Added a new layout for each order: the parcels start in other places and the delivery route changes. Every layout can be finished without delay or costs. **Restart stage** and undo keep the layout, and a saved game keeps the stages it had already opened.
+- Added **How far you are**: the button above the racks shows about how many minutes of sorting are left. It opens a summary of the stages, the instruments in your studio and the bug hunt, and is in the Menu too. The minutes come from the moves that are left. There is still no clock.
+- Fixed the way out of your studio after you open the parcel: **Friend's studio** is there too. **Back to your studio** brings you back, with **Order again** as you left it.
+
+### Bug hunt
+
+- Added a first version of the bug hunt, on its own page. Open it with **Play bug hunt** in the Menu or above the studio, or with the computer in both studios. Find the bug among the features and hit its place, with a pad, a tap or the keys `3` to `9`.
+- Each round is one pretend pull request with four commits: left or right on P08 and P09, then rubber ducks, then a crowd of look-alikes where the bug has one small detail wrong, then all pads from P03 to P09. Five pull requests make a release. From the second release on, the ducks fly in the wind.
+- A pull request gives 4 points, up to twice as many at a higher tempo. A real Simple Touch adds 1, and so does hitting at least 3 bugs with the first duck. Each feature hit by mistake glitches and takes 1 off.
+- Added a developer for hire: for 4 cones earned in the parcel game, the round plays by itself. It gives no points and counts as a donation to open source. The first 15 cones stay with the depot.
+- Added effects: S31 to S34 set the tone, length, drift and grit of all sounds.
+
+### Playground
+
+- Added a playground: a room where you pick one small level and play it right away. It has the five parcel stages, three parts of the bug hunt, and the ducks with and without wind. Open it with **Playground** in the header or **Pick one level** in the Menu. Your own game stays as it is, and the playground gives no cones, points or place on the leaderboard.
+
+### Leaderboard and saved games
+
+- Added a leaderboard, with lists for this week and all time in the Menu. **Submit score** after you open the parcel adds your order. Whoever sorts the most parcels in clean loads, in orders with a profit, is Employee of the week. An order that began before this version cannot be submitted.
+- Added two lists for the bug hunt: Nerd of the week for the most points, and Patron of the week for the most cones donated to open source. Donated cones count up to the profit of the orders you submitted.
+- Added a share card: a pixel picture of your title or your parcels, to save or share. The three titles of the week can also be posted to Discord every Monday.
 - Added **Save my game** and **Open my game** to the Menu: one file with your runs and nickname, to go on in another browser. Opening it replaces the game there.
 - Added **Sign in with Discord** to the Menu: your game, nickname and scores are kept online, so you can go on in another browser. Without it everything works as before. **Delete my online data** removes all of it. What is kept is on the new [privacy page](https://jonwaterschoot.github.io/parceltouch/privacy.html).
-- Added a share card: a pixel picture of your title or your parcels, to save or share. The three titles of the week can also be posted to Discord every Monday.
-- Added a new layout for each order: the parcels start in other places and the delivery route changes. Every layout can be finished without delay or costs. **Restart stage** and undo keep the layout, and a saved game keeps the stages it had already opened.
+
+### All pages
+
+- Changed **Menu**: it is now at the top right of every page and stays there, also in the studio. It starts with what you can play. On a phone that replaces the switch in the header. `M` opens it.
+- Changed the header: it is as wide as the page, with the Simple Touch below it, and its buttons stay in the same place when you switch pages.
+- Added **Install firmware** to the Menu, to the text below the game and beside the drawn Simple Touch: it opens ParcelTouch in the Simple Touch library, where **Upload to device** installs the latest release.
+
+### Simple Touch
+
+- Added a filter and grit over everything to the sound engine, also over the loops and the echo. The ducks use them.
+- Added screens for the bug hunt and the ducks to the OLED, with the direction and force of your throw.
+
+### Working on the code
+
 - Added a second way to run the sound engine, for pages where the browser does not allow the first.
-- Added **Install firmware** to the game and the standalone page: it opens ParcelTouch in the Simple Touch library, where **Upload to device** installs the latest release. In the game it is beside the drawn Simple Touch, in the Menu and in the text below.
 
 ## 0.4.0 (2026-12-28)
 
