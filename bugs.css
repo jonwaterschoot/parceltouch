@@ -87,3 +87,4 @@
 @container(min-aspect-ratio:3/2){.stand{--view:min(100cqw - 168px,100cqh*1.125);grid-template-columns:auto 160px}#throw{align-self:center;height:140px}}
 @container(max-width:980px){.throwing :is(#pace,#level,#openRanks,#openRanks:not([hidden])+#connect){grid-column:auto}}
 @media(max-height:700px){.kinds div{grid-template-columns:auto 1fr;align-items:center;padding:6px 10px}.note p{line-height:1.3}}
+.hunt.trial.throwing #connect{grid-column:1/-1}

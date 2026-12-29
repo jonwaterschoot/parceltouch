@@ -68,14 +68,14 @@
     function render() {
       const s = g.state, l = level(), gained = [];
       s.slots.forEach((x, i) => {
-        const el = slotEl(i), key = x.items.join() + '.' + s.at + (x.type === 'stock' ? '' : g.level);
+        const el = slotEl(i), key = x.items.join() + '.' + x.boxes.map(b => `${b.kind}${b.label}${b.clean}`) + '.' + s.at + (x.type === 'stock' ? '' : g.level);
         gained[i] = 0;
         if (drawn[i]?.key !== key) {
           gained[i] = Math.max(0, x.items.length - (drawn[i]?.n ?? 99));
           drawn[i] = { key, n: x.items.length };
-          el.querySelector('.leaving')?.remove();
           if (x.type === 'rack') {
-            el.querySelector('.stack').innerHTML = x.items.map(p => `<span class="parcel">${item(p)}</span>`).reverse().join('');
+            el.querySelector('.stack').innerHTML = (x.boxes.length ? x.boxes.map(b => `<span class="pack">${A.pack(PT.KINDS[b.kind], b.label, b.clean, g.level > 1)}</span>`)
+              : x.items.map(p => `<span class="parcel">${item(p)}</span>`)).reverse().join('');
           } else if (x.type === 'van') {
             el.querySelector('.cargo').innerHTML = Array.from({ length: x.cap }, (_, k) => `<i>${x.items[k] === undefined ? '' : A.tag(R.labelOf(x.items[k]))}</i>`).join('');
           } else if (x.type === 'route') {
@@ -83,10 +83,11 @@
             el.querySelector('.houses').innerHTML = rest.map((p, k) => `<span>${A.house(letter(p), R.labelOf(p), k === 0)}<small>${s.at + k === s.route.length - 1 ? 'You' : s.at + k + 1}</small></span>`).join('') + (more > 0 ? `<em>+${more}</em>` : '');
           } else el.querySelector('.pile').innerHTML = x.items.length ? `<span class="parcel">${item(x.items.at(-1))}</span>${x.items.length > 1 ? x.items.length : ''}` : '';
         }
+        el.classList.toggle('done', x.boxes.length > 0);
         el.classList.toggle('held', g.held === i);
         el.classList.toggle('hint', hintOn.includes(i));
         el.setAttribute('aria-pressed', g.held === i);
-        const list = x.items.map(full).reverse().join(', ');
+        const list = (x.boxes.length ? x.boxes.map(b => `packed box of ${A.labels[b.label].name} ${A.kinds[PT.KINDS[b.kind]]}s`) : x.items.map(full)).reverse().join(', ');
         if (x.type === 'rack') el.setAttribute('aria-label', `Rack ${i + 1}, ${list ? 'top to bottom: ' + list : 'empty'}`);
         if (x.type === 'van') el.setAttribute('aria-label', `${A.vehicles[PT.KINDS[x.only]].name}, takes ${plural(x.cap, A.kinds[PT.KINDS[x.only]])}, ${list ? 'loaded: ' + list : 'empty'}`);
         if (x.type === 'route') el.setAttribute('aria-label', s.at < s.route.length ? `Next stop: ${full(s.route[s.at])}` : 'All delivered');
@@ -115,7 +116,7 @@
       $('tempo').value = $('bpm').textContent = g.tempo;
       const over = g.won || g.bankrupt, ship = game.sendable();
       $('undo').disabled = over || (!g.acts.length && g.held < 0);
-      $('throwOut').disabled = over || g.held < 0 || g.held === stock();
+      $('throwOut').disabled = over || g.held < 0 || !R.canThrow(s, g.held);
       $('hint').disabled = $('listen').disabled = $('push').disabled = $('auto').disabled = over;
       $('send').hidden = over || ship < 0;
       if (ship >= 0) $('send').textContent = `Send ${slotName(ship)} mixed, +${plural(R.sendDelay(s, ship), 'day')}`;
@@ -182,7 +183,7 @@
     // What a move picks up or lands on, in any kind of slot.
     function topParcel(i) {
       const el = slotEl(i);
-      return el.querySelector('.stack .parcel, .pile .parcel') || [...el.querySelectorAll('.cargo i')].filter(x => x.firstChild).at(-1) || el.querySelector('.houses span') || el;
+      return el.querySelector('.stack :is(.parcel, .pack), .pile .parcel') || [...el.querySelectorAll('.cargo i')].filter(x => x.firstChild).at(-1) || el.querySelector('.houses span') || el;
     }
     // Things are already in their new place, so play them from the old place to here.
     function hop(el, from, delay = 0) {
@@ -190,15 +191,6 @@
       const to = el.getBoundingClientRect(), dx = from.left - to.left, dy = from.top - to.top;
       const lift = Math.min(dy, 0) - to.height * 0.35;
       el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: `translate(${dx / 2}px,${lift}px)`, offset: 0.55 }, { transform: 'none' }], { duration: 300, delay, fill: 'backwards', easing: 'steps(9)' });
-    }
-    // A full rack is empty at once. Its box is only a picture that lifts out of the rack, so it never holds up a move.
-    function leave(e) {
-      if (still.matches) return;
-      const box = document.createElement('span');
-      box.className = 'leaving';
-      box.innerHTML = `<span class="pack">${A.pack(PT.KINDS[e.kind], e.label, e.clean, g.level > 1)}</span>`;
-      slotEl(e.slot).append(box);
-      box.firstChild.animate([{ transform: 'translateY(-14%)' }, { transform: 'none', offset: 0.12 }, { transform: 'none', offset: 0.5, easing: 'steps(14)' }, { transform: `translateY(-${box.clientHeight}px)` }], { duration: 1600, fill: 'forwards' }).onfinish = () => box.remove();
     }
     function tear(el) {
       if (!el || still.matches || el.classList.contains('torn')) return;
@@ -232,6 +224,8 @@
     const remember = el => { spot = el ? el.getBoundingClientRect() : null; };
     const why = {
       full: e => `${slotName(e.slot)} is full.`,
+      packed: e => g.state.slots[e.slot].boxes.length < R.BOXES ? 'only another packed box fits there.' : `${slotName(e.slot)} is full.`,
+      box: () => 'a packed box only goes onto another packed box.',
       kind: () => 'wrong kind. Use the same kind or an empty rack.',
       label: () => 'wrong label. Use the same label or an empty rack.',
       van: e => `${slotName(e.slot)} only takes ${A.kinds[PT.KINDS[g.state.slots[e.slot].only]]}s.`,
@@ -250,16 +244,16 @@
     }
     const text = {
       level: () => level().intro,
-      pick: e => `Holding the ${full(e.parcel)}.`,
-      move: () => 'Take your time.',
+      pick: e => e.box ? 'Holding a packed box. It fits onto another one.' : `Holding the ${full(e.parcel)}.`,
+      move: e => e.box ? `Two boxes together. ${capital(slotName(e.from))} is free again.` : 'Take your time.',
       cancel: () => 'Put back.',
       undo: () => 'One move back.',
       nothing: e => e.waits ? waiting(e.waits) : 'Nothing to undo.',
       paid: e => e.helped ? 'Undo stops where the creatures began.' : 'Undo stops here. Days and cones stay spent.',
-      empty: e => `${slotName(e.slot)} is empty. Pick one with parcels.`,
+      empty: e => `${slotName(e.slot)} ${g.state.slots[e.slot].boxes.length ? 'is packed already' : 'is empty'}. Pick one with parcels.`,
       wrong: e => 'Err0r: ' + why[e.reason](e),
       listen: e => `${slotName(e.slot)}, top to bottom.`,
-      packed: e => !e.clean ? 'Sent mixed. That takes a detour.' : level().route ? 'Delivered.' : level().vans ? `The ${A.vehicles[PT.KINDS[e.kind]].name} leaves, all ${A.labels[e.label].name}s.` : `Sent off: all ${A.labels[e.label].name} ${A.kinds[PT.KINDS[e.kind]]}s. ${cones(R.pay(g.state))} earned.`,
+      packed: e => !e.clean ? 'Sent mixed. That takes a detour.' : level().route ? 'Delivered.' : level().vans ? `The ${A.vehicles[PT.KINDS[e.kind]].name} leaves, all ${A.labels[e.label].name}s.` : `Packed: all ${A.labels[e.label].name} ${A.kinds[PT.KINDS[e.kind]]}s. ${cones(R.pay(g.state))} earned.`,
       push: () => `Timber! The parcels rolled onto the other racks. +${plural(C.push, 'day')}.`,
       nopush: e => `${slotName(e.slot)} has nothing to push over.`,
       throwOut: () => `Thrown out for ¤${C.throwOut}. A new one waits in Stock.`,
@@ -424,14 +418,13 @@
       spot = null;
       const car = e.type === 'packed' && !level().route && slotEl(e.slot).querySelector('.car');
       if (car && !still.matches) car.animate([{ transform: 'none' }, { transform: 'translateX(130%)', offset: 0.5 }, { transform: 'translateX(-130%)', offset: 0.51 }, { transform: 'none' }], { duration: 1600, easing: 'steps(24)' });
-      if (e.type === 'packed' && g.state.ships) leave(e);
       // Only the parcels drop in. The racks stay put, so an early tap hits the right one.
       if (e.type === 'level' && e.travel) play(g.level - 1, `Next: ${level().name}`, () => pop([...document.querySelectorAll('#racks .parcel')], 14, '-60px'));
       if (e.type === 'arrived') play(4, 'Knock knock', () => perform('enter', SCENES.enter));
       if (e.type === 'unwrap') perform('open', SCENES.unwrap);
       if (e.type === 'jam') { sounds(e.slot, SCENES.jam); reveal(e.slot); }
       if (e.type === 'riff') { sounds(e.slot, e.notes * 15000 / g.tempo * (e.kind % 5 ? 1 : 2)); reveal(e.slot); }
-      if (e.type === 'won') pop([...document.querySelectorAll('.car, .houses')], 90, '-14%');
+      if (e.type === 'won') pop([...document.querySelectorAll('.pack, .car, .houses')], 90, '-14%');
       const t = g.auto && ['pick', 'move'].includes(e.type) ? '' : text[e.type](e); // or the line would change on every beat
       if (t) say(e.type === 'wrong' ? t : capital(t), e.type === 'wrong');
       if (e.type === 'wrong') tear(topParcel(e.from));

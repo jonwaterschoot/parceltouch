@@ -3,7 +3,7 @@
 (function (root) {
   const PT = root.PT = root.PT || {};
   const CONTROL = 0xb0, SLOTS = 70, SLOT = 71, TYPE = 72, WANTS = 73, PARCEL = 74, HELD = 75, STAGE = 76, MONEY = 77, DAYS = 78, STATE = 79, STOCK = 80, HINT = 81, NONE = 127;
-  const TYPES = { rack: 0, van: 1, route: 2 };
+  const TYPES = { rack: 0, van: 1, route: 2 }, PACKED = 4;
   const SORTING = 0, DONE = 1, BANKRUPT = 2, AT_DOOR = 3, STUDIO = 4, FRIEND = 5, HUNT = 6, THROW = 7;
   const ANY = 3 << 3; // stands in for the label where only the kind counts
   const top = n => Math.max(0, Math.min(127, Math.round(n)));
@@ -42,7 +42,7 @@
       group('held', [[HELD, g.held < 0 ? NONE : Math.min(g.held, NONE)]]);
       s.slots.slice(0, last).forEach((x, i) => {
         const wants = x.type === 'van' ? x.only | ANY : x.type === 'route' ? s.route[s.at] ?? NONE : NONE;
-        group(i, [[SLOT, i], [TYPE, TYPES[x.type]], [WANTS, wants], ...x.items.map(p => [PARCEL, p])]);
+        group(i, [[SLOT, i], [TYPE, TYPES[x.type] + (x.boxes.length ? PACKED : 0)], [WANTS, wants], ...(x.boxes.length ? x.boxes.map(b => b.kind | b.label << 3) : x.items).map(p => [PARCEL, p])]);
       });
     }
     game.on(e => {

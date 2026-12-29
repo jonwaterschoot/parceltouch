@@ -6,7 +6,7 @@
   // Rack order does not matter for solving, so sorted racks merge mirrored states.
   const key = s => {
     const racks = [], rest = [s.at];
-    for (const x of s.slots) (x.type === 'rack' ? racks : rest).push(x.items.join());
+    for (const x of s.slots) (x.type === 'rack' ? racks : rest).push('!'.repeat(x.boxes.length) + x.items.join());
     return racks.sort().join('|') + '#' + rest.join('|');
   };
   // Rough distance to the end: parcels that sit on something different, and parcels split over racks.
@@ -15,7 +15,7 @@
     const seen = new Set();
     for (const x of s.slots) {
       if (!x.items.length) continue;
-      if (!s.ships) h += x.items.length * 1.5;
+      if (!s.packs) h += x.items.length * 1.5;
       if (x.type === 'stock') { h += x.items.length * 2; continue; }
       if (seen.has(x.items[0])) h += 1;
       seen.add(x.items[0]);
@@ -25,6 +25,9 @@
   }
   function actions(s, mixed) {
     const R = PT.rules, out = [], n = s.slots.length;
+    // Putting two boxes together costs nothing and frees a rack, so it always comes first.
+    const [a, b] = s.slots.flatMap((x, i) => x.boxes.length === 1 ? [i] : []);
+    if (b !== undefined) return [['move', a, b]];
     for (let a = 0; a < n; a++) {
       if (mixed && R.canSend(s, a)) out.push(['send', a]);
       if (!R.canPick(s, a)) continue;

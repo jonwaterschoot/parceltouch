@@ -72,7 +72,7 @@
   const { creature, typeOf, parts } = PT.critters;
 
   // What the sound and the OLED need to know, in the shape of the game. Every commit adds a loop.
-  const ears = [], rack = () => ({ type: 'rack', only: -1, items: [] }), stock = rack(); // the stock stays empty
+  const ears = [], rack = () => ({ type: 'rack', only: -1, items: [], boxes: [] }), stock = rack(); // the stock stays empty
   const music = {
     state: { tempo: Math.max(T.min, Math.min(T.max, +saved.tempo || T.start)), mine: -1, band: false, won: false, level: 0, held: -1, friend: true, hunt: 'hunt', home: false, knobs: { ...PT.KNOBS, echo: 0.5, drift: 0, volume: 1, filter: 0.5, dirt: 0 }, // friend: its effects are on the knobs. hunt: its names are on the OLED
       octave: 1, arp: { set: [], length: [], order: 0 },

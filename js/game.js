@@ -85,20 +85,20 @@
       if (g.won && g.starts[g.level + 1]) g.starts[g.level + 1].money = g.state.money;
     }
     const earned = () => g.bankrupt ? 0 : Math.max(0, g.state.money - R.COST.startMoney);
-    const topOf = i => g.state.slots[i].items.at(-1);
+    const topOf = i => { const x = g.state.slots[i], b = x.boxes.at(-1); return R.hasBox(g.state, i) ? b.kind | b.label << 3 : x.items.at(-1); }; // a box looks and sounds like its parcels
     const sendable = () => g.state.slots.findIndex((_, i) => R.canSend(g.state, i));
     const anyMove = () => sendable() >= 0 || g.state.slots.some((_, a) => g.state.slots.some((_, b) => R.canMove(g.state, a, b)));
 
     // Runs an action and reports it, then whatever it caused.
     function act(type, a, b) {
       const s = g.state, before = s.done.length, delay = s.delay;
-      const p = topOf(a);
-      const did = type === 'push' ? [type, a, 1] : b === undefined ? [type, a] : [type, a, b]; // 1: also onto racks that a load has left
+      const p = topOf(a), box = R.hasBox(s, a);
+      const did = type === 'push' ? [type, a, R.PUSH] : b === undefined ? [type, a] : [type, a, b];
       R[type](s, a, did[2]);
       g.acts.push(did);
       g.held = -1;
       if (plan.length && plan[0].join() === [type, a, b].slice(0, b === undefined ? 2 : 3).join()) plan.shift(); else plan = [];
-      emit(type, { slot: b === undefined ? a : b, from: a, parcel: p, days: s.delay - delay });
+      emit(type, { slot: b === undefined ? a : b, from: a, parcel: p, box, days: s.delay - delay });
       s.done.slice(before).forEach(d => emit('packed', { ...d, slot: b === undefined ? a : b }));
       if (R.isBankrupt(s)) { g.bankrupt = true; g.auto = false; return emit('bankrupt'); }
       if (R.isWon(s)) {
@@ -119,7 +119,7 @@
       if (g.held < 0) {
         if (!R.canPick(s, i)) return emit('empty', { slot: i });
         g.held = i;
-        return emit('pick', { slot: i, parcel: topOf(i) });
+        return emit('pick', { slot: i, parcel: topOf(i), box: R.hasBox(s, i) });
       }
       if (i === g.held) return cancel();
       const from = g.held;
@@ -137,7 +137,7 @@
     function bestPush() {
       const s = g.state, can = s.slots.map((_, i) => i).filter(i => R.canPush(s, i));
       can.sort((a, b) => s.slots[b].items.length - s.slots[a].items.length);
-      const good = can.find(i => { const t = R.clone(s); R.push(t, i, 1); return PT.solve(t, { limit: 500 }); });
+      const good = can.find(i => { const t = R.clone(s); R.push(t, i, R.PUSH); return PT.solve(t, { limit: 500 }); });
       return good ?? can[0];
     }
     // The next thing to do, or undefined when nothing helps.
