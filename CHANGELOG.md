@@ -7,6 +7,7 @@ Newest first. The game and the controller firmware share one version number, exp
 **Flash again** for the bug hunt. With older firmware the filter and grit of the duck throw are missing when the sound comes from the Simple Touch, and the OLED names S31 to S34 after the creatures. Everything else works as before with older firmware.
 
 - Fixed the cards of the bug hunt on phones and in low windows: the top edge no longer slides behind the header. A tall card makes the page longer instead of being cut off.
+- Fixed **Leaderboard** beside **Order again** on phones: the word no longer runs out of its button.
 - Fixed **Back to the playground** on narrow phones: the button is no longer cut off at the right edge.
 - Fixed the way out of your studio after you open the parcel: **Friend's studio**, **Play bug hunt** and the computer on the desk are there too. **Back to your studio** brings you back, with **Submit score** and **Order again** as you left them.
 - Added the duck throw to the bug hunt, a second level after five pull requests. The owl throws a rubber duck at the bug, over stacks of boxes. Aim with the faders of the Simple Touch, S36 for direction and S37 for force, and throw with P08 or P09. On a phone, drag to aim and press **Throw**. The arrow keys and the space bar work too. A dotted line shows only the start of the way. Aiming also changes the sound: direction is a filter, force is grit and echo.
