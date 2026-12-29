@@ -12,6 +12,7 @@
     "pictures": "node tools/build-pictures.js",
     "board": "npx wrangler@4 dev",
     "board:deploy": "npx wrangler@4 deploy",
+    "board:test": "node tools/test-post.js",
     "flash:check": "dfu-util -l -d ,0483:df11",
     "flash": "dfu-util -a 0 -s 0x08000000:leave -D firmware/parceltouch-controller.bin -d ,0483:df11"
   }
