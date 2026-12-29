@@ -2,10 +2,11 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ParcelTouch bug hunt</title>
-<meta name="claude:search" content="ParcelTouch bug hunt, a calm spot-the-bug game in dark pixel art. A bug hides among features on the left, on the right or on one of seven pads, and you hit the place where it is. Three commits fill a pretend pull request that an owl reviews. Played with a mouse, touch, the keyboard or the pads of a Simple Touch. Also: prototype, mini game, whac-a-mole, puzzle.">
+<meta name="claude:search" content="ParcelTouch bug hunt, a calm spot-the-bug game in dark pixel art. A bug hides among features on the left, on the right or on one of seven pads, and you hit the place where it is. In between, the owl throws rubber ducks at the bugs. Four commits fill a pretend pull request that an owl reviews. Played with a mouse, touch, the keyboard or the pads of a Simple Touch. Also: prototype, mini game, whac-a-mole, puzzle.">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Pixelify+Sans:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="yard.css">
 <link rel="stylesheet" href="bugs.css">
 </head><body class="hunt">
 <header>
@@ -20,10 +21,7 @@
   <div id="stage"><div id="floor">
     <p id="code"><b id="number"></b><code id="line"></code></p>
     <div id="field" role="group" aria-label="Places"><canvas id="ground" width="100" height="59" aria-hidden="true"></canvas></div>
-    <div id="yard" hidden><div class="stand">
-      <div class="view"><canvas class="sky" width="180" height="160"></canvas><canvas class="back" width="180" height="160"></canvas><div class="owl"></div><canvas class="front" width="180" height="160" role="img" aria-label="The owl, stacks of boxes and the creatures on them. Drag to aim."></canvas></div>
-      <button id="throw">Throw <small id="at"></small></button>
-    </div></div>
+    <div id="yard" hidden></div>
     <div id="fly" aria-hidden="true"></div>
   </div><div id="card" hidden></div></div>
   <div id="diff" role="img"></div>
@@ -46,13 +44,13 @@
 </div>
 <footer>
 <p><b>Bug hunt:</b> each file has an issue that tells bugs from features. One bug hides in every view: hit the place where it is.</p>
-<p><b>A round:</b> one pull request, with three commits. First four bugs, left or right. Then eight in a crowd that looks the same: the bug looks the other way, misses a leg, has a sleepy eye or an antenna without its tip. Then eight on the pads, with the issue of the file again. The owl reviews it. Five pull requests make a release, and the next release has bigger crowds.</p>
-<p><b>Duck throw:</b> after five pull requests you can pick a second level before each round. The owl throws a rubber duck at the bug, over stacks of boxes. Drag in the picture, sideways for direction and up for force, then press Throw. A miss is free. After ten pull requests there is a third level, in the wind.</p>
+<p><b>A round:</b> one pull request, with four commits. First four bugs, left or right. Then four with rubber ducks. Then six in a crowd that looks the same: the bug looks the other way, misses a leg, has a sleepy eye or an antenna without its tip. Then six on the pads, with the issue of the file again. The owl reviews it. Five pull requests make a release, and the next release has bigger crowds.</p>
+<p><b>Rubber ducks:</b> the owl throws a duck at the bug, over stacks of boxes. Drag in the picture, sideways for direction and up for force, then press Throw. The dots show only the start of the way. A miss is free. From the second release on, the wind takes the duck along.</p>
 <p><b>No hurry:</b> creatures move on the beat, and waiting costs nothing. A hit feature is one more bug to catch.</p>
-<p><b>Points:</b> 4 for a pull request. Tempo 100 or more gives × 1.5, and 140 or more × 2. The slowest tempo of the round counts. In the duck throw it is not the tempo but the first duck: 6 bugs hit with the first duck give × 1.5, and 9 or more × 2. Playing most of it on a real Simple Touch adds 1, because you tested on hardware. Each hit feature takes 1 off, but a pull request always gives at least 1.</p>
+<p><b>Points:</b> 4 for a pull request. Tempo 100 or more gives × 1.5, and 140 or more × 2. The slowest tempo of the round counts. Hitting at least 3 of the bugs with the first duck adds 1. Playing most of it on a real Simple Touch adds 1, because you tested on hardware. Each hit feature takes 1 off, but a pull request always gives at least 1.</p>
 <p><b>Developer for hire:</b> for 4 cones, a developer does the round for you. Cones are the game money of the parcel game, and only the ones you earned there count: the first 15 stay with the depot. These pull requests give no points. They are donations to open source, with a count of their own.</p>
-<p><b>Keys:</b> 3 to 9 are the pads P03 to P09. The left side is 8 and the right side 9, and the arrow keys work too. N goes on, H hires a developer, P pauses. In the duck throw the arrow keys aim, faster with Shift, and the space bar throws.</p>
-<p><b>Simple Touch:</b> P08 is left and P09 is right, then P03 to P09 are all in play. P11 starts, submits and goes on. P10 hires a developer. P02 pauses. S31 to S34 are effects on all sounds: tone, length, drift and grit. In the duck throw, fader S36 is the direction, S37 the force, and P08 or P09 throws. Before a round, P08 and P09 pick the level.</p>
+<p><b>Keys:</b> 3 to 9 are the pads P03 to P09. The left side is 8 and the right side 9, and the arrow keys work too. N goes on, H hires a developer, P pauses. While ducks fly the arrow keys aim, faster with Shift, and the space bar throws.</p>
+<p><b>Simple Touch:</b> P08 is left and P09 is right, then P03 to P09 are all in play. P11 starts, submits and goes on. P10 hires a developer. P02 pauses. S31 to S34 are effects on all sounds: tone, length, drift and grit. While ducks fly, fader S36 is the direction, S37 the force, and P08 or P09 throws. Afterwards the faders set the tempo and the loops again, once they pass where those are.</p>
 <p class="withRanks" hidden><b>Leaderboard:</b> most points in a week makes you Nerd of the week, and most donated cones Patron of the week. Choose a nickname once, and your later pull requests go on the list when you submit them. Donated cones count up to the profit of the orders you submitted in the parcel game.</p>
 <p>The pull requests are pretend: nothing is sent to GitHub. ParcelTouch is a community project, not an official Synthux product.</p></footer>
 <script src="js/places.js"></script>

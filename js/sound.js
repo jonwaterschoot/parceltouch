@@ -293,6 +293,15 @@
       tone(k, v) { set(CONTROL, TONE + 'tdbp'.indexOf(k), knob(v)); },
       echo(v) { set(CONTROL, ECHO, knob(v)); },
       loops(v) { set(CONTROL, LOOPS, knob(v)); },
+      // The ducks between two stages: { filter, dirt, echo } from js/yard.js, or null for the usual sound, with the echo at this value.
+      effects(to, echo = 0.5) {
+        if (!to && !state.has(FILTER)) return;
+        set(CONTROL, FILTER, knob(to ? to.filter : 0.5));
+        set(CONTROL, DIRT, to ? Math.round(to.dirt * 127) : 0);
+        set(CONTROL, ECHO, knob(to ? to.echo : echo));
+      },
+      // One short sound by its name. kind: the voice for pick and move.
+      play(name, kind) { if (name === 'pick' || name === 'move') once(name === 'pick' ? PICK : PLACE, kind * 3); else cue(name); },
       // The right switch: 0 Simple Touch, 1 both, 2 computer.
       place(at) { place = at; route(); },
       // send: gives bytes to a Simple Touch that has the engine, or null when it is gone. canKeys: it also plays the keys.

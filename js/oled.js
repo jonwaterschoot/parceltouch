@@ -32,7 +32,7 @@
     function sync() {
       if (!send) return;
       const s = g.state, last = R.stockOf(s), studio = g.home || g.unwrapped;
-      group('state', [[STATE, g.hunt && hunts ? g.hunt === 'throw' ? THROW : HUNT : studio ? g.friend && names ? FRIEND : STUDIO : g.arrived ? AT_DOOR : g.bankrupt ? BANKRUPT : g.won ? DONE : SORTING]]);
+      group('state', [[STATE, g.ducks && hunts ? THROW : g.hunt && hunts ? g.hunt === 'throw' ? THROW : HUNT : studio ? g.friend && names ? FRIEND : STUDIO : g.arrived ? AT_DOOR : g.bankrupt ? BANKRUPT : g.won ? DONE : SORTING]]);
       group('slots', [[SLOTS, studio ? g.mine < 0 ? 0 : 7 : last]]);
       group('stage', [[STAGE, g.level + 1]]);
       group('money', [[MONEY, top(s.money * 2)]]);
@@ -50,7 +50,7 @@
       if (send && e.type === 'hint' && e.from < 8 && e.to < 8) send([CONTROL, HINT, e.from * 8 + e.to]);
     });
     // to: gives bytes to a connected Simple Touch, or null when it is gone.
-    // version: what its firmware knows, kSoundVersion in firmware/config.h. 3: the friend's studio. 4: the bug hunt, g.hunt is 'hunt' or 'throw'.
+    // version: what its firmware knows, kSoundVersion in firmware/config.h. 3: the friend's studio. 4: the bug hunt, g.hunt is 'hunt' or 'throw', and the ducks between two stages.
     return { connect(to, version = 0) { send = to; names = version > 2; hunts = version > 3; sent = new Map(); sync(); } };
   };
 })(globalThis);
