@@ -21,6 +21,18 @@ Deploy again after a change in `server/`, `js/rules.js`, `js/deal.js`, `js/level
 
 Every Monday from 00:05 to 00:07 UTC the three titles appear there, each with a share card. A title that nobody earned that week is left out. They come one per minute because drawing a card takes much of the time that the free plan gives a run. Anyone with the address can post in the channel, so never put it in a file here. To stop: `npx wrangler@4 secret delete DISCORD_WEBHOOK`.
 
+## Sign in with Discord
+
+1. In the [Discord Developer Portal](https://discord.com/developers/applications), make an application. Under **OAuth2**, add these **Redirects**: `https://jonwaterschoot.github.io/parceltouch/` and `http://localhost:8080/`. They are the addresses in `HOMES` in `worker.mjs`.
+2. Under **General Information**, set the **Privacy Policy URL** to `https://jonwaterschoot.github.io/parceltouch/privacy.html`.
+3. Put the **Client ID** in `PT.DISCORD` in `js/score.js`. It is public. While it is empty, the game has no sign-in button.
+4. Under **OAuth2**, press **Reset Secret** and copy the **Client Secret**. Run `npx wrangler@4 secret put DISCORD_SECRET` and paste it when it asks. Never put it in a file here.
+5. Run `npm run board:deploy`.
+
+To try it with `npm run board`, put `DISCORD_SECRET=...` in a file `.dev.vars`. Git ignores that file.
+
+Discord sends the player back to the game with a code. The server trades the code for the account number and name, and hands the access back right away. When a sign-in fails, `npx wrangler@4 tail` shows what Discord answered.
+
 ## What counts
 
 - The game sends the layouts and actions of an order. The server plays it again with the same rules, and adds up the result itself.
@@ -33,9 +45,9 @@ Every Monday from 00:05 to 00:07 UTC the three titles appear there, each with a 
 
 ## What it keeps
 
-The nickname, the totals per week, the layout numbers and time of each order or round, and a hash of a random key that the game made. No email address, and no IP address: Cloudflare sees it, and uses it for a minute to limit how often one address can post. **Remove me from the leaderboard** in the game deletes all of it.
+The nickname, the totals per week, the layout numbers and time of each order or round, and a hash of a random key that the game made. With Discord: the number of the Discord account, a copy of the game without its key, and the hash of the key of each browser that signed in. The name on Discord only goes to the browser. No email address, and no IP address: Cloudflare sees it, and uses it for a minute to limit how often one address can post. **Remove me from the leaderboard** and **Delete my online data** in the game delete all of it. After a change here, update `privacy.html`.
 
-The key also travels in the file of **Save my game**. Whoever has that file can submit under the nickname, or remove it.
+The key also travels in the file of **Save my game**. Whoever has that file can submit under the nickname, or remove it. When the player signed in with Discord, the key also opens the online copy.
 
 ## Look after the names
 

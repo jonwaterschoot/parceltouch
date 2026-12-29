@@ -3,7 +3,7 @@
   const PT = root.PT = root.PT || {};
   const $ = id => document.getElementById(id);
 
-  PT.createMenu = function (game, sound, keep, intro, ranks, transfer, far) {
+  PT.createMenu = function (game, sound, keep, intro, ranks, transfer, far, login) {
     const g = game.state, box = $('menu');
     $('scales').innerHTML = PT.SCALES.map((s, i) => `<li><div><b>${s.name}</b><small>${s.mood}</small></div><button data-try="${i}" aria-label="Hear ${s.name}">Hear</button><button data-scale="${i}"></button></li>`).join('');
     // A reset cannot be undone, so it takes a second tap.
@@ -35,6 +35,7 @@
       if (b.id === 'visitFriend') { box.close(); game.send('room', 1); }
       if (b.id === 'about') { box.close(); return intro.open(); }
       if (b.id === 'openRanks') { box.close(); return ranks.open(); }
+      if (b.id === 'openLogin') { box.close(); return login.open(); }
       if (b.id === 'openFar') { box.close(); return far.open(); }
       if (b.id === 'reset') { ask(true); $('keep').focus(); }
       if (b.id === 'keep') { ask(false); $('reset').focus(); }

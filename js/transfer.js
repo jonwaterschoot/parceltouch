@@ -7,6 +7,21 @@
   const MOST = 2e6; // characters
   const plain = x => !!x && typeof x === 'object' && !Array.isArray(x);
 
+  const read = k => { try { const x = JSON.parse(localStorage.getItem(k)); return plain(x) ? x : null; } catch { return null; } };
+  // Everything as the text of a file, or null when this browser keeps nothing. bare: without who you are, for the online copy.
+  PT.packSave = function (bare) {
+    const saves = {};
+    for (const k of KEYS) { const x = read(k); if (x) saves[k] = x; }
+    if (!saves.parceltouch) return null;
+    if (bare) { delete saves.parceltouch.ranks; const { key, name, ...rest } = saves['parceltouch-rank'] || {}; saves['parceltouch-rank'] = rest; }
+    return JSON.stringify({ app: 'parceltouch', v: 1, saves });
+  };
+  // Puts entries in this browser, in place of what is there. same: who you are stays. Throws when there is no room.
+  PT.putSave = function (saves, same) {
+    if (same) { const { key = '', name = '' } = read('parceltouch-rank') || {}; saves = { ...saves, 'parceltouch-rank': { ...saves['parceltouch-rank'], key, name } }; }
+    for (const k of KEYS) if (saves[k]) localStorage.setItem(k, JSON.stringify(saves[k])); else localStorage.removeItem(k);
+  };
+
   // The entries in a file, or null when it is not a saved game. The text may hold anything.
   PT.readSave = function (text) {
     let d;
@@ -23,10 +38,9 @@
     const ask = on => { $('replace').hidden = !on; $('files').hidden = on; };
     function save() {
       ready();
-      const saves = {};
-      try { for (const k of KEYS) { const x = JSON.parse(localStorage.getItem(k)); if (plain(x)) saves[k] = x; } } catch {}
-      if (!saves.parceltouch) return say('This browser does not keep saves. Allow site data for this page, then try again.');
-      const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'parceltouch', v: 1, saves })], { type: 'application/json' }));
+      const text = PT.packSave();
+      if (!text) return say('This browser does not keep saves. Allow site data for this page, then try again.');
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       Object.assign(document.createElement('a'), { href: url, download: 'parceltouch-save.json' }).click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       say('Saved as parceltouch-save.json. Open it on the other device.');
@@ -46,9 +60,7 @@
     $('keepMine').addEventListener('click', () => { found = null; ask(false); $('openGame').focus(); });
     $('replaceMine').addEventListener('click', () => {
       close();
-      try {
-        for (const k of KEYS) if (found[k]) localStorage.setItem(k, JSON.stringify(found[k])); else localStorage.removeItem(k);
-      } catch { return say('This browser has no room for the game. Allow site data for this page, then reload.'); }
+      try { PT.putSave(found, PT.signedIn?.()); } catch { return say('This browser has no room for the game. Allow site data for this page, then reload.'); }
       location.reload();
     });
     return { reset() { found = null; ask(false); say(''); } };

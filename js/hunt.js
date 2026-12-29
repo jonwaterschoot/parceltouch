@@ -421,7 +421,8 @@
     clearTimeout(timer);
     if (g.phase === 'hunt' && !g.paused && !brief) timer = setTimeout(() => { if (!document.hidden && !yard.flying) hunt.send('beat'); wait(); }, sound.untilBeat());
   }
-  function keep() { if (!trial) try { localStorage.setItem(KEY, JSON.stringify({ points: g.points, faults, paid, donated, gifts, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, level, tempo: music.state.tempo })); } catch {} }
+  let closed = false; // true once the online copy of the game came in its place
+  function keep() { if (!trial && !closed) try { localStorage.setItem(KEY, JSON.stringify({ points: g.points, faults, paid, donated, gifts, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, level, tempo: music.state.tempo })); } catch {} }
   // Points for the tempo. The slowest one of a hunt counts.
   function times() { if (level === 1) $('times').textContent = `× ${PT.huntTimes(g.phase === 'hunt' ? g.slowest : g.tempo)}`; } // only seen in level 1
   function tempo(n) {
@@ -530,6 +531,8 @@
   const same = () => { if (trial) return true; const x = read(KEY); return [['points', g.points], ['merged', g.merged], ['faults', faults], ['paid', paid], ['donated', donated], ['gifts', gifts]].every(([k, v]) => count(x[k]) === v); };
   addEventListener('storage', e => { if ((e.key === KEY || e.key === null) && !same()) location.reload(); });
   addEventListener('pageshow', e => { if (e.persisted && !same()) location.reload(); });
+
+  if (!trial) PT.createLogin(() => { closed = true; });
 
   let frame = 0;
   const paint = () => { if (!document.hidden) { PT.art.scene($('scene'), frame++, tearing); if (tearing) tearing--; } };

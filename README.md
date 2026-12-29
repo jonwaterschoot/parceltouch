@@ -300,13 +300,17 @@ After you open the parcel, **Submit score** adds the order to the leaderboard un
 - **What counts:** orders that end with a profit. Loads by the creatures and mixed loads do not count. Donated cones count up to the profit of the orders you submitted.
 - **Bug hunt:** pull requests and donations wait until you submit them. Once you have a nickname, they go on the lists by themselves.
 - **Share card:** a pixel picture of your title or your parcels.
-- **Your data:** your nickname and totals are public. There is no account, and **Remove me from the leaderboard** deletes them. The nickname belongs to the browser you made it in.
+- **Your data:** your nickname and totals are public. **Remove me from the leaderboard** deletes them. The nickname belongs to the browser you made it in, or to your Discord account when you [sign in](#take-your-game-with-you). The [privacy page](https://jonwaterschoot.github.io/parceltouch/privacy.html) says what is kept.
 
 How the server works and what it keeps is in [server/README.md](server/README.md). The game finds the server at the address in `js/ranks.js`.
 
 ## Take your game with you
 
-The game is kept in your browser. **Save my game** in the Menu writes it to `parceltouch-save.json`, with your runs, scales, studio and nickname. **Open my game** puts it in another browser, in place of the game there. After that the two go their own way: save again to take the newest one along. Whoever has the file can play under your nickname.
+The game is kept in your browser. There are two ways to go on in another one.
+
+**Sign in with Discord** in the Menu keeps your runs, scales, studio, nickname and scores online. Sign in on another device and they are there. The game is saved online within a minute after a change, and when you leave the page. When two browsers both went on without the other, you choose which game stays. Scores of both are added up. **Sign out** leaves the game in the browser, and **Delete my online data** removes everything from the server.
+
+**Save my game** in the Menu writes it to `parceltouch-save.json`, with your runs, scales, studio and nickname. **Open my game** puts it in another browser, in place of the game there. After that the two go their own way: save again to take the newest one along. Whoever has the file can play under your nickname.
 
 ## Costs
 
@@ -324,6 +328,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/score.js` | What a finished order is worth on the leaderboard |
 | `js/progress.js`, `js/far.js` | How far you are: the estimate, and its window |
 | `js/transfer.js` | Save my game and Open my game |
+| `js/login.js`, `privacy.html` | Sign in with Discord, the online copy of the game, and what is kept |
 | `js/ranks.js` | The leaderboard window |
 | `js/card.js` | Draws the share card, in the game and on the server |
 | `server/`, `wrangler.toml` | The leaderboard server on Cloudflare, [how to put it online](server/README.md) |
