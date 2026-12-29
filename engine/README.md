@@ -95,6 +95,13 @@ A loop of slices, after the slice and drift modes of the real one. Nothing is re
 | 32 | Drift | Each note | Detunes by up to 35 cents, and sways by up to 50 cents at 2.5 to 5.5 Hz. More for some: drums change pitch, the second beep of the DIY kit picks another note, a strum gets looser, the Spotykach cuts at random |
 | 33 | Grit | The sum of all notes, before the echo | Lower half: saturation at an even level. Upper half: also down to 3.4 kHz and 5 bits |
 
+Two more work over everything, after the loops and the echo. The bug hunt uses them for the aim:
+
+| Message | Knob | Works on | Range |
+|---|---|---|---|
+| 37 | Filter | Everything | Lower half: low-pass from 18 kHz down to 245 Hz. Upper half: high-pass from 30 Hz up to 2.9 kHz. Resonance grows to 4 dB. 64 is off |
+| 38 | Dirt | Everything, before the filter | As grit, with more drive because loops are quieter than taps |
+
 The glitch has no filter in the game. In an instrument it goes through that of the brain, so the knobs reach it too.
 
 ### Sound from outside

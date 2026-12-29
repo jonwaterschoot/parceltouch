@@ -96,6 +96,7 @@ private:
     };
     struct Filter { float b0, b1, b2, a1, a2; };
     struct State { float z1, z2; };
+    struct Crush { float at, held[2]; };
 
     void _render(Kind k, uint8_t pitch, int16_t* out);
     static void _render_scream(Kind k, float hz, int16_t* out);
@@ -111,7 +112,8 @@ private:
     void _tune_string(uint8_t key, float hz, bool wild, uint32_t left);
     void _shake_strings(const float* in, size_t size);
     void _outside(const float* const* in, float* left, float* right, size_t size);
-    void _grit_up(float* left, float* right, size_t size);
+    static void _grit_up(float amount, float drive, float even, Crush& c, float rate, float* left, float* right, size_t size);
+    void _sweep(float* left, float* right, size_t size);
     void _phrase(uint8_t instrument, float wait);
     void _unwrap(uint8_t instrument);
     void _key_down(uint8_t key, uint8_t octave);
@@ -170,7 +172,9 @@ private:
     float _trim_to = 1.f, _trim = 1.f; // evens out what the tone knob adds
     float _bright_to = 0.f, _bright = 0.f; // the upper half of the tone knob without a game
     float _long = 0.5f, _drift = 0.f, _grit_to = 0.f, _grit = 0.f;
-    float _crush_at = 1.f, _crushed[2] = {};
+    Crush _crush = { 1.f, {} }, _crush_all = { 1.f, {} };
+    float _dirt_to = 0.f, _dirt = 0.f, _cut_to = 0.5f, _cut = 0.5f; // over everything
+    State _cut_z[2] = {};
     float _taps_on = 1.f, _songs_on = 1.f, _echo_on = 1.f;
 
     Filter _low[kTuned + 1] = {}, _high[kTuned + 1] = {}, _dull = {};

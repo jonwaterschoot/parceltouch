@@ -754,6 +754,8 @@ void Engine::Message(uint8_t status, uint8_t a, uint8_t b) {
             break;
         case kDrift: _drift = b / 127.f; break;
         case kGrit:  _grit_to = b / 127.f; break;
+        case kFilter: _cut_to = knob; break;
+        case kDirt:  _dirt_to = b / 127.f; break;
         case kLineIn: _in_to = 3.f * (b / 127.f) * (b / 127.f); break;
         case kExcite: _excite_to = b / 127.f; break;
         case kParts:
@@ -764,7 +766,8 @@ void Engine::Message(uint8_t status, uint8_t a, uint8_t b) {
             _in_to = _excite_to = 0.f;
             _bright_to = _bright = 0.f;
             _long = 0.5f;
-            _drift = _grit_to = 0.f;
+            _drift = _grit_to = _dirt_to = 0.f;
+            _cut_to = 0.5f;
             _even_out();
             break;
         case kFade:
@@ -831,25 +834,47 @@ void Engine::_filter(const Filter& f, State& s, float* x, size_t size) {
 }
 
 // The grit knob. The lower half warms: it rounds off the peaks, at an even level. The upper half also crushes:
-// it skips samples and rounds to coarse steps.
-void Engine::_grit_up(float* left, float* right, size_t size) {
-    const float drive = 14.f * _grit * _grit * _grit, lift = 1.f + 0.2f * drive; // what is at 0.2 stays there
-    const float crush = Max(0.f, (_grit - 0.5f) * 2.f), steps = Exp2(12.f - 7.f * crush);
-    const float speed = Min(1.f, 48000.f / _rate / (1.f + 13.f * crush * crush)), coarse = 1.f / steps;
+// it skips samples and rounds to coarse steps. A sound as loud as even stays that loud.
+void Engine::_grit_up(float amount, float drive, float even, Crush& c, float rate, float* left, float* right, size_t size) {
+    const float lift = 1.f + even * drive;
+    const float crush = Max(0.f, (amount - 0.5f) * 2.f), steps = Exp2(12.f - 7.f * crush);
+    const float speed = Min(1.f, 48000.f / rate / (1.f + 13.f * crush * crush)), coarse = 1.f / steps;
     for (size_t i = 0; i < size; i++) {
         float x[2] = { left[i], right[i] };
         for (float& y : x) y = y * lift / (1.f + drive * Abs(y));
         if (crush > 0.f) {
-            _crush_at += speed;
-            const bool take = _crush_at >= 1.f;
-            if (take) _crush_at -= 1.f;
+            c.at += speed;
+            const bool take = c.at >= 1.f;
+            if (take) c.at -= 1.f;
             for (int s = 0; s < 2; s++) {
-                if (take) _crushed[s] = __builtin_floorf(x[s] * steps + 0.5f) * coarse;
-                x[s] = _crushed[s];
+                if (take) c.held[s] = __builtin_floorf(x[s] * steps + 0.5f) * coarse;
+                x[s] = c.held[s];
             }
         }
         left[i] = x[0];
         right[i] = x[1];
+    }
+}
+
+// One filter over everything: low-pass below the middle, high-pass above it, open in the middle. It keeps its
+// state between the two, so a sweep through the middle makes no click.
+void Engine::_sweep(float* left, float* right, size_t size) {
+    const float far = Min(1.f, Abs(_cut - 0.5f) * 2.f);
+    const bool low = _cut < 0.5f;
+    const float hz = low ? 18000.f * Exp2(-6.2f * far) : 30.f * Exp2(6.6f * far);
+    const float w = Min(hz / _rate, 0.45f) * 0.5f, g = Sin(w) / Sin(w + 0.25f), k = 1.4f - 0.8f * far; // up to 4 dB of resonance
+    const float a1 = 1.f / (1.f + g * (g + k)), a2 = g * a1, a3 = g * a2;
+    float* const x[2] = { left, right };
+    for (int s = 0; s < 2; s++) {
+        State& z = _cut_z[s];
+        for (size_t i = 0; i < size; i++) {
+            const float in = x[s][i], v3 = in - z.z2, v1 = a1 * z.z1 + a2 * v3, v2 = z.z2 + a2 * z.z1 + a3 * v3;
+            z.z1 = 2.f * v1 - z.z1;
+            z.z2 = 2.f * v2 - z.z2;
+            x[s][i] = low ? v2 : in - k * v1 - v2;
+        }
+        if (Abs(z.z1) < 1e-9f) z.z1 = 0.f;
+        if (Abs(z.z2) < 1e-9f) z.z2 = 0.f;
     }
 }
 
@@ -1102,7 +1127,7 @@ void Engine::Process(float* left, float* right, size_t size, const float* in_lef
         for (size_t i = 0; i < size; i++) { const float x = from + change * i; tl[i] *= x; tr[i] *= x; }
     }
     _glide(_grit, _grit_to, glide);
-    if (_grit > 0.002f) _grit_up(tl, tr, size);
+    if (_grit > 0.002f) _grit_up(_grit, 14.f * _grit * _grit * _grit, 0.2f, _crush, _rate, tl, tr, size);
     _glide(_loops, _loops_to, glide);
     const float echo_to = Max(1.f, Min(_step_time() * 1.5f, static_cast<float>(_echo_size - 2)));
     const float send = _echo * 0.6f * 0.7071f, loops = _loops * _songs_on, turn = 5.f / _rate;
@@ -1148,6 +1173,13 @@ void Engine::Process(float* left, float* right, size_t size, const float* in_lef
         if (used[GLITCH][0]) { l += _bus[GLITCH][0][i] * 0.7071f; r += _bus[GLITCH][0][i] * 0.7071f; }
         left[i] = l * _taps_on + sl[i] * _squeeze;
         right[i] = r * _taps_on + sr[i] * _squeeze;
+    }
+    _glide(_dirt, _dirt_to, glide);
+    if (_dirt > 0.002f) _grit_up(_dirt, 40.f * _dirt * _dirt, 0.1f, _crush_all, _rate, left, right, size);
+    _glide(_cut, _cut_to, glide);
+    if (_cut_to == 0.5f && Abs(_cut - 0.5f) < 0.002f) { _cut = 0.5f; _cut_z[0] = _cut_z[1] = {}; }
+    else _sweep(left, right, size);
+    for (size_t i = 0; i < size; i++) {
         loudest = Max(loudest, Max(Abs(left[i]), Abs(right[i])));
     }
 

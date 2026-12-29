@@ -4,6 +4,9 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+**Flash again** for the bug hunt on a Simple Touch: a filter and grit over all sound while you aim, and its own names on the OLED. Everything else works as before with older firmware.
+
+- Added a filter and grit over everything to the sound engine, also over the loops and the echo. Nothing uses them yet: they are for the aim in the bug hunt.
 - Added a leaderboard: **Submit score** after you open the parcel, with lists for this week and all time in the Menu. Whoever sorts the most parcels in clean loads, in orders with a profit, is Employee of the week. An order that began before this version cannot be submitted.
 - Added **Save my game** and **Open my game** to the Menu: one file with your runs and nickname, to go on in another browser. Opening it replaces the game there.
 - Added a share card: a pixel picture of your title or your parcels, to save or share. The Employee of the week can also be posted to Discord every Monday.

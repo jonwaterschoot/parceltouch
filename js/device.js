@@ -155,7 +155,7 @@
         state.sounds = true;
         state.keys = version > 1;
         sound.device(send, state.keys);
-        oled.connect(send, version > 2); // a board without an OLED ignores it
+        oled.connect(send, version); // a board without an OLED ignores it
         draw();
       },
       connected(on) {
