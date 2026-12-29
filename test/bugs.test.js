@@ -1,0 +1,63 @@
+/* Plays bug hunts without a browser. Run: npm test */
+const assert = require('node:assert');
+const path = require('node:path');
+for (const f of ['deal', 'bugs']) require(path.join(__dirname, '..', 'js', f + '.js'));
+const { createHunt, replayHunt, huntPoints, FILES, BUGS } = globalThis.PT;
+
+let beats = 0, hunts = 0;
+const tells = new Set();
+for (let seed = 1; seed <= 40; seed++) {
+  const h = createHunt(seed), g = h.state;
+  for (let n = 0; n < 16; n++) {
+    const file = FILES[g.file], start = g.seed, seen = [0, 0, 0];
+    assert.deepEqual(g.need, BUGS);
+    assert.equal(g.phase, 'issue');
+    h.send('beat'); assert.equal(g.beat, 0, 'nothing moves before the start');
+    h.send('next');
+    let wrong = 0;
+    while (g.phase === 'hunt') {
+      h.send('beat');
+      assert(g.beat < 300, 'a hunt must end');
+      if (!g.out.length) continue;
+      const pads = g.commit === 2;
+      assert.equal(g.out.filter(c => c.bug).length, 1, 'one bug in every view');
+      assert.equal(h.onPads(), pads);
+      assert(g.out.every(c => c.place < (pads ? 7 : 2)) && (pads ? new Set(g.out.map(c => c.place)).size === g.out.length : g.out.filter(c => c.place).length * 2 === g.out.length));
+      if (g.commit === 1) { // a crowd: all the same, and one detail on the bug
+        const [bug, a, ...rest] = [...g.out].sort((a, b) => b.bug - a.bug).map(({ place, bug, ...c }) => c);
+        rest.forEach(c => assert.deepEqual(c, a));
+        assert.deepEqual(Object.keys(a).filter(k => a[k] !== bug[k]), [g.tell]);
+        assert(g.tell !== 'bare' || a.antennae, 'only an antenna can miss its tip');
+        assert.equal(g.types.length, 0);
+        tells.add(g.tell);
+      } else for (const c of g.out) { assert.equal(file.bug(c, g.types[c.place]), c.bug); for (const x of file.plain) assert(!c[x]); }
+      seen[g.commit] = g.out.length;
+      const bug = g.out.find(c => c.bug).place, need = g.need[g.commit];
+      if (wrong < seed % 4) { wrong++; h.send('hit', g.out.find(c => c.place !== bug).place); assert.equal(g.need[g.commit], need + 1); }
+      else if (g.beat % 2) h.send('hit', bug, seed % 2);
+    }
+    const r = Math.floor(n / 5);
+    assert.deepEqual(seen, [2, r ? 8 : 6, Math.min(7, 4 + r)], 'crowds grow with the release');
+    assert.equal(replayHunt(start, n, g.hits).broken, wrong, 'the same hits fill the same PR');
+    assert(!replayHunt(start, n, g.hits.slice(0, -1)), 'one bug short');
+    assert(!replayHunt(start + 1, n, g.hits), 'hits of another hunt');
+    assert(!replayHunt(start, n, [...g.hits, [g.beat + 1, 0]]), 'hits after the last bug');
+    beats += g.beat; hunts++;
+    h.send('next'); assert(g.phase === 'merged' && g.merged === n + 1);
+    h.send('next');
+  }
+  assert.equal(g.points, 16 * Math.max(1, (seed % 2 ? 5 : 4) - seed % 4));
+}
+assert.deepEqual([[40, false], [72, true], [100, false], [200, true], [100, false, 2], [40, false, 9]].map(x => huntPoints(...x)), [4, 5, 6, 9, 4, 1]);
+assert.equal(tells.size, 4);
+const h = createHunt(5); h.send('next'); h.send('beat'); h.send('pause'); h.send('beat'); assert.equal(h.state.beat, 1);
+h.send('hit', 99); h.send('hit', -1);
+h.send('next'); assert(!h.state.paused, 'next goes on after a pause');
+h.send('tempo', 50); h.send('tempo', 200); assert.equal(h.state.slowest, 50, 'the slowest tempo counts');
+// A hired developer finishes by itself, gives no points and never reports a PR for the other title.
+const d = createHunt(9), heard = []; d.on(e => heard.push(e.type)); d.send('hire');
+for (let i = 0; i < 300 && d.state.phase === 'hunt'; i++) { d.send('beat'); d.send('hit', d.state.out.find(c => !c.bug)?.place ?? 0); }
+assert.equal(d.state.phase, 'ready'); assert.equal(d.state.broken, 0, 'taps do not disturb the developer');
+d.send('next'); assert(heard.includes('donated') && !heard.includes('merged') && d.state.points === 0 && d.state.merged === 1);
+d.send('next'); assert(d.state.phase === 'issue' && !d.state.hired);
+console.log(`Bug hunt: ${hunts} hunts, ${Math.round(beats / hunts)} beats each on average.`);

@@ -1,0 +1,72 @@
+/* The bug hunt, on top of style.css. */
+.hunt .game{height:max(700px,100svh)}
+.hunt #floor{min-height:0}
+.hunt .swap a{min-height:44px}
+.hunt h2{font-family:"DM Mono",monospace}
+#floor>*{width:calc(100% - 2*clamp(12px,3vw,28px));max-width:640px;margin-inline:auto}
+#code{display:flex;align-items:center;gap:10px;height:34px;background:var(--d);font-size:14px;overflow:hidden}
+#code b{align-self:stretch;width:34px;display:grid;place-items:center;background:var(--m);font-weight:500}#code code{font:inherit;color:var(--b);white-space:pre}
+#field{position:relative;flex:1;min-height:0;margin-top:8px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+#field svg{display:block}
+#ground{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.sides #ground{display:none}
+.sides{margin-block:auto!important;display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:400px}
+.place *{pointer-events:none}
+.place>b{background:var(--o);color:var(--d);font-weight:500;line-height:24px;padding:0 8px}
+.sides .place{position:relative;display:flex;align-items:center;justify-content:center;background:#12130fe6;border:3px solid var(--o);overflow:hidden}
+.sides .place:hover{background:#25291ae6}
+.sides .place>b{position:absolute;left:0;top:0}.sides .type{position:absolute;right:8px;top:8px;width:44px}
+.sides .crowd{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:6px 10px;width:100%;padding:40px 6px 6px}
+.sides .critter{width:clamp(56px,17cqw,96px)}.sides .critter:only-child{width:clamp(84px,27cqw,150px)}
+.pads{aspect-ratio:100/72;max-height:440px;align-self:center;margin-block:auto!important;flex:0 1 auto!important}
+.pads .place{position:absolute;width:0;height:0;pointer-events:none}
+.pads .place>b{position:absolute;transform:translate(-50%,0);top:24px;font-size:13px;line-height:18px;padding:0 5px}
+.pads .type{position:absolute;width:clamp(24px,6cqw,34px);transform:translate(-50%,0);bottom:clamp(35px,9.6cqw,66px)}
+.pads .critter{position:absolute;width:clamp(44px,13.5cqw,78px);left:0;translate:-50% 0;bottom:-22px}
+.place.fixed{border-color:var(--g)}.place.broken{border-color:var(--h)}.place.fixed>b{background:var(--g)}.place.broken>b{background:var(--h);color:#fff}
+.critter{display:block;aspect-ratio:20/22;clip-path:inset(0);animation:appear .24s steps(4)}
+.critter svg{width:100%;height:100%;animation:rise .24s steps(4)}
+.critter .feet{animation:step .5s steps(1) infinite}
+.critter.gone svg{transform:translateY(100%);transition:transform .2s steps(4)}
+.fx{position:absolute;z-index:2;pointer-events:none}.fx>svg,.fx .slice svg{width:100%;height:100%}
+.fx.flat{transform:scaleY(.16);transform-origin:bottom;animation:squash .6s steps(6)}
+.fx .slice svg{filter:drop-shadow(-3px 0 var(--h)) drop-shadow(3px 0 var(--g))}
+.sides .place.broken{animation:tear2 .5s steps(1)}
+.bit{position:absolute;z-index:3;pointer-events:none;font:500 18px "DM Mono",monospace}
+.paused .critter,.paused .type{visibility:hidden}
+#diff{display:flex;gap:14px;justify-content:center;padding:6px 12px 10px}
+#diff span{display:flex;gap:3px;flex:0 1 auto;min-width:0}
+#diff i{flex:0 1 clamp(9px,2.6cqw,18px);width:clamp(9px,2.6cqw,18px);min-width:5px;height:14px;border:2px solid var(--b);background:var(--d)}
+#diff i.extra{border-color:var(--h)}#diff i.in{background:var(--g);border-color:var(--g)}
+#card{position:absolute;inset:0;background:#12130f99;z-index:4;display:grid;place-content:center;padding:12px}
+.note{width:min(460px,calc(100vw - 32px));display:grid;gap:14px;padding:16px;border:4px solid var(--l);background:var(--d);animation:wipe .3s steps(6)}
+.note h3{margin:0;font:700 24px/1.15 "Pixelify Sans",monospace;font-variant-ligatures:none}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kinds div{display:grid;gap:6px;padding:10px;border:2px solid var(--g)}.kinds div:first-child{border-color:var(--h)}
+.kinds span{display:flex;gap:8px;align-items:center}.kinds span>svg,.kinds em>svg{width:56px}
+.kinds em{display:flex;align-items:center;gap:4px}.kinds em>svg:first-child:not(:only-child){width:28px}
+.kinds em{flex-wrap:nowrap}
+.review{display:flex;gap:14px;align-items:end}.review>svg{flex:none;width:88px;animation:sway 1.2s steps(1) infinite}
+.review p{flex:1;padding:10px;border:2px solid var(--l)}
+.stamp{justify-self:start;padding:4px 14px;background:var(--g);color:var(--d);font:700 22px "Pixelify Sans",monospace;animation:stamp .5s steps(5)}
+.won{display:flex;align-items:center;gap:14px;font-size:19px}
+@keyframes appear{from{opacity:0}}
+@keyframes rise{from{transform:translateY(100%)}}
+@keyframes stamp{from{transform:scale(2.4);opacity:0}}
+.midi{align-self:center;font-size:14px;color:var(--p)}.midi:empty{display:none}
+@container(max-width:980px){.hunt .tools{grid-template-columns:repeat(2,minmax(0,1fr))}.hunt :is(#pace,#connect){grid-column:1/-1}.midi{grid-column:1/-1}}
+@media(max-width:720px){.hunt .say{height:76px}}
+.hunt #merged{border-color:var(--g)}
+#times{font-weight:500;color:var(--g)}#floor #card{width:auto;max-width:none;margin:0}
+.go{min-height:52px;border:0;background:var(--h);color:#fff;font-size:20px;font-weight:700}
+.sums{list-style:none;margin:0;padding:0;font-size:15px}.sums li{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.sums b{font-weight:500}
+.sums li:nth-child(2){padding-bottom:8px;border-bottom:2px solid var(--m);margin-bottom:6px}.sums .bad{color:var(--p)}.sums .total{margin-top:6px;padding-top:8px;border-top:2px solid var(--m);font-size:19px}.sums .total b{color:var(--g);font-weight:700}
+#floor #fly{position:absolute;inset:0;width:auto;max-width:none;overflow:hidden;z-index:3;pointer-events:none}
+#fly code{position:absolute;left:0;font:500 14px "DM Mono",monospace;white-space:pre;background:var(--d);padding:0 6px;animation:fly 5s linear infinite}
+@keyframes fly{from{transform:translateX(-110%)}to{transform:translateX(100cqw)}}
+.hunt :is(.go,.hire,#next) kbd{display:none}.board :is(.go,.hire,#next) kbd{display:inline}
+.hire{min-height:44px}.note small{color:var(--b);font-size:13px}.brief .note>small{margin-bottom:-8px}
+@media(min-height:1000px) and (min-width:900px){#floor>*{max-width:860px}.sides{max-height:560px}.pads{max-height:620px}.hunt .critter{zoom:1.25}.pads .type{bottom:86px;width:44px}}
+.faults li:nth-child(n){padding:3px 0;margin:0;border:0}
+@media(max-height:800px){.note{gap:10px;padding:12px}.review>svg{width:64px}}
+@keyframes squash{0%{transform:none}14%,70%{transform:scaleY(.16)}to{transform:scaleY(.16);opacity:0}}
