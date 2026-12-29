@@ -4,7 +4,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-- Changed **Menu**: it is now at the top right of every page and stays there, also in the studio. It starts with the way to the other pages. On a phone that replaces the switch in the header.
+- Changed **Menu**: it is now at the top right of every page and stays there, also in the studio. It starts with what you can play: **Play parcel sorting** and **Play standalone**. On a phone that replaces the switch in the header.
 - Added a Menu to the standalone page, with **Install firmware** and the source.
 - Added a leaderboard: **Submit score** after you open the parcel, with lists for this week and all time in the Menu. Whoever sorts the most parcels in clean loads, in orders with a profit, is Employee of the week. An order that began before this version cannot be submitted.
 - Added **Save my game** and **Open my game** to the Menu: one file with your runs and nickname, to go on in another browser. Opening it replaces the game there.

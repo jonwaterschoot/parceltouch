@@ -2,15 +2,15 @@
    PLACES is the only list of pages. A page names its own file in data-page of nav.swap.
    A page without a #menu dialog gets a short one here. Runs before full.js. */
 {
-  // icon: the shape on a grid of 12, and what is cut out of it.
+  // name is for the header, play for the Menu and the studio. icon: the shape on a grid of 12, and what is cut out of it.
   const PLACES = [
-    { file: 'index.html', name: 'Game', icon: ['M1 3h10v8H1zM3 1h6v1H3z', 'M5 3h2v3H5z'] },
-    { file: 'standalone.html', name: 'Standalone', icon: ['M2 0h8v12H2z', 'M3 2h2v2H3zM7 2h2v2H7zM3 6h2v5H3zM6 6h3v2H6zM6 9h3v2H6z'] },
+    { file: 'index.html', name: 'Game', play: 'Play parcel sorting', icon: ['M1 3h10v8H1zM3 1h6v1H3z', 'M5 3h2v3H5z'] },
+    { file: 'standalone.html', name: 'Standalone', play: 'Play standalone', icon: ['M2 0h8v12H2z', 'M3 2h2v2H3zM7 2h2v2H7zM3 6h2v5H3zM6 6h3v2H6zM6 9h3v2H6z'] },
   ];
-  (globalThis.PT = globalThis.PT || {}).pages = PLACES; // the studio gets its computer once bugs.html is in the list
+  (globalThis.PT = globalThis.PT || {}).pages = PLACES; // the studio gets its computer and link once bugs.html is in the list
   const header = document.querySelector('header'), swap = header.querySelector('.swap');
-  const links = PLACES.map(({ file, name, icon }) => `<a href="${file}" title="${name}" aria-label="${name}"${file === swap.dataset.page ? ' aria-current="page"' : ''}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${icon[0]}"/><path class="in" d="${icon[1]}"/></svg><span>${name}</span></a>`).join('');
-  swap.innerHTML = links;
+  const links = text => PLACES.map(({ file, [text]: name, icon }) => `<a href="${file}" title="${name}" aria-label="${name}"${file === swap.dataset.page ? ' aria-current="page"' : ''}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${icon[0]}"/><path class="in" d="${icon[1]}"/></svg><span>${name}</span></a>`).join('');
+  swap.innerHTML = links('name');
   let menu = document.getElementById('menu');
   const own = !!menu;
   if (!own) {
@@ -24,7 +24,7 @@
     menu = document.getElementById('menu');
     menu.addEventListener('click', e => { if (e.target === menu || e.target.closest('#close')) menu.close(); }); // the backdrop too
   }
-  menu.querySelector('.places').innerHTML = links;
+  menu.querySelector('.places').innerHTML = links('play');
   // The game opens its own menu, through js/input.js.
   header.insertAdjacentHTML('beforeend', `<button id="open-menu"${own ? ' data-cmd="menu"' : ''} aria-haspopup="dialog">Menu${own ? ' <kbd>M</kbd>' : ''}</button>`);
   if (!own) document.getElementById('open-menu').addEventListener('click', () => menu.showModal());
