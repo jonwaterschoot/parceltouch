@@ -17,6 +17,8 @@ Deploy again after a change in `server/`, `js/rules.js`, `js/deal.js`, `js/level
 1. In Discord, open the settings of the channel, then **Integrations** › **Webhooks** › **New Webhook** › **Copy Webhook URL**.
 2. Run `npx wrangler@4 secret put DISCORD_WEBHOOK` and paste the address when it asks.
 
+3. Run `npm run board:test` and paste the address again. The server posts a test card right away, marked as a test. It only does that when both addresses are the same.
+
 Every Monday at 00:05 UTC the Employee of the week appears there with a share card. Without orders in that week there is no post. Anyone with the address can post in the channel, so never put it in a file here. To stop: `npx wrangler@4 secret delete DISCORD_WEBHOOK`.
 
 ## What counts
