@@ -89,8 +89,8 @@
       g.hits.push([g.beat, place]);
       if (real) g.real++;
       g.out = [];
-      from = g.beat + 1;
       const bug = there.find(c => c.bug);
+      from = g.beat + (bug ? 1 : 2); // a wrong hit leaves time to see it
       if (bug) g.caught++; else { g.broken++; g.need[g.commit] = Math.min(BUGS[g.commit] + EXTRA, g.need[g.commit] + 1); }
       emit(bug ? 'squash' : 'break', { place, kind: (bug || there[0]).kind });
       if (g.caught < g.need[g.commit]) return;

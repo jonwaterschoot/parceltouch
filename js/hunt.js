@@ -130,14 +130,43 @@
     paintPads();
     flashed = setTimeout(() => { places.forEach(el => el.classList.remove(name)); lit = {}; paintPads(); }, 500);
   }
-  // The creatures go: the hit ones flat or hurt, the others back down.
+  // The creatures go: the hit ones flat or torn, the others back down. Hit ones move to their own layer,
+  // so that the next ones can come up in their place.
   function clear(place = -1, how = '') {
+    const box = field.getBoundingClientRect();
     for (const el of field.querySelectorAll('.critter:not([data-old])')) {
-      const hit = +el.dataset.place === place;
-      el.classList.add(hit && (how === 'hurt' || el.dataset.bug) ? how : 'gone');
       el.dataset.old = 1;
-      setTimeout(() => el.remove(), hit ? 420 : 240);
+      if (+el.dataset.place !== place || (how === 'flat' && !el.dataset.bug)) { el.classList.add('gone'); setTimeout(() => el.remove(), 240); continue; }
+      const at = el.getBoundingClientRect(), css = { left: at.left - box.left, top: at.top - box.top, width: at.width, height: at.height };
+      const fx = Object.assign(document.createElement('span'), { className: 'fx', innerHTML: el.innerHTML });
+      for (const k in css) fx.style[k] = css[k] + 'px';
+      el.style.visibility = 'hidden';
+      setTimeout(() => el.remove(), 240);
+      field.append(fx);
+      setTimeout(() => fx.remove(), 600);
+      if (how === 'flat') { fx.classList.add('flat'); burst(css, +el.dataset.kind); } else tear(fx);
     }
+  }
+  // Pixels of the bug and some signs of its code fly off.
+  function burst({ left, top, width, height }, kind) {
+    if (still) return;
+    for (let i = 0; i < 20; i++) {
+      const sign = i % 5 === 0, size = Math.round(width / 20) * (1 + i % 3);
+      const el = Object.assign(document.createElement('i'), { className: 'bit', textContent: sign ? '{;}#'[i / 5] : '' });
+      el.style.cssText = `left:${left + width * (0.2 + 0.6 * Math.random())}px;top:${top + height * (0.4 + 0.4 * Math.random())}px;` + (sign ? 'color:var(--l)' : `width:${size}px;height:${size}px;background:var(--${i % 4 ? 'ghpo'[kind] : 'l'})`);
+      field.append(el);
+      const a = Math.PI * (1.1 + 0.8 * Math.random()), far = width * (0.5 + 0.7 * Math.random()), x = Math.cos(a) * far, y = Math.sin(a) * far;
+      el.animate([{ transform: 'none' }, { transform: `translate(${x * 0.7}px,${y}px)`, offset: 0.45 }, { transform: `translate(${x}px,${y * 0.3 + height * 0.5}px)`, opacity: 0.6 }], { duration: 500 + 200 * Math.random(), easing: 'steps(10)' }).onfinish = () => el.remove();
+    }
+  }
+  // The glitch of the parcel game: slices that jump sideways, and the scene behind them too.
+  let tearing = 0;
+  function tear(el) {
+    if (still) return;
+    const art = el.innerHTML;
+    el.classList.add('torn');
+    el.insertAdjacentHTML('beforeend', [[0, 66], [34, 33], [67, 0]].map(([a, b], i) => `<span class="slice c${i}" style="clip-path:inset(${a}% -20px ${b}% -20px)">${art}</span>`).join(''));
+    tearing = 5;
   }
   function types(on) {
     places.forEach((el, i) => { el.querySelector('.type').innerHTML = on && PT.FILES[g.file].typed && g.types.length ? typeOf(g.types[i]) : ''; });
@@ -342,6 +371,7 @@
       for (const c of g.out) {
         const el = Object.assign(document.createElement('span'), { className: 'critter', innerHTML: creature(c) });
         el.dataset.place = c.place;
+        el.dataset.kind = c.kind;
         if (c.bug) el.dataset.bug = 1;
         places[c.place].lastElementChild.append(el);
       }
@@ -403,7 +433,7 @@
   addEventListener('pageshow', e => { if (e.persisted && !same()) location.reload(); });
 
   let frame = 0;
-  const paint = () => { if (!document.hidden) PT.art.scene($('scene'), frame++, 0); };
+  const paint = () => { if (!document.hidden) { PT.art.scene($('scene'), frame++, tearing); if (tearing) tearing--; } };
   paint();
   if (!still) setInterval(paint, 90);
   mute(parcels.muted === true);

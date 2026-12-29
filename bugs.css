@@ -28,8 +28,11 @@
 .critter svg{width:100%;height:100%;animation:rise .24s steps(4)}
 .critter .feet{animation:step .5s steps(1) infinite}
 .critter.gone svg{transform:translateY(100%);transition:transform .2s steps(4)}
-.critter.flat{transform:scaleY(.16);transform-origin:bottom;transition:transform .08s steps(2)}
-.critter.hurt svg{animation:tear0 .4s steps(1)}
+.fx{position:absolute;z-index:2;pointer-events:none}.fx>svg,.fx .slice svg{width:100%;height:100%}
+.fx.flat{transform:scaleY(.16);transform-origin:bottom;animation:squash .6s steps(6)}
+.fx .slice svg{filter:drop-shadow(-3px 0 var(--h)) drop-shadow(3px 0 var(--g))}
+.sides .place.broken{animation:tear2 .5s steps(1)}
+.bit{position:absolute;z-index:3;pointer-events:none;font:500 18px "DM Mono",monospace}
 .paused .critter,.paused .type{visibility:hidden}
 #diff{display:flex;gap:14px;justify-content:center;padding:6px 12px 10px}
 #diff span{display:flex;gap:3px;flex:0 1 auto;min-width:0}
@@ -66,3 +69,4 @@
 @media(min-height:1000px) and (min-width:900px){#floor>*{max-width:860px}.sides{max-height:560px}.pads{max-height:620px}.hunt .critter{zoom:1.25}.pads .type{bottom:86px;width:44px}}
 .faults li:nth-child(n){padding:3px 0;margin:0;border:0}
 @media(max-height:800px){.note{gap:10px;padding:12px}.review>svg{width:64px}}
+@keyframes squash{0%{transform:none}14%,70%{transform:scaleY(.16)}to{transform:scaleY(.16);opacity:0}}
