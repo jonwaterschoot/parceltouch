@@ -4,13 +4,13 @@
    and nothing is kept. The bug hunt runs in a frame, so the sound needs no new tap. js/sound.js also plays on behind other tabs. */
 (function (root) {
   const PT = root.PT = root.PT || {};
-  PT.createLoop = function (game, sound, midi, say) {
+  PT.createLoop = function (game, sound, midi, say, turned) {
     const g = game.state, $ = id => document.getElementById(id);
     // The owl plays along, js/desk.js. Its desk in the bug hunt goes on with the same knobs and instruments.
     let most = 1; // loose parcels when the stage began
     const loose = () => g.state.slots.reduce((n, s) => n + s.items.length, 0), begun = () => { most = Math.max(1, loose()); };
     const kept = {}, desk = PT.createDesk($('owlDesk'), {
-      sound: sound.desk, untilBeat: sound.untilBeat, tempo: () => g.tempo, say,
+      sound: sound.desk, untilBeat: sound.untilBeat, tempo: () => g.tempo, say, turned,
       share: () => g.won ? 1 : Math.max(0, 1 - loose() / most),
       calm: () => g.won || g.bankrupt,
       away: () => !$('crew').lastElementChild.hidden, // it helps with the racks
@@ -23,7 +23,7 @@
     let frame = null, wired = false; // wired: a Simple Touch was connected. Only one page at a time can have it
     // For the page in the frame: how it starts, and what it does with the cones.
     const loop = PT.loop = {
-      desk: kept, merged: 0, tempo: 0, scale: '', muted: false,
+      desk: kept, play: desk, merged: 0, tempo: 0, scale: '', muted: false,
       from: new URLSearchParams(location.search).get('from'),
       cones: () => g.state.money,
       pays: () => game.earned() >= PT.HIRE,

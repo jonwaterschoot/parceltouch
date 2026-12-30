@@ -4,6 +4,7 @@
 (function (root) {
   const PT = root.PT = root.PT || {};
   const W = 320, H = 80, MID = 160, BAR = 4, REST = 4 * BAR, NOTES = 7;
+  const NUDGE = 0.025; // a real knob that turns less than this is noise
   const SMOOTH = 40; // ms between two steps of a turning knob
   const KNOBS = [
     { id: 'filter', name: 'Filter', at: 80, middle: 0.5 }, { id: 'length', name: 'Length', at: 119, middle: 0.5 },
@@ -15,7 +16,8 @@
   /* o.sound: knob(id, v), riff(kind, notes) and key({ kind, key, on, octave, length }), see js/sound.js.
      o.share(): how far the work is, 0 to 1. The owl turns further with it. o.calm(): the owl only puts its knobs back.
      o.away(): the owl is somewhere else. o.aim(): { filter, dirt } while a duck aims with them, or null.
-     o.keys(): the number and arrow keys belong to the desk now. o.untilBeat(): ms. o.say(text).
+     o.keys(): the number and arrow keys, and the pads of a Simple Touch, belong to the desk now. o.untilBeat(): ms. o.say(text).
+     o.turned(): a knob turned, by whoever.
      kept: what goes along to the desk of the other page. */
   PT.createDesk = function (host, o, kept) {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches, C = PT.art.colours;
@@ -44,7 +46,7 @@
     function tell(k) {
       const at = Math.round(k.s.v * 127);
       if (aimed(k)) { k.sent = -1; return; }
-      if (at !== k.sent) { k.sent = at; o.sound.knob(k.id, k.s.v); }
+      if (at !== k.sent) { k.sent = at; o.sound.knob(k.id, k.s.v); o.turned?.(); }
     }
     function turn(ms) {
       for (const k of knobs) {
@@ -126,14 +128,15 @@
         set(k, to);
       });
     }
-    for (const s of seats) s.el.addEventListener('click', () => {
+    function choose(s) {
       release();
       kept.chosen = s.i;
       kept.played = kept.beat;
       look = Math.sign(s.at - MID);
       phrase(s, 4);
-      o.say(`You have the ${name(s)}. Tap the seven notes.`);
-    });
+      o.say(`You have the ${name(s)}. Play the seven notes.`);
+    }
+    for (const s of seats) s.el.addEventListener('click', () => choose(s));
     strings.forEach((el, n) => {
       el.addEventListener('pointerdown', e => {
         if (e.button) return;
@@ -222,8 +225,25 @@
     draw(0);
     return {
       value: id => kept.knobs[id].v,
-      // The knobs of a drawn Simple Touch.
-      set(id, v) { const k = knobs.find(k => k.id === id); if (k) set(k, v); },
+      // The names and ids of the four knobs, for S31 to S34.
+      dials: knobs.map(({ id, name }) => ({ id, name })),
+      // The drawn Simple Touch.
+      set(id, v) { set(knobs.find(k => k.id === id), v); },
+      // A knob of a real one, which is not where the owl left the sound. So the sound moves along with it, and the two meet
+      // at the ends. The first value only tells where it is.
+      turn(id, v) {
+        const k = knobs.find(k => k.id === id), was = k.real;
+        if (was === undefined) { k.real = v; return; }
+        if (v === was || (!k.s.user && Math.abs(v - was) < NUDGE)) return;
+        k.real = v;
+        set(k, v > was ? k.s.v + (1 - k.s.v) * (v - was) / (1 - was) : k.s.v * v / was);
+      },
+      // A Simple Touch came or went.
+      plug() { for (const k of knobs) k.real = undefined; for (const id of [...down.keys()]) if (/^pad/.test(id)) lift(id); },
+      // Its pads: note n from 0, and the other instrument. Letting go always counts.
+      pad(n, on) { if (on) press('pad' + n, n, 0.7); else lift('pad' + n); },
+      swap() { choose(seats[1 - kept.chosen]); },
+      plays: () => o.keys(),
       // New work: other instruments, unless the player is on them.
       next() { if (kept.beat - kept.played > REST) { release(); kept.round++; names(); } },
       run(to) {
