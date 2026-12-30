@@ -22,6 +22,7 @@ Newest first. The game and the controller firmware share one version number, exp
 ### Simple Touch
 
 - Added autoplay without a game: hold P10 and P11 together for 2 seconds. The LED flashes five times, a short tune sounds, and the owl plays loops, phrases and its four knobs. Play along on any pad or knob. Hold both again to stop: two slow flashes and the tune downwards. A game that connects also stops it.
+- Added the same autoplay to the standalone page: hold Input and Exciter for 2 seconds, or the keys `I` and `E`.
 
 ### Bug hunt
 
