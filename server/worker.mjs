@@ -1,5 +1,6 @@
 /* The leaderboard, a Cloudflare Worker with a D1 database. See README.md in this folder.
    GET  /board   the lists
+   GET  /numbers how much is played, from the scores that players sent: all time and per week, without names
    POST /order   { key, name, deals, log }: plays the order again and adds it up. Sending it twice counts once.
    POST /hunt    { key, name, prs, gifts }: pull requests of the bug hunt, played again too, and donated rounds
    POST /login   { key, code, verifier }: signs this browser in with Discord. Answers the nickname and the online copy of the game
@@ -67,6 +68,19 @@ async function board(db, now) {
   const week = weekOf(now), names = Object.keys(LISTS);
   const rows = (await db.batch(names.flatMap(id => [[week, ROWS], [ALL, ROWS], [week - 1, 1]].map(x => db.prepare(LISTS[id]).bind(...x))))).map(r => r.results);
   return Object.fromEntries(names.map((id, i) => [id, { week: rows[i * 3], all: rows[i * 3 + 1], last: rows[i * 3 + 2][0] || null }]));
+}
+
+// How much is played, newest week first. Only adds up what players sent for the lists: nothing is counted that they did not submit.
+// from: the Monday of that week. players: everybody with an order, pull request or donation in it, once.
+async function numbers(db) {
+  const { results } = await db.prepare(`SELECT week, count(DISTINCT player) AS players, sum(orders) AS orders, sum(parcels) AS parcels, sum(prs) AS prs, sum(gifts) AS donated FROM (
+    SELECT week, player, orders, parcels, 0 AS prs, 0 AS gifts FROM totals UNION ALL SELECT week, player, 0, 0, prs, 0 FROM pulls UNION ALL SELECT week, player, 0, 0, 0, gifts FROM gifts
+  ) GROUP BY week ORDER BY week DESC`).all();
+  const rows = results.map(({ week, ...n }) => ({ week, n }));
+  return {
+    all: rows.find(r => r.week === ALL)?.n || { players: 0, orders: 0, parcels: 0, prs: 0, donated: 0 },
+    weeks: rows.filter(r => r.week !== ALL).map(({ week, n }) => ({ from: new Date((week * 7 - 3) * DAY).toISOString().slice(0, 10), ...n })),
+  };
 }
 
 // The id of whoever has this key: its hash, or the player it was linked to with Discord.
@@ -231,6 +245,7 @@ async function body(req, most) {
 async function answer(req, env, now) {
   const path = new URL(req.url).pathname, db = env.DB, origin = req.headers.get('Origin');
   if (req.method === 'GET' && path === '/board') return board(db, now);
+  if (req.method === 'GET' && path === '/numbers') return numbers(db);
   if (req.method !== 'POST' || !['/order', '/hunt', '/login', '/open', '/save', '/leave', '/forget', '/test'].includes(path)) throw new Refused(404, 'path');
   if (!ORIGINS.includes(origin)) throw new Refused(403, 'origin');
   // The address is only used to count, for a minute. It is not stored.
