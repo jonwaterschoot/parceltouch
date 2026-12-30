@@ -313,7 +313,7 @@ After you open the parcel, **Submit score** adds the order to the leaderboard un
 - **Nerd of the week:** most points for pull requests in the bug hunt. A tie goes to fewer pull requests.
 - **Patron of the week:** most cones donated to open source, by hiring a developer in the bug hunt.
 - **What counts:** orders that end with a profit. Loads by the creatures and mixed loads do not count. Donated cones count up to the profit of the orders you submitted.
-- **Bug hunt:** pull requests and donations wait until you submit them. Once you have a nickname, they go on the lists by themselves.
+- **Bug hunt:** pull requests and donations wait until you submit them. Once you have a nickname, they go on the lists by themselves when you press **Submit PR**, and the card after the round says so.
 - **Share card:** a pixel picture of your title or your parcels.
 - **Your data:** your nickname and totals are public. **Remove me from the leaderboard** deletes them. The nickname belongs to the browser you made it in, or to your Discord account when you [sign in](#take-your-game-with-you). The [privacy page](https://jonwaterschoot.github.io/parceltouch/privacy.html) says what is kept.
 
