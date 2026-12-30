@@ -4,6 +4,8 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+## 0.6.0 (2026-12-30)
+
 **Flash again** for autoplay without a game, and for the names of S31 to S34 on the owl's desk. With older firmware P10 and P11 together only open the audio input, and the OLED names S31 "Tone" in endless autoplay. Everything else works as before with older firmware.
 
 ### Game
