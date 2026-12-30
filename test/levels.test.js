@@ -8,7 +8,7 @@ let seed = 5;
 const rnd = n => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n;
 const free = s => s.slots.reduce((n, x) => n + (x.type === 'rack' && !x.boxes.length ? x.cap - x.items.length : 0), 0);
 // Stages wait for the one before, so tests that start later load a run that got there.
-const startAt = (game, n) => game.load({ v: 2, level: n, acts: [], starts: Array.from({ length: n + 1 }, () => ({ money: R.COST.startMoney, delay: R.COST.startDelay })), opened: game.state.opened });
+const startAt = (game, n) => game.load({ v: 2, level: n, acts: [], deals: levels.map(PT.written), starts: Array.from({ length: n + 1 }, () => ({ money: R.COST.startMoney, delay: R.COST.startDelay })), opened: game.state.opened });
 // To the next stage, past the ducks.
 const on = game => { game.send('next'); if (game.state.ducks) game.send('next'); };
 const count = s => s.slots.reduce((n, x) => n + x.items.length, 0);
@@ -18,11 +18,12 @@ for (const l of levels) {
   all.forEach(p => { n[p] = (n[p] || 0) + 1; });
   assert(free(s) >= l.height, `${l.name}: needs one rack of free space, or a pushed rack may not empty`);
   assert(s.slots.length - 1 <= 8, `${l.name}: more than 8 slots`);
+  if (l.caps) assert.deepEqual(all.slice().sort(), s.slots.flatMap(x => (x.line || []).flatMap(y => Array(y.cap).fill(y.parcel))).sort(), `${l.name}: racks and vehicles differ`);
   if (l.route) assert.deepEqual(all.slice().sort(), s.route.slice().sort(), `${l.name}: racks and route differ`);
   assert(!s.slots.some((_, i) => R.canSend(s, i)), `${l.name}: starts with a rack that could already leave`);
   for (const [p, c] of Object.entries(n)) {
-    const van = (l.vans || []).find(v => v.kind === KINDS[R.kindOf(+p)]);
-    if (!l.route) assert.equal(c % (van ? van.cap : l.height), 0, `${l.name}: ${KINDS[R.kindOf(+p)]}${R.labelOf(+p) + 1} does not fill whole loads`);
+    const kind = KINDS[R.kindOf(+p)], load = l.caps ? l.caps[kind] : l.height;
+    if (!l.route) assert.equal(c % load, 0, `${l.name}: ${KINDS[R.kindOf(+p)]}${R.labelOf(+p) + 1} does not fill whole loads`);
   }
 }
 
@@ -303,6 +304,31 @@ console.log('ok  two packed boxes share a rack, and older saves and orders play 
   });
   console.log(`ok  500 shuffled layouts, moves and slowest per stage: ${spread.join('; ')}`);
 
+  // Later orders are harder: a player who does not plan ahead gets stuck more often.
+  const { easeOf } = globalThis.PT, ease = (l, far) => { const n = random(3); let t = 0; for (let i = 0; i < 12; i++) t += easeOf(l, deal(l, n, far), 40); return t / 12; };
+  console.log('ok  first and fifth order, careless games that end well: ' + levels.map(l => {
+    const [a, b] = [ease(l, 0), ease(l, 1)];
+    assert(a > b + 0.1, `${l.name}: the fifth order is not harder than the first, ${b} and ${a}`);
+    assert(b > 0.02, `${l.name}: the fifth order leaves no room for luck`);
+    return `${Math.round(a * 100)}-${Math.round(b * 100)} %`;
+  }).join(', '));
+
+  // The loading dock as it was before it had docks: a saved game finishes it, and the order still counts.
+  {
+    const dock = levels.findIndex(l => l.was), x = createGame(levels, 8), was = x.state, first = [0, 12345];
+    for (const n of first) {
+      x.load({ v: 2, level: dock, acts: [], starts: levels.slice(0, dock + 1).map(() => ({ money: 15, delay: 1 })), deals: [0, 0, n] });
+      assert(was.stage.vans.length === 4 && !was.stage.caps && was.state.slots.length === 9 && was.state.slots.every(y => !y.line));
+      const [, a, b] = solve(was.state)[0]; x.send('press', a); x.send('press', b);
+      const y = createGame(levels); y.load(JSON.parse(JSON.stringify(x.save()))); assert.deepEqual(y.state.state, was.state);
+      x.send('auto'); while (was.auto) x.send('autoStep'); assert(was.won && was.state.done.length === 6);
+    }
+    // A new one: each vehicle takes only its own load
+    const s = R.create(layout(levels[dock], globalThis.PT.written(levels[dock]))), at = s.slots.findIndex(z => z.line), p = s.slots[at].line[0].parcel;
+    s.slots[0].items.push(p ^ 8); assert.equal(R.whyNot(s, 0, at), 'dock', 'another label');
+    s.slots[0].items.push(p); assert.equal(R.whyNot(s, 0, at), '');
+  }
+
   const orders = createGame(levels, 11), v = orders.state, start = () => JSON.stringify(R.create(layout(levels[v.level], v.deals[v.level])).slots);
   const finish = () => { orders.send('auto'); while (v.auto) orders.send('autoStep'); assert(v.won); };
   const copy = () => { const x = createGame(levels, 99); x.load(JSON.parse(JSON.stringify(orders.save()))); return x.state; };
@@ -346,7 +372,7 @@ console.log('ok  12 pads on the drawn Simple Touch');
 {
   const { progress, minutes, STAGE_MOVES, FILES, deal, layout, random } = globalThis.PT;
   levels.forEach((l, n) => {
-    const next = random(n + 1), all = Array.from({ length: 9 }, () => solve(R.create(layout(l, deal(l, next)))).length).sort((a, b) => a - b);
+    const next = random(n + 1), all = Array.from({ length: 9 }, () => solve(R.create(layout(l, deal(l, next, 0.5)))).length).sort((a, b) => a - b);
     assert(Math.abs(all[4] - STAGE_MOVES[n]) <= STAGE_MOVES[n] * 0.2, `${l.name}: takes about ${all[4]} moves, STAGE_MOVES in js/progress.js says ${STAGE_MOVES[n]}`);
   });
   const x = createGame(levels, 3), s = x.state;

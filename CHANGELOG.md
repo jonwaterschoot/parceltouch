@@ -4,6 +4,11 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+### Game
+
+- Changed the layouts: they get trickier with each order you finish, up to the fifth. Before, a stage could be very easy or very hard by chance. The first order stays the gentlest.
+- Changed the loading dock: two docks, each with a line of vehicles. The one in front shows the load it wants, and the ones behind it show what comes next. There are 20 parcels instead of 15. An order in progress keeps the dock it had.
+
 ## 0.5.0 (2026-12-29)
 
 **Flash again** for the rubber ducks and the bug hunt. With older firmware the filter and grit of the ducks are missing when the sound comes from the Simple Touch, and the OLED names S31 to S34 after the creatures. Everything else works as before with older firmware.

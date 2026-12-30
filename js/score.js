@@ -12,10 +12,10 @@
     if (!Array.isArray(deals) || !Array.isArray(log) || deals.length !== levels.length || log.length !== levels.length) return null;
     let parcels = 0, carry;
     for (let n = 0; n < levels.length; n++) {
-      const l = levels[n], deal = deals[n], acts = log[n];
-      if (!Number.isInteger(deal) || deal < 0 || deal > 0xffffffff || !Array.isArray(acts) || acts.length > MOST) return null;
-      const s = R.create(PT.layout(l, deal), carry);
-      const size = d => l.route ? 1 : l.vans ? l.vans.find(v => v.kind === PT.KINDS[d.kind]).cap : l.height;
+      const deal = deals[n], acts = log[n];
+      if (!Number.isInteger(deal) || deal < 0 || deal > PT.LAST_DEAL || !Array.isArray(acts) || acts.length > MOST) return null;
+      const l = PT.layout(levels[n], deal), s = R.create(l, carry);
+      const size = d => l.route ? 1 : l.caps ? l.caps[PT.KINDS[d.kind]] : l.vans ? l.vans.find(v => v.kind === PT.KINDS[d.kind]).cap : l.height;
       for (const a of acts) {
         if (Array.isArray(a) && a[0] === 'help') { R.help(s); continue; }
         if (!R.canDo(s, a)) return null;

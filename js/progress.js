@@ -2,7 +2,7 @@
    the minutes come from the moves that are left, so they only go down when a load is done. js/far.js shows them. */
 (function (root) {
   const PT = root.PT = root.PT || {};
-  const MOVES = [15, 34, 24, 39, 31]; // per stage, the middle of what js/deal.js gives. The test checks them.
+  const MOVES = [14, 33, 37, 41, 31]; // per stage, the middle of what js/deal.js gives. The test checks them.
   const MOVE = 0.1; // minutes per move, with time to look. A guess.
   const DUCKS = 0.5; // minutes for the ducks between two stages
   const HUNT = 2; // minutes for one pull request in the bug hunt, at its first tempo
@@ -12,6 +12,7 @@
   PT.loads = function (level) {
     const R = PT.rules, s = R.create(level), all = s.slots.flatMap(x => x.items);
     if (level.route) return s.route.length;
+    if (level.caps) return s.slots.reduce((n, x) => n + (x.line?.length || 0), 0);
     return level.vans ? s.slots.reduce((n, x) => n + (x.type === 'van' ? all.filter(p => R.kindOf(p) === x.only).length / x.cap : 0), 0) : all.length / level.height;
   };
   // Rounded up, and coarser when it is longer: a guess should look like one.
@@ -25,7 +26,7 @@
   PT.progress = function (game, merged = 0) {
     const g = game.state, kinds = PT.collection.kinds.length, last = game.levels.length - 1, whole = MOVES.reduce((a, b) => a + b) * MOVE + last * DUCKS;
     const stages = game.levels.map((l, i) => {
-      const total = PT.loads(l), done = i < g.level || (i === g.level && g.won) ? total : i === g.level ? Math.min(total, g.state.done.length) : 0;
+      const total = PT.loads(PT.layout(l, g.deals[i] ?? PT.written(l))), done = i < g.level || (i === g.level && g.won) ? total : i === g.level ? Math.min(total, g.state.done.length) : 0;
       return { name: l.name, unit: l.route ? 'stop' : l.vans ? 'load' : 'rack', total, done, now: i === g.level && done < total, minutes: MOVES[i] * MOVE * (1 - done / total) };
     });
     const caught = g.ducks?.state.phase === 'ready' ? 1 : 0; // they come once the stage is done

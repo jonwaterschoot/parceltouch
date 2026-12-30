@@ -15,7 +15,7 @@
     { title: 'Parcel sorting', all: [
       { ...parcels(0), tint: 'o', text: 'One kind and one label to a rack.' },
       { ...parcels(1), tint: 'h', text: 'The same, with more racks and more knots.' },
-      { ...parcels(2), tint: 'g', text: 'Load the car, the truck, the plane and the boat.' },
+      { ...parcels(2), tint: 'g', text: 'Two docks. Load the vehicle in front, then the next.' },
       { ...parcels(3), tint: 'p', text: 'Here the labels must match, not the kinds.' },
       { ...parcels(4), tint: 'l', text: 'Deliver house by house, in the right order.' },
     ] },
@@ -55,9 +55,9 @@
     const H = Math.ceil(Math.max(tall + head + 40, (racks * 50 + 20) / 1.6)), W = Math.round(H * 1.6);
     Object.assign(canvas, { width: W, height: H });
     const left = i => Math.round((W - racks * 50) / 2 + i * 50 + 5), floor = goals ? H - 14 : Math.round((H + tall) / 2);
-    const goal = i => (W - goals * 66) / 2 + (i - racks) * 66 + 7;
+    const wide = l.caps ? 104 : 66, goal = i => (W - goals * wide) / 2 + (i - racks) * wide + 7;
     first.slots.flatMap(x => x.items).forEach(p => { art(p); if (first.packs) pack({ kind: R.kindOf(p), label: R.labelOf(p) }); }); // load all of them now
-    for (const v of l.vans || []) picture('v' + v.kind, () => A.vehicle(v.kind));
+    if (l.vans) for (const k of PT.KINDS) picture('v' + k, () => A.vehicle(k));
     const house = (p, next) => picture(`h${next}-${p}`, () => A.house(letter(p), R.labelOf(p), next));
     if (l.route) first.route.forEach(p => { house(p, true); house(p, false); });
     let s = first, at = 0, hop = null;
@@ -74,7 +74,8 @@
           const { items, boxes } = hop?.to === i ? hop.before : slot; // as it was, until the hop lands
           items.forEach((p, k) => put(x, art(p), left(i), floor - 4 - h - k * high, w, h));
           boxes.forEach((b, k) => put(x, pack(b), ...boxAt(i, k), w, BOX));
-        } else if (slot.type === 'van') {
+        } else if (slot.type === 'van' && slot.only >= 0) {
+          if (slot.line) put(x, art(slot.line[0].parcel), goal(i) + 58, 14, 32, 29); // what it wants
           put(x, picture('v' + PT.KINDS[slot.only], () => A.vehicle(PT.KINDS[slot.only])), goal(i), 12, 52, 26);
           for (let k = 0; k < slot.cap; k++) { x.fillStyle = C[slot.items[k] === undefined ? 'm' : 'l']; x.fillRect(goal(i) + 8 + k * 13, 42, 10, 6); }
         } else if (slot.type === 'route') s.route.slice(s.at, s.at + Math.floor((W - 16) / 54)).forEach((p, k) => put(x, house(p, !k), 10 + k * 54, 4));

@@ -2,7 +2,7 @@
    State is small integers in short arrays (money moves in steps of 0.5), so it can become fixed-size C arrays on a Daisy.
 
    A parcel is one integer: kind in bits 0 to 2, label in bits 3 and up.
-   A slot is a rack, a van (any vehicle, takes one kind), the route (takes the next stop only) or the stock.
+   A slot is a rack, a van (any vehicle, takes one kind), a dock (a van with a line of loads: the vehicle in front takes only its own load, then the next one comes), the route (takes the next stop only) or the stock.
    A full rack is packed: its parcels become one box that keeps the rack closed. Two boxes fit on one rack, so moving a box
    onto another one frees a rack. */
 (function (root) {
@@ -20,7 +20,11 @@
   function create(level, carry) {
     const slot = (type, cap, only, items) => ({ type, cap, only, items, boxes: [], left: false }); // left: a load was packed here, only for old pushes
     const slots = level.racks.map(r => slot('rack', level.height, -1, parse(PT.KINDS, r)));
-    for (const v of level.vans || []) slots.push(slot('van', v.cap, PT.KINDS.indexOf(v.kind), []));
+    for (const v of level.vans || []) {
+      if (!v.line) { slots.push(slot('van', v.cap, PT.KINDS.indexOf(v.kind), [])); continue; }
+      const line = parse(PT.KINDS, v.line).map(p => ({ parcel: p, cap: level.caps[PT.KINDS[kindOf(p)]] }));
+      slots.push({ ...slot('van', line[0].cap, kindOf(line[0].parcel), []), line });
+    }
     if (level.route) slots.push(slot('route', 1, -1, []));
     slots.push(slot('stock', 99, -1, []));
     return {
@@ -31,7 +35,7 @@
       money: carry ? carry.money : COST.startMoney, delay: carry ? carry.delay : COST.startDelay,
     };
   }
-  const clone = s => ({ ...s, slots: s.slots.map(x => ({ ...x, items: x.items.slice(), boxes: x.boxes.slice() })), done: s.done.slice() });
+  const clone = s => ({ ...s, slots: s.slots.map(x => ({ ...x, items: x.items.slice(), boxes: x.boxes.slice(), ...(x.line && { line: x.line.slice() }) })), done: s.done.slice() });
   const top = x => x.items[x.items.length - 1];
   const stockOf = s => s.slots.length - 1;
   const same = (s, a, b) => s.match === 'kind' ? kindOf(a) === kindOf(b) : labelOf(a) === labelOf(b);
@@ -49,6 +53,7 @@
     if (x.boxes.length && !old) return 'packed';
     if (x.type === 'route') return p === s.route[s.at] ? '' : 'route';
     if (isFull(s, to)) return 'full';
+    if (x.line) return p === x.line[0]?.parcel ? '' : 'dock';
     if (x.type === 'van') return kindOf(p) === x.only ? '' : 'van';
     return !x.items.length || same(s, top(x), p) ? '' : s.match;
   }
@@ -65,6 +70,11 @@
     if (clean && x.type !== 'route') s.money += pay(s);
     if (x.type === 'rack') { x.left = true; x.boxes = [load]; }
     x.items = [];
+    if (x.line) { // the next vehicle, or none: only is then -1
+      x.line.shift();
+      x.only = x.line.length ? kindOf(x.line[0].parcel) : -1;
+      x.cap = x.line[0]?.cap ?? x.cap;
+    }
   }
   function settle(s, i) {
     const x = s.slots[i];

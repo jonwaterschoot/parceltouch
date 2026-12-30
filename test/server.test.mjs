@@ -140,17 +140,17 @@ for (const bad of [null, 7, {}, { ...pr, seed: 16 }, { ...pr, hits: pr.hits.slic
   r = await ask('/hunt', { ...ann, prs: [bad] }); assert(r.status === 200 && r.bad === 1 && r.nerd.week[0].prs === 4, JSON.stringify(bad).slice(0, 60));
 }
 assert.equal((await ask('/hunt', { ...ann, prs: Array(11).fill(pr) })).status, 400); assert.equal((await ask('/hunt', { ...bob, name: 'ann', prs: [pr] })).error, 'taken');
-// Donations: as many as the profit in checked orders pays for. Ann has 23 cones, so five of 4.
+// Donations: as many as the profit in checked orders pays for. Ann has 25 cones, so six of 4.
 assert.equal(PT.HIRE, 4, 'the server has the price of a developer');
 r = await ask('/hunt', { ...ann, gifts: [1, 2, 3] }); assert.deepEqual([r.gifts, r.patron.week], [3, [{ name: 'Ann', gifts: 3, cones: 12 }]]);
-r = await ask('/hunt', { ...ann, gifts: [3, 4, 5, 6, 7] }); assert.deepEqual([r.gifts, r.patron.all[0].cones], [3, 20], 'no more than the profit');
+r = await ask('/hunt', { ...ann, gifts: [3, 4, 5, 6, 7] }); assert.deepEqual([r.gifts, r.patron.all[0].cones], [4, 24], 'no more than the profit');
 r = await ask('/hunt', { key: 'c'.repeat(36), name: 'Cy', gifts: [1] }); assert.equal(r.gifts, 0); assert.equal(sql.prepare("SELECT count(*) n FROM players WHERE name = 'Cy'").get().n, 0);
 assert.equal((await ask('/hunt', { ...ann, gifts: ['x'] })).status, 400);
 sql.exec("UPDATE players SET hidden = 1 WHERE name = 'Bobby'");
 // The other titles have their own minute.
 posts.length = 0; globalThis.fetch = async (url, init) => { posts.push(JSON.parse(init.body.get('payload_json')).content); return { ok: true }; };
 for (const minute of [4, 5, 6, 7, 8]) await worker.scheduled({ scheduledTime: env.NOW + WEEK + minute * 6e4 }, env);
-assert.deepEqual(posts.map(t => t.split('. ')[0]), ['**Ann** is Nerd of the week: 26 points for 4 PRs', '**Ann** is Patron of the week: 20 cones to open source']);
+assert.deepEqual(posts.map(t => t.split('. ')[0]), ['**Ann** is Nerd of the week: 26 points for 4 PRs', '**Ann** is Patron of the week: 24 cones to open source']);
 assert.equal((await ask('/test', { webhook: env.DISCORD_WEBHOOK, title: 'nerd' })).status, 200); assert.equal((await ask('/test', { webhook: env.DISCORD_WEBHOOK, title: 'king' })).status, 400);
 globalThis.fetch = real;
 r = await ask('/forget', { key: ann.key }); assert(PT.TITLES.every(t => !r[t.id].all.length && !r[t.id].last));

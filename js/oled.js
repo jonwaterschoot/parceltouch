@@ -41,7 +41,7 @@
       if (studio) return; // the racks wait as they are
       group('held', [[HELD, g.held < 0 ? NONE : Math.min(g.held, NONE)]]);
       s.slots.slice(0, last).forEach((x, i) => {
-        const wants = x.type === 'van' ? x.only | ANY : x.type === 'route' ? s.route[s.at] ?? NONE : NONE;
+        const wants = x.line ? x.line[0]?.parcel ?? NONE : x.type === 'van' ? x.only | ANY : x.type === 'route' ? s.route[s.at] ?? NONE : NONE;
         group(i, [[SLOT, i], [TYPE, TYPES[x.type] + (x.boxes.length ? PACKED : 0)], [WANTS, wants], ...(x.boxes.length ? x.boxes.map(b => b.kind | b.label << 3) : x.items).map(p => [PARCEL, p])]);
       });
     }
