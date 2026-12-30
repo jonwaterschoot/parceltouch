@@ -33,6 +33,9 @@
       { get name() { return title(layer); }, at: () => g.knobs[layer], turn(v) { moved = true; if (tapped) stay(); game.send('knob', layer, v); } },
       { name: 'Tempo', at: tempoPot, turn: v => game.send('tempo', tempoAt(v)), text: () => `${g.tempo} beats per minute` },
     ];
+    // In endless autoplay S31 to S34 are those of the owl's desk, js/desk.js. While the creatures work, the pads play its notes.
+    const DIALS = ['filter', 'length', 'drift', 'dirt'], desk = () => PT.loop?.play;
+    const deskPots = [pots[0], ...DIALS.map(id => ({ name: id === 'dirt' ? 'Grit' : title(id), at: () => desk()?.value(id) ?? 0.5, turn: v => desk()?.set(id, v) })), ...pots.slice(5)];
     const stay = () => { clearTimeout(timer); timer = setTimeout(() => { tapped = false; layer = 'volume'; draw(); }, STAY); };
     // Held, the pad works for as long as it is down. A tap keeps it on for a while.
     function mod(to, on) {
@@ -51,7 +54,7 @@
     const duckPots = [...pots.slice(0, 6), ...ducks.pots], meet = PT.createMeet(), { felt } = meet; // the faders aim while ducks fly
     let throwing = false;
     let fader = null, visiting = false; // where the left fader of a real one was
-    const now = () => g.friend ? friendPots : ducks.on ? duckPots : pots;
+    const now = () => g.friend ? friendPots : ducks.on ? duckPots : PT.music ? deskPots : pots;
     const value = i => now()[i].at ? now()[i].at() : state.pots[i];
     function turn(i, v) {
       v = Math.max(0, Math.min(1, v));
@@ -84,6 +87,15 @@
           return panel.show();
         }
         panel.rename(now());
+        if (PT.music) {
+          const notes = desk()?.plays();
+          state.pads = hit.map((on, pad) => on ? 'hit' : pad === 1 ? 'off' : pad === HINT ? over ? 'off' : 'idle' : pad === NEXT ? over ? 'hint' : 'off' : notes ? pad === UNDO ? 'off' : 'idle' : pad === UNDO ? 'idle' : look(SLOT_PADS.indexOf(pad)));
+          B.draw(canvas, { ...state, pots: state.pots.map((_, i) => value(i)) });
+          SLOT_PADS.forEach((pad, i) => { panel.labels[pad].textContent = i + 1; });
+          for (const [pad, text] of [[SWAP, notes ? 'Synth' : 8], [UNDO, notes ? '' : 'Undo'], [HINT, over ? '' : g.auto ? 'Take over' : 'Autoplay'], [NEXT, over ? 'Next' : '']]) panel.labels[pad].textContent = text;
+          $('modes').textContent = `${notes ? 'Pads are notes, P00 is the other instrument' : MODE_NAMES[state.switches[0]]}. ${soundFrom()}.`;
+          return panel.show();
+        }
         const toss = ducks.on, aiming = ducks.playing();
         const use = toss ? { [UNDO]: false, [HINT]: false, [NEXT]: true } : room ? { [SWAP]: true, [BAND]: true, [HINT]: false, [NEXT]: true } : { [UNDO]: !over && (g.acts.length > 0 || g.held >= 0), [HINT]: !over, [NEXT]: over || game.sendable() >= 0 };
         state.pads = hit.map((on, pad) => on ? 'hit' : pad in use ? use[pad] ? 'idle' : 'off' : room ? SLOT_PADS.includes(pad) ? 'idle' : 'off' : toss ? THROW.includes(pad) && aiming ? ducks.ready() ? 'hint' : 'idle' : 'off' : look(SLOT_PADS.indexOf(pad)));
@@ -114,12 +126,13 @@
     }
 
     const device = {
+      draw,
       pad(n, on) {
         if (hit[n] === on) return;
         hit[n] = on;
         draw();
         const note = SLOT_PADS.indexOf(n);
-        if (!on && note >= 0 && note < 7) game.send('keyUp', note);
+        if (!on && note >= 0 && note < 7) { if (PT.music) desk()?.pad(note, false); else game.send('keyUp', note); } // keyUp would take over from the creatures
         if (g.friend && (n === INPUT || n === EXCITER)) return mod(n === INPUT ? 'input' : 'exciter', on);
         if (on && $('intro').open) return $('intro').close(); // any pad starts the game
         if (!on || $('menu').open) return;
@@ -131,6 +144,9 @@
           return;
         }
         if (ducks.playing() && THROW.includes(n)) return ducks.fire();
+        if (PT.music && n === HINT) return game.send('auto');
+        if (desk()?.plays() && n !== NEXT) { if (n === SWAP) desk().swap(); else if (note >= 0) desk().pad(note, true); return; }
+        if (PT.music && n === NEXT && !over) return;
         if (n === UNDO) return game.send('undo');
         if (n === HINT) return game.send('hint');
         if (n === NEXT) return game.send(over ? 'next' : 'send'); // send does nothing without a mixed load
@@ -140,6 +156,7 @@
       // Of a real one. Its left fader sets three levels in the friend's studio, so it is not where the level is.
       // The level then moves along with it, and the two meet at the ends.
       pot(i, v) {
+        if (now() === deskPots && i > 0 && i < 5) { desk()?.turn(DIALS[i - 1], v); return tell(`${now()[i].name}: ${said(i)}`); }
         const was = fader, level = value(i);
         if (i === 6) fader = v;
         if (g.friend && i === 6 && was !== null && v !== was) v = v > was ? level + (1 - level) * (v - was) / (1 - was) : level * v / was;
@@ -170,6 +187,7 @@
         sound.device(null);
         oled.connect(null);
         meet.clear();
+        desk()?.plug();
         if (!on) felt.length = 0;
         const lost = state.on && !on;
         state.on = on;

@@ -314,7 +314,7 @@
   const PAUSE = 2, HIRE = 10, NEXT = 11;
   const state = { pads: new Array(12).fill('off'), pots: [0.5, 0.5, 0.5, 0, 0, 0, 0, 0.5], switches: [0, 2], on: false }, hit = new Array(12).fill(false);
   // The effects of the standalone mode, on every sound.
-  const effect = name => ({ name: name[0].toUpperCase() + name.slice(1), turn(v) { if (name === 'echo') return effects(); if (desk && name in { length: 1, drift: 1 }) return desk.set(name, v); music.state.knobs[name] = v; play('knob', { name }); } }); // the echo also follows the force of a throw
+  const effect = name => ({ name: name[0].toUpperCase() + name.slice(1), turn(v) { if (name === 'echo') return effects(); music.state.knobs[name] = v; play('knob', { name }); } }); // the echo also follows the force of a throw
   const pots = [
     ...['echo', 'tone', 'length', 'drift', 'grit'].map(effect),
     { name: 'Scale', turn(v) { const s = owned[Math.min(owned.length - 1, Math.floor(v * owned.length))]; if (s.id !== scale) { scale = s.id; play('scale'); } }, text: () => PT.SCALES[music.scale()].name },
@@ -328,6 +328,8 @@
     [{ name: 'Aim', turn: v => yard.set(v * 127, yard.force), text: () => yard.angle() }, { name: 'Force', turn: v => yard.set(yard.aim, v * 127), text: () => `${Math.round(yard.force / 1.27)}` }],
   ];
   pots.push(...FADERS[0]);
+  // In endless autoplay S31 to S34 are the knobs of the owl's desk.
+  if (loop) pots.splice(1, 4, ...[['filter', 'Filter'], ['length', 'Length'], ['drift', 'Drift'], ['dirt', 'Grit']].map(([id, name]) => ({ id, name, turn(v) { desk.set(id, v); } })));
   // The aim changes all sounds, see js/yard.js. Without a duck in hand everything sounds as usual.
   function effects() {
     const base = state.pots[0], to = ducks && g.phase === 'hunt' && !brief ? yard.effects(base) : { filter: desk?.value('filter') ?? 0.5, echo: base, dirt: desk?.value('dirt') ?? 0 };
@@ -357,18 +359,23 @@
   }
   const fire = real => { if (ducks && yard.ready() && !brief) hunt.send('throw', yard.aim, yard.force, real); };
   const said = i => pots[i].text ? pots[i].text() : Math.round(state.pots[i] * 100);
+  let queued = 0;
+  function turned() { queued ||= requestAnimationFrame(() => { queued = 0; draw(); }); }
   function draw() {
     hand();
+    if (desk) for (let i = 1; i < 5; i++) state.pots[i] = desk.value(pots[i].id);
     if (!$('board').offsetWidth) return;
     const on = g.phase === 'hunt' && !g.paused && !brief;
     panel.labels.forEach((el, n) => { const i = PADS().indexOf(n); el.textContent = { [PAUSE]: 'Pause', [HIRE]: g.phase === 'issue' && !trial && !PT.music ? 'Hire' : '', [NEXT]: 'Next' }[n] || (i < 0 ? '' : n); });
     if (ducks) for (const n of [8, 9]) panel.labels[n].textContent = g.phase === 'hunt' ? 'Throw' : '';
+    if (loop) { for (let n = 3; n < 10; n++) panel.labels[n].textContent = n - 2; panel.labels[0].textContent = 'Synth'; }
     state.pads = hit.map((down, n) => {
       if (down) return 'hit';
       if (g.phase === 'ready' && lit[n]) return 'hit';
       if (n === NEXT) return on || late ? 'off' : 'hint';
       if (n === PAUSE) return g.phase === 'hunt' ? 'idle' : 'off';
       if (n === HIRE && g.phase === 'issue' && !trial && !PT.music) return 'idle';
+      if (loop) return n === 1 || n === HIRE ? 'off' : 'idle';
       const i = PADS().indexOf(n);
       if (ducks) return i < 0 || !on ? 'off' : yard.ready() ? 'hint' : 'idle';
       return i < 0 || !on ? 'off' : g.out.some(c => c.place === i) ? 'held' : 'idle';
@@ -382,10 +389,13 @@
       if (hit[n] === down) return;
       hit[n] = down;
       draw();
+      if (loop && n > 2 && n < 10) return desk.pad(n - 3, down);
       if (!down) return;
+      if (loop && n === 0) return desk.swap();
       if (n === NEXT) next(); else if (n === HIRE) hire(); else if (n === PAUSE) hunt.send('pause'); else if (ducks) { if (n === 8 || n === 9) fire(real); } else if (PADS().includes(n)) hunt.send('hit', PADS().indexOf(n), real);
     },
     pot(i, v, real) {
+      if (real && desk && i > 0 && i < 5) { desk.turn(pots[i].id, v); $('dial').textContent = `${pots[i].name}: ${Math.round(desk.value(pots[i].id) * 100)}`; return; }
       if (real && i > 5) { if (!meet.takes(i, v, state.pots[i])) { $('dial').textContent = `${pots[i].name}${pots[i].what || ''} stays at ${said(i)} until the fader gets there`; return; } }
       state.pots[i] = Math.max(0, Math.min(1, v));
       pots[i].turn(state.pots[i]);
@@ -402,7 +412,7 @@
       oled.connect(send, version);
       if (version < 4) setTimeout(() => { document.querySelector('.midi').textContent = 'Connected. For the filter and grit of the duck throw, install the new firmware or turn the right switch to the computer.'; });
     },
-    connected(on) { state.on = on; meet.clear(); if (!on) felt.length = 0; document.body.classList.toggle('board', on); hit.fill(false); sound.device(null); oled.connect(null); draw(); },
+    connected(on) { state.on = on; meet.clear(); desk?.plug(); if (!on) felt.length = 0; document.body.classList.toggle('board', on); hit.fill(false); sound.device(null); oled.connect(null); draw(); },
   };
   const panel = PT.createPanel($('controls'), $('board'), { pots, value: i => state.pots[i], said, pot: device.pot, pad: (n, down) => device.pad(n, down), switches: ['Left switch: not used here', 'Right switch: where the sound comes from'], flip: i => device.turnSwitch(i, (state.switches[i] + 1) % 3) });
   new ResizeObserver(draw).observe($('board'));
@@ -410,7 +420,7 @@
 
   // The owl plays along in endless autoplay, with the knobs and instruments of its desk in the parcel game.
   const desk = loop ? PT.createDesk($('owlDesk'), {
-    sound: sound.desk, untilBeat: sound.untilBeat, tempo: () => music.state.tempo, say: text => PT.art.write($('status'), text),
+    sound: sound.desk, untilBeat: sound.untilBeat, tempo: () => music.state.tempo, turned, say: text => PT.art.write($('status'), text),
     share: () => g.phase === 'hunt' ? g.caught / g.need[g.commit] : +(g.phase !== 'issue'),
     calm: () => g.phase !== 'hunt',
     away: () => ducks && g.phase === 'hunt', // it throws them

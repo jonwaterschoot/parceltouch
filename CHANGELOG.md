@@ -12,6 +12,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the loading dock: two docks, each with a line of vehicles. The one in front shows the load it wants, and the ones behind it show what comes next. There are 20 parcels instead of 15. An order in progress keeps the dock it had.
 - Added **Endless autoplay** to the parcel game and the bug hunt: it plays on by itself, as music, also behind another tab. The creatures sort an order, and the cones they earn hire a developer for three or four rounds of the bug hunt. Then they sort again. It has its own cones, and your own game waits as you left it. **Autoplay** for one stage and hiring a developer stay as they were.
 - Added the owl's desk to **Endless autoplay**, in both games: the owl turns filter, length, drift and grit, and plays instruments of the studio. Drag a knob or tap the notes to play along. The owl leaves only that to you, and takes it back after four bars.
+- Added the Simple Touch to the owl's desk: P03 to P09 are its notes, P00 the other instrument, and S31 to S34 filter, length, drift and grit. P10 takes over the sorting. The OLED still names S31 to S34 as before.
 - Fixed the tempo slider of the parcel game after a reload: it stood at 100 when the tempo was higher.
 - Fixed the playground saying that autoplay pays half: there are no cones to earn there.
 - Changed the end of the ducks between two stages: a card says that all bugs are caught, with a large button to the next stage.

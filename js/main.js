@@ -38,7 +38,7 @@
   addEventListener('pageshow', e => { if (e.persisted) hired(); });
   // index.html#friend skips the game.
   if (!trial) { if (location.hash === '#friend') game.send('room', 1); else if (!seen) intro.open(); }
-  const loop = PT.music ? PT.createLoop(game, sound, midi, view.say) : null;
+  const loop = PT.music ? PT.createLoop(game, sound, midi, view.say, device.draw) : null;
   const autoplay = PT.createAutoplay(game, sound.untilBeat, loop?.open);
   if (loop) { autoplay.start(); PT.stayAwake(sound, view.say); }
   PT.game = game; // for trying commands from the browser console
