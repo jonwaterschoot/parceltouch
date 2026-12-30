@@ -112,6 +112,7 @@
     let parts = ['', '']; // what was sent last: sending it again would let go of held notes
     const state = new Map(); // the last message of everything that lasts, for an engine that joins later
     let resting = false;
+    const extra = {}; // the knobs of the owl's desk in the parcel game, js/desk.js
     const away = () => resting || (document.hidden && !PT.music); // endless autoplay goes on behind other tabs
     const stepTime = () => 15 / game.state.tempo; // seconds. 4 steps make a beat, 16 a bar.
 
@@ -141,12 +142,13 @@
         to([CONTROL, PARTS, want[i]]); // sets the knobs of the friend's studio back
         parts[i] = want[i];
         if (guest) Object.keys(game.state.knobs).forEach(name => turn(name, to));
+        else for (const name in extra) turn(name, to, extra[name]);
       });
     }
-    // One knob of the friend's studio.
-    function turn(name, to) {
+    // One knob of the friend's studio, or of the owl's desk.
+    function turn(name, to, v = game.state.knobs[name]) {
       if (to === there && !keys) return;
-      const v = game.state.knobs[name], a = { echo: ECHO, tone: BRIGHT, length: LONG, drift: DRIFT, grit: GRIT, volume: VOLUME, input: LINE_IN, exciter: EXCITE, filter: FILTER, dirt: DIRT }[name];
+      const a = { echo: ECHO, tone: BRIGHT, length: LONG, drift: DRIFT, grit: GRIT, volume: VOLUME, input: LINE_IN, exciter: EXCITE, filter: FILTER, dirt: DIRT }[name];
       to([CONTROL, a, ['echo', 'tone', 'length', 'filter'].includes(name) ? knob(v) : Math.round(v * 127)]);
       if (name === 'volume' && to === here) loud?.gain.setTargetAtTime(v * (1.5 - 0.5 * v), ac.currentTime, 0.01); // as in firmware/sound.cpp
     }
@@ -240,15 +242,18 @@
       playing = kinds.join();
     }
 
+    // A key of an instrument goes down or up. length: 0 to 127.
+    function note({ kind, key, on, octave, length }) {
+      const at = kind * 8 + key, to = m => { here(m); if (keys) there?.(m); };
+      if (on) to([KEY, at, octave]);
+      to([HOLD, at, +on]);
+      if (on) to([LENGTH, at, length]);
+    }
+    const riff = (kind, notes) => once(RIFF, kind * 16 + notes);
+
     game.on(e => {
       wake();
-      if (e.type === 'keyDown' || e.type === 'keyUp') {
-        const key = e.kind * 8 + e.key, on = e.type === 'keyDown', to = m => { here(m); if (keys) there?.(m); };
-        if (on) to([KEY, key, e.octave]);
-        to([HOLD, key, +on]);
-        if (on) to([LENGTH, key, e.length]);
-        return;
-      }
+      if (e.type === 'keyDown' || e.type === 'keyUp') return note({ ...e, on: e.type === 'keyDown' });
       if (e.type === 'knob') { turn(e.name, here); if (there) turn(e.name, there); return; }
       visit();
       route();
@@ -267,7 +272,7 @@
       // An instrument that stays plays its phrase. 127 is none.
       if (e.type === 'unwrap') once(UNWRAP, e.stays ? e.kind : 127);
       if (e.type === 'jam' && !game.state.arp.set.includes(true)) once(JAM, e.kind); // a running arp only changes instrument
-      if (e.type === 'riff') once(RIFF, e.kind * 16 + e.notes);
+      if (e.type === 'riff') riff(e.kind, e.notes);
       if (e.type === 'home') cue(e.on ? 'visit' : 'leave');
       if (e.type === 'listen') s.slots[e.slot].items.slice().reverse().forEach((p, i) => { if (i < 10) once(LISTEN, parcel(p) + 12 * i); });
       sync();
@@ -301,6 +306,15 @@
         set(CONTROL, FILTER, knob(to ? to.filter : 0.5));
         set(CONTROL, DIRT, to ? Math.round(to.dirt * 127) : 0);
         set(CONTROL, ECHO, knob(to ? to.echo : echo));
+      },
+      // For the owl's desk, js/desk.js. v: 0 to 1.
+      desk: {
+        knob(name, v) {
+          (guest ? game.state.knobs : extra)[name] = v;
+          for (const to of [here, there]) if (to) turn(name, to, v);
+        },
+        key(e) { wake(); note(e); },
+        riff,
       },
       // One short sound by its name. kind: the voice for pick and move.
       play(name, kind) { if (name === 'pick' || name === 'move') once(name === 'pick' ? PICK : PLACE, kind * 3); else cue(name); },

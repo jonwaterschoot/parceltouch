@@ -236,6 +236,7 @@ Plays on by itself, as music. Press **Endless autoplay** in the parcel game or t
 
 - **Sorting first:** the creatures go from stage to stage at half pay. They skip the ducks and the studio. Tap a rack to take over, and **Autoplay** to let them go on.
 - **Then bugs:** after an order, the cones they earned hire a developer, for 4 cones a round. That is three rounds, sometimes four. With too few left, they sort a new order.
+- **The owl's desk:** every two bars the owl makes one gesture and puts it back. It opens or closes the filter, makes notes longer, adds drift or grit, or plays a phrase. The further the work, the further it turns. Drag a knob, or tap an instrument and its seven notes, and the owl leaves only that to you. After four bars of rest it takes it back. While the creatures work, keys `1` to `7` are the notes, and the arrow keys are filter and grit.
 - **Cones:** the loop starts with 15 and has its own cones. The first 15 stay with the depot, so it never goes bankrupt by itself. Nothing is saved, and nothing goes to the leaderboard.
 - **Your own game:** waits as it was. **Back to your game** or **Back to your bug hunt** returns to it.
 - **Sound:** goes on when you open another tab. The screen stays on where the browser allows it. Locking a phone can stop the sound.
@@ -378,6 +379,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/intro.js` | The intro. Its text is in `index.html`, its picture in `js/art.js` |
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/music.js` | Endless autoplay: from sorting to the bug hunt and back, and keeping the screen on |
+| `js/desk.js`, `desk.css` | The owl's desk in endless autoplay |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
 
 `rules.js`, `solver.js`, `deal.js`, `levels.js`, `scales.js`, `collection.js`, `progress.js`, `band.js`, `bugs.js`, `throw.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Cones are the exception: they move in steps of 0.5, so count half cones there.

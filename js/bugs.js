@@ -204,5 +204,5 @@
     h.send('settle');
     return g.phase === 'ready' && { broken: g.broken, firsts: g.firsts };
   };
-  Object.assign(PT, { FILES, BUGS, ALONE, creature, alike });
+  Object.assign(PT, { FILES, LOOK, BUGS, ALONE, creature, alike });
 })(globalThis);

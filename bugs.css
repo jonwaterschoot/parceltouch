@@ -64,6 +64,7 @@
 .sums{list-style:none;margin:0;padding:0;font-size:15px}.sums li{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.sums b{font-weight:500}
 .sums li:nth-child(2){padding-bottom:8px;border-bottom:2px solid var(--m);margin-bottom:6px}.sums .bad{color:var(--p)}.sums .total{margin-top:6px;padding-top:8px;border-top:2px solid var(--m);font-size:19px}.sums .total b{color:var(--g);font-weight:700}
 #floor #fly{position:absolute;inset:0;width:auto;max-width:none;overflow:hidden;z-index:3;pointer-events:none}
+#floor>#crew{width:auto;max-width:none;overflow:hidden}#crew i{width:clamp(30px,8cqw,42px)}#crew .box{width:clamp(28px,7cqw,40px);z-index:1}#crew .box svg{animation:none}
 #fly code{position:absolute;left:0;font:500 14px "DM Mono",monospace;white-space:pre;background:var(--d);padding:0 6px;animation:fly 5s linear infinite}
 @keyframes fly{from{transform:translateX(-110%)}to{transform:translateX(100cqw)}}
 .hunt :is(.go,.hire,#next) kbd{display:none}.board :is(.go,.hire,#next) kbd{display:inline}

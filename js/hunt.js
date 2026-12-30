@@ -314,7 +314,7 @@
   const PAUSE = 2, HIRE = 10, NEXT = 11;
   const state = { pads: new Array(12).fill('off'), pots: [0.5, 0.5, 0.5, 0, 0, 0, 0, 0.5], switches: [0, 2], on: false }, hit = new Array(12).fill(false);
   // The effects of the standalone mode, on every sound.
-  const effect = name => ({ name: name[0].toUpperCase() + name.slice(1), turn(v) { if (name === 'echo') return effects(); music.state.knobs[name] = v; play('knob', { name }); } }); // the echo also follows the force of a throw
+  const effect = name => ({ name: name[0].toUpperCase() + name.slice(1), turn(v) { if (name === 'echo') return effects(); if (desk && name in { length: 1, drift: 1 }) return desk.set(name, v); music.state.knobs[name] = v; play('knob', { name }); } }); // the echo also follows the force of a throw
   const pots = [
     ...['echo', 'tone', 'length', 'drift', 'grit'].map(effect),
     { name: 'Scale', turn(v) { const s = owned[Math.min(owned.length - 1, Math.floor(v * owned.length))]; if (s.id !== scale) { scale = s.id; play('scale'); } }, text: () => PT.SCALES[music.scale()].name },
@@ -330,7 +330,7 @@
   pots.push(...FADERS[0]);
   // The aim changes all sounds, see js/yard.js. Without a duck in hand everything sounds as usual.
   function effects() {
-    const base = state.pots[0], to = ducks && g.phase === 'hunt' && !brief ? yard.effects(base) : { filter: 0.5, echo: base, dirt: 0 };
+    const base = state.pots[0], to = ducks && g.phase === 'hunt' && !brief ? yard.effects(base) : { filter: desk?.value('filter') ?? 0.5, echo: base, dirt: desk?.value('dirt') ?? 0 };
     for (const [name, v] of Object.entries(to)) if (music.state.knobs[name] !== v) { music.state.knobs[name] = v; play('knob', { name }); }
   }
   const meet = PT.createMeet(), { felt } = meet; // where the faders of a connected Simple Touch are
@@ -408,6 +408,55 @@
   new ResizeObserver(draw).observe($('board'));
   const midi = PT.createMidi({ ...device, pad: (n, down) => device.pad(n, down, true), pot: (i, v) => device.pot(i, v, true) }, text => { document.querySelector('.midi').textContent = /blocked/.test(text) && self !== top ? 'This preview has no access to MIDI. Open the game in Chrome itself to use a Simple Touch.' : text; });
 
+  // The owl plays along in endless autoplay, with the knobs and instruments of its desk in the parcel game.
+  const desk = loop ? PT.createDesk($('owlDesk'), {
+    sound: sound.desk, untilBeat: sound.untilBeat, tempo: () => music.state.tempo, say: text => PT.art.write($('status'), text),
+    share: () => g.phase === 'hunt' ? g.caught / g.need[g.commit] : +(g.phase !== 'issue'),
+    calm: () => g.phase !== 'hunt',
+    away: () => ducks && g.phase === 'hunt', // it throws them
+    aim: () => ducks && g.phase === 'hunt' ? music.state.knobs : null,
+    keys: () => true,
+  }, loop.desk) : null;
+
+  // A developer brings the two creatures of the parcel game. They take turns: one walks up to the bug, and a beat later it throws a parcel.
+  const crew = $('crew'), BESIDE = 1.1; // how far from the bug it stands, in bugs
+  let thrower = 0, came = 0;
+  crew.innerHTML = PT.art.crew.map(x => `<i hidden>${x}</i>`).join('');
+  const walkers = [...crew.children];
+  function walk(el, x, high = 24) {
+    const floor = crew.getBoundingClientRect(), from = el.hidden ? null : el.getBoundingClientRect();
+    el.hidden = false;
+    const y = floor.height - el.offsetHeight;
+    x = Math.max(0, Math.min(floor.width - el.offsetWidth, x - el.offsetWidth / 2));
+    el.style.translate = `${x}px ${y}px`;
+    if (still) return;
+    const dx = from ? from.left - floor.left - x : 0, dy = from ? 0 : 60;
+    el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: `translate(${dx / 2}px,${-high}px)`, offset: 0.55 }, { transform: 'none' }], { duration: 300, easing: 'steps(9)' });
+  }
+  const leave = () => { walkers.forEach(el => { el.hidden = true; }); crew.querySelectorAll('.box').forEach(el => el.remove()); };
+  const middle = el => { const a = el.getBoundingClientRect(), b = crew.getBoundingClientRect(); return [a.left + a.width / 2 - b.left, a.top + a.height / 2 - b.top, a.width]; };
+  function helpers(e) {
+    if (!g.hired || ducks || hunt.kind() === 'throw' || g.phase === 'issue' || g.phase === 'merged') return leave();
+    const width = crew.offsetWidth;
+    if (e.type === 'ready') return walkers.forEach((el, i) => walk(el, width * (0.35 + 0.3 * i), 40));
+    if (e.type === 'squash') { crew.querySelectorAll('.box').forEach(el => el.remove()); thrower = 1 - thrower; }
+    const bug = field.querySelector('.critter[data-bug]:not([data-old])');
+    if (!bug || g.paused) return;
+    const [x, y, w] = middle(bug);
+    if (e.type === 'show') {
+      came = g.beat;
+      walk(walkers[thrower], x + (x > width / 2 ? -BESIDE : BESIDE) * w);
+      if (walkers[1 - thrower].hidden) walk(walkers[1 - thrower], width / 2);
+    } else if (e.type === 'beat' && g.beat === came + PT.LOOK - 1 && !still && !document.hidden) { // it lands when js/bugs.js counts the hit
+      const box = Object.assign(document.createElement('i'), { className: 'box', innerHTML: PT.art.load(PT.KINDS[+bug.dataset.kind], 0) }), [a, b] = middle(walkers[thrower]);
+      const all = sound.untilBeat(), fly = Math.min(all, 520), up = Math.max(30, crew.offsetHeight * 0.18);
+      crew.append(box);
+      const half = box.offsetWidth / 2, at = u => `translate(${a + (x - a) * u - half}px,${b - 30 + (y - b + 30) * u - Math.sin(u * Math.PI) * up - half}px) rotate(${Math.round(u * 4) * 90}deg)`;
+      box.animate(Array.from({ length: 13 }, (_, i) => ({ transform: at(i / 12) })), { duration: fly, delay: all - fly, fill: 'both' });
+      walkers[thrower].animate([{ transform: 'none' }, { transform: 'translateY(-14px)', offset: 0.4 }, { transform: 'none' }], { duration: 260, delay: all - fly, easing: 'steps(6)' });
+    }
+  }
+
   // The clock of the hunt: one step on every beat of the loops.
   let timer = 0;
   function wait() {
@@ -484,6 +533,8 @@
     if (['merged', 'donated', 'issue'].includes(e.type)) { keep(); times(); }
   }
   hunt.on(react);
+  hunt.on(helpers); // after react(), which draws the creatures
+  if (desk) hunt.on(e => { if (e.type === 'issue') desk.next(); });
   const yard = PT.createYard($('yard'), {
     still, parts: c => Object.values(parts(c)).flat(),
     aim(a, f) { if (ducks) { state.pots[6] = a / 127; state.pots[7] = f / 127; effects(); draw(); } },
@@ -560,5 +611,6 @@
   types(false);
   card();
   show(loop ? `A developer starts in a moment, for ¤${PT.HIRE}. You can just listen.` : 'Read the issue, then start.');
+  if (desk) { $('owlDesk').hidden = false; desk.run(true); }
   if (PT.music) { soon = setTimeout(onward, READ * 60000 / music.state.tempo); PT.stayAwake(sound, show); }
 }
