@@ -1,0 +1,16 @@
+/* The owl's desk in endless autoplay, js/desk.js. In the parcel game and the bug hunt. */
+#owlDesk{container-type:inline-size;border-top:4px solid var(--l);background:var(--d)}
+.set{position:relative;max-width:640px;margin:auto}.set canvas{display:block;width:100%;image-rendering:pixelated}
+.dial,.seat{position:absolute;top:44%;height:56%;transform:translateX(-50%);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.dial{width:12%;cursor:ns-resize}.seat{width:17%;padding:0;border:0;background:none}
+.dial b{position:absolute;bottom:1%;left:50%;transform:translateX(-50%);font:500 clamp(13px,2.9cqw,17px)/1 "Pixelify Sans",monospace;font-variant-ligatures:none;pointer-events:none;text-shadow:1px 0 var(--m),-1px 0 var(--m)}
+@container(max-width:480px){.dial:nth-of-type(1) b{transform:translateX(-64%)}.dial:nth-of-type(2) b{transform:translateX(-42%)}}
+.dial.yours b{color:var(--o)}
+.strings{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:640px;margin:auto;padding:8px clamp(8px,2vw,12px)}
+.strings button{height:52px;padding:0;border:0;background:var(--o);color:var(--d);font:500 18px "DM Mono",monospace;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.strings .hit{background:var(--l)}.strings button:focus-visible{outline:0;background:var(--p)}
+/* Wide enough for the notes beside the desk. */
+@container(min-width:860px){.set,.strings{display:inline-block;vertical-align:top}.set{width:54%;max-width:none}.strings{display:inline-grid;width:46%;max-width:none;padding:12px}.strings button{height:calc(54cqw / 4 - 24px)}}
+.music .game{min-height:max(720px,100svh - var(--head))}
+.music #floor{min-height:260px}.music.hunt #floor{min-height:0}
+@media(max-height:760px){.strings button{height:44px}}
