@@ -65,6 +65,6 @@
     addEventListener('pageshow', e => { if (e.persisted && access?.onstatechange) { input = undefined; find(); } });
     // Reconnects without a question when it was allowed before.
     navigator.permissions?.query({ name: 'midi', ...permission }).then(p => { if (p.state === 'granted') connect(); }, () => {});
-    return { connect, close };
+    return { connect, close, get on() { return !!input; } };
   };
 })(globalThis);

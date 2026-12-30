@@ -117,7 +117,7 @@
       $('send').hidden = over || ship < 0;
       if (ship >= 0) $('send').textContent = `Send ${slotName(ship)} mixed, +${plural(R.sendDelay(s, ship), 'day')}`;
       $('next').hidden = !over && !g.home;
-      $('next').textContent = game.free ? g.won ? 'Play it again' : 'Start over' : g.home ? g.arrived ? 'Back to your studio' : `Back to stage ${g.level + 1}` : g.bankrupt ? 'Start over' : g.unwrapped ? 'Order again' : g.arrived ? 'Open the parcel' : g.level === game.levels.length - 1 ? 'Open the door' : g.ducks && !caught() ? 'Skip the ducks' : 'Next stage';
+      $('next').textContent = game.free ? !g.won ? 'Start over' : game.tour ? 'Next stage' : 'Play it again' : g.home ? g.arrived ? 'Back to your studio' : `Back to stage ${g.level + 1}` : g.bankrupt ? 'Start over' : g.unwrapped ? 'Order again' : g.arrived ? 'Open the parcel' : g.level === game.levels.length - 1 ? 'Open the door' : g.ducks && !caught() ? 'Skip the ducks' : 'Next stage';
       const end = g.arrived || g.bankrupt;
       $('yard').hidden = !g.ducks;
       $('racks').hidden = end || g.home || !!g.ducks;
@@ -250,7 +250,7 @@
       empty: e => `${slotName(e.slot)} ${g.state.slots[e.slot].boxes.length ? 'is packed already' : 'is empty'}. Pick one with parcels.`,
       wrong: e => 'Err0r: ' + why[e.reason](e),
       listen: e => `${slotName(e.slot)}, top to bottom.`,
-      packed: e => !e.clean ? 'Sent mixed. That takes a detour.' : level().route ? 'Delivered.' : level().vans ? `The ${A.vehicles[PT.KINDS[e.kind]].name} leaves, all ${A.labels[e.label].name}s.` : `Packed: all ${A.labels[e.label].name} ${A.kinds[PT.KINDS[e.kind]]}s. ${cones(R.pay(g.state))} earned.`,
+      packed: e => !e.clean ? 'Sent mixed. That takes a detour.' : level().route ? 'Delivered.' : level().vans ? `The ${A.vehicles[PT.KINDS[e.kind]].name} leaves, all ${A.labels[e.label].name}s.` : `Packed: all ${A.labels[e.label].name} ${A.kinds[PT.KINDS[e.kind]]}s.${game.free && !game.tour ? '' : ` ${cones(R.pay(g.state))} earned.`}`,
       push: () => `Timber! The parcels rolled onto the other racks. +${plural(C.push, 'day')}.`,
       nopush: e => `${slotName(e.slot)} has nothing to push over.`,
       throwOut: () => `Thrown out for ¤${C.throwOut}. A new one waits in Stock.`,
@@ -258,9 +258,10 @@
       send: () => '',
       scale: e => `Now playing in ${PT.SCALES[e.slot].name}.`,
       poor: e => `${PT.SCALES[e.slot].name} costs ¤${PT.SCALES[e.slot].price}. Clean loads earn cones.`,
-      auto: e => e.on ? 'The creatures take over. This stage now pays half.' : 'Your turn again.',
+      auto: e => e.on ? game.tour ? 'The creatures sort. You can just listen.' : game.free ? 'The creatures take over.' : 'The creatures take over. This stage now pays half.' : 'Your turn again.',
       tempo: () => '',
-      won: () => game.free ? 'Well sorted. The next one has other parcels.' : 'All sorted.',
+      hire: () => '',
+      won: () => game.tour ? g.level < game.levels.length - 1 ? 'All sorted. The next stage comes by itself.' : game.earned() < PT.HIRE ? 'All sorted. A new order comes by itself.' : 'All sorted. These cones pay for a developer in the bug hunt.' : game.free ? 'Well sorted. The next one has other parcels.' : 'All sorted.',
       ducks: () => `Bugs got into the boxes. Aim, and throw ducks.${g.ducks.state.wind ? ' It is windy.' : ''}`,
       duck: () => '',
       caught: () => 'All bugs caught. On to the next stage.',

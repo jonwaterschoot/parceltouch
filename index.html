@@ -44,6 +44,7 @@
     <button id="listen" data-cmd="listen" aria-pressed="false">Listen <kbd>L</kbd></button>
     <button id="restart" data-cmd="restart">Restart stage <kbd>R</kbd></button>
     <button id="auto" data-cmd="auto" aria-pressed="false">Autoplay <small>half pay</small><kbd>A</kbd></button>
+    <a class="endless" href="index.html?play=music" title="Plays by itself as music">Endless autoplay</a>
     <label id="pace"><span>Tempo <output id="bpm" for="tempo"></output></span><input type="range" id="tempo" step="4"></label>
   </div>
   <div id="rig" role="group" aria-label="Knobs" hidden>
@@ -126,6 +127,7 @@
 <p><b>Late:</b> every parcel starts 1 day late. A mixed load adds 1 day per odd parcel, and pushing a rack over adds 1 day. There is no clock.</p>
 <p><b>Cones <span class="sign"></span>:</b> the depot's game money. They only exist here, and there is nothing to buy. Throwing a parcel out costs 6 cones and a new one waits in Stock. A clean load earns 1. Below 0 the depot is bankrupt. Scales in the Menu cost cones too, and you keep them.</p>
 <p><b>Autoplay:</b> the creatures finish the stage in your tempo. From then on, clean loads in that stage earn half a cone. Tap a rack to take over.</p>
+<p><b>Endless autoplay:</b> the creatures go from stage to stage, on and on, as music. After an order, the cones they earned pay for a developer in the bug hunt, until too few are left. Then they sort again. It has its own cones, so your own order and cones wait as you left them.</p>
 <p><b>Ducks:</b> between two stages, bugs get into the boxes. Drag in the picture to aim, sideways for direction and up for force, then press Throw. The arrow keys and the space bar work too. Three bugs, and a miss is free. It costs and earns no cones, and you can skip it.</p>
 <p><b>Keys:</b> numbers 1 to 8 pick racks and vehicles. Arrow keys and Enter work too. Listen, then a rack, plays it top to bottom.</p>
 <p><b>Studio:</b> the red door leads to your instruments. Tap one, then play the seven pads or keys 1 to 7. Hold a note of the Audrey III or the Spotykach and it goes on. Band lets the others play along. The two buttons above the room, or F, switch between your studio and your friend's. <b>Play bug hunt</b> and the computer beside the rug open the bug hunt.</p>
@@ -163,6 +165,7 @@
 <script src="js/device.js"></script>
 <script src="js/oled.js"></script>
 <script src="js/midi.js"></script>
+<script src="js/music.js"></script>
 <script src="js/autoplay.js"></script>
 <script src="js/intro.js"></script>
 <script src="js/friend.js"></script>

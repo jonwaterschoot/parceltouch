@@ -108,6 +108,7 @@
 
     $('tempo').min = PT.TEMPO.min;
     $('tempo').max = PT.TEMPO.max;
+    $('tempo').value = game.state.tempo; // it was cut off at the old maximum
     $('tempo').addEventListener('input', e => game.send('tempo', +e.target.value));
 
     const keys = { z: 'undo', Backspace: 'undo', p: 'push', t: 'throwOut', s: 'send', k: 'stock', h: 'hint', a: 'auto', l: 'listen', r: 'restart', n: 'next', m: 'menu', d: 'home', b: 'band', f: 'friend', Escape: 'cancel' };

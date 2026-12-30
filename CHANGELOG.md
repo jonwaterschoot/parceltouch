@@ -4,6 +4,10 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+- Added **Endless autoplay** to the parcel game and the bug hunt: it plays on by itself, as music, also behind another tab. The creatures sort an order, and the cones they earn hire a developer for two or three rounds of the bug hunt. Then they sort again. It has its own cones, and your own game waits as you left it. **Autoplay** for one stage and hiring a developer stay as they were.
+- Fixed the tempo slider of the parcel game after a reload: it stood at 100 when the tempo was higher.
+- Fixed the playground saying that autoplay pays half: there are no cones to earn there.
+
 ### Bug hunt
 
 - Changed the end of a round: the card says whether your points are on the leaderboard, under which nickname, and with which total and place this week. Before, they were sent without a word. When sending fails it says so, and **Submit again** is there.
