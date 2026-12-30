@@ -14,11 +14,17 @@
   PT.pages = PLACES; // the studio gets its computer and link once bugs.html is in the list
   // ?play=3 in the address: level 3 of that page, from the playground. The pages keep nothing of it.
   PT.trial = +(/^[1-9]$/.exec(new URLSearchParams(location.search).get('play')) || 0);
+  // ?play=music: the page plays by itself, on and on, see js/music.js. It keeps nothing either.
+  PT.music = new URLSearchParams(location.search).get('play') === 'music';
   const header = document.querySelector('header'), swap = header.querySelector('.swap');
   if (PT.trial) {
     swap.dataset.page = 'playground.html';
     document.body.classList.add('trial');
     document.querySelector('.over h2').insertAdjacentHTML('afterend', '<a class="back" href="playground.html">Back to the playground</a>');
+  }
+  if (PT.music) {
+    document.body.classList.add('trial', 'music');
+    document.querySelector('.over h2').insertAdjacentHTML('afterend', `<a class="back" href="${swap.dataset.page}">Back to your ${swap.dataset.page === 'bugs.html' ? 'bug hunt' : 'game'}</a>`);
   }
   const links = text => PLACES.map(({ file, [text]: name, icon }) => `<a href="${file}" title="${name}" aria-label="${name}"${file === swap.dataset.page ? ' aria-current="page"' : ''}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${icon[0]}"/><path class="in" d="${icon[1]}"/></svg><span>${name}</span></a>`).join('');
   swap.innerHTML = links('name');

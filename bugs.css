@@ -56,7 +56,7 @@
 @keyframes rise{from{transform:translateY(100%)}}
 @keyframes stamp{from{transform:scale(2.4);opacity:0}}
 .midi{align-self:center;font-size:14px;color:var(--p)}.midi:empty{display:none}
-@container(max-width:980px){.hunt .tools{grid-template-columns:repeat(2,minmax(0,1fr))}.hunt :is(#pace,#level,#connect,#openRanks){grid-column:1/-1}.midi{grid-column:1/-1}}
+@container(max-width:980px){.hunt .tools{grid-template-columns:repeat(2,minmax(0,1fr))}.hunt :is(#pace,#level,#connect,#openRanks,.endless){grid-column:1/-1}.midi{grid-column:1/-1}}
 @media(max-width:720px){.hunt .say{height:76px}}
 .hunt #merged{border-color:var(--g)}
 #times{font-weight:500;color:var(--g)}

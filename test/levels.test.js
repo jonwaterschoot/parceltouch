@@ -383,3 +383,20 @@ console.log('ok  how far you are');
   assert(f.scale === 1 && f.state.money === R.COST.startMoney);
   console.log('ok  the playground opens every stage and keeps nothing');
 }
+
+// Endless autoplay goes from stage to stage and then to a new order. It has no ducks or studio, and always enough cones.
+{
+  const t = createGame(levels, 77, true, true), g = t.state, seen = [], deals = new Set();
+  for (let n = 0; n < 40; n++) {
+    seen.push(g.level); deals.add(g.deals[0]);
+    assert(g.state.money === R.COST.startMoney && g.state.delay === R.COST.startDelay && !g.won);
+    t.send('auto');
+    for (let i = 0; g.auto && i < 600; i++) t.send('autoStep');
+    assert(g.won && !g.bankrupt);
+    t.send('next');
+    assert(!g.ducks && !g.arrived);
+  }
+  assert.deepEqual(seen, Array.from({ length: 40 }, (_, n) => n % levels.length));
+  assert.equal(deals.size, 8, 'every order has other parcels');
+  console.log('ok  endless autoplay plays order after order');
+}

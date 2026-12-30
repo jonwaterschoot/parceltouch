@@ -21,6 +21,9 @@
    createGame(levels, seed, true) is for the playground: every stage is open and starts with the usual cones, next deals the same
    stage again, all scales are there, and there is no studio. Whoever makes it must not save it.
 
+   createGame(levels, seed, true, true) is for listening, js/music.js: the same, but next goes on to the following stage, and after
+   the last one to a new order. No ducks, no studio.
+
    createGame(levels, seed) takes a random whole number for them. Without it, all stages stay as written in levels.js.
 
    g.log has the actions that finished each stage of this order, for the leaderboard. See score.js.
@@ -34,7 +37,7 @@
   PT.KNOBS = { echo: 0.35, tone: 0.5, length: 0.5, drift: 0.25, grit: 0, volume: 0.8, input: 0, exciter: 0 };
   const BUGS = 3, FILES = [0, 1, 3, 4]; // bugs between two stages, and which file of the bug hunt tells what a bug looks like
   const ROOM = 0, PLAY = 1, ARP = 2;
-  PT.createGame = function (levels, seed = 0, free = false) {
+  PT.createGame = function (levels, seed = 0, free = false, tour = false) {
     const R = PT.rules, listeners = [], random = PT.random(seed);
     const g = { level: 0, state: null, held: -1, acts: [], starts: [], deals: [], log: [], won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, ducks: null, best: null, auto: false, tempo: PT.TEMPO.start,
       scale: 0, owned: PT.SCALES.map((_, i) => free || i === 0),
@@ -287,6 +290,12 @@
         begin(n); emit('level');
       },
       next() {
+        if (tour && g.won) {
+          const n = (g.level + 1) % levels.length;
+          if (!n) g.deals = [];
+          begin(n);
+          return emit('level', { travel: n > 0 });
+        }
         if (free) { if (!over()) return; if (g.won) g.deals[g.level] = undefined; begin(g.level); return emit('level'); }
         if (g.home) return commands.home();
         if (g.won && g.level < levels.length - 1 && !g.ducks && PT.throwView) return ducks();
@@ -323,7 +332,7 @@
     const WITH_DUCKS = ['throw', 'settle', 'next', 'level', 'tempo', 'scale', 'reset'], AWAY = ['home', 'friend', 'room'];
     begin(0);
     return {
-      state: g, levels, free, sendable, isOpen, earned, kept, others,
+      state: g, levels, free, tour, sendable, isOpen, earned, kept, others,
       scale: () => g.friend ? g.lent : g.scale, owns: i => g.friend || g.owned[i],
       on: fn => listeners.push(fn),
       send(command, slot, value) {

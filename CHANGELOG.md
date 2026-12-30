@@ -4,6 +4,10 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+- Added **Endless autoplay** to the parcel game and the bug hunt: it plays on by itself, as music, also behind another tab. It earns and costs no cones, and your own game waits as you left it. **Autoplay** for one stage and hiring a developer stay as they were.
+- Fixed the tempo slider of the parcel game after a reload: it stood at 100 when the tempo was higher.
+- Fixed the playground saying that autoplay pays half: there are no cones to earn there.
+
 ## 0.5.0 (2026-12-29)
 
 **Flash again** for the rubber ducks and the bug hunt. With older firmware the filter and grit of the ducks are missing when the sound comes from the Simple Touch, and the OLED names S31 to S34 after the creatures. Everything else works as before with older firmware.

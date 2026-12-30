@@ -111,6 +111,7 @@
     let guest = false; // in the friend's studio, where the knobs are those of the standalone mode
     let parts = ['', '']; // what was sent last: sending it again would let go of held notes
     const state = new Map(); // the last message of everything that lasts, for an engine that joins later
+    const away = () => document.hidden && !PT.music; // music plays on behind other tabs
     const stepTime = () => 15 / game.state.tempo; // seconds. 4 steps make a beat, 16 a bar.
 
     const here = bytes => node?.port.postMessage(bytes);
@@ -129,7 +130,7 @@
 
     // Without a connected Simple Touch everything sounds here.
     function route() {
-      const silent = muted || document.hidden;
+      const silent = muted || away();
       let p = PLACES[there ? place : HERE];
       // Firmware up to 0.3.0 cannot play the keys, so the studio then sounds here.
       if (there && !keys && game.state.mine >= 0) p = { here: PLACES[HERE].here, there: p.there & INPUT };
@@ -216,7 +217,7 @@
       tellAll(here);
       route();
     }
-    const wake = () => { if (ac && ac.state !== 'running' && !document.hidden) ac.resume(); };
+    const wake = () => { if (ac && ac.state !== 'running' && !away()) ac.resume(); };
 
     // The kind sets the voice, the label what it answers.
     const parcel = p => PT.rules.kindOf(p) * 3 + PT.rules.labelOf(p);
@@ -286,7 +287,7 @@
     sync();
     // Any first touch wakes the audio, before the tap itself is handled.
     for (const x of ['pointerdown', 'keydown']) addEventListener(x, wake, { capture: true });
-    document.addEventListener('visibilitychange', () => { route(); if (document.hidden) ac?.suspend(); else ac?.resume(); });
+    document.addEventListener('visibilitychange', () => { route(); if (away()) ac?.suspend(); else ac?.resume(); });
     return {
       untilBeat,
       // The knobs, all from 0 to 1. 0.5 is the sound as designed.
