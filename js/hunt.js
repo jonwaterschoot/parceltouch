@@ -2,7 +2,8 @@
    While the owl throws ducks, js/yard.js draws instead: ducks says whether it is on the page.
    All input goes through hunt.send().
    ?play= in the address plays one part of a round from the playground: see PARTS.
-   Nothing of that is kept. */
+   ?play=music plays rounds by itself in a frame of the parcel game, whose endless autoplay pays for them: loop, from js/music.js.
+   Nothing of either is kept. */
 {
   const KEY = 'parceltouch-bugs', PT = globalThis.PT, T = PT.TEMPO;
   const $ = id => document.getElementById(id);
@@ -11,7 +12,8 @@
   const count = n => Number.isInteger(n) && n > 0 ? n : 0;
   const fresh = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1;
   const PARTS = [[0], [2], [3], [1], [1, true]], trial = Math.min(PT.trial, PARTS.length); // the commit, and whether it is windy. trial: what is played from the playground, or 0
-  const hunt = trial ? PT.createHunt(fresh(), fresh() % PT.FILES.length + (PARTS[trial - 1][0] === 1 ? PT.FILES.length : 0), ...PARTS[trial - 1]) : PT.createHunt(count(saved.seed) || fresh(), count(saved.merged));
+  const loop = PT.music ? parent.PT.loop : null;
+  const hunt = trial ? PT.createHunt(fresh(), fresh() % PT.FILES.length + (PARTS[trial - 1][0] === 1 ? PT.FILES.length : 0), ...PARTS[trial - 1]) : loop ? PT.createHunt(fresh(), loop.merged) : PT.createHunt(count(saved.seed) || fresh(), count(saved.merged));
   const g = hunt.state;
   g.points = count(saved.points);
   PT.hunt = hunt; // for trying commands from the browser console
@@ -61,13 +63,13 @@
   // What the sound and the OLED need to know, in the shape of the game. Every commit adds a loop.
   const ears = [], rack = () => ({ type: 'rack', only: -1, items: [], boxes: [] }), stock = rack(); // the stock stays empty
   const music = {
-    state: { tempo: Math.max(T.min, Math.min(T.max, +saved.tempo || T.start)), mine: -1, band: false, won: false, level: 0, held: -1, friend: true, hunt: 'hunt', home: false, knobs: { ...PT.KNOBS, echo: 0.5, drift: 0, volume: 1, filter: 0.5, dirt: 0 }, // friend: its effects are on the knobs. hunt: its names are on the OLED
+    state: { tempo: Math.max(T.min, Math.min(T.max, loop?.tempo || +saved.tempo || T.start)), mine: -1, band: false, won: false, level: 0, held: -1, friend: true, hunt: 'hunt', home: false, knobs: { ...PT.KNOBS, echo: 0.5, drift: 0, volume: 1, filter: 0.5, dirt: 0 }, // friend: its effects are on the knobs. hunt: its names are on the OLED
       octave: 1, arp: { set: [], length: [], order: 0 },
       state: { done: [], slots: [stock], route: [], at: 0, money: 0, delay: 0 } },
     scale: () => Math.max(0, PT.SCALES.findIndex(s => s.id === scale)), others: () => [],
     on: fn => ears.push(fn),
   };
-  let scale = parcels.game?.scale;
+  let scale = loop?.scale || parcels.game?.scale;
   const owned = PT.SCALES.filter((s, i) => !i || parcels.game?.owned?.includes?.(s.id));
   const LOOPS = [0, 2, 1, 3]; // the order in which they join
   function play(type, data) {
@@ -197,7 +199,7 @@
       el.style.cssText = `top:${(i * 37) % 94}%;color:var(--${'lgpo'[i % 4]});animation-delay:${-(i * 1.7 % 5)}s;animation-duration:${4 + i % 3}s;animation-direction:${i % 2 ? 'reverse' : 'normal'}`;
       $('fly').append(el);
     }
-    late = setTimeout(() => { late = 0; card(); }, 1800);
+    if (!PT.music) late = setTimeout(() => { late = 0; card(); }, 1800);
   }
   // Other places: the goal comes back for a moment, and the beats wait for it. It goes away by itself, or with P11.
   let brief = 0;
@@ -227,6 +229,7 @@
   const row = (name, value, kind = '') => `<li class="${kind}"><span>${name}</span><b>${value}</b></li>`;
   function hire() {
     if (g.phase !== 'issue' || trial) return;
+    if (loop) return loop.hire() ? hunt.send('hire') : loop.close(); // no cones left: back to sorting
     if (paid || pay()) { keep(); hunt.send('hire'); } else { play('nothing'); card(); }
   }
   function sums() {
@@ -267,8 +270,8 @@
     if (g.phase === 'issue' || brief) {
       const say = (c, type) => `<em>${f.typed && !crowd ? typeOf(type) : ''}${creature(c)}</em>`;
       const examples = crowd ? [[{ kind: 0, left: true }], [{ kind: 0, left: false }]] : samples(g.file);
-      const purse = brief || paid || trial ? 0 : depot().game.earned();
-      const dev = brief || trial ? '' : `<button class="hire" ${paid || purse >= PT.HIRE ? '' : 'disabled'}>${paid ? 'Let your developer go on' : `Hire a developer <span class="cones">¤${PT.HIRE}</span>`} <kbd>P10</kbd></button>
+      const purse = brief || paid || trial || PT.music ? 0 : depot().game.earned();
+      const dev = brief || trial || PT.music ? '' : `<button class="hire" ${paid || purse >= PT.HIRE ? '' : 'disabled'}>${paid ? 'Let your developer go on' : `Hire a developer <span class="cones">¤${PT.HIRE}</span>`} <kbd>P10</kbd></button>
         <small class="cones">${paid ? 'Already paid.' : `You earned ¤${purse} in the parcel game. A developer does this round for you, as a donation without points.`}</small>`;
       el.innerHTML = `<div class="note">${!brief && !trial ? `<small>Round ${g.file + 1} of ${PT.FILES.length} for release ${g.release + 1}</small>` : ''}${brief ? `<small>${crowd ? 'For this part' : `Same goal, now ${toss ? 'with rubber ducks' : 'on the pads'}`}</small>` : ''}<h3></h3><div class="kinds"><div><span>Bug</span><span>${say(...examples[0])}</span></div><div><span>Feature</span><span>${say(...examples[1])}</span></div></div><p></p>${go(brief ? 'Go on' : 'Start')}${dev}</div>`;
       el.querySelector('h3').textContent = crowd ? ODD : f.issue;
@@ -295,15 +298,15 @@
     const f = PT.FILES[g.file];
     document.body.classList.toggle('paused', g.paused);
     $('issue').textContent = g.phase === 'ready' || g.phase === 'merged' ? 'Round finished' : g.phase === 'issue' ? `Issue in ${f.name}` : (g.phase === 'hunt' || trial) && same() ? ODD : f.issue;
-    $('merged').textContent = `${g.points} points`;
-    $('merged').title = `${g.merged} pull requests merged`;
+    if (loop) PT.art.write($('merged'), `¤${loop.cones()}`); else $('merged').textContent = `${g.points} points`;
+    $('merged').title = loop ? 'Cones of the endless autoplay' : `${g.merged} pull requests merged`;
     code();
     $('diff').innerHTML = g.need.map((n, c) => `<span>${Array.from({ length: n }, (_, i) => `<i class="${c < g.commit || g.phase === 'ready' || g.phase === 'merged' || (c === g.commit && i < g.caught) ? 'in' : i >= (trial ? PT.ALONE : PT.BUGS)[c] ? 'extra' : ''}"></i>`).join('')}</span>`).join('');
     $('diff').setAttribute('aria-label', `${trial ? '' : `Commit ${g.commit + 1} of ${g.need.length}, `}${g.caught} of ${g.need[g.commit]} bugs`);
     $('next').hidden = !g.paused; // everything else goes on from the card
     $('pause').disabled = g.phase !== 'hunt';
     $('pause').setAttribute('aria-pressed', g.paused);
-    if (text) $('status').textContent = text;
+    if (text) PT.art.write($('status'), text);
     draw();
   }
 
@@ -358,14 +361,14 @@
     hand();
     if (!$('board').offsetWidth) return;
     const on = g.phase === 'hunt' && !g.paused && !brief;
-    panel.labels.forEach((el, n) => { const i = PADS().indexOf(n); el.textContent = { [PAUSE]: 'Pause', [HIRE]: g.phase === 'issue' && !trial ? 'Hire' : '', [NEXT]: 'Next' }[n] || (i < 0 ? '' : n); });
+    panel.labels.forEach((el, n) => { const i = PADS().indexOf(n); el.textContent = { [PAUSE]: 'Pause', [HIRE]: g.phase === 'issue' && !trial && !PT.music ? 'Hire' : '', [NEXT]: 'Next' }[n] || (i < 0 ? '' : n); });
     if (ducks) for (const n of [8, 9]) panel.labels[n].textContent = g.phase === 'hunt' ? 'Throw' : '';
     state.pads = hit.map((down, n) => {
       if (down) return 'hit';
       if (g.phase === 'ready' && lit[n]) return 'hit';
       if (n === NEXT) return on || late ? 'off' : 'hint';
       if (n === PAUSE) return g.phase === 'hunt' ? 'idle' : 'off';
-      if (n === HIRE && g.phase === 'issue' && !trial) return 'idle';
+      if (n === HIRE && g.phase === 'issue' && !trial && !PT.music) return 'idle';
       const i = PADS().indexOf(n);
       if (ducks) return i < 0 || !on ? 'off' : yard.ready() ? 'hint' : 'idle';
       return i < 0 || !on ? 'off' : g.out.some(c => c.place === i) ? 'held' : 'idle';
@@ -409,15 +412,16 @@
   let timer = 0;
   function wait() {
     clearTimeout(timer);
-    if (g.phase === 'hunt' && !g.paused && !brief) timer = setTimeout(() => { if (!document.hidden && !yard.flying) hunt.send('beat'); wait(); }, sound.untilBeat());
+    if (g.phase === 'hunt' && !g.paused && !brief) timer = setTimeout(() => { if (document.hidden && PT.music) yard.finish(); if ((!document.hidden || PT.music) && !yard.flying) hunt.send('beat'); wait(); }, sound.untilBeat());
   }
   let closed = false; // true once the online copy of the game came in its place
-  function keep() { if (!trial && !closed) try { localStorage.setItem(KEY, JSON.stringify({ points: g.points, faults, paid, donated, gifts, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, tempo: music.state.tempo })); } catch {} }
+  function keep() { if (!trial && !PT.music && !closed) try { localStorage.setItem(KEY, JSON.stringify({ points: g.points, faults, paid, donated, gifts, seed: g.phase === 'merged' ? 0 : g.seed, merged: g.merged, tempo: music.state.tempo })); } catch {} }
   // Points for the tempo. The slowest one of a hunt counts.
   function times() { $('times').textContent = `× ${PT.huntTimes(g.phase === 'hunt' ? g.slowest : g.tempo)}`; }
   function tempo(n) {
     music.state.tempo = Math.max(T.min, Math.min(T.max, Math.round(n)));
     if (!ducks) state.pots[6] = (music.state.tempo - T.min) / (T.max - T.min);
+    if (loop) loop.tempo = music.state.tempo;
     $('tempo').value = $('bpm').textContent = music.state.tempo;
     hunt.send('tempo', music.state.tempo);
     times();
@@ -472,8 +476,8 @@
     else if (e.type === 'commit') { play('packed'); turning = setTimeout(turn, ducks ? 0 : 420); show(`Commit ${g.commit} of ${g.need.length} is in. ${goal()}`); }
     else if (e.type === 'ready') { play('packed'); celebrate(); show(trial ? 'All caught.' : 'Your pull request is ready.'); }
     else if (e.type === 'merged') { visit.rounds++; visit.points += e.points; visit.broken += g.broken; ranks.add({ pr: e.pr }); faults += g.broken; calm(); play('merged'); card(); show('The owl merged your pull request.'); }
-    else if (e.type === 'donated') { visit.rounds++; visit.cones += paid; ranks.add({ gift: g.seed }); donated += paid; gifts++; paid = 0; calm(); play('merged'); card(); show('The owl merged your donation.'); }
-    else if (e.type === 'issue') { stopped = false; play('level', { travel: true }); clear(); place(); types(false); card(); show('Read the issue, then start.'); }
+    else if (e.type === 'donated') { if (loop) loop.merged = g.merged; else { visit.rounds++; visit.cones += paid; ranks.add({ gift: g.seed }); donated += paid; gifts++; paid = 0; } calm(); play('merged'); card(); show('The owl merged your donation.'); }
+    else if (e.type === 'issue') { stopped = false; play('level', { travel: true }); clear(); place(); types(false); card(); show(loop ? `A developer starts in a moment, for ¤${PT.HIRE}. You can just listen.` : 'Read the issue, then start.'); }
     else if (e.type === 'pause') show(g.paused ? 'Paused. Read the code, take a breath.' : goal());
     if (e.type !== 'beat' && e.type !== 'miss') draw();
     if (['start', 'pause'].includes(e.type)) wait();
@@ -491,7 +495,20 @@
     landed(e, out) { if (e.bug && e.hurt) show('Off a feature and onto the bug. One fixed, one more to catch.'); else if (!e.bug && !e.hurt) show(out ? 'Gone. We have more ducks.' : 'Missed. The dots show how it flew.'); },
     ready: draw,
   });
-  const next = () => { if (brief && !g.paused) resume(); else if (!late && (g.phase !== 'hunt' || g.paused)) hunt.send('next'); };
+  const next = () => { if (brief && !g.paused) resume(); else if (PT.music && g.phase !== 'hunt') onward(); else if (!late && (g.phase !== 'hunt' || g.paused)) hunt.send('next'); };
+
+  // Music: every round is a developer's. The tune at its end and the next issue stay for a while, then it goes on.
+  const TUNE = 16, READ = 8; // beats
+  let soon = 0;
+  function onward() {
+    if (g.phase === 'issue') return hire();
+    hunt.send('next'); // submits
+    if (loop.pays()) hunt.send('next'); else loop.close(); // opens the next issue
+  }
+  if (PT.music) hunt.on(e => {
+    clearTimeout(soon);
+    if (g.phase === 'ready' || g.phase === 'issue') soon = setTimeout(onward, (g.phase === 'ready' ? TUNE : READ) * 60000 / music.state.tempo);
+  });
 
   // The whole side or pad counts, not only the creature.
   field.addEventListener('pointerdown', e => {
@@ -527,20 +544,21 @@
   });
 
   // Another tab played on or opened a saved game: start again from that, or this page would write its old state over it.
-  const mine = () => { if (trial) return true; const x = read(KEY); return [['points', g.points], ['merged', g.merged], ['faults', faults], ['paid', paid], ['donated', donated], ['gifts', gifts]].every(([k, v]) => count(x[k]) === v); };
+  const mine = () => { if (trial || PT.music) return true; const x = read(KEY); return [['points', g.points], ['merged', g.merged], ['faults', faults], ['paid', paid], ['donated', donated], ['gifts', gifts]].every(([k, v]) => count(x[k]) === v); };
   addEventListener('storage', e => { if ((e.key === KEY || e.key === null) && !mine()) location.reload(); });
   addEventListener('pageshow', e => { if (e.persisted && !mine()) location.reload(); });
 
-  if (!trial) PT.createLogin(() => { closed = true; });
+  if (!trial && !PT.music) PT.createLogin(() => { closed = true; });
 
   let frame = 0;
   const paint = () => { if (!document.hidden) { PT.art.scene($('scene'), frame++, tearing); if (tearing) tearing--; } };
   paint();
   if (!still) setInterval(paint, 90);
-  mute(parcels.muted === true);
+  mute(loop ? loop.muted : parcels.muted === true);
   tempo(music.state.tempo);
   place();
   types(false);
   card();
-  show('Read the issue, then start.');
+  show(loop ? `A developer starts in a moment, for ¤${PT.HIRE}. You can just listen.` : 'Read the issue, then start.');
+  if (PT.music) { soon = setTimeout(onward, READ * 60000 / music.state.tempo); PT.stayAwake(sound, show); }
 }

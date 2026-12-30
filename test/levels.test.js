@@ -409,3 +409,31 @@ console.log('ok  how far you are');
   assert(f.scale === 1 && f.state.money === R.COST.startMoney);
   console.log('ok  the playground opens every stage and keeps nothing');
 }
+
+// Endless autoplay: an order pays for three or four rounds of the bug hunt, and the cones that are left go to the next order.
+{
+  const t = createGame(levels, 77, true, true), g = t.state, seen = [], deals = new Set(), rounds = [];
+  let money = R.COST.startMoney;
+  for (let n = 0; n < 60; n++) {
+    seen.push(g.level); deals.add(g.deals[0]);
+    assert(g.state.money === money && !g.won);
+    t.send('auto');
+    for (let i = 0; g.auto && i < 600; i++) t.send('autoStep');
+    assert(g.won && !g.bankrupt);
+    if (g.level === levels.length - 1) {
+      let paid = 0;
+      while (t.earned() >= globalThis.PT.HIRE) { t.send('hire'); paid++; }
+      rounds.push(paid);
+      assert(g.state.money >= R.COST.startMoney, 'the depot keeps its cones');
+    }
+    money = g.state.money;
+    t.send('next');
+    assert(!g.ducks && !g.arrived);
+    if (!g.level) assert.equal(g.state.delay, R.COST.startDelay);
+  }
+  assert.deepEqual(seen, Array.from({ length: 60 }, (_, n) => n % levels.length));
+  assert.equal(deals.size, 12, 'every order has other parcels');
+  assert(rounds.every(n => n === 3 || n === 4), `rounds per order: ${rounds}`);
+  const small = createGame(levels, 7, true); small.send('hire'); assert.equal(small.state.acts.length, 0, 'no developer in the playground');
+  console.log(`ok  endless autoplay pays for ${rounds.join(', ')} rounds`);
+}

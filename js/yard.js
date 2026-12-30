@@ -223,6 +223,8 @@
       // The duck throw is on the page, or no longer.
       open(h) { hunt = h; g = h.state; show(); if (!running) { last = 0; running = requestAnimationFrame(frame); } },
       close() { turn++; cancelAnimationFrame(running); running = 0; flight = goal = g = null; bits = []; },
+      // Lands the duck at once: behind another tab nothing is drawn.
+      finish() { if (flight && !flight.landed) { flight.events.slice(flight.next).forEach(touch); flight.next = flight.events.length; land(); } },
       // A throw by js/throw.js, to show now.
       toss(e) {
         goal = null;

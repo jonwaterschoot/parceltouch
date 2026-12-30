@@ -1,12 +1,12 @@
 /* Wires the parts together and remembers progress in this browser.
-   index.html?play=1 to 5 plays one stage from the playground: the run that is kept in the browser stays as it is. */
+   index.html?play=1 to 5 plays one stage from the playground, and ?play=music plays by itself: the run that is kept in the browser stays as it is. */
 {
   const KEY = 'parceltouch', PT = globalThis.PT;
   const $ = id => document.getElementById(id);
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
-  const trial = Math.min(PT.trial, PT.levels.length);
-  const game = PT.createGame(PT.levels, crypto.getRandomValues(new Uint32Array(1))[0] || 1, trial > 0);
+  const trial = PT.music ? 1 : Math.min(PT.trial, PT.levels.length); // 0: the player's own run
+  const game = PT.createGame(PT.levels, crypto.getRandomValues(new Uint32Array(1))[0] || 1, trial > 0, PT.music);
   if (trial) { game.send('tempo', saved.game?.tempo); game.send('scale', PT.SCALES.findIndex(s => s.id === saved.game?.scale)); game.send('level', trial - 1); } else game.load(saved.game);
   const sound = PT.createSound(game);
   PT.createFriend(game, sound); // before the view, which measures the space its controls leave
@@ -17,7 +17,6 @@
   let closed = false; // true once another game was opened from a file
   const keep = () => { if (!closed && !trial) try { localStorage.setItem(KEY, JSON.stringify({ game: game.save(), muted: sound.muted, hideTouch: document.body.classList.contains('solo'), intro: seen })); } catch {} };
   sound.mute(saved.muted === true);
-  PT.createAutoplay(game, sound.untilBeat);
   const intro = PT.createIntro(() => { seen = true; keep(); }, () => { game.send('room', 1); });
   const ranks = PT.createRanks('employee', game);
   const transfer = PT.createTransfer(() => { ranks.key(); keep(); }, () => { closed = true; });
@@ -39,5 +38,8 @@
   addEventListener('pageshow', e => { if (e.persisted) hired(); });
   // index.html#friend skips the game.
   if (!trial) { if (location.hash === '#friend') game.send('room', 1); else if (!seen) intro.open(); }
+  const loop = PT.music ? PT.createLoop(game, sound, midi) : null;
+  const autoplay = PT.createAutoplay(game, sound.untilBeat, loop?.open);
+  if (loop) { autoplay.start(); PT.stayAwake(sound, view.say); }
   PT.game = game; // for trying commands from the browser console
 }

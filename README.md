@@ -229,6 +229,16 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 - They follow the hints, so they may push a rack over or send a mixed load. That adds days as usual.
 - The tempo also sets the speed of the loops.
 
+### Endless autoplay
+
+Plays on by itself, as music. Press **Endless autoplay** in the parcel game or the bug hunt.
+
+- **Sorting first:** the creatures go from stage to stage at half pay. They skip the ducks and the studio. Tap a rack to take over, and **Autoplay** to let them go on.
+- **Then bugs:** after an order, the cones they earned hire a developer, for 4 cones a round. That is three rounds, sometimes four. With too few left, they sort a new order.
+- **Cones:** the loop starts with 15 and has its own cones. The first 15 stay with the depot, so it never goes bankrupt by itself. Nothing is saved, and nothing goes to the leaderboard.
+- **Your own game:** waits as it was. **Back to your game** or **Back to your bug hunt** returns to it.
+- **Sound:** goes on when you open another tab. The screen stays on where the browser allows it. Locking a phone can stop the sound.
+
 ## Sound
 
 - Each kind has its own voice and range. A star label answers upwards, a moon downwards.
@@ -366,6 +376,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/full.js` | The full screen button on Android |
 | `js/intro.js` | The intro. Its text is in `index.html`, its picture in `js/art.js` |
 | `js/autoplay.js` | Times the creatures to the beat |
+| `js/music.js` | Endless autoplay: from sorting to the bug hunt and back, and keeping the screen on |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
 
 `rules.js`, `solver.js`, `deal.js`, `levels.js`, `scales.js`, `collection.js`, `progress.js`, `band.js`, `bugs.js`, `throw.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Cones are the exception: they move in steps of 0.5, so count half cones there.
