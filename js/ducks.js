@@ -9,8 +9,8 @@
     const g = game.state, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let on = null, echo = 0.5; // the round on the page, and where the echo knob is
     const heard = [], changed = () => heard.forEach(fn => fn());
-    $('yard').innerHTML = '<div id="clue"></div><div class="stage"></div>';
-    const yard = PT.createYard($('yard').lastElementChild, {
+    $('yard').innerHTML = '<div id="clue"></div><div class="stage"></div><div id="caught" hidden></div>';
+    const yard = PT.createYard($('yard').children[1], {
       still, parts: c => Object.values(PT.critters.parts(c)).flat(),
       aim() { hand(); if (on) sound.effects(yard.effects(echo)); changed(); },
       touch(e, kind) {
@@ -34,6 +34,19 @@
       $('clue').innerHTML = `<b></b><span>${draw([bug])} Bug</span><span>${draw([feature])} Feature</span>`;
       $('clue').firstChild.textContent = f.issue;
     }
+    // All bugs are caught: a card over the picture says so, with the button to the next stage.
+    // It gets the focus a moment later, so that a quick space bar for another duck does not press it.
+    let late = 0;
+    function card() {
+      clearTimeout(late);
+      const done = !!on && !playing();
+      $('caught').hidden = !done;
+      $('yard').classList.toggle('finished', done);
+      if (!done) return;
+      const s = on.state, n = g.level + 1, broken = s.broken ? ` ${s.broken} feature${s.broken === 1 ? '' : 's'} got a bump.` : '';
+      $('caught').innerHTML = `<div>${PT.art.courier}<h3>All bugs caught</h3><p>${s.caught} bugs, ${s.ducks} ducks.${broken}</p><p>Stage ${n} of ${game.levels.length} is done.</p><button data-cmd="next">Next: ${game.levels[n].name} <kbd>N</kbd></button></div>`;
+      late = setTimeout(() => $('caught').querySelector('button').focus(), 700); // this also scrolls to it on a low screen
+    }
     function react(e) {
       if (e.type === 'show') { yard.show(); sound.play('pick', on.state.out[0].kind); hand(); }
       else if (e.type === 'throw') { yard.toss(e); sound.play('back'); hand(); }
@@ -51,10 +64,11 @@
       } else if (was) yard.close();
       sound.effects(on ? yard.effects(echo) : null, echo);
       hand();
+      card();
       changed();
     }
     const fire = () => { if (playing() && yard.ready()) game.send('throw', yard.aim, yard.force); };
-    game.on(e => { sync(); if (e.type === 'caught') sound.effects(null, echo); });
+    game.on(e => { sync(); if (e.type === 'caught') { sound.effects(null, echo); sound.play('packed'); card(); changed(); } });
     $('throw').addEventListener('click', fire);
     // Before the keys of the sorting, which have other uses for these.
     addEventListener('keydown', e => {
