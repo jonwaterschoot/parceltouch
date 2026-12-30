@@ -88,12 +88,12 @@
         const use = toss ? { [UNDO]: false, [HINT]: false, [NEXT]: true } : room ? { [SWAP]: true, [BAND]: true, [HINT]: false, [NEXT]: true } : { [UNDO]: !over && (g.acts.length > 0 || g.held >= 0), [HINT]: !over, [NEXT]: over || game.sendable() >= 0 };
         state.pads = hit.map((on, pad) => on ? 'hit' : pad in use ? use[pad] ? 'idle' : 'off' : room ? SLOT_PADS.includes(pad) ? 'idle' : 'off' : toss ? THROW.includes(pad) && aiming ? ducks.ready() ? 'hint' : 'idle' : 'off' : look(SLOT_PADS.indexOf(pad)));
         B.draw(canvas, { ...state, pots: state.pots.map((_, i) => value(i)) });
-        for (const pad of THROW) panel.labels[pad].textContent = toss ? 'Throw' : SLOT_PADS.indexOf(pad) + 1;
+        for (const pad of THROW) panel.labels[pad].textContent = aiming ? 'Throw' : toss ? '' : SLOT_PADS.indexOf(pad) + 1;
         panel.labels[NEXT].textContent = !over && game.sendable() >= 0 ? 'Send' : 'Next';
         panel.labels[HINT].textContent = 'Hint';
         panel.labels[SWAP].textContent = room ? 'Swap' : 8;
         panel.labels[BAND].textContent = room ? 'Band' : 'Undo';
-        $('modes').textContent = `${toss ? 'Faders aim, P08 or P09 throws' : room ? 'Pads are notes' : MODE_NAMES[state.switches[0]]}. ${soundFrom()}.`;
+        $('modes').textContent = `${aiming ? 'Faders aim, P08 or P09 throws' : toss ? 'P11 goes to the next stage' : room ? 'Pads are notes' : MODE_NAMES[state.switches[0]]}. ${soundFrom()}.`;
         panel.show();
       });
     }

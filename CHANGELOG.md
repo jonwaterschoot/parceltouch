@@ -11,6 +11,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added **Endless autoplay** to the parcel game and the bug hunt: it plays on by itself, as music, also behind another tab. The creatures sort an order, and the cones they earn hire a developer for three or four rounds of the bug hunt. Then they sort again. It has its own cones, and your own game waits as you left it. **Autoplay** for one stage and hiring a developer stay as they were.
 - Fixed the tempo slider of the parcel game after a reload: it stood at 100 when the tempo was higher.
 - Fixed the playground saying that autoplay pays half: there are no cones to earn there.
+- Changed the end of the ducks between two stages: a card says that all bugs are caught, with a large button to the next stage.
 
 ### Bug hunt
 

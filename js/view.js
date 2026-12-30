@@ -127,6 +127,7 @@
       $('next').hidden = !over && !g.home;
       $('next').textContent = game.free ? !g.won ? 'Start over' : game.tour ? 'Next stage' : 'Play it again' : g.home ? g.arrived ? 'Back to your studio' : `Back to stage ${g.level + 1}` : g.bankrupt ? 'Start over' : g.unwrapped ? 'Order again' : g.arrived ? 'Open the parcel' : g.level === game.levels.length - 1 ? 'Open the door' : g.ducks && !caught() ? 'Skip the ducks' : 'Next stage';
       const end = g.arrived || g.bankrupt;
+      if (g.ducks && caught()) $('next').hidden = true; // the button is on the card of js/ducks.js
       $('yard').hidden = !g.ducks;
       $('racks').hidden = end || g.home || !!g.ducks;
       $('goals').hidden = end || g.home || !!g.ducks || !$('goals').children.length;
@@ -273,7 +274,7 @@
       won: () => game.tour ? g.level < game.levels.length - 1 ? 'All sorted. The next stage comes by itself.' : game.earned() < PT.HIRE ? 'All sorted. A new order comes by itself.' : 'All sorted. These cones pay for a developer in the bug hunt.' : game.free ? 'Well sorted. The next one has other parcels.' : 'All sorted.',
       ducks: () => `Bugs got into the boxes. Aim, and throw ducks.${g.ducks.state.wind ? ' It is windy.' : ''}`,
       duck: () => '',
-      caught: () => 'All bugs caught. On to the next stage.',
+      caught: () => `All bugs caught. Next: stage ${g.level + 2}, ${game.levels[g.level + 1].name}.`,
       stuck: () => 'Nothing fits. Push a rack over, or throw a parcel out.',
       bankrupt: () => 'Too many parcels thrown out. The owl bought the depot.',
       hint: e => e.act === 'push' ? `Knotted. Push ${slotName(e.from)} over.` : e.act === 'send' ? `Send ${slotName(e.from)} as it is.` : `Try ${slotName(e.from)} to ${slotName(e.to)}.`,

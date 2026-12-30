@@ -15,3 +15,9 @@
 #yard .stage{container-type:size}
 #clue{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 18px;width:fit-content;margin:0 auto;padding:4px 12px;background:var(--d)}
 #clue b{font-weight:500}@media(max-width:480px){#clue b{width:100%;text-align:center}}#clue span{display:flex;align-items:center;gap:6px}#clue svg{width:30px}
+/* All bugs are caught: the card covers the picture and the Throw button. */
+#yard .stage,#caught{grid-area:2/1}#yard.finished #throw,#yard.finished #clue{visibility:hidden}
+#caught{z-index:2;display:grid;place-content:center;background:#12130f99}
+#caught>div{display:grid;justify-items:center;gap:10px;width:min(420px,calc(100vw - 48px));padding:18px;border:4px solid var(--g);background:var(--d);text-align:center;animation:wipe .3s steps(6)}
+#caught svg{width:76px}#caught h3{margin:0;font:700 28px/1.15 "Pixelify Sans",monospace;font-variant-ligatures:none}
+#caught button{justify-self:stretch;min-height:60px;margin-top:4px;border:0;background:var(--h);color:#fff;font-size:22px;font-weight:700}
