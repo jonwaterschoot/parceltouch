@@ -15,7 +15,8 @@
    keyDown(0 to 6, length) and keyUp(0 to 6) play its notes, octave(0 to 2) moves them, band turns the other instruments on or off.
    Everything that plays the game (pointer, keyboard, later MIDI) goes through send().
 
-   Every order has its own layout of each stage: g.deals has their numbers, for deal.js. Restarting a stage keeps its layout.
+   Every order has its own layout of each stage: g.deals has their numbers, for deal.js, and g.stage is the one being played.
+   Restarting a stage keeps its layout. They get harder with each parcel that was opened, up to the fifth order.
    hire pays for a developer in the bug hunt, js/hunt.js, with cones that were earned: the first 15 stay with the depot.
 
    createGame(levels, seed, true) is for the playground: every stage is open and starts with the usual cones, next deals the same
@@ -39,7 +40,7 @@
   const ROOM = 0, PLAY = 1, ARP = 2;
   PT.createGame = function (levels, seed = 0, free = false, tour = false) {
     const R = PT.rules, listeners = [], random = PT.random(seed);
-    const g = { level: 0, state: null, held: -1, acts: [], starts: [], deals: [], log: [], won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, ducks: null, best: null, auto: false, tempo: PT.TEMPO.start,
+    const g = { level: 0, stage: null, state: null, held: -1, acts: [], starts: [], deals: [], log: [], won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, ducks: null, best: null, auto: false, tempo: PT.TEMPO.start,
       scale: 0, owned: PT.SCALES.map((_, i) => free || i === 0),
       mine: -1, octave: 1, band: true,
       friend: false, mode: PLAY, lent: 0, knobs: { ...PT.KNOBS }, // lent: the scale there
@@ -50,8 +51,9 @@
     let plan = []; // the rest of the last hint, so following hints never goes round in circles
 
     function begin(n, acts = []) {
-      g.deals[n] ??= seed ? PT.deal(levels[n], random) : 0;
-      Object.assign(g, { level: n, state: R.create(PT.layout(levels[n], g.deals[n]), g.starts[n]), held: -1, acts, arrived: false, unwrapped: false, home: false, friend: false, mode: PLAY, mine: -1, ducks: null });
+      g.deals[n] ??= seed ? PT.deal(levels[n], random, free ? 0.5 : Math.min(1, g.opened / 4)) : PT.written(levels[n]);
+      const stage = PT.layout(levels[n], g.deals[n]);
+      Object.assign(g, { level: n, stage, state: R.create(stage, g.starts[n]), held: -1, acts, arrived: false, unwrapped: false, home: false, friend: false, mode: PLAY, mine: -1, ducks: null });
       stopArp();
       acts.forEach(a => R[a[0]](g.state, a[1], a[2]));
       g.won = R.isWon(g.state);

@@ -8,13 +8,14 @@
     const R = PT.rules, A = PT.art, S = PT.studio, g = game.state, C = R.COST;
     const drawn = [];
     let tick = 0, tearing = 0, hintOn = [], scrambling = 0, spot = null;
-    const level = () => game.levels[g.level], stock = () => R.stockOf(g.state);
+    const level = () => g.stage, stock = () => R.stockOf(g.state);
     const letter = p => PT.KINDS[R.kindOf(p)], kindName = p => A.kinds[letter(p)], labelName = p => A.labels[R.labelOf(p)].name;
     const full = p => `${labelName(p)} ${kindName(p)}`;
     const plural = (n, w) => `${n} ${n === 1 ? w : w + 's'}`;
     const cones = n => `¤${Number.isInteger(n) ? n : n.toFixed(2)}`;
     const slotEl = i => i === stock() ? $('stock') : $('slot' + i);
-    const slotName = i => { const x = g.state.slots[i]; return x.type === 'van' ? 'the ' + A.vehicles[PT.KINDS[x.only]].name : x.type === 'route' ? 'the route' : x.type === 'stock' ? 'the stock' : `rack ${i + 1}`; };
+    const slotName = i => { const x = g.state.slots[i]; return x.line ? `dock ${i + 1}` : x.type === 'van' ? 'the ' + A.vehicles[PT.KINDS[x.only]].name : x.type === 'route' ? 'the route' : x.type === 'stock' ? 'the stock' : `rack ${i + 1}`; };
+    const wants = l => `${A.vehicles[letter(l.parcel)].name} for ${plural(l.cap, full(l.parcel))}`;
     const unit = () => level().route ? 'stop' : level().vans ? 'load' : 'rack';
     const total = () => PT.loads(level());
     const sprites = {}; // drawing a sprite costs more than reusing its text, which counts on a phone
@@ -31,7 +32,8 @@
       const racks = [], goals = [];
       g.state.slots.forEach((x, i) => {
         if (x.type === 'rack') racks.push(button(i, `rack s${i % 3}`, '<i class="pad"></i><span class="stack"></span>'));
-        if (x.type === 'van') goals.push(button(i, 'van', `<span class="car">${A.vehicle(PT.KINDS[x.only])}</span><span class="cargo"></span>`));
+        if (x.line) goals.push(button(i, 'van dock', '<span class="car"></span><span class="cargo"></span><span class="line"></span>'));
+        else if (x.type === 'van') goals.push(button(i, 'van', `<span class="car">${A.vehicle(PT.KINDS[x.only])}</span><span class="cargo"></span>`));
         if (x.type === 'route') goals.push(button(i, 'route', '<span class="houses"></span>'));
       });
       $('racks').innerHTML = racks.join('');
@@ -64,7 +66,7 @@
     function render() {
       const s = g.state, l = level(), gained = [];
       s.slots.forEach((x, i) => {
-        const el = slotEl(i), key = x.items.join() + '.' + x.boxes.map(b => `${b.kind}${b.label}${b.clean}`) + '.' + s.at + (x.type === 'stock' ? '' : g.level);
+        const el = slotEl(i), key = x.items.join() + '.' + x.boxes.map(b => `${b.kind}${b.label}${b.clean}`) + '.' + s.at + '.' + (x.line?.length ?? '') + (x.type === 'stock' ? '' : g.level);
         gained[i] = 0;
         if (drawn[i]?.key !== key) {
           gained[i] = Math.max(0, x.items.length - (drawn[i]?.n ?? 99));
@@ -72,8 +74,13 @@
           if (x.type === 'rack') {
             el.querySelector('.stack').innerHTML = (x.boxes.length ? x.boxes.map(b => `<span class="pack">${A.pack(PT.KINDS[b.kind], b.label, b.clean, g.level > 1)}</span>`)
               : x.items.map(p => `<span class="parcel">${item(p)}</span>`)).reverse().join('');
+          } else if (x.line) {
+            const [now, ...rest] = x.line, car = l => A.vehicle(letter(l.parcel));
+            el.querySelector('.car').innerHTML = now ? car(now) : '';
+            el.querySelector('.cargo').innerHTML = now ? Array.from({ length: x.cap }, (_, k) => `<i class="${k < x.items.length ? 'on' : 'want'}">${A.load(letter(now.parcel), R.labelOf(now.parcel))}</i>`).join('') : '';
+            el.querySelector('.line').innerHTML = rest.map(l => `<span>${car(l)}${A.tag(R.labelOf(l.parcel))}</span>`).join('');
           } else if (x.type === 'van') {
-            el.querySelector('.cargo').innerHTML = Array.from({ length: x.cap }, (_, k) => `<i>${x.items[k] === undefined ? '' : A.tag(R.labelOf(x.items[k]))}</i>`).join('');
+            el.querySelector('.cargo').innerHTML = Array.from({ length: x.cap }, (_, k) => x.items[k] === undefined ? '<i></i>' : `<i class="on">${A.tag(R.labelOf(x.items[k]))}</i>`).join('');
           } else if (x.type === 'route') {
             const rest = s.route.slice(s.at, s.at + 5), more = s.route.length - s.at - rest.length;
             el.querySelector('.houses').innerHTML = rest.map((p, k) => `<span>${A.house(letter(p), R.labelOf(p), k === 0)}<small>${s.at + k === s.route.length - 1 ? 'You' : s.at + k + 1}</small></span>`).join('') + (more > 0 ? `<em>+${more}</em>` : '');
@@ -85,7 +92,8 @@
         el.setAttribute('aria-pressed', g.held === i);
         const list = (x.boxes.length ? x.boxes.map(b => `packed box of ${A.labels[b.label].name} ${A.kinds[PT.KINDS[b.kind]]}s`) : x.items.map(full)).reverse().join(', ');
         if (x.type === 'rack') el.setAttribute('aria-label', `Rack ${i + 1}, ${list ? 'top to bottom: ' + list : 'empty'}`);
-        if (x.type === 'van') el.setAttribute('aria-label', `${A.vehicles[PT.KINDS[x.only]].name}, takes ${plural(x.cap, A.kinds[PT.KINDS[x.only]])}, ${list ? 'loaded: ' + list : 'empty'}`);
+        if (x.line) el.setAttribute('aria-label', `Dock ${i + 1}, ` + (x.line.length ? `${wants(x.line[0])}, ${x.items.length} of ${x.cap} loaded${x.line.length > 1 ? '. Then ' + x.line.slice(1).map(wants).join(', ') : ''}` : 'empty'));
+        else if (x.type === 'van') el.setAttribute('aria-label', `${A.vehicles[PT.KINDS[x.only]].name}, takes ${plural(x.cap, A.kinds[PT.KINDS[x.only]])}, ${list ? 'loaded: ' + list : 'empty'}`);
         if (x.type === 'route') el.setAttribute('aria-label', s.at < s.route.length ? `Next stop: ${full(s.route[s.at])}` : 'All delivered');
         if (x.type === 'stock') { el.setAttribute('aria-label', `Stock, ${list || 'empty'}`); el.disabled = !x.items.length; }
       });
@@ -180,7 +188,7 @@
     // What a move picks up or lands on, in any kind of slot.
     function topParcel(i) {
       const el = slotEl(i);
-      return el.querySelector('.stack :is(.parcel, .pack), .pile .parcel') || [...el.querySelectorAll('.cargo i')].filter(x => x.firstChild).at(-1) || el.querySelector('.houses span') || el;
+      return el.querySelector('.stack :is(.parcel, .pack), .pile .parcel') || [...el.querySelectorAll('.cargo i')].filter(x => x.className === 'on').at(-1) || el.querySelector('.houses span') || el;
     }
     // Things are already in their new place, so play them from the old place to here.
     function hop(el, from, delay = 0) {
@@ -226,6 +234,7 @@
       kind: () => 'wrong kind. Use the same kind or an empty rack.',
       label: () => 'wrong label. Use the same label or an empty rack.',
       van: e => `${slotName(e.slot)} only takes ${A.kinds[PT.KINDS[g.state.slots[e.slot].only]]}s.`,
+      dock: e => { const l = g.state.slots[e.slot].line[0]; return l ? `the ${A.vehicles[letter(l.parcel)].name} at ${slotName(e.slot)} wants ${full(l.parcel)}s.` : `all vehicles of ${slotName(e.slot)} have left.`; },
       route: () => `the next stop wants the ${full(g.state.route[g.state.at])}.`,
       stock: () => 'use Throw out to swap a parcel for a new one.',
     };
@@ -418,7 +427,9 @@
       }
       spot = null;
       const car = e.type === 'packed' && !level().route && slotEl(e.slot).querySelector('.car');
-      if (car && !still.matches) car.animate([{ transform: 'none' }, { transform: 'translateX(130%)', offset: 0.5 }, { transform: 'translateX(-130%)', offset: 0.51 }, { transform: 'none' }], { duration: 1600, easing: 'steps(24)' });
+      const next = car && level().caps; // another vehicle is there already, so it only drives in
+      if (next && !still.matches) car.animate([{ transform: 'translateX(-130%)' }, { transform: 'none' }], { duration: 800, easing: 'steps(12)' });
+      else if (car && !still.matches) car.animate([{ transform: 'none' }, { transform: 'translateX(130%)', offset: 0.5 }, { transform: 'translateX(-130%)', offset: 0.51 }, { transform: 'none' }], { duration: 1600, easing: 'steps(24)' });
       // Only the parcels drop in. The racks stay put, so an early tap hits the right one.
       if (e.type === 'level' && e.travel) play(g.level - 1, `Next: ${level().name}`, () => pop([...document.querySelectorAll('#racks .parcel')], 14, '-60px'));
       if (e.type === 'arrived') play(4, 'Knock knock', () => perform('enter', SCENES.enter));

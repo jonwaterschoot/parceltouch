@@ -2,7 +2,7 @@
 
 A calm parcel sorting puzzle for the browser, played while you wait for an order.
 
-![Stage 3, the loading dock: racks with trees, drops, brains and pads, four vehicles above them, and a drawn Simple Touch on the right](img/game.png)
+![Stage 3, the loading dock: racks with trees, drops, brains and pads, two docks with vehicles above them, and a drawn Simple Touch on the right](img/game.png)
 
 I'm Jon, aka **jonwtr** on socials and on Discord. ParcelTouch is my own community project, not an official Synthux product.
 
@@ -205,15 +205,15 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 | Stage | Stack by | Done when |
 |---|---|---|
 | 1 Depot, 2 Busy depot | Kind | Every full rack is packed |
-| 3 Loading dock | Kind | Cars take pads, trucks trees, planes brains, boats drops |
+| 3 Loading dock | Kind | Every vehicle in both lines left with the load it wants |
 | 4 Sorting centre | Label | Every full rack is packed |
 | 5 Delivery route | Kind | Every house got its parcel, in order |
 
 - **Stages:** a stage waits until the one before it has delivered. Tap it to read what it needs. Earlier stages stay open. A new order or a bankruptcy starts again at the depot.
 - **Ducks:** between two stages, three bugs sit on the boxes. Throw a rubber duck at each one. The line above the picture says what a bug looks like, and the dots show only the start of the way. A miss is free, and a hit feature adds one bug. The last ones, before the delivery route, are in the wind. It costs and earns nothing, and you can skip it.
 - **How far you are:** the stages, instruments and bug hunt you have done, and about how many minutes the rest takes. The minutes come from the moves that are left, at 6 seconds per move, and half a minute for the ducks between two stages. Both are a guess. They only go down when a load is done, and nothing times you.
-- **Layout:** every order puts the parcels in other places, and changes the delivery route. Each layout is checked: it can be finished without delay or costs. Restart stage, undo and going back to an earlier stage keep the layout.
-- **Full vehicle:** leaves, and comes back empty.
+- **Layout:** every order puts the parcels in other places, and changes the delivery route. Each layout is checked: it can be finished without delay or costs. The first order is the easiest, and they get trickier up to the fifth. Restart stage, undo and going back to an earlier stage keep the layout.
+- **Docks:** the vehicle in front wants one kind with one label, and shows which. Cars take 2 pads, planes 2 brains, trucks 3 trees and boats 3 drops. The ones that wait are below it. A full vehicle leaves, and the next one comes.
 - **Full rack:** is packed into one box, which keeps the rack closed. Move the box onto another packed box to free its rack. A rack holds two boxes, of any kind.
 - **Clean load:** same kind and same label. It is packed or leaves by itself and earns 1 cone.
 - **Mixed load:** goes only with Send. Adds 1 day per odd parcel.
@@ -234,7 +234,7 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 Plays on by itself, as music. Press **Endless autoplay** in the parcel game or the bug hunt.
 
 - **Sorting first:** the creatures go from stage to stage at half pay. They skip the ducks and the studio. Tap a rack to take over, and **Autoplay** to let them go on.
-- **Then bugs:** after an order, the cones they earned hire a developer, for 4 cones a round. That is two or three rounds. With too few left, they sort a new order.
+- **Then bugs:** after an order, the cones they earned hire a developer, for 4 cones a round. That is three rounds, sometimes four. With too few left, they sort a new order.
 - **Cones:** the loop starts with 15 and has its own cones. The first 15 stay with the depot, so it never goes bankrupt by itself. Nothing is saved, and nothing goes to the leaderboard.
 - **Your own game:** waits as it was. **Back to your game** or **Back to your bug hunt** returns to it.
 - **Sound:** goes on when you open another tab. The screen stays on where the browser allows it. Locking a phone can stop the sound.
@@ -339,7 +339,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/levels.js` | Stages as text: the parcels and rack sizes that every order shuffles |
 | `js/game.js` | Commands in, events out |
 | `js/solver.js` | Finds a solution, for hints and tests |
-| `js/deal.js` | Lays out the parcels anew for each order |
+| `js/deal.js` | Lays out the parcels anew for each order, and picks how hard they are |
 | `js/score.js` | What a finished order is worth on the leaderboard |
 | `js/progress.js`, `js/far.js` | How far you are: the estimate, and its window |
 | `js/transfer.js` | Save my game and Open my game |

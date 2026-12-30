@@ -102,6 +102,8 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
   // A house, 48 by 48: a roof on top of the box it is waiting for.
   const house=(k,label,next)=>svg('0 0 48 48',paths(48,18,(x,y)=>Math.abs(x-23.5)<2+y*1.27?(next?'h':'m'):x>33&&x<40&&y>1?'b':'')
     +at(4,18,front(k,label)),crisp);
+  // What a vehicle at a dock wants or holds: the front of a box without legs.
+  const load=(k,label)=>svg('0 0 40 30',front(k,label),crisp);
   const tag=label=>svg('0 0 23 16',fineSticker(label,23,16),crisp);
 
   // Travel scenes on a canvas 120 pixels high, any width. t runs from 0 to 1.
@@ -192,6 +194,6 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
     colours:{d:'#12130f',l:'#f3ead6',h:'#e2382f',g:'#7f9a2e',p:'#f0a9a4',o:'#e0782a',b:'#8f9180',m:'#454d2b',n:'#25291a'}, // Moss
     // The pad character, labels, vehicles and houses are not on the style page yet.
     kinds:{t:'tree',d:'drop',b:'brain',p:'pad'}, labels, vehicles,
-    head, parcel, crate, pack, vehicle, house, tag, sign, scene, journey, knobs, write, courier:owl, crew:[walker(walk.t,'g'),walker(walk.r,'p')],
+    head, parcel, crate, pack, vehicle, house, load, tag, sign, scene, journey, knobs, write, courier:owl, crew:[walker(walk.t,'g'),walker(walk.r,'p')],
   };
 })(globalThis);

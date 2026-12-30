@@ -92,7 +92,7 @@ const runs = n => Array.from({ length: n }, (_, i) => ({ money: 15 + i * 2, dela
 
 const PICTURES = {
   async game() {
-    await inGame({ level: 2, starts: runs(3) }, async PT => {
+    await inGame({ level: 2, starts: runs(3), deals: [0, 0, 2 ** 32] }, async PT => {
       const plan = PT.solve(PT.game.state.state, { limit: 5000 });
       for (const [, from, to] of plan.slice(0, 9)) { PT.game.send('press', from); PT.game.send('press', to); await later(20); }
       await later(1500);
