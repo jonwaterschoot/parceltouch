@@ -12,6 +12,7 @@
   const mine = () => { const x = read(KEY); return x && typeof x === 'object' && typeof x.who === 'string' ? x : null; };
   const write = change => { try { localStorage.setItem(KEY, JSON.stringify({ ...mine(), ...change })); } catch {} };
   PT.signedIn = () => !!mine();
+  PT.online = () => { const x = mine(); return x && { who: x.who, at: x.at ? time(x.at) : '' }; }; // for the window How far you are
   PT.signedOut = () => { try { localStorage.removeItem(KEY); } catch {} };
 
   const sum = text => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return `${text.length}.${a >>> 0}.${b >>> 0}`; };

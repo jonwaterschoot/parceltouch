@@ -211,7 +211,8 @@ The game sends CC 119 to ask for all positions. Tone, echo and loop level are no
 
 - **Stages:** a stage waits until the one before it has delivered. Tap it to read what it needs. Earlier stages stay open. A new order or a bankruptcy starts again at the depot.
 - **Ducks:** between two stages, three bugs sit on the boxes. Throw a rubber duck at each one. The line above the picture says what a bug looks like, and the dots show only the start of the way. A miss is free, and a hit feature adds one bug. The last ones, before the delivery route, are in the wind. It costs and earns nothing, and you can skip it.
-- **How far you are:** the stages, instruments and bug hunt you have done, and about how many minutes the rest takes. The minutes come from the moves that are left, at 6 seconds per move, and half a minute for the ducks between two stages. Both are a guess. They only go down when a load is done, and nothing times you.
+- **The track** at the top has nine steps: five stages, with rubber ducks between them, and then the red door. The owl and the green line move with every rack, load, stop and bug. The button below it says which step you are at.
+- **How far you are:** the button opens a list of all steps, your instruments and the bug hunt, tells where your game is kept, and about how many minutes the rest takes. The minutes come from the moves that are left, at 6 seconds per move, and half a minute for the ducks between two stages. Both are a guess. They only go down when a load is done, and nothing times you.
 - **Layout:** every order puts the parcels in other places, and changes the delivery route. Each layout is checked: it can be finished without delay or costs. The first order is the easiest, and they get trickier up to the fifth. Restart stage, undo and going back to an earlier stage keep the layout.
 - **Docks:** the vehicle in front wants one kind with one label, and shows which. Cars take 2 pads, planes 2 brains, trucks 3 trees and boats 3 drops. The ones that wait are below it. A full vehicle leaves, and the next one comes.
 - **Full rack:** is packed into one box, which keeps the rack closed. Move the box onto another packed box to free its rack. A rack holds two boxes, of any kind.
@@ -321,7 +322,7 @@ How the server works and what it keeps is in [server/README.md](server/README.md
 
 ## Take your game with you
 
-The game is kept in your browser. There are two ways to go on in another one.
+The game is kept in your browser, on that device, after every move. It is not a cookie, but the browser's own storage. Clearing the data of the browser erases it, and Safari may do so when you stay away for a week or more. **How far you are** tells where yours is kept. There are two ways to go on in another one.
 
 **Sign in with Discord** in the Menu keeps your runs, scales, studio, nickname and scores online. Sign in on another device and they are there. The game is saved online within a minute after a change, and when you leave the page. When two browsers both went on without the other, you choose which game stays. Scores of both are added up. **Sign out** leaves the game in the browser, and **Delete my online data** removes everything from the server.
 

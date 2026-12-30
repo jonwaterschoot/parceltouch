@@ -380,6 +380,9 @@ console.log('ok  12 pads on the drawn Simple Touch');
   const start = left;
   x.on(() => { const now = progress(x).minutes; assert(now <= left + 1e-9, 'the minutes went up'); left = now; });
   assert.equal(progress(x).stages[0].now, true);
+  // The track: nine steps, always forward, and at a number only when that stage begins.
+  let step = 0, place = 0;
+  x.on(() => { const p = progress(x); assert(p.steps.length === 9 && p.here >= step && p.at >= place, 'the owl went back'); step = p.here; place = p.at; });
   while (!s.arrived) { x.send('auto'); while (s.auto) x.send('autoStep'); x.send('next'); }
   assert.equal(left, 0);
   assert.equal(progress(x).studio.have, 0);

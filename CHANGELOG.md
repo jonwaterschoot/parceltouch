@@ -6,6 +6,8 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ### Game
 
+- Changed the track at the top: it shows all nine steps of an order, with the rubber ducks between the stages. The green line and the owl follow what you did, and the owl reaches a number only when that stage begins. The button below it names the step, such as **Step 4 of 9**.
+- Added where your game is kept: in this browser after every move, and also online when you signed in with Discord. **How far you are** tells it, with a button to sign in. The intro and the end of each stage mention it too.
 - Changed the layouts: they get trickier with each order you finish, up to the fifth. Before, a stage could be very easy or very hard by chance. The first order stays the gentlest.
 - Changed the loading dock: two docks, each with a line of vehicles. The one in front shows the load it wants, and the ones behind it show what comes next. There are 20 parcels instead of 15. An order in progress keeps the dock it had.
 - Added **Endless autoplay** to the parcel game and the bug hunt: it plays on by itself, as music, also behind another tab. The creatures sort an order, and the cones they earn hire a developer for three or four rounds of the bug hunt. Then they sort again. It has its own cones, and your own game waits as you left it. **Autoplay** for one stage and hiring a developer stay as they were.
