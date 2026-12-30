@@ -9,6 +9,8 @@ Install steps and the controls are in the [main README](../README.md#play-on-a-s
 | LED | Meaning |
 |---|---|
 | On | A pad is touched |
+| 5 quick flashes | Autoplay without a game is on. Hold P10 and P11 for 2 seconds to switch it |
+| 2 slow flashes | Autoplay is off |
 | 2 blinks | Touch chip does not answer (I2C). Check the MPR121 connection and power-cycle |
 
 ## OLED (optional)
@@ -58,7 +60,7 @@ make release
 
 ## Limits
 
-- **Flash:** 128 KB, 90 % used. The voices are calculated at startup, so they take no flash. `stubs.cpp` keeps out libDaisy's code for SPI, UART and USB host, which saves 24 KB.
+- **Flash:** 128 KB, 92 % used. The voices are calculated at startup, so they take no flash. `stubs.cpp` keeps out libDaisy's code for SPI, UART and USB host, which saves 24 KB.
 - **SDRAM:** 5.1 MB for the voices, the echo and the audio input.
 - **Startup:** the voices are calculated first, and only then does the board show up over USB.
 - **USB audio:** not included. It needs no other bootloader, but libDaisy runs one USB function at a time. Audio next to MIDI needs its own USB descriptors and code that keeps both clocks together.
@@ -75,6 +77,7 @@ make release
 | `controller_ui.*` | Reads the controls and sends them over MIDI |
 | `sound.*` | Runs the sound engine from [`../engine`](../engine/README.md) and mixes in the audio input |
 | `standalone.*` | Room, Play and Arp, while no game is connected |
+| `owl.*` | Autoplay without a game: what the owl plays and turns |
 | `display/screen.*` | What the OLED shows |
 | `display/intro.*` | The owl at startup |
 | `display/oled.*` | Sends it to the OLED, from [TouchSpore](https://github.com/jonwaterschoot/TouchSpore) |

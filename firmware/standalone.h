@@ -4,6 +4,7 @@
 #include "config.h"
 #include "display/screen.h"
 #include "nocopy.h"
+#include "owl.h"
 #include "sound.h"
 
 namespace parceltouch {
@@ -11,13 +12,16 @@ namespace parceltouch {
 // The Simple Touch by itself, while no game is connected: the instruments of the studio.
 // Right switch up: Room, a pad plays a phrase, longer when hit harder. Centre: Play, 7 pads are the notes of
 // one instrument, also longer when hit harder. Down: Arp, the held pads play in turn.
+// P10 and P11 held together for two seconds: autoplay on or off, see owl.h. The pads go on as before.
 class Standalone {
 public:
     Standalone() {}
 
-    void Init(Sound& sound, Screen& screen) { _sound = &sound; _screen = &screen; }
+    void Init(Sound& sound, Screen& screen) { _sound = &sound; _screen = &screen; _owl.Init(sound); }
     // Takes over at startup, and when the game leaves.
     void Enter();
+    void Leave(uint32_t now) { _owl.Stop(now, true); } // a game connects
+    int Light(uint32_t now) const { return _owl.Light(now); } // see owl.h
     // Once per pad scan. pads: touched or not. velocity: 0 to 1, right from the 5th scan of a touch on.
     // controls: 8 pots, then the left and right switch, all 0 to 127.
     void Process(const bool* pads, const float* velocity, const uint8_t* controls, uint32_t now);
@@ -38,11 +42,15 @@ private:
     void _fader(uint8_t v, uint32_t now);
     void _mod(uint8_t layer, bool down, uint32_t now);
     void _arp(uint32_t now);
+    void _both(bool held, uint32_t now);
     uint8_t _next_key();
     void _show(uint32_t now);
 
     Sound* _sound = nullptr;
     Screen* _screen = nullptr;
+    Owl _owl;
+    uint32_t _both_at = 0;           // since when P10 and P11 are held together
+    bool _both_held = false, _both_done = false;
 
     Mode _mode = kRoom;
     uint8_t _instrument = 0, _octave = 1, _scale = 0;

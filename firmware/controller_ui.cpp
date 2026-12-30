@@ -75,9 +75,10 @@ void ControllerUI::_receive() {
         else if (e.type == ControlChange && e.data[0] == kBye) {
             if (_game) _alone.Enter();
             _game = false;
-        } else if (e.type == ControlChange && e.data[0] >= kShowSlots && e.data[0] <= kShowHint) _screen.Message(e.data[0], e.data[1]);
+        } else if (e.type == ControlChange && e.data[0] >= kShowSlots && e.data[0] <= kShowDesk) _screen.Message(e.data[0], e.data[1]);
         else if (e.type == ControlChange) {
             if (e.data[0] == kParts) { // only a game sends this, as soon as it connects
+                if (!_game) _alone.Leave(System::GetNow());
                 _game = true;
                 _sound->Volume(1.f);
             }
@@ -185,8 +186,10 @@ void ControllerUI::_send_next(uint32_t now) {
     _frame_at = now;
 }
 
-// On while a pad is touched, 2 blinks when the touch chip does not answer.
+// On while a pad is touched, 2 blinks when the touch chip does not answer. Flashes when autoplay goes on or off.
 void ControllerUI::_show_led(DaisySeed& hw, uint32_t now) {
     const uint32_t t = now % 1200;
+    const int light = _game ? -1 : _alone.Light(now);
+    if (light >= 0) { hw.SetLed(light); return; }
     hw.SetLed(_touch.pads().Answers() ? _touch.pads().HasTouch() : t < 120 || (t > 240 && t < 360));
 }

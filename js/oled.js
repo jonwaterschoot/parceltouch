@@ -2,7 +2,7 @@
    Message numbers are listed in firmware/config.h. No browser calls. */
 (function (root) {
   const PT = root.PT = root.PT || {};
-  const CONTROL = 0xb0, SLOTS = 70, SLOT = 71, TYPE = 72, WANTS = 73, PARCEL = 74, HELD = 75, STAGE = 76, MONEY = 77, DAYS = 78, STATE = 79, STOCK = 80, HINT = 81, NONE = 127;
+  const CONTROL = 0xb0, SLOTS = 70, SLOT = 71, TYPE = 72, WANTS = 73, PARCEL = 74, HELD = 75, STAGE = 76, MONEY = 77, DAYS = 78, STATE = 79, STOCK = 80, HINT = 81, DESK = 82, NONE = 127;
   const TYPES = { rack: 0, van: 1, route: 2 }, PACKED = 4;
   const SORTING = 0, DONE = 1, BANKRUPT = 2, AT_DOOR = 3, STUDIO = 4, FRIEND = 5, HUNT = 6, THROW = 7;
   const ANY = 3 << 3; // stands in for the label where only the kind counts
@@ -32,6 +32,7 @@
     function sync() {
       if (!send) return;
       const s = g.state, last = R.stockOf(s), studio = g.home || g.unwrapped;
+      if (PT.music) group('desk', [[DESK, 1]]); // endless autoplay: S31 to S34 are the knobs of the owl's desk
       group('state', [[STATE, g.ducks && hunts ? THROW : g.hunt && hunts ? g.hunt === 'throw' ? THROW : HUNT : studio ? g.friend && names ? FRIEND : STUDIO : g.arrived ? AT_DOOR : g.bankrupt ? BANKRUPT : g.won ? DONE : SORTING]]);
       group('slots', [[SLOTS, studio ? g.mine < 0 ? 0 : 7 : last]]);
       group('stage', [[STAGE, g.level + 1]]);

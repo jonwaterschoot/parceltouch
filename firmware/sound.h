@@ -16,6 +16,7 @@ public:
     void Init(daisy::DaisySeed& hw);
     // A message from the game, see engine/messages.h. From the main loop only.
     void Post(uint8_t status, uint8_t a, uint8_t b);
+    uint32_t Beats() const { return _engine.Beats(); } // of the loops, counts up while they play
     // 0 to 1. A game always plays at 1.
     void Volume(float level) { _volume_to = level; }
 
