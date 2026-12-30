@@ -2,7 +2,7 @@
    On a wide screen the button is beside the picture. */
 #yard{flex:1;min-height:0;margin-top:8px;container-type:size}
 .stand{height:100%;display:grid;align-content:center;justify-content:center;gap:8px;--view:min(100cqw,(100cqh - 76px)*1.125)}
-.view{position:relative;width:var(--view);aspect-ratio:180/160;border:3px solid var(--m);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;overflow:hidden}
+.view{position:relative;width:var(--view);aspect-ratio:180/160;border:3px solid var(--m);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:grab;overflow:hidden}
 .view:active{cursor:grabbing}
 .view canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .owl{position:absolute;left:50%;bottom:5%;width:15%;transform:translateX(-50%);pointer-events:none}.owl svg{display:block;width:100%}

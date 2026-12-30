@@ -4,6 +4,12 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+### Bug hunt
+
+- Changed the end of a round: the card says whether your points are on the leaderboard, under which nickname, and with which total and place this week. Before, they were sent without a word. When sending fails it says so, and **Submit again** is there.
+- Added **Stop here** next to **Next round**: a last card with the rounds and points of this visit. The cards also show which of the five rounds of a release you are in.
+- Fixed the blue flash over the whole playing field on Android phones when you tap a pad, a side or the ducks.
+
 ## 0.5.0 (2026-12-29)
 
 **Flash again** for the rubber ducks and the bug hunt. With older firmware the filter and grit of the ducks are missing when the sound comes from the Simple Touch, and the OLED names S31 to S34 after the creatures. Everything else works as before with older firmware.
