@@ -32,12 +32,15 @@ h1{font-size:22px;background:var(--d);padding:0 8px;margin-left:-8px}
 .stats #money{border-color:var(--g)}.stats #money.low{background:var(--h);color:#fff;border-color:var(--h)}
 .cone{width:10px;height:11px;margin-right:2px;vertical-align:-1px}.amount{white-space:nowrap}.stats .amount{display:inline;padding:0;border:0;background:none}.sign .cone{margin-right:0}
 .trip{position:relative;height:88px;margin:0 clamp(28px,5vw,52px)}
-.trip::before{content:"";position:absolute;inset:auto 0 19px;height:6px;background:var(--g)}
+.trip::before{content:"";position:absolute;inset:auto 0 19px;height:6px;background:var(--m)}
+#way{position:absolute;left:0;bottom:19px;height:6px;background:var(--g);transition:width .8s steps(8)}
 nav button{position:absolute;bottom:0;width:44px;height:44px;margin-left:-22px;padding:0;border:0;background:none;display:grid;place-items:center}
 nav b{width:24px;height:24px;line-height:24px;background:var(--b);color:var(--d);font-weight:500}
 nav .past b{background:var(--g)}
 nav .waits b{background:var(--n);color:var(--b);outline:2px dashed var(--b);outline-offset:-2px}
 nav [aria-current=true] b{background:var(--l)}
+#levels span{position:absolute;bottom:10px;width:24px;height:24px;margin-left:-12px;background:var(--d);border:2px dashed var(--b)}#levels span svg{display:block;width:100%}#levels span:not(.past,[aria-current=true]) svg{opacity:.5}
+#levels span.past{border:2px solid var(--g)}#levels span[aria-current=true]{border:2px solid var(--l)}
 #door{position:absolute;right:-22px;bottom:0;width:44px;height:52px;padding:0;border:0;background:none;display:grid;place-items:end center}
 #door i{display:block;width:20px;height:26px;margin-bottom:10px;border:3px solid var(--b);border-bottom:0;background:linear-gradient(var(--l),var(--l)) 9px 11px/3px 3px no-repeat var(--h)}
 #door:hover i,#door:focus-visible i{border-color:var(--l)}
@@ -54,7 +57,7 @@ h2{font-size:clamp(17px,2.4vw,22px);line-height:1.2;width:fit-content;background
 #bugs{position:fixed;inset:0;z-index:20;width:100%;height:100%;border:0;background:var(--d);animation:wipe .3s steps(6)}
 .back{margin-bottom:6px;flex:none}
 #rooms a,.back{display:grid;place-items:center;min-height:44px;margin-left:8px;padding:4px 10px;border:2px solid var(--l);background:var(--d);color:var(--l);font:500 16px "Pixelify Sans",monospace;text-align:center;text-decoration:none;white-space:nowrap}
-#far{flex:none;min-height:44px;margin-bottom:6px;padding:4px 10px;border:2px solid var(--b);background:var(--d);font:500 15px/1.1 "DM Mono",monospace}
+#far{flex:none;min-height:44px;margin-bottom:6px;padding:4px 10px;border:2px solid var(--b);background:var(--d);font:500 15px/1.15 "DM Mono",monospace;text-align:right}#far span{display:block}#far span+span{font-size:14px;color:var(--p)}#intro small{font-size:14px;line-height:1.3;color:var(--p)}
 #floor{position:relative;flex:1;display:flex;flex-direction:column;min-height:300px}
 .slot{--edge:var(--o);touch-action:none;user-select:none;-webkit-user-select:none}
 .slot>*,.pile{pointer-events:none}
@@ -180,7 +183,7 @@ dialog::backdrop{background:#000a}
 #progress small{font-size:14px;line-height:1.3;color:var(--p)}#farBest:empty{display:none}.sheet-part{display:grid;gap:12px}
 #farStages{list-style:none;margin:0;padding:0;display:grid;gap:4px}#farStages li{display:grid;grid-template-columns:24px minmax(0,1fr) 13ch;gap:12px;align-items:center;min-height:44px;padding:4px 8px}
 #farStages b{height:24px;line-height:24px;background:var(--b);color:var(--d);font-weight:500;text-align:center}#farStages .past b{background:var(--g)}#farStages .now{background:var(--n)}#farStages .now b{background:var(--l)}
-#farStages small{text-align:right}.bar-of{display:block;height:6px;margin-top:4px;background:var(--m)}.bar-of i{display:block;height:100%;background:var(--g)}
+#farStages svg{display:block;width:24px}#farStages small{text-align:right}.bar-of{display:block;height:6px;margin-top:4px;background:var(--m)}.bar-of i{display:block;height:100%;background:var(--g)}
 #farKinds{display:flex;flex-wrap:wrap;align-items:end;gap:8px}#farKinds canvas{image-rendering:pixelated;zoom:1.25}#farKinds .waits{filter:brightness(0) invert(.35)}
 #farFiles{display:flex;gap:6px}#farFiles i{width:24px;height:12px;border:2px solid var(--b)}#farFiles .in{background:var(--g);border-color:var(--g)}
 #purse{font-weight:500;font-size:18px;padding:2px 10px;border:2px solid var(--g)}

@@ -24,7 +24,8 @@
     $('courier').innerHTML = A.courier;
     document.querySelectorAll('.sign').forEach(el => A.write(el, '¤'));
     $('crew').innerHTML = [...A.crew, A.courier].map(x => `<i hidden>${x}</i>`).join('');
-    $('levels').innerHTML = game.levels.map((l, i) => `<button id="lv${i}" data-cmd="level" data-slot="${i}" style="left:${i * 100 / game.levels.length}%"><b>${i + 1}</b></button>`).join('');
+    $('levels').innerHTML = game.levels.map((l, i) => `<button id="lv${i}" data-cmd="level" data-slot="${i}" style="left:${i * 100 / game.levels.length}%"><b>${i + 1}</b></button>`
+      + (game.free || i === game.levels.length - 1 ? '' : `<span id="dk${i}" role="img" style="left:${(i + 0.5) * 100 / game.levels.length}%">${A.duck}</span>`)).join('');
     Object.entries(A.colours).forEach(([k, v]) => document.documentElement.style.setProperty('--' + k, v));
 
     function build() {
@@ -99,7 +100,8 @@
       });
       const left = total() - s.done.length;
       $('order').textContent = g.home ? g.mine >= 0 ? capital(nameOf(g.mine)) : 'No instruments yet' : g.unwrapped ? capital(nameOf(g.mine)) : g.arrived ? 'Your order is here' : g.bankrupt ? 'Bankrupt' : g.ducks ? caught() ? 'No bugs left in the boxes' : `Bugs in the boxes: ${bugs()} to go` : g.won ? game.free ? 'All sorted' : l.won : `${l.name}: ${plural(left, unit())} to go`;
-      $('courier').style.left = (g.level + s.done.length / total()) * 100 / game.levels.length + '%';
+      const way = PT.progress(game);
+      $('courier').style.left = $('way').style.width = way.at * 100 + '%';
       for (const [id, text] of [['delay', `${plural(s.delay, 'day')} late`], ['money', (s.money < 0 ? '-' : '') + cones(Math.abs(s.money))]]) {
         const el = $(id);
         if (el.dataset.text === text) continue;
@@ -110,10 +112,15 @@
       $('money').classList.toggle('low', s.money < C.throwOut);
       game.levels.forEach((x, i) => {
         const past = !game.free && (i < g.level || (i === g.level && g.won)), waits = !game.isOpen(i);
-        $('lv' + i).setAttribute('aria-current', i === g.level);
+        $('lv' + i).setAttribute('aria-current', i === g.level && !way.steps[way.here].ducks);
         $('lv' + i).classList.toggle('past', past);
         $('lv' + i).classList.toggle('waits', waits);
         $('lv' + i).setAttribute('aria-label', `Stage ${i + 1}, ${x.name}${past ? ', done' : waits ? `, waits for stage ${i}` : ''}`);
+        const el = $('dk' + i), step = el && way.steps[i * 2 + 1];
+        if (!el) return;
+        el.setAttribute('aria-current', way.here === i * 2 + 1);
+        el.classList.toggle('past', step.done === step.total);
+        el.setAttribute('aria-label', el.title = `Rubber ducks after stage ${i + 1}${step.done === step.total ? ', done' : ''}`);
       });
       $('auto').setAttribute('aria-pressed', g.auto);
       $('auto').firstChild.data = g.auto ? 'Take over ' : 'Autoplay ';
@@ -271,7 +278,7 @@
       auto: e => e.on ? game.tour ? 'The creatures sort. You can just listen.' : game.free ? 'The creatures take over.' : 'The creatures take over. This stage now pays half.' : 'Your turn again.',
       tempo: () => '',
       hire: () => '',
-      won: () => game.tour ? g.level < game.levels.length - 1 ? 'All sorted. The next stage comes by itself.' : game.earned() < PT.HIRE ? 'All sorted. A new order comes by itself.' : 'All sorted. These cones pay for a developer in the bug hunt.' : game.free ? 'Well sorted. The next one has other parcels.' : 'All sorted.',
+      won: () => game.tour ? g.level < game.levels.length - 1 ? 'All sorted. The next stage comes by itself.' : game.earned() < PT.HIRE ? 'All sorted. A new order comes by itself.' : 'All sorted. These cones pay for a developer in the bug hunt.' : game.free ? 'Well sorted. The next one has other parcels.' : `All sorted. ${PT.keptWhere()}`,
       ducks: () => `Bugs got into the boxes. Aim, and throw ducks.${g.ducks.state.wind ? ' It is windy.' : ''}`,
       duck: () => '',
       caught: () => `All bugs caught. Next: stage ${g.level + 2}, ${game.levels[g.level + 1].name}.`,

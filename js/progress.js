@@ -6,6 +6,7 @@
   const MOVE = 0.1; // minutes per move, with time to look. A guess.
   const DUCKS = 0.5; // minutes for the ducks between two stages
   const HUNT = 2; // minutes for one pull request in the bug hunt, at its first tempo
+  const BUGS = 3; // between two stages, as in js/game.js
   const FILES = 5; // pull requests in a release, as in js/bugs.js
 
   // Packed racks, vehicle loads or stops in a whole stage.
@@ -30,10 +31,19 @@
       return { name: l.name, unit: l.route ? 'stop' : l.vans ? 'load' : 'rack', total, done, now: i === g.level && done < total, minutes: MOVES[i] * MOVE * (1 - done / total) };
     });
     const caught = g.ducks?.state.phase === 'ready' ? 1 : 0; // they come once the stage is done
+    // The whole order: every stage, and the ducks after it. here: the step the player is at. Ducks can be skipped, and then count as done.
+    const steps = stages.flatMap((s, i) => {
+      if (game.free || i === last) return [s];
+      const now = i === g.level ? g.ducks?.state : null, total = now ? now.need.reduce((a, b) => a + b) : BUGS, done = i < g.level || (now && caught) ? total : now ? now.caught : 0;
+      return [s, { ducks: true, name: 'Ducks', unit: 'bug', total, done, minutes: done === total ? 0 : DUCKS }];
+    });
+    const here = game.free ? g.level : g.level * 2 + (g.won && g.level < last ? 1 : 0), part = steps[here].done / steps[here].total;
+    // Where that is on the way to the door, 0 to 1. The ducks stand halfway to the next stage, and only the next stage itself is at its number.
+    const at = (g.level + (game.free || g.level === last ? part : steps[here].ducks ? 0.5 + part * 0.3 : part / 2)) / game.levels.length;
     const minutes = stages.reduce((n, s) => n + s.minutes, 0) + (last - g.level - caught) * DUCKS, have = Math.min(g.opened, kinds);
     const rest = g.unwrapped ? kinds - have : kinds - have - 1; // orders after this one, until every instrument is there
     return {
-      stages, minutes,
+      stages, steps, here, at, minutes,
       studio: { have, kinds, opened: g.opened, places: PT.collection.places.length, minutes: have === kinds ? 0 : (g.unwrapped ? 0 : minutes) + rest * whole },
       hunt: { merged: merged % FILES, files: FILES, release: Math.floor(merged / FILES) + 1, minutes: HUNT },
     };

@@ -11,6 +11,7 @@ const folds=['.........#........','....##...#..###...','..##..#..#.#...#..','.#.
 const head=(k,x,y)=>{const w=half[k][y],d=x-10;if(w===undefined||d<-w||d>=w)return'';if(k=='b')return folds[y][x-1]=='#'?'h':(d>4&&(x+y)%2?'h':'p');if(k=='d')return d==-w+2&&y>6&&y<12?'l':d>w*.25&&(x+y)%2?'n':'h';if(k=='p'){const e=Math.hypot(d+5,(y-14)*1.3);return d<-w+1||d>w-2||y<3?'o':(e|0)%4==3?'o':(d+y)%2?'n':'m'}return y%4==3?'m':d>w*.2&&(x+y)%2?'m':'g'};
 const owlG=['l.........l','ll.l...l.ll','.lllllllll.','.ldddldddl.','.ldldldldl.','.ldddldddl.','.llllolllll','lllllllllll','ll.ldldl.ll','l.lllllll.l','..lllllll..','...o...o...','..bbbdbbb..','..bbbdbbb..','..bbbbbbb..'];
 const owl=svg('0 0 11 15',runs(11,15,(x,y)=>owlG[y][x]=='.'?'':owlG[y][x]),'shape-rendering="crispEdges"');
+const duck=svg('2 0.5 10 10',[[2,6,8,'o',2],[3,8,6,'o',1],[6,2,4,'o',4],[10,4,2,'h',1],[8,3,1,'d',1],[3,6,3,'p',1]].map(([x,y,w,k,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--${k})"/>`).join(''),'shape-rendering="crispEdges"'); // as DUCK in js/yard.js
 const word=['#.#.###.##..###','#.#.#...#.#.#..','###.##..##..##.','#.#.#...#.#.#..','#.#.###.#.#.###'];
 const walk={t:['...#...','...#...','..###..','..###..','.#####.','.#e#e#.','#######','..bbb..','..bbb..','.bbbbb.','..b.b..'],r:['.......','..###..','.#####.','#######','#e##e##','#######','.#####.','..bbb..','..bbb..','.bbbbb.','..b.b..']};
 const back=document.createElement('canvas'); // everything that stands still, drawn once
@@ -194,6 +195,6 @@ if(tearing>0)for(let i=0;i<8;i++){const y=(i*31+tearing*17)%134,h=2+i%4,d=((i*13
     colours:{d:'#12130f',l:'#f3ead6',h:'#e2382f',g:'#7f9a2e',p:'#f0a9a4',o:'#e0782a',b:'#8f9180',m:'#454d2b',n:'#25291a'}, // Moss
     // The pad character, labels, vehicles and houses are not on the style page yet.
     kinds:{t:'tree',d:'drop',b:'brain',p:'pad'}, labels, vehicles,
-    head, parcel, crate, pack, vehicle, house, load, tag, sign, scene, journey, knobs, write, courier:owl, crew:[walker(walk.t,'g'),walker(walk.r,'p')],
+    head, parcel, crate, pack, vehicle, house, load, tag, sign, scene, journey, knobs, write, duck, courier:owl, crew:[walker(walk.t,'g'),walker(walk.r,'p')],
   };
 })(globalThis);
