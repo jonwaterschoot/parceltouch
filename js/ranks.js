@@ -67,7 +67,7 @@
     me.write({}); // takes over from the game's entry, before the game stores that without it
     document.body.insertAdjacentHTML('beforeend', HTML);
     const box = $('ranks'), g = game?.state;
-    let lists = {}, title = first, all = false, busy = false, came = false;
+    let lists = {}, title = first, all = false, busy = false, came = false, trouble = '', changed = () => {};
     const order = () => g.deals.join();
     const say = text => PT.art.write($('ranksSay'), text);
 
@@ -90,6 +90,7 @@
         $('score').hidden = !PT.BOARD || !g.unwrapped || g.home;
         $('score').textContent = now ? 'Submit score' : 'Leaderboard';
       }
+      changed();
       if (!box.open) return;
       const { last, [all ? 'all' : 'week']: rows } = list(), about = LISTS[title], t = PT.TITLES.find(t => t.id === title);
       for (const el of $('ranksWhich').children) el.setAttribute('aria-pressed', el.dataset.title === title);
@@ -152,19 +153,25 @@
       return x.again ? 'This order was on the list already.' : 'Your order is on the list. Thank you for sorting.';
     }
     async function sendHunt(name) {
+      trouble = '';
+      const text = await sendRounds(name);
+      render();
+      return text;
+    }
+    async function sendRounds(name) {
       let text = '', bad = 0, done = 0;
       for (let turn = 0; turn < 15; turn++) {
         const { key, prs, gifts } = me.read(), some = prs.slice(0, AT_ONCE);
         if (!some.length && (turn || !gifts.length)) break;
         const x = await ask('/hunt', { key, name, prs: some, gifts });
-        if (x.error) return problem(x);
+        if (x.error) return trouble = problem(x);
         const now = me.read(), seeds = new Set(some.map(p => p.seed)), given = new Set(gifts.slice(0, x.gifts));
         me.write({ name, prs: now.prs.filter(p => !seeds.has(p.seed)), gifts: now.gifts.filter(n => !given.has(n)) });
         done += x.prs + x.gifts;
         bad += x.bad;
       }
       if (done) text = 'Your bug hunt is on the list. Open source thanks you.';
-      if (bad) text += ` ${several(bad, 'pull request')} came from an older version of the hunt and could not be checked.`;
+      if (bad) text += trouble = ` ${several(bad, 'pull request')} came from an older version of the hunt and could not be checked.`;
       if (me.read().gifts.length) text += ' Donated cones count once the orders that earned them are on the list. Finish an order and submit it.';
       return text.trim();
     }
@@ -231,9 +238,16 @@
         if (!PT.BOARD) return;
         const x = me.read();
         me.write({ prs: pr ? [...x.prs, pr] : x.prs, gifts: gift ? [...x.gifts, gift] : x.gifts });
-        if (x.name && !busy) sendHunt(x.name).then(render);
+        const go = () => { const { name, prs, gifts } = me.read(); if (busy) setTimeout(go, 500); else if (name && prs.length + gifts.length) sendHunt(name); };
+        go();
       },
-      named: () => !!me.read().name,
+      // Where the finished rounds of the bug hunt are, for its page. waits: not on the list yet. trouble: why not.
+      // row: your line in this week's list, as far as this page knows it, and place: its number.
+      status(id) {
+        const x = me.read(), week = lists[id]?.week || [], at = week.findIndex(r => r.name === x.name);
+        return { name: x.name, busy, waits: (id === 'patron' ? x.gifts : x.prs).length, trouble: trouble.trim(), row: week[at], place: at + 1 };
+      },
+      watch(fn) { changed = fn; },
     };
   };
 })(globalThis);
