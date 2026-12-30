@@ -4,9 +4,11 @@
   const PT = root.PT = root.PT || {};
   const TUNE = 16, LOOK = 6; // beats that a finished stage plays its tune, and before the creatures start on the next one
   // untilBeat gives the ms to the next beat, so the creatures move with the loops.
-  PT.createAutoplay = function (game, untilBeat) {
+  // bugs(): opens the bug hunt after an order, js/music.js, and says whether it did.
+  PT.createAutoplay = function (game, untilBeat, bugs = () => false) {
     let timer = 0, on = false; // on: they go from stage to stage
-    const after = (beats, command) => { clearTimeout(timer); timer = setTimeout(() => game.send(command), beats * 60000 / game.state.tempo); };
+    const after = (beats, fn) => { clearTimeout(timer); timer = setTimeout(fn, beats * 60000 / game.state.tempo); };
+    const work = () => game.send('auto'), onward = () => { if (!bugs()) game.send('next'); };
     function wait() {
       clearTimeout(timer);
       if (game.state.auto) timer = setTimeout(step, untilBeat());
@@ -18,9 +20,9 @@
     game.on(e => {
       if (e.type === 'auto') on = game.tour && e.on;
       if (e.type === 'auto' || (e.type === 'tempo' && game.state.auto)) wait();
-      if (on && e.type === 'won') after(TUNE, 'next');
-      if (on && e.type === 'level') after(LOOK, 'auto');
+      if (on && e.type === 'won') after(TUNE, onward);
+      if (on && e.type === 'level') after(LOOK, work);
     });
-    return { start() { on = true; after(LOOK, 'auto'); } };
+    return { start() { on = true; after(LOOK, work); } };
   };
 })(globalThis);

@@ -111,7 +111,8 @@
     let guest = false; // in the friend's studio, where the knobs are those of the standalone mode
     let parts = ['', '']; // what was sent last: sending it again would let go of held notes
     const state = new Map(); // the last message of everything that lasts, for an engine that joins later
-    const away = () => document.hidden && !PT.music; // music plays on behind other tabs
+    let resting = false;
+    const away = () => resting || (document.hidden && !PT.music); // endless autoplay goes on behind other tabs
     const stepTime = () => 15 / game.state.tempo; // seconds. 4 steps make a beat, 16 a bar.
 
     const here = bytes => node?.port.postMessage(bytes);
@@ -316,6 +317,12 @@
       listen,
       // fn(kind, ms, key): an instrument of the band or the arp plays a note. key is -1 for the band.
       onBand(fn) { onBand = fn; },
+      // Quiet while the other page of the endless autoplay sounds.
+      rest(on) {
+        resting = on;
+        route();
+        if (on) setTimeout(() => { if (resting) ac?.suspend(); }, 500); else wake(); // the last notes fade first
+      },
       get muted() { return muted; },
       mute(on) { muted = on; route(); },
       preview(i) { wake(); once(TRY, i); },

@@ -17,7 +17,6 @@
   let closed = false; // true once another game was opened from a file
   const keep = () => { if (!closed && !trial) try { localStorage.setItem(KEY, JSON.stringify({ game: game.save(), muted: sound.muted, hideTouch: document.body.classList.contains('solo'), intro: seen })); } catch {} };
   sound.mute(saved.muted === true);
-  const autoplay = PT.createAutoplay(game, sound.untilBeat);
   const intro = PT.createIntro(() => { seen = true; keep(); }, () => { game.send('room', 1); });
   const ranks = PT.createRanks('employee', game);
   const transfer = PT.createTransfer(() => { ranks.key(); keep(); }, () => { closed = true; });
@@ -39,6 +38,8 @@
   addEventListener('pageshow', e => { if (e.persisted) hired(); });
   // index.html#friend skips the game.
   if (!trial) { if (location.hash === '#friend') game.send('room', 1); else if (!seen) intro.open(); }
-  if (PT.music) { autoplay.start(); PT.stayAwake(sound, view.say); }
+  const loop = PT.music ? PT.createLoop(game, sound, midi) : null;
+  const autoplay = PT.createAutoplay(game, sound.untilBeat, loop?.open);
+  if (loop) { autoplay.start(); PT.stayAwake(sound, view.say); }
   PT.game = game; // for trying commands from the browser console
 }

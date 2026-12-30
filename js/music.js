@@ -1,8 +1,48 @@
-/* The page plays by itself, on and on, as music: ?play=music in the address of the parcel game or the bug hunt.
-   Nothing is earned, paid or kept, so the player's own game waits as it was. PT.music, from js/places.js, says that it is on.
-   js/autoplay.js goes from stage to stage, and js/hunt.js from round to round. js/sound.js also plays on behind other tabs. */
+/* Endless autoplay, as music: index.html?play=music. PT.music, from js/places.js, says that it is on.
+   The creatures sort an order, js/autoplay.js. The cones they earned then hire a developer for rounds of the bug hunt, js/hunt.js,
+   until too few are left, and they sort a new order. The cones are those of this loop: the player's own game is never read for them
+   and nothing is kept. The bug hunt runs in a frame, so the sound needs no new tap. js/sound.js also plays on behind other tabs. */
 (function (root) {
   const PT = root.PT = root.PT || {};
+  PT.createLoop = function (game, sound, midi) {
+    const g = game.state;
+    let frame = null, wired = false; // wired: a Simple Touch was connected. Only one page at a time can have it
+    // For the page in the frame: how it starts, and what it does with the cones.
+    const loop = PT.loop = {
+      merged: 0, tempo: 0, scale: '', muted: false,
+      from: new URLSearchParams(location.search).get('from'),
+      cones: () => g.state.money,
+      pays: () => game.earned() >= PT.HIRE,
+      hire() { const can = loop.pays(); if (can) game.send('hire'); return can; },
+      // After the last stage. Says whether there are bugs to pay for.
+      open() {
+        if (frame || g.level < game.levels.length - 1 || !loop.pays()) return false;
+        Object.assign(loop, { tempo: g.tempo, scale: PT.SCALES[game.scale()].id, muted: sound.muted });
+        wired = midi.on;
+        if (wired) midi.close();
+        sound.rest(true);
+        frame = Object.assign(document.createElement('iframe'), { id: 'bugs', title: 'Bug hunt', allow: 'autoplay; fullscreen; midi; screen-wake-lock', src: 'bugs.html?play=music' });
+        document.querySelector('.desk').inert = true;
+        document.body.append(frame);
+        frame.focus();
+        return true;
+      },
+      close() {
+        if (!frame) return;
+        const old = frame;
+        frame = null;
+        setTimeout(() => { // after the code in it that called this
+          old.remove(); // it lets go of the Simple Touch
+          document.querySelector('.desk').inert = false;
+          if (wired) midi.connect();
+          sound.rest(false);
+          game.send('tempo', loop.tempo);
+          game.send('next');
+        });
+      },
+    };
+    return loop;
+  };
   // Keeps the screen on, because a phone stops the page with it. say: shows a line, for when the browser waits for a tap.
   PT.stayAwake = function (sound, say) {
     const ask = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); }; // the browser lets go of it when the page is hidden

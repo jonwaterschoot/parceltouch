@@ -21,8 +21,8 @@
    createGame(levels, seed, true) is for the playground: every stage is open and starts with the usual cones, next deals the same
    stage again, all scales are there, and there is no studio. Whoever makes it must not save it.
 
-   createGame(levels, seed, true, true) is for listening, js/music.js: the same, but next goes on to the following stage, and after
-   the last one to a new order. No ducks, no studio.
+   createGame(levels, seed, true, true) is for endless autoplay, js/music.js: the same, but next goes on to the following stage,
+   and after the last one to a new order. The cones go along, also to the new order, and hire works. No ducks, no studio.
 
    createGame(levels, seed) takes a random whole number for them. Without it, all stages stay as written in levels.js.
 
@@ -291,12 +291,14 @@
       },
       next() {
         if (tour && g.won) {
-          const n = (g.level + 1) % levels.length;
+          const n = (g.level + 1) % levels.length, { money, delay } = g.state;
           if (!n) g.deals = [];
+          g.starts = [];
+          g.starts[n] = { money, delay: n ? delay : R.COST.startDelay };
           begin(n);
           return emit('level', { travel: n > 0 });
         }
-        if (free) { if (!over()) return; if (g.won) g.deals[g.level] = undefined; begin(g.level); return emit('level'); }
+        if (free) { if (!over()) return; if (g.won) g.deals[g.level] = undefined; if (tour) g.starts = []; begin(g.level); return emit('level'); }
         if (g.home) return commands.home();
         if (g.won && g.level < levels.length - 1 && !g.ducks && PT.throwView) return ducks();
         if (g.won && g.level < levels.length - 1) { settleUp(); begin(g.level + 1); return emit('level', { travel: true }); }
@@ -336,7 +338,7 @@
       scale: () => g.friend ? g.lent : g.scale, owns: i => g.friend || g.owned[i],
       on: fn => listeners.push(fn),
       send(command, slot, value) {
-        if (free && ['home', 'friend', 'room', 'hire', 'reset'].includes(command)) return;
+        if (free && (['home', 'friend', 'room', 'reset'].includes(command) || (command === 'hire' && !tour))) return;
         if (!['keyDown', 'keyUp', 'tempo', 'band', 'hold', 'order', 'knob'].includes(command)) letGo();
         if (g.ducks && AWAY.includes(command)) g.ducks = null;
         if (g.ducks && !WITH_DUCKS.includes(command)) return;

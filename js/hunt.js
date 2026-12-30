@@ -2,7 +2,7 @@
    While the owl throws ducks, js/yard.js draws instead: ducks says whether it is on the page.
    All input goes through hunt.send().
    ?play= in the address plays one part of a round from the playground: see PARTS.
-   ?play=music plays rounds by itself, one after the other, without pay or donation: see js/music.js.
+   ?play=music plays rounds by itself in a frame of the parcel game, whose endless autoplay pays for them: loop, from js/music.js.
    Nothing of either is kept. */
 {
   const KEY = 'parceltouch-bugs', PT = globalThis.PT, T = PT.TEMPO;
@@ -12,7 +12,8 @@
   const count = n => Number.isInteger(n) && n > 0 ? n : 0;
   const fresh = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1;
   const PARTS = [[0], [2], [3], [1], [1, true]], trial = Math.min(PT.trial, PARTS.length); // the commit, and whether it is windy. trial: what is played from the playground, or 0
-  const hunt = trial ? PT.createHunt(fresh(), fresh() % PT.FILES.length + (PARTS[trial - 1][0] === 1 ? PT.FILES.length : 0), ...PARTS[trial - 1]) : PT.music ? PT.createHunt(fresh()) : PT.createHunt(count(saved.seed) || fresh(), count(saved.merged));
+  const loop = PT.music ? parent.PT.loop : null;
+  const hunt = trial ? PT.createHunt(fresh(), fresh() % PT.FILES.length + (PARTS[trial - 1][0] === 1 ? PT.FILES.length : 0), ...PARTS[trial - 1]) : loop ? PT.createHunt(fresh(), loop.merged) : PT.createHunt(count(saved.seed) || fresh(), count(saved.merged));
   const g = hunt.state;
   g.points = count(saved.points);
   PT.hunt = hunt; // for trying commands from the browser console
@@ -60,13 +61,13 @@
   // What the sound and the OLED need to know, in the shape of the game. Every commit adds a loop.
   const ears = [], rack = () => ({ type: 'rack', only: -1, items: [], boxes: [] }), stock = rack(); // the stock stays empty
   const music = {
-    state: { tempo: Math.max(T.min, Math.min(T.max, +saved.tempo || T.start)), mine: -1, band: false, won: false, level: 0, held: -1, friend: true, hunt: 'hunt', home: false, knobs: { ...PT.KNOBS, echo: 0.5, drift: 0, volume: 1, filter: 0.5, dirt: 0 }, // friend: its effects are on the knobs. hunt: its names are on the OLED
+    state: { tempo: Math.max(T.min, Math.min(T.max, loop?.tempo || +saved.tempo || T.start)), mine: -1, band: false, won: false, level: 0, held: -1, friend: true, hunt: 'hunt', home: false, knobs: { ...PT.KNOBS, echo: 0.5, drift: 0, volume: 1, filter: 0.5, dirt: 0 }, // friend: its effects are on the knobs. hunt: its names are on the OLED
       octave: 1, arp: { set: [], length: [], order: 0 },
       state: { done: [], slots: [stock], route: [], at: 0, money: 0, delay: 0 } },
     scale: () => Math.max(0, PT.SCALES.findIndex(s => s.id === scale)), others: () => [],
     on: fn => ears.push(fn),
   };
-  let scale = parcels.game?.scale;
+  let scale = loop?.scale || parcels.game?.scale;
   const owned = PT.SCALES.filter((s, i) => !i || parcels.game?.owned?.includes?.(s.id));
   const LOOPS = [0, 2, 1, 3]; // the order in which they join
   function play(type, data) {
@@ -226,7 +227,7 @@
   const row = (name, value, kind = '') => `<li class="${kind}"><span>${name}</span><b>${value}</b></li>`;
   function hire() {
     if (g.phase !== 'issue' || trial) return;
-    if (PT.music) return hunt.send('hire'); // nobody is paid
+    if (loop) return loop.hire() ? hunt.send('hire') : loop.close(); // no cones left: back to sorting
     if (paid || pay()) { keep(); hunt.send('hire'); } else { play('nothing'); card(); }
   }
   function sums() {
@@ -268,15 +269,15 @@
     const f = PT.FILES[g.file];
     document.body.classList.toggle('paused', g.paused);
     $('issue').textContent = g.phase === 'issue' ? `Issue in ${f.name}` : (g.phase === 'hunt' || trial) && same() ? ODD : f.issue;
-    $('merged').textContent = `${g.points} points`;
-    $('merged').title = `${g.merged} pull requests merged`;
+    if (loop) PT.art.write($('merged'), `¤${loop.cones()}`); else $('merged').textContent = `${g.points} points`;
+    $('merged').title = loop ? 'Cones of the endless autoplay' : `${g.merged} pull requests merged`;
     code();
     $('diff').innerHTML = g.need.map((n, c) => `<span>${Array.from({ length: n }, (_, i) => `<i class="${c < g.commit || g.phase === 'ready' || g.phase === 'merged' || (c === g.commit && i < g.caught) ? 'in' : i >= (trial ? PT.ALONE : PT.BUGS)[c] ? 'extra' : ''}"></i>`).join('')}</span>`).join('');
     $('diff').setAttribute('aria-label', `${trial ? '' : `Commit ${g.commit + 1} of ${g.need.length}, `}${g.caught} of ${g.need[g.commit]} bugs`);
     $('next').hidden = !g.paused; // everything else goes on from the card
     $('pause').disabled = g.phase !== 'hunt';
     $('pause').setAttribute('aria-pressed', g.paused);
-    if (text) $('status').textContent = text;
+    if (text) PT.art.write($('status'), text);
     draw();
   }
 
@@ -391,6 +392,7 @@
   function tempo(n) {
     music.state.tempo = Math.max(T.min, Math.min(T.max, Math.round(n)));
     if (!ducks) state.pots[6] = (music.state.tempo - T.min) / (T.max - T.min);
+    if (loop) loop.tempo = music.state.tempo;
     $('tempo').value = $('bpm').textContent = music.state.tempo;
     hunt.send('tempo', music.state.tempo);
     times();
@@ -445,8 +447,8 @@
     else if (e.type === 'commit') { play('packed'); turning = setTimeout(turn, ducks ? 0 : 420); show(`Commit ${g.commit} of ${g.need.length} is in. ${goal()}`); }
     else if (e.type === 'ready') { play('packed'); celebrate(); show(trial ? 'All caught.' : 'Your pull request is ready.'); }
     else if (e.type === 'merged') { ranks.add({ pr: e.pr }); faults += g.broken; calm(); play('merged'); card(); show('The owl merged your pull request.'); }
-    else if (e.type === 'donated') { if (!PT.music) { ranks.add({ gift: g.seed }); donated += paid; gifts++; paid = 0; } calm(); play('merged'); card(); show('The owl merged your donation.'); }
-    else if (e.type === 'issue') { play('level', { travel: true }); clear(); place(); types(false); card(); show(PT.music ? 'A developer starts in a moment. You can just listen.' : 'Read the issue, then start.'); }
+    else if (e.type === 'donated') { if (loop) loop.merged = g.merged; else { ranks.add({ gift: g.seed }); donated += paid; gifts++; paid = 0; } calm(); play('merged'); card(); show('The owl merged your donation.'); }
+    else if (e.type === 'issue') { play('level', { travel: true }); clear(); place(); types(false); card(); show(loop ? `A developer starts in a moment, for ¤${PT.HIRE}. You can just listen.` : 'Read the issue, then start.'); }
     else if (e.type === 'pause') show(g.paused ? 'Paused. Read the code, take a breath.' : goal());
     if (e.type !== 'beat' && e.type !== 'miss') draw();
     if (['start', 'pause'].includes(e.type)) wait();
@@ -472,7 +474,7 @@
   function onward() {
     if (g.phase === 'issue') return hire();
     hunt.send('next'); // submits
-    hunt.send('next'); // opens the next issue
+    if (loop.pays()) hunt.send('next'); else loop.close(); // opens the next issue
   }
   if (PT.music) hunt.on(e => {
     clearTimeout(soon);
@@ -523,11 +525,11 @@
   const paint = () => { if (!document.hidden) { PT.art.scene($('scene'), frame++, tearing); if (tearing) tearing--; } };
   paint();
   if (!still) setInterval(paint, 90);
-  mute(parcels.muted === true);
+  mute(loop ? loop.muted : parcels.muted === true);
   tempo(music.state.tempo);
   place();
   types(false);
   card();
-  show(PT.music ? 'A developer starts in a moment. You can just listen.' : 'Read the issue, then start.');
+  show(loop ? `A developer starts in a moment, for ¤${PT.HIRE}. You can just listen.` : 'Read the issue, then start.');
   if (PT.music) { soon = setTimeout(onward, READ * 60000 / music.state.tempo); PT.stayAwake(sound, show); }
 }
