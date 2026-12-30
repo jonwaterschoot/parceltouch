@@ -60,6 +60,7 @@ void Screen::Message(uint8_t a, uint8_t b) {
         case kShowState:  _state = b; break;
         case kShowStock:  _stock = b; break;
         case kShowHint:   _hint = b; _new_hint = true; break;
+        case kShowDesk:   _desk = b; break;
         default: break;
     }
 }
@@ -95,14 +96,15 @@ void Screen::_top(Oled& o, uint32_t now) {
         if (_moved == kLeft) { o.Text(0, 0, (sorting ? kLeftNames : kOctaveNames)[_value]); return; }
         if (_moved == kRight) { o.Text(0, 0, (sorting ? kRightNames : kModeNames)[_value]); return; }
         if (_moved == 5) { o.Text(0, 0, kScaleNames[std::min<uint8_t>(_scale, 6)]); return; }
-        o.Text(0, 0, (hunt ? kHuntPotNames : sorting ? kPotNames : kAlonePotNames)[_moved]);
+        // On the owl's desk, S31 is the filter over everything.
+        o.Text(0, 0, _moved == 1 && (_game ? _desk : keys.autoplay) ? "Filter" : (hunt || _desk ? kHuntPotNames : sorting ? kPotNames : kAlonePotNames)[_moved]);
         Number(text, _moved == (sorting ? 6 : 7) ? _tempo : (_value * 100 + 63) / 127);
         o.Text(Right(text), 0, text);
         return;
     }
     if (!_game) {
         o.Text(0, 0, kInstrumentNames[keys.instrument]);
-        const char* detail = keys.room ? "Room" : keys.detail ? keys.detail : "Play";
+        const char* detail = keys.autoplay ? "Autoplay" : keys.room ? "Room" : keys.detail ? keys.detail : "Play";
         o.Text(Right(detail) - (keys.latch ? 9 : 0), 0, detail);
         if (keys.latch) for (int i = 0; i < 6; i++) for (int j = 0; j < 6; j++) o.Pixel(122 + i, j, true); // the arp holds
         return;

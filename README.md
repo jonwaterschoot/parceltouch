@@ -146,6 +146,7 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 - **Audio input:** connect anything with a line output. It goes through Echo, Tone, Length, Drift and Grit, like the instruments. Drift also throws in pieces of what just came in, backwards or an octave off. The input is off at the start.
 - **Exciter:** what comes in shakes strings that are tuned to the notes you play. Hold a pad and a drum or a voice makes it ring. The Audrey III also turns wilder when the input is loud. It works without the input itself being heard.
 - **P10 and P11** work while you hold them. A short tap keeps one on until 4 seconds after the fader last moved, or until you tap it again.
+- **Autoplay:** hold P10 and P11 together for 2 seconds. The LED flashes five times, a short tune sounds, and the owl plays by itself: loops that join one by one, a phrase now and then, and slow turns of S31 to S34. During autoplay S31 is the filter and S34 grit over everything. The pads play along, and a knob you turn stays yours for four bars. Hold both again to stop: two slow flashes and the tune downwards.
 - **The left fader does not jump** when you change what it sets: each level moves along with it, and they meet at the ends.
 - **Room picks the instrument:** the last one you tapped is the one that Play and Arp use.
 - **After the game:** close the page and the device plays by itself again. If it stays silent, press RESET.

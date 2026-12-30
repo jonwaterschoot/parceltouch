@@ -43,6 +43,7 @@ enum Show : uint8_t {
     kShowState,      // see ShowState
     kShowStock,      // parcels in stock
     kShowHint,       // from * 8 + to. The same slot twice: push it over
+    kShowDesk,       // 1: endless autoplay, where S31 to S34 are the knobs of the owl's desk
 };
 enum ShowState : uint8_t { kSorting, kDone, kBankrupt, kAtDoor, kStudio, kFriend, kHunt, kThrow };
 // kFriend: the studio where the controls are those without a game. kHunt: the bug hunt. kThrow: its duck throw, where the faders aim

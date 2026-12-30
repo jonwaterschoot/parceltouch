@@ -21,12 +21,12 @@ public:
 
     // For play without a game. Written by Standalone on every scan.
     struct Keys {
-        bool room, latch;
+        bool room, latch, autoplay;
         uint8_t instrument, octave, lit, set, strength; // lit, set: one bit per key
         uint8_t layer, level; // of the left fader: 0 volume, 1 input, 2 exciter
         const char* detail;
     } keys = {};
-    void Leave() { _game = false; }
+    void Leave() { _game = _desk = false; }
     void Name() { _moved = kNothing; } // the instrument changed, so its name replaces that of a knob
 
     void Draw(synthux::Oled& o, uint32_t now);
@@ -45,6 +45,7 @@ private:
 
     Slot _slots[kSlots] = {};
     uint8_t _count = 0, _at = 0, _held = kNone, _stage = 0, _money = 0, _days = 0, _state = 0, _stock = 0, _hint = kNone;
+    bool _desk = false; // see kShowDesk
     bool _game = false; // true once a game has sent something
 
     uint8_t _moved = kNothing, _value = 0, _scale = 0;

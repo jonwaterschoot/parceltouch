@@ -6,13 +6,14 @@ using namespace parceltouch;
 
 // Pads P03 to P09 are keys 1 to 7, as the racks in the game. In the room the first six are the instruments.
 static constexpr uint8_t kFirstKey = 3, kLatchPad = 0, kPatternPad = 2, kFirstMod = 10, kFader = 6;
-static constexpr uint32_t kTap = 300, kStay = 4000; // ms: the longest tap, and how long a mod stays on after one
+static constexpr uint32_t kTap = 300, kStay = 4000, kBothMs = 2000; // ms: the longest tap, and how long a mod stays on after one,
+                                                                       // and how long P10 and P11 are held for autoplay
 static constexpr uint8_t kMeasured = 5; // scans until the pad driver knows the velocity, 20 ms
 
 void Standalone::Enter() {
     _sound->Post(kControl, kFade, 5);
     _sound->Post(kControl, kSong, 0);
-    _sound->Post(kControl, kParts, kTaps);
+    _sound->Post(kControl, kParts, kTaps | kSongs); // the loops are only for autoplay
     std::fill(_pot, _pot + kPots, kOff); // so that all are sent
     _layer = kVolumeLayer;
     _tapped = false;
@@ -63,11 +64,28 @@ void Standalone::_mod(uint8_t layer, bool down, uint32_t now) {
     }
 }
 
+// Held together, the two mods do nothing by themselves.
+void Standalone::_both(bool held, uint32_t now) {
+    if (held) { _layer = kVolumeLayer; _tapped = false; }
+    if (held && !_both_held) { _both_at = now; _both_done = false; }
+    _both_held = held;
+    if (!held || _both_done || now - _both_at < kBothMs) return;
+    _both_done = true;
+    if (_owl.On()) {
+        _owl.Stop(now);
+        std::fill(_pot + 1, _pot + 5, kOff); // tone, length, drift and grit are where the knobs are
+    } else _owl.Start(_pot[2], _pot[3], now);
+}
+
 void Standalone::_pots(const uint8_t* controls, uint32_t now) {
     for (uint8_t i = 0; i < kPots; i++) {
         const uint8_t v = controls[i];
         if (v == _pot[i]) continue;
         if (i == kFader) _fader(v, now);
+        if (_owl.On() && i > 0 && i < 5 && _pot[i] != kOff) { // those of the owl's desk
+            if (_owl.Turn(i - 1, _pot[i], v)) _pot[i] = v;
+            continue;
+        }
         _pot[i] = v;
         if (i == 0) _sound->Post(kControl, kEcho, v);
         else if (i < 5) _sound->Post(kControl, kBright + i - 1, v); // tone, length, drift, grit
@@ -169,6 +187,7 @@ void Standalone::Process(const bool* pads, const float* velocity, const uint8_t*
         if (pads[i] && !_was[i]) {
             _seed += now;
             _scans[i] = 1;
+            if (i < kFirstMod) _owl.Touched();
             _press(i);
         } else if (_scans[i]) _scans[i]++;
         // A tap that is shorter than the measurement counts with what there is.
@@ -187,7 +206,10 @@ void Standalone::Process(const bool* pads, const float* velocity, const uint8_t*
         }
         _was[i] = pads[i];
     }
+    _both(pads[kFirstMod] && pads[kFirstMod + 1], now);
     if (_mode == kArp) _arp(now);
+    if (_down || _set) _owl.Touched();
+    _owl.Process(now);
     _show(now);
 }
 
@@ -198,7 +220,9 @@ void Standalone::_show(uint32_t now) {
         const uint8_t pad = kFirstKey + k;
         if (static_cast<int32_t>(_lit_until[pad] - now) > 0 || (_mode != kArp && _was[pad])) lit |= 1 << k;
     }
+    if (_mode == kRoom && _owl.Phrase(now) >= 0) lit |= 1 << _owl.Phrase(now);
     Screen::Keys& k = _screen->keys;
+    k.autoplay = _owl.On();
     k.room = _mode == kRoom;
     k.instrument = _instrument;
     k.detail = _mode == kArp ? patterns[_pattern] : nullptr;
