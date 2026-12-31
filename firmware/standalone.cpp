@@ -4,7 +4,7 @@
 
 using namespace parceltouch;
 
-// Pads P03 to P09 are keys 1 to 7, as the racks in the game. In the room the first six are the instruments.
+// Pads P03 to P09 are keys 1 to 7, as the racks in the game. In the room they are the instruments.
 static constexpr uint8_t kFirstKey = 3, kLatchPad = 0, kPatternPad = 2, kFirstMod = 10, kFader = 6;
 static constexpr uint32_t kTap = 300, kStay = 4000, kBothMs = 2000; // ms: the longest tap, and how long a mod stays on after one,
                                                                        // and how long P10 and P11 are held for autoplay

@@ -10,8 +10,9 @@
     { id: 'kit', name: 'DIY kit', w: 28, h: 19, out: 'A DIY kit! It may take a weekend, and that is fine.' },
     { id: 'guitar', name: 'guitar', w: 20, h: 56, out: 'A guitar! Nobody remembers ordering it.' },
     { id: 'rhythm', name: 'rhythm box', w: 34, h: 16, out: 'A rhythm box! It taps its feet already.' },
+    { id: 'drums', name: 'drum machine', w: 44, h: 18, out: 'A drum machine! It fell out of the pinball table.' },
   ];
-  const AFTER = [2, 5, 0, 1, 3, 4]; // the order once every kind is there
+  const AFTER = [2, 5, 0, 1, 6, 3, 4]; // the order once every kind is there
   // Hooks on the wall for guitars, and columns where the rest stands or stacks up. top is how high a column may get.
   const HOOKS = [222, 243, -152].map(x => [x, 72]);
   const ROOM = [

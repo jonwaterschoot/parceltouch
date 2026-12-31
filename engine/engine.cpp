@@ -30,13 +30,15 @@ static constexpr Voice kVoices[] = {
     { 0, 62400, 0.f, 0.5f, 0, 6 },      // pad
     { 0, 20160, 0.f, 0.2f, 0, 6 }, // glitch, one pitch only
     { 1, 108000, 0.12f, 0.42f, 0, 6 },  // tape, four slices and one of air
+    { 0, 134400, 0.f, 0.5f, 0, 6 }, // drums, seven of them one after the other, one pitch only
     { 0, 192001, -0.35f, 0.5f, -6, 12 }, // scream. The last second repeats
     { 0, 192001, -0.35f, 0.5f, -6, 12 }, // wild scream
 };
 
 static constexpr uint32_t kSlice = 21600; // samples, 0.45 s
+static constexpr uint32_t kHit = 19200; // samples for each drum, 0.4 s
 // About how fast each voice dies out by itself, per second. The length knob can hold most of it back.
-static constexpr float kDecay[] = { 2.4f, 8.f, 2.1f, 3.6f, 0.f, 3.f, 0.f, 0.f };
+static constexpr float kDecay[] = { 2.4f, 8.f, 2.1f, 3.6f, 0.f, 3.f, 9.f, 0.f, 0.f };
 
 // Loop rhythms: the steps in a bar on which a kind plays, bit n is step n.
 template <typename... T> static constexpr uint16_t Steps(T... n) { return static_cast<uint16_t>((0 | ... | (1 << n))); }
@@ -78,11 +80,52 @@ float Engine::Degree(uint8_t scale, int degree) {
 
 static float Attack(float t, float s) { return 1.f - Exp(-t / s); }
 
+// The drums, made of sines and noise. Each has the noise of its own, so the rest of the engine plays the same without them.
+static void RenderDrums(float level, int16_t* out) {
+    static constexpr float kMetal[] = { 2.f, 3.f, 4.16f, 5.43f, 6.79f, 8.21f }; // ratios of a cymbal, as in the old drum machines
+    static constexpr float kSpeed = Engine::kTableRate;
+    uint32_t seed = 0x2545F491;
+    for (uint32_t drum = 0; drum < 7; drum++) {
+        float turn = 0.f, low = 0.f, slow = 0.f, last = 0.f, metal[6] = {};
+        for (uint32_t i = 0; i < kHit; i++) {
+            const float t = static_cast<float>(i) / kSpeed;
+            seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5;
+            const float noise = static_cast<float>(seed >> 8) * (2.f / 16777216.f) - 1.f, thin = noise - last; // thin: only its treble
+            last = noise;
+            low += 0.35f * (noise - low);
+            slow += 0.08f * (noise - slow);
+            const auto tone = [&](float hz) { turn += hz / kSpeed; if (turn >= 1.f) turn -= 1.f; return Sin(turn); };
+            float y = 0.f;
+            if (drum == 0) y = 1.5f * tone(48.f + 190.f * Exp(-t * 38.f)) * Exp(-t * 16.f) + 0.25f * low * Exp(-t * 300.f); // kick: falls fast, with a click
+            if (drum == 1) y = 0.75f * tone(180.f + 90.f * Exp(-t * 60.f)) * Exp(-t * 22.f) + 0.7f * (low - slow) * Exp(-t * 17.f); // snare
+            if (drum == 2) y = (0.9f * tone(1720.f) + 0.5f * Sin(486.f * t) + 0.25f * low) * Exp(-t * 85.f); // rimshot
+            if (drum == 3) { // clap: three hands just after each other, then the room
+                const float hands = t < 0.03f ? Exp(-(t - 0.01f * static_cast<float>(static_cast<int>(t * 100.f))) * 260.f) : Exp(-(t - 0.03f) * 24.f);
+                y = 1.9f * (low - slow) * hands;
+            }
+            if (drum == 4 || drum == 5) { // hi-hat, closed and open
+                float ring = 0.f;
+                for (int m = 0; m < 6; m++) { metal[m] += 1050.f * kMetal[m] / kSpeed; if (metal[m] >= 1.f) metal[m] -= 1.f; ring += metal[m] < 0.5f ? 1.f : -1.f; }
+                y = (0.05f * ring + 0.32f * thin) * Exp(-t * (drum == 4 ? 60.f : 9.f));
+            }
+            if (drum == 6) { // cowbell
+                metal[0] += 562.f / kSpeed; if (metal[0] >= 1.f) metal[0] -= 1.f;
+                metal[1] += 845.f / kSpeed; if (metal[1] >= 1.f) metal[1] -= 1.f;
+                slow += 0.2f * ((metal[0] < 0.5f ? 0.5f : -0.5f) + (metal[1] < 0.5f ? 0.5f : -0.5f) - slow);
+                y = 0.8f * slow * (0.5f * Exp(-t * 60.f) + 0.5f * Exp(-t * 11.f));
+            }
+            const float end = Min(1.f, static_cast<float>(kHit - 1 - i) / 960);
+            *out++ = static_cast<int16_t>(Max(-1.f, Min(1.f, y * level * Min(1.f, i / 24.f) * end)) * 32767.f);
+        }
+    }
+}
+
 void Engine::_render(Kind k, uint8_t pitch, int16_t* out) {
     static constexpr float kTurn = 1.f / 6.2831853f;
     const Voice& v = kVoices[k];
     const float hz = kRoot * Exp2(static_cast<float>(v.octave) + (v.low + v.apart * pitch) / 12.f);
     if (k >= SCREAM) return _render_scream(k, hz, out);
+    if (k == DRUM) return RenderDrums(v.level, out);
     const uint32_t fade = kTableRate * 3 / 100;
     float air = 0.f;
     for (uint32_t i = 0; i < v.length; i++) {
@@ -251,7 +294,7 @@ void Engine::Init(float rate, int16_t* tables, float* echo_a, float* echo_b, siz
     for (auto& x : _ahead) x[0] = x[1] = 0.f;
     // Three pitches for each voice, so that no note is stretched far.
     for (uint8_t k = 0; k < KINDS; k++) {
-        for (uint8_t i = 0; i < (k == GLITCH ? 1 : 3); i++) {
+        for (uint8_t i = 0; i < (k == GLITCH || k == DRUM ? 1 : 3); i++) {
             _render(static_cast<Kind>(k), i, tables);
             _table[k][i] = tables;
             const Voice& v = kVoices[k];
@@ -290,8 +333,8 @@ Engine::Note* Engine::_play(Kind k, int semitone, float wait, float gain, int8_t
     }
     const Voice& v = kVoices[k];
     const int above = semitone - v.low + v.apart / 2;
-    const int near = k == GLITCH || above < v.apart ? 0 : above < 2 * v.apart ? 1 : 2;
-    const bool shaped = _key != kNoKey, drum = _key == kRiffKey + 5 || _key / 8 == 5; // drums have no tune to keep
+    const int near = k == GLITCH || k == DRUM || above < v.apart ? 0 : above < 2 * v.apart ? 1 : 2;
+    const bool shaped = _key != kNoKey, drum = _key == kRiffKey + 5 || _key == kRiffKey + 6 || _key / 8 == 5 || _key / 8 == 6; // drums have no tune to keep
     float bend = 0.f; // semitones
     if (shaped && _drift > 0.f) bend = (_chance() * 2.f - 1.f) * _drift * (drum ? 5.f : 0.35f);
     const float speed = k == GLITCH ? Exp2(bend / 12.f) : Exp2((semitone - v.low - v.apart * near + bend) / 12.f);
@@ -424,7 +467,22 @@ void Engine::_slice(int degree, uint8_t step, float wait, float hold, float gain
     }
 }
 
-// What each instrument in the studio plays: a swelling chord, plucks, a loop that comes round, first beeps, a strum, a beat.
+static constexpr uint8_t kBeat[8] = { 0, 4, 2, 4, 1, 4, 0, 5 }; // the phrase of the drum machine
+
+// One of the drums. seconds: until it starts. The closed hi-hat ends the open one, as they are the same pair of cymbals.
+void Engine::_drum(uint8_t drum, float semitone, float seconds, float gain) {
+    if (drum == 4) for (Note& n : _notes) if (n.data && n.kind == DRUM && !n.wait && n.data == _table[DRUM][0] + 5 * kHit) {
+        n.hold = static_cast<uint32_t>(seconds * _rate);
+        n.sink = 0.02f;
+    }
+    Note* n = _play(DRUM, 0, seconds * _rate, gain, -1);
+    if (!n) return;
+    n->data += drum * kHit;
+    n->length = kHit;
+    n->step = static_cast<uint64_t>(static_cast<double>(n->step) * Exp2(semitone / 12.f));
+}
+
+// What each instrument in the studio plays: a swelling chord, plucks, a loop that comes round, first beeps, a strum, two beats.
 void Engine::_phrase(uint8_t instrument, float wait) {
     static constexpr int8_t swell[] = { 0, 4, 2, 7 }, pluck[] = { 0, 2, 4, 5, 4, 7 }, loop[] = { 0, 4, 2, 0, 4, 2, 0, 4 }, beeps[] = { 0, 0, 3, 0, 5 },
         strum[] = { 0, 2, 4, 7, 9 }, kick[] = { 0, 0, 0, 0 }, tick[] = { 7, 7, 7 };
@@ -440,6 +498,7 @@ void Engine::_phrase(uint8_t instrument, float wait) {
         _line(PAD, kick, 4, 0.36f, wait, 0.8f);
         _line(DROP, tick, 3, 0.36f, wait + 0.18f, 0.4f);
     }
+    if (instrument == 6) for (uint8_t i = 0; i < 12; i++) _drum(kBeat[i % 8], 0.f, wait + i * 0.13f, i % 4 ? 0.6f : 0.8f);
 }
 
 // Shake, tape, pop, leap, steps to its place, then its first phrase. Times match SCENES.unwrap in js/view.js.
@@ -534,6 +593,7 @@ void Engine::_key_down(uint8_t key, uint8_t octave) {
             _play(h.kind, h.semitone + (octave - 1) * 5, 0.f, h.gain, -1);
             break;
         }
+        case 6: _drum(Min<uint8_t>(step, 6), (octave - 1) * 5.f, 0.f, 0.8f); break; // drum machine: the same, with real drums
         default: break;
     }
     _key = kNoKey;
@@ -583,8 +643,9 @@ void Engine::_riff(uint8_t instrument, uint8_t count) {
         { DROP, 5, 1, 1.4f, { 0, 0, 3, 0, 5 } },
         { TREE, 8, 1, 0.6f, { 0, 2, 4, 7, 9, 7, 4, 2 } },
         { PAD, 4, 2, 0.65f, { 0, 0, 0, 0 } },
+        { DRUM, 8, 1, 0.75f, {} },
     };
-    if (instrument > 5) return;
+    if (instrument > 6) return;
     const auto& r = riffs[instrument];
     const float step = _step_time() / _rate;
     _stop(kRiffKey + instrument);
@@ -594,7 +655,8 @@ void Engine::_riff(uint8_t instrument, uint8_t count) {
     for (uint8_t i = 0; i < count; i++) {
         const int up = instrument == 5 ? 0 : i / r.length % 3 * 2;
         // The rhythm box takes turns between a beat and a tick.
-        if (instrument == 5 && i % 2) _note(DROP, 7, i * r.gap * step, 0.45f);
+        if (instrument == 6) _drum(kBeat[i % 8], 0.f, i * r.gap * step, i % 4 ? 0.6f : 0.8f);
+        else if (instrument == 5 && i % 2) _note(DROP, 7, i * r.gap * step, 0.45f);
         else if (r.kind == TAPE) _slice(r.notes[i % r.length] + up, i, i * r.gap * step * _rate, r.gap * step * _rate, r.gain);
         else _note(r.kind, r.notes[i % r.length] + up, i * r.gap * step, r.gain);
         if (r.kind == SCREAM) _note(WILD, r.notes[i % r.length] + up, i * r.gap * step, r.gain);
@@ -731,7 +793,7 @@ void Engine::_run_songs(size_t size) {
 void Engine::Message(uint8_t status, uint8_t a, uint8_t b) {
     if ((status & 0xF0) == kScale) { _scale = Min<uint8_t>(a, kScaleCount - 1); return; }
     if ((status & 0xF0) == kTempo) { _tempo = Max(40.f, Min(200.f, static_cast<float>(a | (b << 7)))); return; }
-    if ((status & 0xF0) == kKey) { _key_down(Min<uint8_t>(a, 47), Min<uint8_t>(b, 2)); return; }
+    if ((status & 0xF0) == kKey) { _key_down(Min<uint8_t>(a, 55), Min<uint8_t>(b, 2)); return; }
     if ((status & 0xF0) == kHold) { _key_hold(a, b); return; }
     if ((status & 0xF0) == kLength) { _key_length(a, b); return; }
     if ((status & 0xF0) != kControl) return;
@@ -789,6 +851,7 @@ void Engine::Message(uint8_t status, uint8_t a, uint8_t b) {
         case kUnwrap: _unwrap(b); break;
         case kJam:   _phrase(b, 0.f); break;
         case kRiff:  _riff(b / 16, b % 16); break;
+        case kDrum:  _drum(Min<uint8_t>(b / 16, 6), 0.f, 0.f, b % 16 / 15.f); break;
         case kTry: {
             const uint8_t scale = Min<uint8_t>(b, kScaleCount - 1);
             for (int i = 0; i <= kScales[scale].length; i++) _play(BRAIN, SemitoneOf(scale, i), i * 0.17f * _rate, 1.f, -1);
@@ -1044,7 +1107,7 @@ void Engine::Process(float* left, float* right, size_t size, const float* in_lef
         const bool glides = fade == 0.f && n.gain != n.to;
         if (glides) fade = (n.gain - n.to) * Min(1.f / size, 1.f / (n.rise * _rate));
         // The glitch has no filter, but as part of an instrument the tone knob works on it too.
-        const Kind through = n.kind >= SCREAM ? TREE : n.kind == TAPE || (n.kind == GLITCH && n.shaped) ? BRAIN : n.kind;
+        const Kind through = n.kind >= SCREAM ? TREE : n.kind == DRUM ? PAD : n.kind == TAPE || (n.kind == GLITCH && n.shaped) ? BRAIN : n.kind;
         float shape = n.shape, shaping = 0.f;
         // A bright note is folded: the louder it is, the more overtones. Each note by itself, so chords stay clean.
         const float turns = 0.25f + 0.45f * _bright, top = 32767.f * kVoices[n.kind].level * (n.kind >= SCREAM ? 0.45f : 1.f);

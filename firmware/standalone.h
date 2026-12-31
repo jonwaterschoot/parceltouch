@@ -32,7 +32,7 @@ private:
 
     enum Mode : uint8_t { kRoom, kPlay, kArp };
     enum Pattern : uint8_t { kUp, kDown, kUpDown, kRandom, kPatterns };
-    static constexpr uint8_t kKeys = 7, kInstruments = 6, kOff = 255;
+    static constexpr uint8_t kKeys = 7, kInstruments = 7, kOff = 255;
 
     void _pots(const uint8_t* controls, uint32_t now);
     void _press(uint8_t pad);

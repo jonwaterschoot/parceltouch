@@ -174,12 +174,12 @@
         draw();
       },
       // The connected one has the sound engine. send gives it MIDI bytes.
-      // version: what its firmware can play, kSoundVersion in firmware/config.h. 2: the notes of the studio. 3: the friend's studio too.
+      // version: what its firmware can play, kSoundVersion in firmware/config.h. 2: the notes of the studio. 3: the friend's studio too. 5: the drum machine too.
       canSound(send, version) {
         if (state.sounds) return;
         state.sounds = true;
         state.keys = version > 1;
-        sound.device(send, state.keys);
+        sound.device(send, state.keys, version > 4);
         oled.connect(send, version); // a board without an OLED ignores it
         draw();
       },

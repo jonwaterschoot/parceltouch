@@ -84,7 +84,7 @@ void Owl::_step(uint32_t now) {
     }
     if (in_two || tune) return;
     if (_beat % (4 * kBarBeats) && static_cast<int32_t>(_beat) - _played >= kRest) {
-        _instrument = (_instrument + 1 + _random() % 5) % 6; // never the same twice
+        _instrument = (_instrument + 1 + _random() % 6) % 7; // never the same twice
         _sound->Post(kControl, kRiff, _instrument * 16 + 5);
         _phrase_until = now + 1500;
         _last = kKnobs;

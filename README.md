@@ -8,7 +8,7 @@ I'm Jon, aka **jonwtr** on socials and on Discord. ParcelTouch is my own communi
 
 Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. On an Android phone, the button with four corners at the top hides the browser's bars. **Standalone** at the top swaps the game for a [playable Simple Touch](#standalone-in-the-browser). The pixel fonts load from Google Fonts and fall back to a monospace font offline.
 
-Curious about one level? The [playground](https://jonwaterschoot.github.io/parceltouch/playground.html) has every parcel stage, every part of the bug hunt and the ducks to play by itself. It also has a first version of the [warehouse duel](https://jonwaterschoot.github.io/parceltouch/duel.html): two players on one screen, or one against a bot, throw ducks at each other over racks that can fall. Nothing there counts, and your own game stays as it is.
+Curious about one level? The [playground](https://jonwaterschoot.github.io/parceltouch/playground.html) has every parcel stage, every part of the bug hunt and the ducks to play by itself. It also has a first version of the [warehouse duel](https://jonwaterschoot.github.io/parceltouch/duel.html): two players on one screen, or one against a bot, throw ducks at each other over racks that can fall. And there is a [pinball table](https://jonwaterschoot.github.io/parceltouch/pinball.html): shoot three ramps in a row, and the owl runs and hops on the LED panel. Nothing there counts, and your own game stays as it is.
 
 Only here for the instruments? Go straight to [your friend's studio](https://jonwaterschoot.github.io/parceltouch/#friend). It has them all.
 
@@ -54,6 +54,9 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | In the studio: octave | Low, Middle, High | `↑`, `↓` |
 | In the studio: the others play along or not | Band | `B` |
 | Play one small level | Playground, in the header or Menu | |
+| Pinball: flippers, also to hop | Left and right half of the table | `←`, `→` |
+| Pinball: launch the ball | Launch: hold, let go | `Space`: hold, let go |
+| Pinball: shake the table | Shake ←, ↑, → | `A`, `W`, `D` |
 | Open the bug hunt | Header or Menu. In the studio, the button above the room or the computer | |
 | Visit your friend's studio from a stage | Skip the game in the intro, or Menu | `F` |
 | At your friend's: what the pads do | Room, Play, Arp | `R`, `P`, `A` |
@@ -115,6 +118,8 @@ In the studio some controls do something else:
 
 Notes from the pads all have the same length, because the Simple Touch sends no velocity to the game. With firmware 0.3.0 or older they sound from the computer.
 
+At the [pinball table](https://jonwaterschoot.github.io/parceltouch/pinball.html) P08 and P09 are the flippers. Hold P11 and let go to launch. The other pads shake the table and crush the sound for a moment. P01 stays unused. With firmware 0.6.0 or older the table sounds from the computer.
+
 In [your friend's studio](#your-friends-studio) the pads, knobs, faders and switches do the same as [without the game](#without-the-game), with three differences. The right switch picks Room, Play or Arp, so the sound stays where it was set before. In Room and Play, P00 picks the next instrument and P02 is the band. The stage is a button on the screen, because P11 is the exciter.
 
 ### Without the game
@@ -125,7 +130,7 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 
 | Control | Up: Room | Centre: Play | Down: Arp |
 |---|---|---|---|
-| P03–P09 | Six instruments, one phrase each. P09 does nothing | Notes 1 to 7 of the scale | The same. Held pads play in turn |
+| P03–P09 | Seven instruments, one phrase each. P09 is the drum machine | Notes 1 to 7 of the scale | The same. Held pads play in turn |
 | P10 + left fader | Level of the audio input | Same | Same |
 | P11 + left fader | Level of the exciter | Same | Same |
 | P02 | None | None | Order: up, down, up and down, random |
@@ -277,7 +282,8 @@ The studio instruments are combinations of those voices. Only the Audrey III and
 | Spotykach | A loop of cut-up tape | Four slices of its own, in the tempo: a struck key, a bowed note, a bell, a tone in puffs with some soft air. Every second one plays backwards. S33 adds random slices, directions, octaves and grains. A held pad keeps it going |
 | DIY kit | First beeps | Drop, twice, 70 ms apart |
 | Guitar | A strum | Pad for the lowest string and three trees above it, 22 ms apart |
-| Rhythm box | A drum machine | Seven hits: two low pads, the glitch, a high brain and three drops |
+| Rhythm box | A first drum box | Seven hits: two low pads, the glitch, a high brain and three drops |
+| Drum machine | Drums from noise and sine waves | Kick, snare, rimshot, clap, closed and open hi-hat, cowbell. The octave moves their pitch |
 
 In the game's studio your notes and the band use the same keys. A tap on an instrument plays a short phrase, mostly on one voice.
 
@@ -291,10 +297,10 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 
 - After stage 5 the owl knocks and the door opens on an artist's studio. Open the door, open the parcel, order again: all three are the Next button, `N` or P11.
 - The studio is open at any time, through the red door or `D`. The stage waits as you left it.
-- Each run brings one instrument: Audrey III, Simple Touch, Spotykach, DIY kit, guitar, rhythm box, and then more of each. They fill three tables, stack up and hang on the wall. The studio holds 20. After that they walk on to a friend.
+- Each run brings one instrument: Audrey III, Simple Touch, Spotykach, DIY kit, guitar, rhythm box, drum machine, and then more of each. They fill three tables, stack up and hang on the wall. The studio holds 20. After that they walk on to a friend.
 - The room is wider than the screen. Swipe, scroll or drag it sideways.
 - The newest instrument is ready to play. Tap another one to pick it, and play the seven pads below the room. Harder taps last longer, and the Audrey III and the Spotykach go on while you hold a pad.
-- The other instruments play along: the lead changes every two bars, a rhythm box keeps the beat, and the tree and the brain hum below. **Band** turns them all off.
+- The other instruments play along: the lead changes every two bars, a rhythm box and a drum machine take turns with the beat, and the tree and the brain hum below. **Band** turns them all off.
 - With reduced motion set on the device, the parcel opens without the scene.
 - The instruments are fan drawings. Their sounds are only loosely inspired by the real ones: [how they are made](#what-the-sounds-are).
 
@@ -396,6 +402,8 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `bugs.html`, `bugs.css`, `js/bugs.js`, `js/hunt.js` | The bug hunt: page, rules of a round, and its drawing and controls |
 | `js/throw.js`, `js/yard.js`, `yard.css` | The rubber ducks: how they fly, and their drawing. For the bug hunt and between two stages |
 | `duel.html`, `duel.css`, `js/duel.js`, `js/warehouse.js`, `js/play-duel.js` | The warehouse duel, a level of the playground: page, rules and bot, drawing, and controls |
+| `pinball.html`, `pinball.css`, `js/pinball.js`, `js/hop.js` | The pinball table, a level of the playground: page, rules, and rules of the run on the LED panel |
+| `js/cabinet.js`, `js/dots.js`, `js/play-pinball.js` | Drawing of the table and of the LED panel, and the controls |
 | `js/ducks.js` | The ducks between two stages of the parcel game: texts, sounds and keys |
 | `js/critters.js` | Draws the creatures of the bug hunt |
 | `js/oled.js` | Tells the optional OLED of a Simple Touch what to show, and reads its screen for the standalone page |

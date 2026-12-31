@@ -4,6 +4,8 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+**Flash again** for the drum machine on P09 without a game, and to hear the pinball table from the Simple Touch. With older firmware P09 does nothing in Room, and the drums sound from the computer. Everything else works as before with older firmware.
+
 ### Game
 
 - Added **Show Simple Touch** at the right edge of the game after you hide the drawn Simple Touch. Before, only the Menu brought it back.
@@ -11,12 +13,18 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added why there is only one scale at first: next to the Simple Touch when you turn the Scale knob, in the Menu and in the shop.
 - Changed the name of **Game** in the header to **Parcels**, now that it is not the only game.
 - Changed the order of the pages in the header and the Menu: the games first, then the shop and Standalone, a little apart.
+- Added the **Drum machine**, the seventh instrument: kick, snare, rimshot, clap, two hi-hats and a cowbell. It is in the seventh parcel, at your friend's and on P09 of a Simple Touch without a game.
+- Changed the instruments after the sixth parcel: the drum machine comes first, and everything after it moves one place. A studio with seven or more shows the drum machine as the seventh.
+- Changed the names of the instruments on the OLED in Room to two letters, so that seven fit. Below them is the full name of the last one you tapped.
 - Changed the line that there is nothing to buy, now that there is a shop: nothing costs real money.
 
 ### Playground
 
 - Added the **Warehouse duel**, a first version: two employees take turns throwing a rubber duck at each other, on one wide screen. For two players, or against a bot. Three hits win.
 - Added racks and pallets that break in the duel: parcels fall, gaps open up to throw through, and a rack that has lost too much goes over. Every parcel adds to the delay of who threw, and at 14 days the owl sends them home. The faders of a Simple Touch aim, and P08 or P09 throws.
+- Added **Parcel pinball**: two flippers, a ramp, three heads that bounce and three labels to hit. Arrow keys, a tap on a half of the table, or P08 and P09.
+- Added the parcel run on the LED panel above the table: three ramps in a row, without a head or a lost ball in between, start it. The flippers make the owl hop over twelve obstacles.
+- Added shaking the table, with every other pad except P01, or `A`, `W` and `D`. Each shake crushes the sound for a moment. Four quick ones tilt the table until the next ball.
 
 ### Leaderboard
 

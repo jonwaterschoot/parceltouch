@@ -66,7 +66,7 @@ console.log(`ok  the OLED follows the game through all stages, at most ${most} m
 // The bug hunt: its own screens, only on firmware that has them.
 {
   const seen = {}, hunting = createGame(levels), o = createOled(hunting);
-  for (const [version, mode, state] of [[3, 'hunt', 0], [4, 'hunt', 6], [4, 'throw', 7], [4, undefined, 0]]) {
+  for (const [version, mode, state] of [[3, 'hunt', 0], [4, 'hunt', 6], [4, 'throw', 7], [4, 'pinball', 6], [5, 'pinball', 8], [4, undefined, 0]]) {
     hunting.state.hunt = mode;
     o.connect(([, a, b]) => { seen[a] = b; }, version);
     assert.equal(seen[79], state, `firmware ${version}, ${mode}`);

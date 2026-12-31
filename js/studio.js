@@ -83,6 +83,12 @@
       r(x + 24, y + 3, 7, 4, 'h'); r(x + 25 + (s.lit ? s.T % 5 : 1), y + 4, 1, 2, 'l');
       for (let i = 0; i < 10; i++) r(x + 2 + i * 3, y + 9, 2, 4, s.lit && s.T % 10 === i ? 'l' : i % 4 ? i % 2 ? 'p' : 'b' : 'o');
     } },
+    { id: 'drums', draw(r, x, y, s) { // four rubber pads, and a row of steps below them
+      box(r, x, y, this.w, this.h);
+      ['h', 'o', 'p', 'g'].forEach((k, i) => { const on = s.lit && (s.T >> 1) % 4 === i; r(x + 3 + i * 8, y + 3, 6, 6, on ? 'l' : k); r(x + 4 + i * 8, y + 4, 2, 1, 'l'); });
+      knob(r, x + 36, y + 3); knob(r, x + 40, y + 3); r(x + 36, y + 7, 6, 2, 'm'); r(x + 36 + (s.lit ? s.T % 5 : 2), y + 7, 1, 2, 'l');
+      for (let i = 0; i < 13; i++) r(x + 3 + i * 3, y + 12, 2, 3, s.lit && s.T % 13 === i ? 'l' : i % 4 ? 'm' : 'o');
+    } },
   ];
   const gifts = looks.map((x, n) => ({ ...PT.collection.kinds[n], ...x }));
   // The loose parts that follow the DIY kit out of the parcel: resistor, capacitor, lamp, knob.

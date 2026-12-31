@@ -5,7 +5,7 @@
     "author": "Jon Waterschoot",
     "version": "0.6.0",
     "description": "Plays the instruments of ParcelTouch by itself, and is the controller and sound for the parcel sorting game in the browser.",
-    "notes": "**By itself:** S07/S08 up is Room, centre is Play, down is Arp. A harder tap lasts longer. The left fader is the volume, the right one the tempo. Hold **P10** and move the left fader for the level of the audio input, or **P11** for the exciter: outside sound then shakes strings tuned to your notes, and drives the Audrey III. A tap on P10 or P11 keeps it on for 4 seconds.\n\n**With the game:** play at [jonwaterschoot.github.io/parceltouch](https://jonwaterschoot.github.io/parceltouch/) and press **Connect by USB**.\n\n- **P03–P09**: racks and vehicles 1 to 7\n- **P00**: rack or vehicle 8\n- **P11**: next stage, or send a mixed load\n- **In the studio**: P03–P09 are notes, P00 is the next instrument, P02 turns the band on or off, S09/S10 is the octave\n- **In your friend's studio**: knobs, faders, switches, P10 and P11 work as they do by itself. In Room and Play, P00 is the next instrument and P02 the band\n- **S07/S08**: up, sound from the device. Centre, taps from the device and loops from the computer. Down, sound from the computer\n- **Audio input**: mixed in while S07/S08 is in the centre or down\n- **OLED** (optional): SSD1306, 128 × 32, I2C on D11 (SCL) and D12 (SDA), address 0x3C. It shows the racks, stage, cones, days and the control you moved last",
+    "notes": "**By itself:** S07/S08 up is Room, centre is Play, down is Arp. A harder tap lasts longer. The left fader is the volume, the right one the tempo. Hold **P10** and move the left fader for the level of the audio input, or **P11** for the exciter: outside sound then shakes strings tuned to your notes, and drives the Audrey III. A tap on P10 or P11 keeps it on for 4 seconds.\n\n**With the game:** play at [jonwaterschoot.github.io/parceltouch](https://jonwaterschoot.github.io/parceltouch/) and press **Connect by USB**.\n\n- **P03–P09**: racks and vehicles 1 to 7\n- **P00**: rack or vehicle 8\n- **P11**: next stage, or send a mixed load\n- **In the studio**: P03–P09 are notes, P00 is the next instrument, P02 turns the band on or off, S09/S10 is the octave\n- **In your friend's studio**: knobs, faders, switches, P10 and P11 work as they do by itself. In Room and Play, P00 is the next instrument and P02 the band\n- **At the pinball table**: P08 and P09 are the flippers, hold P11 and let go to launch, the other pads except P01 shake the table\n- **S07/S08**: up, sound from the device. Centre, taps from the device and loops from the computer. Down, sound from the computer\n- **Audio input**: mixed in while S07/S08 is in the centre or down\n- **OLED** (optional): SSD1306, 128 × 32, I2C on D11 (SCL) and D12 (SDA), address 0x3C. It shows the racks, stage, cones, days and the control you moved last",
     "repo": "https://github.com/jonwaterschoot/parceltouch",
     "authorUrl": "https://github.com/jonwaterschoot"
   },
@@ -293,7 +293,8 @@
             "main_2": "harder: longer"
           },
           "P09": {
-            "main": "-"
+            "main": "Drum machine",
+            "main_2": "harder: longer"
           },
           "P00": {
             "main": "-"

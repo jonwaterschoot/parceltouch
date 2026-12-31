@@ -14,7 +14,7 @@ namespace parceltouch {
 class Engine {
 public:
     static constexpr uint32_t kTableRate = 48000;
-    static constexpr size_t kTableSamples = (91200 + 28800 + 115200 + 62400 + 108000 + 2 * 192001) * 3 + 20160 + 2 * 32768; // the last part is for what comes in
+    static constexpr size_t kTableSamples = (91200 + 28800 + 115200 + 62400 + 108000 + 2 * 192001) * 3 + 20160 + 134400 + 2 * 32768; // the last part is for what comes in
     static constexpr size_t kMaxBlock = 128;
 
     // echo_size: at least 0.57 s of samples, or slow tempos get a shorter echo.
@@ -37,7 +37,7 @@ public:
     static int Semitone(uint8_t scale, int degree); // above the root
 
 private:
-    enum Kind : uint8_t { TREE, DROP, BRAIN, PAD, GLITCH, TAPE, SCREAM, WILD, KINDS }; // the tape goes through the filters of BRAIN, the two screams through those of TREE
+    enum Kind : uint8_t { TREE, DROP, BRAIN, PAD, GLITCH, TAPE, DRUM, SCREAM, WILD, KINDS }; // the tape goes through the filters of BRAIN, the drums through those of PAD, the two screams through those of TREE
     static constexpr uint8_t kTuned = 4, kBuses = 5, kNotes = 64, kSongSlots = 4, kScreamKeys = 4, kNoKey = 255, kRiffKey = 128;
 
     struct Note {
@@ -107,6 +107,7 @@ private:
     void _parcel(uint8_t parcel, int degree, float seconds);
     void _cue(uint8_t cue);
     void _slice(int degree, uint8_t step, float wait, float hold, float gain);
+    void _drum(uint8_t drum, float semitone, float seconds, float gain);
     void _run_decks(size_t size);
     void _even_out();
     void _tune_string(uint8_t key, float hz, bool wild, uint32_t left);

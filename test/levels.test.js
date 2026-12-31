@@ -218,8 +218,8 @@ home.send('reset'); assert.equal(o.opened, 0);
   x.send('home'); assert(p.friend && p.mine === 0 && x.kept() === globalThis.PT.collection.places.length);
   const money = p.state.money;
   does(['scale'], 'scale', 6); assert(x.scale() === 6 && p.scale === 0 && p.state.money === money && !p.owned[6]);
-  does(['jam'], 'swap', -1); assert.equal(p.mine, 5); does(['jam'], 'swap', 1); assert.equal(p.mine, 0);
-  does(['mode'], 'mode', 0); does([], 'mode', 0); does([], 'mode', 3); does(['riff'], 'keyDown', 4, 127); assert.equal(p.mine, 4); does([], 'keyDown', 6); does([], 'hold');
+  does(['jam'], 'swap', -1); assert.equal(p.mine, 6); does(['jam'], 'swap', 1); assert.equal(p.mine, 0);
+  does(['mode'], 'mode', 0); does([], 'mode', 0); does([], 'mode', 3); does(['riff'], 'keyDown', 4, 127); assert.equal(p.mine, 4); does(['riff'], 'keyDown', 6); does([], 'keyDown', 7); does([], 'hold');
   does(['mode'], 'mode', 2); const set = () => p.arp.set.flatMap((on, i) => on ? [i] : []);
   x.send('keyDown', 1); x.send('keyDown', 3); assert.deepEqual(set(), [1, 3]); x.send('keyUp', 1); assert.deepEqual(set(), [3]);
   x.send('hold'); x.send('keyUp', 3); assert.deepEqual(set(), [3], 'hold keeps the notes'); x.send('swap', 1); x.send('octave', 0); assert.deepEqual(set(), [3]);
@@ -238,7 +238,7 @@ home.send('reset'); assert.equal(o.opened, 0);
   does(['octave'], 'octave', 2); does([], 'octave', 3); does([], 'octave', 2);
   x.send('keyDown', 1); does(['keyUp1', 'home'], 'home'); assert.equal(p.mine, -1); does([], 'keyDown', 1);
   // The band stays on the keys that there are, in every scale.
-  for (const size of [5, 6, 7]) for (let bar = 0; bar < 128; bar++) for (const n of globalThis.PT.bandBar([0, 1, 2, 3, 4, 5], bar, size))
+  for (const size of [5, 6, 7]) for (let bar = 0; bar < 128; bar++) for (const n of globalThis.PT.bandBar([0, 1, 2, 3, 4, 5, 6], bar, size))
     assert(n.step >= 0 && n.step < 16 && n.key >= 0 && n.key < 7 && n.octave < 3 && n.length <= 127);
   assert.deepEqual(globalThis.PT.bandBar([], 1, 5), []);
 }
@@ -388,7 +388,7 @@ console.log('ok  12 pads on the drawn Simple Touch');
   assert.equal(progress(x).studio.have, 0);
   x.send('next');
   const p = progress(x, 7);
-  assert.deepEqual([p.studio.have, Math.round(p.studio.minutes / start), p.hunt.merged, p.hunt.release, p.hunt.files], [1, 5, 2, 2, FILES.length]);
+  assert.deepEqual([p.studio.have, Math.round(p.studio.minutes / start), p.hunt.merged, p.hunt.release, p.hunt.files], [1, 6, 2, 2, FILES.length]);
   assert.deepEqual([minutes(0.2), minutes(7.1), minutes(11), minutes(80), minutes(100)], ['1 min', '8 min', '15 min', '80 min', '2 hours']);
 }
 console.log('ok  how far you are');
