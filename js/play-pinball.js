@@ -100,7 +100,7 @@
   function card() {
     const over = g.phase === 'over', el = $('card');
     el.hidden = false;
-    el.innerHTML = `<div class="slip"><h2>${over ? number(g.score) : 'Parcel pinball'}</h2>${over
+    el.innerHTML = `<div class="slip"><h2${over ? ' class="points"' : ''}>${over ? number(g.score) : 'Parcel pinball'}</h2>${over
       ? `<table><tr><th>Best on this visit</th><td>${number(best)}</td></tr><tr><th>Ramps</th><td>${g.ramps}</td></tr><tr><th>Parcels delivered</th><td>${g.hops}</td></tr></table><p id="listed"></p>`
       : `<p><b>Orange ramp:</b> three times starts the parcel run on the LED panel.</p><p><b>Pink pocket:</b> three balls start multiball.</p><p>Shake the table to save a ball. Too much, and it tilts.</p>`}
       <button id="play">${over ? 'Play again' : 'Play'}</button>${over ? '<button id="submit" class="second"></button>' : ''}<a class="install" href="playground.html">Back to the playground</a></div>`;

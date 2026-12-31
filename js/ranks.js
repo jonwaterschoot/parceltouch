@@ -141,7 +141,10 @@
         li.classList.toggle('me', r.name === x.name);
         return li;
       }));
-      about.columns.forEach((c, i) => { $('ranksHead').children[i + 1].textContent = c; });
+      about.columns.forEach((c, i) => {
+        $('ranksHead').children[i + 1].textContent = c;
+        box.style.setProperty(`--wide${i}`, `${Math.max(c.length, ...rows.map(r => `${about.row(r)[i]}`.length))}ch`); // a pinball score has no limit
+      });
       $('ranksHead').hidden = !rows.length;
       $('ranksHolder').hidden = $('ranksSpan').hidden = !came;
       $('ranksNone').hidden = !came || rows.length > 0;
