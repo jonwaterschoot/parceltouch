@@ -24,7 +24,7 @@ A push to `main` publishes the game right away, with or without a new version nu
 ## Leaderboard
 
 - [ ] For a new game, go through [new-game.md](new-game.md).
-- [ ] After a change to `js/rules.js`, `js/deal.js`, `js/levels.js`, `js/score.js`, `js/best.js`, `js/card.js`, `js/bugs.js`, `js/throw.js`, `wrangler.toml` or `server/`, run `npm run board:deploy` right after the merge. Until then the server refuses orders and pull requests played by the new rules.
+- [ ] After a change to `js/rules.js`, `js/deal.js`, `js/levels.js`, `js/score.js`, `js/best.js`, `js/card.js`, `js/bugs.js`, `js/throw.js`, `js/duel.js`, `js/shifts.js`, `wrangler.toml` or `server/`, run `npm run board:deploy` right after the merge. Until then the server refuses orders and pull requests played by the new rules.
 
 - [ ] After a change to what the server or the browser keeps, update `privacy.html` and its date.
 

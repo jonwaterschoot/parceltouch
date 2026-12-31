@@ -11,6 +11,7 @@
    POST /save    { key, save, was }: a new online copy. Refused when another browser saved after was
    POST /leave   { key }: signs this browser out
    POST /forget  { key }: removes a player, everything they sent, the online copy and the link with Discord
+   POST /duel    { key, what }: the day and night shift between two players who signed in, see duels.mjs
    POST /test    { webhook, title }: posts a test card now, for whoever knows the address in DISCORD_WEBHOOK
    On Monday it posts the titles of the week to Discord, when the secret DISCORD_WEBHOOK is set.
    key is a random text that the game makes. Whoever has it owns the nickname. Only its hash is stored.
@@ -23,6 +24,7 @@ import '../js/bugs.js';
 import '../js/throw.js';
 import '../js/best.js';
 import '../js/card.js';
+import { duel, DUEL_TABLES, forgetDuels, mergeDuels } from './duels.mjs';
 
 const PT = globalThis.PT;
 // Where the game may be, and the page there that Discord sends players back to. Both are in the settings of the Discord application.
@@ -51,6 +53,7 @@ const TABLES = [
   // id: the hash of a key that belongs to another player than the one with that id.
   'CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, player TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS best ON totals (week, parcels DESC)',
+  ...DUEL_TABLES,
 ];
 
 // Weeks start on Monday, 00:00 UTC. Day 0 of the clock was a Thursday.
@@ -210,7 +213,7 @@ async function addHunt(db, now, { key, name, prs = [], gifts = [] }) {
 
 async function forget(db, { key }) {
   const id = await owner(db, key);
-  await db.batch([...drop(db, id), ...['accounts', 'devices'].map(t => db.prepare(`DELETE FROM ${t} WHERE player = ?`).bind(id))]);
+  await db.batch([...drop(db, id), ...forgetDuels(db, id), ...['accounts', 'devices'].map(t => db.prepare(`DELETE FROM ${t} WHERE player = ?`).bind(id))]);
   return {};
 }
 const drop = (db, id) => [['totals', 'player'], ['tops', 'player'], ['pulls', 'player'], ['gifts', 'player'], ['orders', 'player'], ['players', 'id']].map(([t, c]) => db.prepare(`DELETE FROM ${t} WHERE ${c} = ?`).bind(id));
@@ -246,7 +249,7 @@ async function login(db, env, { key, code, verifier }, home) {
   if (!PT.DISCORD || !env.DISCORD_SECRET) throw new Refused(400, 'no login');
   if (typeof code !== 'string' || typeof verifier !== 'string') throw new Refused(400, 'discord');
   const mine = await owner(db, key); // before Discord: a code works once, and a new database starts this request again
-  await db.prepare('SELECT 1 FROM tops LIMIT 1').first(); // the newest table, for the same reason
+  await db.prepare('SELECT 1 FROM duels LIMIT 1').first(); // the newest table, for the same reason
   const who = await discordUser(env, code, verifier, home);
   const has = await db.prepare('SELECT player, save, at FROM accounts WHERE discord = ?').bind(who.id).first();
   // This key may be of somebody else's account, out of a file. Then nothing moves, and this browser changes player.
@@ -255,7 +258,7 @@ async function login(db, env, { key, code, verifier }, home) {
   await db.batch([
     db.prepare('INSERT OR IGNORE INTO accounts (discord, player) VALUES (?, ?)').bind(who.id, id),
     db.prepare('INSERT INTO devices (id, player) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET player = excluded.player').bind(await hash(key), id),
-    ...(mine !== id && !other ? await merge(db, mine, id) : []),
+    ...(mine !== id && !other ? [...await merge(db, mine, id), ...mergeDuels(db, mine, id)] : []),
   ]);
   return { who: who.name, name: await nameOf(db, id), save: has?.save || null, at: has?.at || 0 };
 }
@@ -292,16 +295,18 @@ async function answer(req, env, now) {
   const path = new URL(req.url).pathname, db = env.DB, origin = req.headers.get('Origin');
   if (req.method === 'GET' && path === '/board') return board(db, now);
   if (req.method === 'GET' && path === '/numbers') return numbers(db);
-  if (req.method !== 'POST' || !['/count', '/order', '/hunt', '/run', '/login', '/open', '/save', '/leave', '/forget', '/test'].includes(path)) throw new Refused(404, 'path');
+  if (req.method !== 'POST' || !['/count', '/order', '/hunt', '/run', '/login', '/open', '/save', '/leave', '/forget', '/test', '/duel'].includes(path)) throw new Refused(404, 'path');
   if (!ORIGINS.includes(origin)) throw new Refused(403, 'origin');
   // The address is only used to count, for a minute. It is not stored.
-  if (env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get('CF-Connecting-IP') || '' })).success) throw new Refused(429, 'busy');
+  const limit = path === '/duel' && env.TURNS || env.LIMIT; // a duel sends every throw
+  if (limit && !(await limit.limit({ key: req.headers.get('CF-Connecting-IP') || '' })).success) throw new Refused(429, 'busy');
   const x = await body(req, path === '/save' ? 3 * MOST_SAVE : MOST_BYTES);
   if (path === '/count') return addVisit(db, now, x);
   if (path === '/test') { await test(env, now, x); return {}; }
   if (path === '/login') return login(db, env, x, HOMES[origin]);
   if (path === '/open') return openCopy(db, x);
   if (path === '/save') return saveCopy(db, now, x);
+  if (path === '/duel') return duel(db, env, now, x, { owner, player, saveName, Refused });
   if (path === '/leave') return leave(db, x);
   if (path === '/forget') await forget(db, x);
   const done = path === '/order' ? await addOrder(db, now, x) : path === '/hunt' ? await addHunt(db, now, x) : path === '/run' ? await addRun(db, now, x) : {};
