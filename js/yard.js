@@ -9,6 +9,10 @@
   // 1 to 5, from what the wind does to a duck. 0 is no wind.
   PT.windStrength = w => w ? Math.max(1, Math.min(5, Math.round((Math.abs(w) - 2) / 2))) : 0;
 
+  // The aim changes all sounds. Direction is a filter: it closes to the left and takes the bass away to the right.
+  // Force is grit and echo. side: -1 to 1. f, the force, and base, where the echo knob is, are from 0 to 1, and so is what comes back.
+  PT.throwSound = (side, f, base) => ({ filter: Math.abs(side) < 0.02 ? 0.5 : 0.5 + Math.sign(side) * Math.sqrt(Math.abs(side)) * (side < 0 ? 0.46 : 0.4), echo: Math.min(1, base * 0.2 + f * 0.9), dirt: 0.2 + f * 0.7 });
+
   const HTML = `<div class="stand"><div class="view"><canvas class="sky" width="180" height="160"></canvas><canvas class="boxes" width="180" height="160"></canvas><div class="owl"></div>
     <canvas class="front" width="180" height="160" role="img" aria-label="The owl, stacks of boxes and the creatures on them. Drag to aim."></canvas></div><button id="throw">Throw <small id="at"></small></button></div>`;
   // host: gets the picture and the Throw button. css: yard.css. o.parts(c): a creature as a list of [x, y, w, h, colour].
@@ -213,12 +217,7 @@
     return {
       show, set, ready, angle,
       said: () => `${angle()}, force ${Math.round(force / 1.27)}`,
-      // The aim changes all sounds. Direction is a filter: it closes to the left and takes the bass away to the right.
-      // Force is grit and echo. base: where the echo knob is. All from 0 to 1.
-      effects(base) {
-        const side = Math.round(aim) / 63.5 - 1, f = Math.round(force) / 127;
-        return { filter: Math.abs(side) < 0.02 ? 0.5 : 0.5 + Math.sign(side) * Math.sqrt(Math.abs(side)) * (side < 0 ? 0.46 : 0.4), echo: Math.min(1, base * 0.2 + f * 0.9), dirt: 0.2 + f * 0.7 };
-      },
+      effects: base => PT.throwSound(Math.round(aim) / 63.5 - 1, Math.round(force) / 127, base),
       get aim() { return Math.round(aim); }, get force() { return Math.round(force); }, get flying() { return !!flight; },
       // The duck throw is on the page, or no longer.
       open(h) { hunt = h; g = h.state; show(); if (!running) { last = 0; running = requestAnimationFrame(frame); } },

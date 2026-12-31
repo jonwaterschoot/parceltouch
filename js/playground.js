@@ -1,5 +1,6 @@
 /* The playground: a cabinet for every small level. Its screen shows the level being played, and a tap opens it.
    LEVELS is the only list. A level opens a page with ?play= and its number, see PT.trial in js/places.js.
+   The warehouse duel is only here, and has a page of its own: duel.html.
    The screens play by the real rules: the parcels follow the solver, the bug hunt and the duck throw are real rounds. */
 {
   const PT = globalThis.PT, R = PT.rules, A = PT.art, C = A.colours, B = PT.board;
@@ -27,6 +28,7 @@
     { title: 'Duck throw', all: [
       { ...ducks(4, 'Duck throw', false), tint: 'o', text: 'Aim, and throw a rubber duck at the bug.' },
       { ...ducks(5, 'In the wind', true), tint: 'l', text: 'The same, but the wind takes the duck along.' },
+      { url: 'duel.html', name: 'Warehouse duel', size: 'two players, or a bot', screen: dueling, tint: 'g', text: 'Take turns, and hit the other over racks that can fall.' },
     ] },
   ];
 
@@ -163,6 +165,37 @@
       hunt.send('throw', ...hunt.best());
       at = 0;
       const timer = setInterval(() => { at += 3; if (at >= duck.path.length) { down = true; clearInterval(timer); } draw(); }, 50);
+    } };
+  }
+
+  // The warehouse duel: two bots.
+  function dueling(canvas) {
+    const { W, H, X, TALL } = PT.DUEL, UP = W / 1.6 - H, P = PT.hall, back = P.hall(); // UP: the rows above the roof
+    Object.assign(canvas, { width: W, height: H + UP });
+    let duel, g, stacks, feet, flight = null, at = 0;
+    const calm = () => { stacks = g.stacks; feet = [duel.feet(0), duel.feet(1)]; };
+    function begin() { duel = PT.createDuel(Math.random() * 1e9 | 0); g = duel.state; duel.on(e => { if (e.type === 'throw') { flight = e; at = 0; } }); calm(); }
+    function draw() {
+      const x = canvas.getContext('2d');
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.fillStyle = C.d; x.fillRect(0, 0, W, UP);
+      x.translate(0, UP);
+      x.drawImage(back, 0, 0);
+      stacks.forEach(s => P.stack(x, s));
+      for (const who of [0, 1]) P.person(x, who, feet[who]);
+      if (flight) P.duck(x, ...flight.path[Math.min(at, flight.path.length - 1)], flight.who === 0, at * 0.05); else P.duck(x, X[g.turn], feet[g.turn] - TALL - 3, g.turn === 0);
+    }
+    begin();
+    return { draw, step() {
+      if (flight) return; // still in the air
+      if (g.phase === 'done') { begin(); return draw(); }
+      duel.send('throw', ...duel.think());
+      const timer = setInterval(() => {
+        at += 3;
+        for (const e of flight.events) if (e.stacks && e.t <= at) stacks = e.stacks;
+        if (at >= flight.path.length) { clearInterval(timer); flight = null; duel.send('settle'); calm(); }
+        draw();
+      }, 50);
     } };
   }
 

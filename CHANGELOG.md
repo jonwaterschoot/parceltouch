@@ -13,6 +13,11 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the order of the pages in the header and the Menu: the games first, then the shop and Standalone, a little apart.
 - Changed the line that there is nothing to buy, now that there is a shop: nothing costs real money.
 
+### Playground
+
+- Added the **Warehouse duel**, a first version: two employees take turns throwing a rubber duck at each other, on one wide screen. For two players, or against a bot. Three hits win.
+- Added racks and pallets that break in the duel: parcels fall, gaps open up to throw through, and a rack that has lost too much goes over. Every parcel adds to the delay of who threw, and at 14 days the owl sends them home. The faders of a Simple Touch aim, and P08 or P09 throws.
+
 ### Leaderboard
 
 - Added points for an order, at most 1000: 500 for being on time, 300 for few moves and 200 for clean loads. Time does not count.

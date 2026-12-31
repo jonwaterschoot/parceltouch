@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ParcelTouch warehouse duel</title>
+<meta name="claude:search" content="ParcelTouch warehouse duel, a turn-based throwing game in dark pixel art. Two employees of a parcel depot throw rubber ducks at each other over racks and pallets of parcels, which break, drop and fall over. Drag to aim, then throw. For two players on one screen or one against a bot. Also: artillery game, gorillas, prototype, mini game.">
+<meta name="description" content="Two employees of the parcel depot take turns throwing a rubber duck at each other, over racks and pallets that can fall. For two players, or against a bot.">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Pixelify+Sans:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="duel.css">
+</head><body class="duel">
+<header>
+  <h1>Duck duel</h1>
+  <nav class="swap" data-page="playground.html" aria-label="Pages"></nav>
+</header>
+<main>
+  <div class="arena">
+    <div id="tallies"><div class="tally" id="tally0"></div><p id="wind" role="img"></p><div class="tally" id="tally1"></div></div>
+    <div id="frame"><canvas id="hall" role="img" aria-label="The warehouse: an employee on a pallet at each side, with racks and pallets of parcels in between. Drag to aim."></canvas></div>
+    <p id="turnPhone">Turn your phone on its side for a bigger picture.</p>
+    <div id="card" hidden></div>
+  </div>
+  <div class="say"><p id="status" role="status"></p><button id="throw">Throw <small id="at"></small></button></div>
+  <div class="tools">
+    <button id="again">New duel</button>
+    <button id="sound">Sound on</button>
+    <button id="connect">Connect Simple Touch</button>
+    <a class="install" href="playground.html">Back to the playground</a>
+    <small class="midi" role="status"></small>
+  </div>
+</main>
+<footer>
+<p><b>Warehouse duel:</b> Green and Pink take turns on one screen. Hit the other three times with a rubber duck. After a hit the warehouse is different, and who was hit throws first. Against the bot, you are Green.</p>
+<p><b>Aim:</b> drag in the picture. The duck flies that way, and further is harder. Then press Throw. The white dots show only the start of the way, and the grey ones where your last duck went. Walls bounce, and there is no ceiling to hit.</p>
+<p><b>Parcels:</b> a duck knocks parcels over. What stands on a pallet drops into the gap. A rack keeps its shelves, so you can throw through a gap, until too little is left and it goes over. It takes a bit of the next one along.</p>
+<p><b>Delay:</b> every parcel you knock over adds 3 hours to your delay, and a whole rack 12 hours more. At 14 days the owl sends you home, and the other wins. There is no clock: take all the time you want.</p>
+<p><b>Keys:</b> up and down aim, left and right change the force, faster with Shift. The space bar throws.</p>
+<p><b>Simple Touch:</b> S36 aims, S37 is the force, and P08 or P09 throws. The faders take over once they pass where your last aim was. P11 starts a duel, P10 one against the bot.</p>
+<p>This is a first version, only for fun: nothing here gives cones or points. ParcelTouch is a community project, not an official Synthux product. <a href="https://github.com/jonwaterschoot/parceltouch">Source on GitHub</a>.</p>
+</footer>
+<script src="js/places.js"></script>
+<script src="js/full.js"></script>
+<script src="js/count.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/deal.js"></script>
+<script src="js/scales.js"></script>
+<script src="js/collection.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/game.js"></script>
+<script src="js/duel.js"></script>
+<script src="js/art.js"></script>
+<script src="js/engine-wasm.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/board.js"></script>
+<script src="js/panel.js"></script>
+<script src="js/oled.js"></script>
+<script src="js/midi.js"></script>
+<script src="js/yard.js"></script>
+<script src="js/warehouse.js"></script>
+<script src="js/play-duel.js"></script>
+</body></html>
