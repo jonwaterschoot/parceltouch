@@ -1,0 +1,192 @@
+/* Draws the warehouse duel, js/duel.js: the hall, racks and pallets, the two employees and flying ducks.
+   It shows a throw at the speed it flies. Knows no points, texts or sounds: js/play-duel.js does those.
+   PT.hall has the parts that stand still, also for the screen in the playground. */
+(function (root) {
+  const PT = root.PT = root.PT || {}, C = PT.art.colours, { W, H, FLOOR, CELL, ROW, X, TALL } = PT.DUEL;
+  const COLOURS = ['g', 'p']; // of the left and the right employee, as in PT.art.crew
+  const r = (c, x, y, w, h, k) => { c.fillStyle = C[k]; c.fillRect(Math.round(x), Math.round(y), w, h); };
+  const sheet = (w, h, fn) => { const s = Object.assign(document.createElement('canvas'), { width: w, height: h }); fn(s.getContext('2d')); return s; };
+
+  // The two creatures that also sort the parcels in autoplay, twice as large.
+  const CREW = PT.art.crew.map(text => sheet(14, TALL, c => {
+    for (const [, x, y, w, k] of text.matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)"[^>]*?fill="var\(--(\w)\)"/g)) r(c, x * 2, y * 2, w * 2, 2, k);
+  }));
+  const GHOSTS = CREW.map(art => ['h', 'l'].map(k => sheet(14, TALL, c => { c.drawImage(art, 0, 0); c.globalCompositeOperation = 'source-in'; r(c, 0, 0, 14, TALL, k); })));
+  const DUCK = sheet(12, 12, c => { for (const [x, y, w, k, h] of [[2, 6, 8, 'o', 2], [3, 8, 6, 'o', 1], [6, 2, 4, 'o', 4], [10, 4, 2, 'h', 1], [8, 3, 1, 'd', 1], [3, 6, 3, 'p', 1]]) r(c, x, y, w, h, k); }); // as in js/yard.js
+  function duck(c, x, y, right, angle = 0) {
+    c.save(); c.translate(Math.round(x), Math.round(y)); c.rotate(angle); if (!right) c.scale(-1, 1);
+    c.imageSmoothingEnabled = false; c.drawImage(DUCK, -6, -6); c.restore();
+  }
+
+  // A parcel, one for each kind of head: the label has its colour.
+  function parcel(c, x, y, kind) {
+    const label = 'ghpo'[kind - 1];
+    r(c, x, y, CELL, ROW, 'd');
+    r(c, x, y, CELL - 1, ROW - 1, kind % 2 ? 'b' : 'm');
+    r(c, x, y, CELL - 1, 1, kind % 2 ? 'l' : 'b');
+    r(c, x + 5, y + 1, 2, ROW - 2, kind % 2 ? 'm' : 'n');
+    r(c, x + (kind < 3 ? 1 : 7), y + 4, 3, 4, label);
+  }
+  function stack(c, s) {
+    const x = s.x * CELL, high = s.rows.length;
+    s.rows.forEach((row, j) => row.forEach((kind, i) => {
+      const y = FLOOR - (j + 1) * ROW;
+      if (s.type === 'rack') r(c, x + i * CELL, y, CELL, ROW, 'd');
+      if (kind) parcel(c, x + i * CELL, y, kind);
+    }));
+    if (s.type === 'rack') { // two posts and a shelf under every row
+      for (let j = 0; j < high; j++) r(c, x, FLOOR - j * ROW - 1, s.w * CELL, 1, 'o');
+      for (const a of [x - 1, x + s.w * CELL - 1]) { r(c, a, FLOOR - high * ROW - 3, 2, high * ROW + 3, 'o'); for (let y = FLOOR - high * ROW; y < FLOOR; y += 4) r(c, a, y, 1, 1, 'd'); }
+    } else { r(c, x, FLOOR, s.w * CELL, 1, 'l'); for (let i = 0; i <= s.w; i++) r(c, x + i * CELL - (i ? 3 : 0), FLOOR + 1, 3, 2, 'b'); } // the pallet
+  }
+  const LAMPS = [72, 180, 288];
+  function hall(c, wide = W, up = 0) { // up: extra rows above
+    r(c, 0, -up, wide, H + up, 'd');
+    for (let y = 26; y < FLOOR; y++) for (let x = 0; x < wide; x++) { // the light of the lamps, as dots
+      const off = Math.min(...LAMPS.map(l => Math.abs(x - l))), lit = off < 10 + (y - 26) * 0.42;
+      if (lit ? (x + (y % 4 >> 1)) % 2 === 0 && y % 2 === 0 : (x + (y % 8 >> 2) * 4) % 8 === 0 && y % 4 === 0) r(c, x, y, 1, 1, 'n');
+    }
+    // Far away: more racks, and the door of a dock.
+    for (const [x, w, h] of [[0, 50, 96], [56, 58, 112], [246, 58, 112], [310, 50, 96]]) for (let y = FLOOR - h; y < FLOOR; y += 16) {
+      r(c, x, y, w, 1, 'm');
+      for (let i = 0; i < w - 8; i += 9) if ((x + i * 7 + y * 3) % 5) r(c, x + i + 1, y + 16 - 6 - (i + y) % 6, 8, 6 + (i + y) % 6, 'n');
+      r(c, x, y, 1, 16, 'm'); r(c, x + w - 1, y, 1, 16, 'm');
+    }
+    r(c, 134, FLOOR - 74, 92, 74, 'm'); r(c, 138, FLOOR - 70, 84, 70, 'n');
+    for (let y = FLOOR - 66; y < FLOOR; y += 6) r(c, 138, y, 84, 1, 'd');
+    for (const [y, w] of [[0, wide], [9, wide]]) r(c, 0, y, w, 1, 'm'); // the roof
+    for (let x = 0; x < wide; x += 9) for (let i = 0; i < 9; i++) r(c, x + i, x / 9 % 2 ? i : 9 - i, 1, 1, 'm');
+    for (const x of LAMPS) { r(c, x, 10, 1, 10, 'b'); r(c, x - 6, 20, 13, 2, 'b'); r(c, x - 8, 22, 17, 2, 'b'); r(c, x - 6, 24, 13, 1, 'l'); }
+    r(c, 0, FLOOR, wide, H - FLOOR, 'm'); r(c, 0, FLOOR, wide, 1, 'b');
+    for (let x = 0; x < wide; x += 12) for (let i = 0; i < 4; i++) r(c, x + i, FLOOR + 5 + i, 6, 1, 'o');
+  }
+  const person = (c, who, y) => c.drawImage(CREW[who], X[who] - 7, Math.round(y) - TALL);
+  PT.hall = { hall: () => sheet(W, H, c => hall(c)), stack, person, duck };
+
+  const LINE = 18, DIZZY = 900; // ticks of the guide line, and milliseconds of the glitch
+  const AFTER = 550, AFTER_HIT = 2300; // milliseconds after a miss and after a hit
+  // o.touch(event): something happens in the flight. o.landed(): it is over, and everything lies still.
+  PT.createWarehouse = function (canvas, o) {
+    Object.assign(canvas, { width: W, height: H });
+    const c = canvas.getContext('2d'), still = o.still, back = PT.hall.hall(), front = sheet(W, H, () => {});
+    let duel = null, g = null, stacks = [], feet = [0, 0], falls = [0, 0], flight = null, guide = null, trails = [[], []];
+    let time = 0, last = 0, ticks = 0, due = 0, bits = [], racks = [], dizzy = [-1e9, -1e9], hop = [-1e9, -1e9], shake = 0, blow = 0, run = 0;
+
+    function paint() { const x = front.getContext('2d'); x.clearRect(0, 0, W, H); stacks.forEach(s => stack(x, s)); }
+    function bit(col, row, kind, way, far) {
+      if (still || bits.length > 160) return;
+      bits.push({ x: (col + 0.5) * CELL, y: FLOOR - (row + 0.5) * ROW, vx: way * (0.3 + Math.random() * far) - 0.3, vy: -0.6 - Math.random() * 1.8, a: 0, turn: (Math.random() - 0.5) * 0.3, kind, born: time, life: 900 + Math.random() * 700 });
+    }
+    function fresh() { stacks = g.stacks; feet = [duel.feet(0), duel.feet(1)]; falls = [0, 0]; paint(); }
+    // The drawing follows the events of the flight, one by one.
+    function touch(e) {
+      if (e.type === 'knock' || e.type === 'fall') {
+        stacks = e.stacks;
+        for (const [a, b, kind] of e.type === 'knock' ? e.gone : e.loose) bit(a, b, kind, e.way, 1.6);
+        if (e.type === 'fall') {
+          e.gone.filter((_, i) => i % 2).forEach(([a, b, kind]) => bit(a, b, kind, e.way, 2.4));
+          if (!still) { racks.push({ s: e.rack, way: e.way, at: time }); shake = 10; }
+        } else if (!still) shake = Math.max(shake, 3);
+        paint();
+      }
+      if (e.type === 'hit') dizzy[e.who] = time;
+      o.touch(e);
+    }
+    const end = f => Math.max(f.path.length, ...f.events.map(e => e.t + (e.type === 'fall' ? 30 : 0)));
+    function step() { // one tick of 1/60 second
+      for (const b of bits) { b.x += b.vx; b.y += b.vy; b.vy += 0.09; b.a += b.turn; if (b.y > FLOOR - 4) { b.y = FLOOR - 4; b.vy *= -0.35; b.vx *= 0.6; b.turn *= 0.4; } }
+      if (shake) shake--;
+      for (const who of [0, 1]) { // somebody whose parcels are gone comes down
+        const s = stacks.find(s => X[who] >= s.x * CELL && X[who] < (s.x + s.w) * CELL);
+        let n = s.rows.length;
+        while (n && !s.rows[n - 1][(X[who] / CELL | 0) - s.x]) n--;
+        const to = FLOOR - n * ROW;
+        if (feet[who] < to) { falls[who] += 0.12; feet[who] = Math.min(to, feet[who] + falls[who]); } else falls[who] = 0;
+      }
+      if (!flight) return;
+      ticks++;
+      if (still) ticks = 1e4;
+      while (flight.next < flight.order.length && flight.order[flight.next].t <= ticks) touch(flight.order[flight.next++]);
+      if (!flight.done && ticks >= end(flight)) {
+        flight.done = true;
+        const f = flight;
+        setTimeout(() => { if (flight !== f) return; flight = null; o.landed(); }, f.hit >= 0 ? AFTER_HIT : AFTER);
+      }
+    }
+    function draw() {
+      const [a, b] = shake ? [Math.sin(time) * shake * 0.3, Math.cos(time * 1.7) * shake * 0.2] : [0, 0];
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.drawImage(back, 0, 0);
+      // The fan in the wall turns with the wind and sends dust along.
+      const spin = Math.abs(Math.floor(blow * 1.2)) % 2;
+      r(c, 171, 36, 18, 18, 'b'); r(c, 173, 38, 14, 14, 'd');
+      for (const [x, y, w, h] of [[[179, 39, 2, 12], [174, 44, 12, 2]], [[176, 40, 2, 4], [182, 46, 2, 4], [181, 41, 3, 2], [175, 47, 3, 2]]][spin]) r(c, x, y, w, h, g.wind ? 'l' : 'b');
+      if (g.wind) for (let i = 0; i < 8 + Math.abs(g.wind) * 4; i++) {
+        const long = 1 + Math.abs(g.wind), x = (((i * 53 + blow * (3 + i % 3)) % (W + 20)) + W + 20) % (W + 20) - 10;
+        c.globalAlpha = 0.6; r(c, x, 30 + (i * 37) % 120 + (still ? 0 : Math.sin(time / 500 + i) * 3), long, 1, i % 4 ? 'b' : 'g'); c.globalAlpha = 1;
+      }
+      c.translate(Math.round(a), Math.round(b));
+      c.drawImage(front, 0, 0);
+      racks = racks.filter(k => time - k.at < 520);
+      for (const k of racks) { // it falls over its foot
+        const t = (time - k.at) / 520, foot = (k.way > 0 ? k.s.x + k.s.w : k.s.x) * CELL;
+        c.save(); c.translate(foot, FLOOR); c.rotate(k.way * t * t * 1.45); c.translate(-foot, -FLOOR); c.globalAlpha = t > 0.8 ? (1 - t) * 5 : 1; stack(c, k.s); c.restore();
+      }
+      const ready = duel && g.phase === 'aim';
+      for (const who of [0, 1]) {
+        const y = feet[who], since = time - dizzy[who], jump = still ? 0 : Math.max(0, Math.sin(Math.min(1, (time - hop[who]) / 260) * Math.PI)) * 5;
+        if (since < DIZZY && !still) { // the glitch: slices that jump sideways
+          for (let j = 0; j < TALL; j += 3) {
+            const q = Math.sin((j + 1) * 91.7 + (time / 60 | 0) * 47.3), dx = Math.round(q * 9 * (1 - since / DIZZY));
+            if (Math.abs(q) > 0.35) GHOSTS[who].forEach((s, i) => c.drawImage(s, 0, j, 14, 3, X[who] - 7 + dx + (i ? 3 : -3), y - TALL + j, 14, 3));
+            c.drawImage(CREW[who], 0, j, 14, 3, X[who] - 7 + dx, y - TALL + j, 14, 3);
+          }
+        } else person(c, who, y - jump);
+        if (flight?.hit === who && since < 1e8 && since > 0) for (let i = 0; i < 3; i++) { // three small ducks go around the head
+          const u = (still ? 0 : time / 260) + i * 2.1; c.save(); c.translate(X[who] + Math.cos(u) * 13, y - TALL - 3 + Math.sin(u) * 3); c.scale(0.6, 0.6); c.drawImage(DUCK, -6, -6); c.restore();
+        }
+        if (ready && g.turn === who) { // whose turn it is
+          const top = y - TALL - 19 + (still ? 0 : time / 400 & 1);
+          for (let i = 0; i < 4; i++) r(c, X[who] - 4 + i, top + i, 8 - i * 2, 1, COLOURS[who]);
+        }
+      }
+      for (const b of bits) { c.save(); c.globalAlpha = Math.min(1, (b.life - time + b.born) / 300); c.translate(b.x, b.y); c.rotate(b.a); parcel(c, -6, -5, b.kind); c.restore(); }
+      bits = bits.filter(b => time - b.born < b.life - 20);
+      if (ready) {
+        const way = g.turn === 0;
+        trails[g.turn].forEach(([x, y], i) => { if (i % 6 === 0) { c.globalAlpha = 0.7; r(c, x, y, 1, 1, 'b'); c.globalAlpha = 1; } }); // the last one of this player
+        if (guide) {
+          const n = Math.min(LINE, guide.length);
+          for (let i = 2; i < n; i += 2) { c.globalAlpha = 1 - i / (n + 4); r(c, guide[i][0] - 1, guide[i][1] - 1, 2, 2, 'l'); }
+          c.globalAlpha = 1;
+        }
+        duck(c, X[g.turn], feet[g.turn] - TALL - 3, way);
+      } else if (flight && !(flight.hit >= 0 && ticks >= flight.path.length)) {
+        const i = Math.min(Math.max(ticks, 0), flight.path.length - 1), [x, y] = flight.path[i];
+        if (y > -4) duck(c, x, y, flight.who === 0, flight.angles[i]);
+        else { const w = Math.min(7, 2 + -y / 24 | 0); for (let j = 0; j < 4; j++) r(c, x - j, 2 + j, 1 + j * 2, 1, 'o'); r(c, x - w / 2, 8, w, 1, 'l'); } // above the picture: an arrow, and a line that gets longer
+      }
+    }
+    // It turns slowly in the air, and by the distance once it rolls.
+    function angles({ path, clear }) { let a = 0; return path.map(([x], i) => { const dx = i ? x - path[i - 1][0] : 0; return a += i < clear ? dx * 0.02 : dx / 5; }); }
+    function frame(now) {
+      const dt = Math.min(60, now - (last || now));
+      last = now; time += dt;
+      if (!still) blow += g.wind * dt * 0.006;
+      o.frame?.(dt);
+      for (due += dt; due >= 1000 / 60; due -= 1000 / 60) step();
+      draw();
+      run = requestAnimationFrame(frame);
+    }
+    return {
+      // A new round, or another one's turn.
+      show(d) { const other = duel !== d || g.round !== this.round; duel = d; g = d.state; this.round = g.round; flight = null; if (other) { trails = [[], []]; bits = []; racks = []; dizzy = [-1e9, -1e9]; } fresh(); if (!run) run = requestAnimationFrame(frame); },
+      aim(a, f) { guide = duel.fly(a, f); guide = guide.path.slice(0, Math.min(LINE, guide.clear)); },
+      toss(e) {
+        flight = { ...e, angles: angles(e), order: [...e.events].sort((a, b) => a.t - b.t), next: 0, done: false };
+        trails[e.who] = e.path.slice(0, e.clear);
+        hop[e.who] = time; ticks = 0;
+      },
+    };
+  };
+})(globalThis);
