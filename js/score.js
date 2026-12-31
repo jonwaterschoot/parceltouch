@@ -10,26 +10,6 @@
   // Moves are full up to the usual number for that stage, and gone at twice that. A hint counts as one more move.
   const forMoves = (moves, usual) => MOVES * Math.max(0, Math.min(1, 2 - moves / usual));
 
-  // What the customer says when the player asks. It is luck, up to 50 points either way, and all answers together make 0.
-  PT.ANSWERS = [
-    { rate: 2, points: -40, text: 'The customer needed it for a gig, had to use their guitar skills instead, and got booed off the stage.' },
-    { rate: 0, points: -50, text: 'The customer hates all these surveys. He even sent his parcel back out of anger.' },
-    { rate: 9, points: 40, text: 'This chilled customer even forgot about the order, and was totally surprised.' },
-    { rate: 11, points: 50, text: 'This musician made the person doing the survey listen to a noise punk drone set, and was so satisfied that she gave an 11. It broke the survey database.' },
-    { rate: 8, points: 30, text: 'The customer finally tidied the studio while waiting. The parcel is now the only thing on the floor.' },
-    { rate: 3, points: -30, text: 'The cat moved into the box. Nobody has dared to look for the instrument.' },
-    { rate: 10, points: 50, text: 'The neighbour took the parcel in and could not resist. They are a duo now.' },
-    { rate: 4, points: -20, text: 'The customer read the whole manual while waiting. Now nothing is a surprise.' },
-    { rate: 7, points: 20, text: 'The customer loves the box. They have not looked inside yet.' },
-    { rate: 1, points: -50, text: 'The customer held one drone so long that they missed the doorbell. Twice.' },
-    { rate: 6, points: 10, text: 'The customer answered every question with a slow filter sweep. We wrote it down as satisfied.' },
-    { rate: 5, points: -10, text: 'The customer rates everything a 5. Also their own wedding.' },
-    { rate: 9, points: 40, text: 'The customer says the parcel hums in the right key. We did not know that it hums.' },
-    { rate: 2, points: -40, text: 'The customer had bought a second one by then. And a third one, to be sure.' },
-  ];
-  // The answer belongs to the layouts of the order, so asking again gives the same one, and the server finds it too.
-  PT.survey = deals => PT.ANSWERS[PT.random(deals.reduce((h, n) => Math.imul(h ^ n % 2 ** 32, 0x01000193), 0x811c9dc5))() % PT.ANSWERS.length];
-
   // deals: the layout number of each stage. log: the actions that finished each stage. Both may come from anyone.
   // parcels: in clean loads, from before the creatures took over. profit: cones earned minus cones thrown out.
   // What was spent on scales does not count. null: not a finished order.
@@ -68,11 +48,11 @@
     return { parcels, profit: carry.money - R.COST.startMoney, days: carry.delay, score: parts.days + parts.moves + parts.loads, parts, moves, usual };
   };
   // The titles of the week, each with its own list. line: what a card says about a row from the server.
+  // js/best.js adds one for the best run of each game.
   PT.TITLES = [
     { id: 'employee', name: 'Employee of the week', line: r => `${r.parcels} parcels sorted` },
     { id: 'nerd', name: 'Nerd of the week', line: r => `${r.points} points for ${r.prs} PR${r.prs === 1 ? '' : 's'}` },
     { id: 'patron', name: 'Patron of the week', line: r => `${r.cones} cones to open source` },
-    { id: 'best', name: 'Best order of the week', line: r => `${r.score} points, ${r.days} day${r.days === 1 ? '' : 's'} late` },
   ];
   // The Client ID of the Discord application, which is public. Empty means no login.
   PT.DISCORD = '1587432617236504589';

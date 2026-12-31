@@ -7,7 +7,7 @@ Newest first. The game and the controller firmware share one version number, exp
 ### Leaderboard
 
 - Added points for an order, at most 1000: 500 for being on time, 300 for few moves and 200 for clean loads. Time does not count.
-- Added the list **Best**, with the title Best order of the week. Only your best order counts. Orders from before this version are not on it.
+- Added the lists **Best order** and **Best round**, for the parcel game and the bug hunt, with a title of the week each. Only your best one counts. Orders and rounds from before this version are not on them.
 - Added **Ask the customer**: a survey after the order that adds or takes up to 50 points. Once per order, and there is no way back.
 - Added an offer to submit your score, by itself after you open the parcel. Nothing is sent until you press **Submit**.
 - Added a scoreboard to your studio: a display with the three best orders of the week, which opens the leaderboard.
@@ -15,6 +15,8 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ### Bug hunt
 
+- Added a score for each round, at most 1000: 400 for leaving features alone, 200 when no bug gets away, 200 for quick hits and 200 for first ducks. The tempo does not count in it. The points for Nerd of the week stay as they were.
+- Added **Ask for a review**, before you submit: a developer adds or takes up to 50 points of that score. Also `R`, and P10 on the Simple Touch.
 - Added a timer line above the creatures: it shows how long they stay, and turns red just before they leave. They stay shorter towards the end of a commit and in later releases. A bug that gets away costs no points, and the card at the end of the round counts them. The rubber ducks have no time limit.
 
 ## 0.6.0 (2026-12-30)

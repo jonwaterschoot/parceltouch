@@ -27,7 +27,7 @@
 
    createGame(levels, seed) takes a random whole number for them. Without it, all stages stay as written in levels.js.
 
-   survey asks the customer about the parcel that was opened. Once per order, and it counts for the score: PT.survey in js/score.js.
+   survey asks the customer about the parcel that was opened. Once per order, and it counts for the score: PT.answer in js/best.js.
    g.hints counts the hints per stage of this order. A restart keeps them.
 
    g.log has the actions that finished each stage of this order, for the leaderboard. See score.js.

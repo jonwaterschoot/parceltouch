@@ -18,7 +18,7 @@
   const keep = () => { if (!closed && !trial) try { localStorage.setItem(KEY, JSON.stringify({ game: game.save(), muted: sound.muted, hideTouch: document.body.classList.contains('solo'), intro: seen })); } catch {} };
   sound.mute(saved.muted === true);
   const intro = PT.createIntro(() => { seen = true; keep(); }, () => { game.send('room', 1); });
-  const ranks = PT.createRanks('best', game, view.scoreboard);
+  const ranks = PT.createRanks('order', game, view.scoreboard);
   const transfer = PT.createTransfer(() => { ranks.key(); keep(); }, () => { closed = true; });
   const login = trial ? null : PT.createLogin(() => { closed = true; });
   const menu = PT.createMenu(game, sound, keep, intro, ranks, transfer, PT.createFar(game, login), login);
