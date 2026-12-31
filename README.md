@@ -311,15 +311,29 @@ No instruments yet? Visit your friend with the unlimited budget. Somehow all the
 
 ## Leaderboard
 
-After you open the parcel, **Submit score** adds the order to the leaderboard under a nickname. The lists are also in the Menu and on the page of the bug hunt, for this week and all time.
+A few seconds after you open the parcel, the game shows the points of your order and offers to put it on the leaderboard under a nickname. Close it to skip that: **Submit score** opens it again until the next order. The lists are also in the Menu and on the page of the bug hunt, for this week and all time.
 
+- **Best order of the week:** the most points for one order. Only your best one counts, so playing more does not add up.
 - **Employee of the week:** whoever sorted the most parcels in clean loads. A new week starts on Monday, 00:00 UTC.
 - **Nerd of the week:** most points for pull requests in the bug hunt. A tie goes to fewer pull requests.
 - **Patron of the week:** most cones donated to open source, by hiring a developer in the bug hunt.
 - **What counts:** orders that end with a profit. Loads by the creatures and mixed loads do not count. Donated cones count up to the profit of the orders you submitted.
+- **Scoreboard:** the display on the wall of your studio shows the three best orders of the week, yours in green. Tap it to open the leaderboard. It stays empty until your first score is in.
 - **Bug hunt:** pull requests and donations wait until you submit them. Once you have a nickname, they go on the lists by themselves when you press **Submit PR**, and the card after the round says so.
 - **Share card:** a pixel picture of your title or your parcels.
 - **Your data:** your nickname and totals are public. **Remove me from the leaderboard** deletes them. The nickname belongs to the browser you made it in, or to your Discord account when you [sign in](#take-your-game-with-you). The [privacy page](https://jonwaterschoot.github.io/parceltouch/privacy.html) says what is kept.
+
+### Points for an order
+
+| Per stage | Points | How |
+|---|---|---|
+| On time | 100 | 25 off for each extra day late, and for each parcel thrown out |
+| Moves | 60 | All of them up to the usual number for that stage, and none at twice that. A hint counts as a move |
+| Clean loads | 40 | The share of loads with one kind and one label |
+
+- That makes 1000 for the five stages. A stage in which the creatures helped gives nothing.
+- Time does not count, and undo and restarting a stage are free.
+- **Ask the customer** is a gamble: their answer adds or takes up to 50 points. You can ask once per order, before you submit it, and it stays.
 
 How the server works and what it keeps is in [server/README.md](server/README.md). The game finds the server at the address in `js/ranks.js`.
 
@@ -344,7 +358,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/game.js` | Commands in, events out |
 | `js/solver.js` | Finds a solution, for hints and tests |
 | `js/deal.js` | Lays out the parcels anew for each order, and picks how hard they are |
-| `js/score.js` | What a finished order is worth on the leaderboard |
+| `js/score.js` | What a finished order is worth on the leaderboard, and what the customer says |
 | `js/progress.js`, `js/far.js` | How far you are: the estimate, and its window |
 | `js/transfer.js` | Save my game and Open my game |
 | `js/login.js`, `privacy.html` | Sign in with Discord, the online copy of the game, and what is kept |

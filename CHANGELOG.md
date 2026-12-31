@@ -6,6 +6,11 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ### Leaderboard
 
+- Added points for an order, at most 1000: 500 for being on time, 300 for few moves and 200 for clean loads. Time does not count.
+- Added the list **Best**, with the title Best order of the week. Only your best order counts. Orders from before this version are not on it.
+- Added **Ask the customer**: a survey after the order that adds or takes up to 50 points. Once per order, and there is no way back.
+- Added an offer to submit your score, by itself after you open the parcel. Nothing is sent until you press **Submit**.
+- Added a scoreboard to your studio: a display with the three best orders of the week, which opens the leaderboard.
 - Added a page on the leaderboard server that shows how much is played: players, orders, parcels and pull requests per week. It adds up submitted scores, without names. Visitors are not counted, and just playing still sends nothing.
 
 ### Bug hunt

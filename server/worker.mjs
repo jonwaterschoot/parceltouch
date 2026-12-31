@@ -1,7 +1,8 @@
 /* The leaderboard, a Cloudflare Worker with a D1 database. See README.md in this folder.
    GET  /board   the lists
    GET  /numbers how much is played, from the scores that players sent: all time and per week, without names
-   POST /order   { key, name, deals, log }: plays the order again and adds it up. Sending it twice counts once.
+   POST /order   { key, name, deals, log, hints, survey }: plays the order again and adds it up. Sending it twice counts once.
+                 survey: whether the player asked the customer. The answer follows from deals
    POST /hunt    { key, name, prs, gifts }: pull requests of the bug hunt, played again too, and donated rounds
    POST /login   { key, code, verifier }: signs this browser in with Discord. Answers the nickname and the online copy of the game
    POST /open    { key, was }: the online copy, when it is not the one from was
@@ -38,6 +39,8 @@ const TABLES = [
   'CREATE TABLE IF NOT EXISTS totals (week INTEGER NOT NULL, player TEXT NOT NULL, orders INTEGER NOT NULL, parcels INTEGER NOT NULL, profit REAL NOT NULL, days INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (week, player))',
   'CREATE TABLE IF NOT EXISTS pulls (week INTEGER NOT NULL, player TEXT NOT NULL, prs INTEGER NOT NULL, points INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (week, player))',
   'CREATE TABLE IF NOT EXISTS gifts (week INTEGER NOT NULL, player TEXT NOT NULL, gifts INTEGER NOT NULL, cones INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (week, player))',
+  // The best order of each player. survey: what the customer added to its score, or nothing when nobody asked.
+  'CREATE TABLE IF NOT EXISTS tops (week INTEGER NOT NULL, player TEXT NOT NULL, score INTEGER NOT NULL, survey INTEGER, days INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (week, player))',
   // discord: the number of a Discord account. save: the online copy of the game, as text that only the game reads. at: when, and never twice the same.
   'CREATE TABLE IF NOT EXISTS accounts (discord TEXT PRIMARY KEY, player TEXT NOT NULL UNIQUE, save TEXT, at INTEGER NOT NULL DEFAULT 0)',
   // id: the hash of a key that belongs to another player than the one with that id.
@@ -62,6 +65,7 @@ const LISTS = {
   employee: 'SELECT p.name, t.orders, t.parcels, t.profit, t.days FROM totals t JOIN players p ON p.id = t.player WHERE t.week = ? AND p.hidden = 0 ORDER BY t.parcels DESC, t.profit DESC, t.days, t.at LIMIT ?',
   nerd: 'SELECT p.name, t.prs, t.points FROM pulls t JOIN players p ON p.id = t.player WHERE t.week = ? AND p.hidden = 0 ORDER BY t.points DESC, t.prs, t.at LIMIT ?',
   patron: 'SELECT p.name, t.gifts, t.cones FROM gifts t JOIN players p ON p.id = t.player WHERE t.week = ? AND p.hidden = 0 ORDER BY t.cones DESC, t.at LIMIT ?',
+  best: 'SELECT p.name, t.score, t.survey, t.days FROM tops t JOIN players p ON p.id = t.player WHERE t.week = ? AND p.hidden = 0 ORDER BY t.score DESC, t.days, t.at LIMIT ?',
 };
 
 async function board(db, now) {
@@ -102,9 +106,10 @@ const trim = name => typeof name === 'string' ? name.trim() : name;
 // How many of these a player sent in the last day. like: what they are called in the table orders.
 const today = async (db, id, now, like) => (await db.prepare(`SELECT count(*) AS n FROM orders WHERE player = ? AND at > ? AND deals ${like}`).bind(id, now - DAY).first()).n;
 
-async function addOrder(db, now, { key, name, deals, log }) {
+const BETTER = 'ON CONFLICT (week, player) DO UPDATE SET score = excluded.score, survey = excluded.survey, days = excluded.days, at = excluded.at WHERE excluded.score > score';
+async function addOrder(db, now, { key, name, deals, log, hints, survey }) {
   name = trim(name);
-  const id = await player(db, key, name), score = PT.scoreOrder(PT.levels, deals, log);
+  const id = await player(db, key, name), score = PT.scoreOrder(PT.levels, deals, log, Array.isArray(hints) ? hints : []);
   if (!score) throw new Refused(400, 'order');
   if (!PT.counts(score)) throw new Refused(400, 'profit');
   const week = weekOf(now), order = deals.join();
@@ -114,10 +119,12 @@ async function addOrder(db, now, { key, name, deals, log }) {
   // One transaction. The order goes first: when it is there already, nothing is added up.
   const add = `INSERT INTO totals (week, player, orders, parcels, profit, days, at) VALUES (?, ?, 1, ?, ?, ?, ?)
     ON CONFLICT (week, player) DO UPDATE SET orders = orders + 1, parcels = parcels + excluded.parcels, profit = profit + excluded.profit, days = days + excluded.days, at = excluded.at`;
+  const answer = survey === true ? PT.survey(deals).points : null;
   await db.batch([
     db.prepare('INSERT INTO orders (player, deals, at) VALUES (?, ?, ?)').bind(id, order, now),
     saveName(db, id, name),
     ...[week, ALL].map(w => db.prepare(add).bind(w, id, score.parcels, score.profit, score.days, now)),
+    ...[week, ALL].map(w => db.prepare(`INSERT INTO tops (week, player, score, survey, days, at) VALUES (?, ?, ?, ?, ?, ?) ${BETTER}`).bind(w, id, score.score + answer, answer, score.days, now)),
   ]);
   return { score };
 }
@@ -168,7 +175,7 @@ async function forget(db, { key }) {
   await db.batch([...drop(db, id), ...['accounts', 'devices'].map(t => db.prepare(`DELETE FROM ${t} WHERE player = ?`).bind(id))]);
   return {};
 }
-const drop = (db, id) => [['totals', 'player'], ['pulls', 'player'], ['gifts', 'player'], ['orders', 'player'], ['players', 'id']].map(([t, c]) => db.prepare(`DELETE FROM ${t} WHERE ${c} = ?`).bind(id));
+const drop = (db, id) => [['totals', 'player'], ['tops', 'player'], ['pulls', 'player'], ['gifts', 'player'], ['orders', 'player'], ['players', 'id']].map(([t, c]) => db.prepare(`DELETE FROM ${t} WHERE ${c} = ?`).bind(id));
 
 // Who signed in, from the code that Discord gave the browser. The pass that comes with it is handed back at once.
 async function discordUser(env, code, verifier, home) {
@@ -189,18 +196,19 @@ async function discordUser(env, code, verifier, home) {
 
 // The scores of one player go to another. The nickname of to stays, when there is one.
 async function merge(db, from, to) {
-  const tables = ['totals', 'pulls', 'gifts', 'orders'];
+  const tables = ['totals', 'tops', 'pulls', 'gifts', 'orders'];
   if (!await db.prepare('SELECT 1 FROM players WHERE id = ?').bind(to).first()) return [db.prepare('UPDATE players SET id = ? WHERE id = ?').bind(to, from), ...tables.map(t => db.prepare(`UPDATE ${t} SET player = ? WHERE player = ?`).bind(to, from))];
   // The same order twice means the same game in two browsers: adding that up would count it double.
   if (await db.prepare('SELECT 1 FROM orders WHERE player = ? AND deals IN (SELECT deals FROM orders WHERE player = ?)').bind(from, to).first()) return drop(db, from);
   const add = (t, columns) => db.prepare(`INSERT INTO ${t} (week, player, ${columns.join()}, at) SELECT week, ?, ${columns.join()}, at FROM ${t} WHERE player = ? ON CONFLICT (week, player) DO UPDATE SET ${columns.map(c => `${c} = ${c} + excluded.${c}`).join()}, at = max(at, excluded.at)`).bind(to, from);
-  return [add('totals', ['orders', 'parcels', 'profit', 'days']), add('pulls', ['prs', 'points']), add('gifts', ['gifts', 'cones']), db.prepare('UPDATE orders SET player = ? WHERE player = ?').bind(to, from), ...drop(db, from)];
+  return [add('totals', ['orders', 'parcels', 'profit', 'days']), add('pulls', ['prs', 'points']), add('gifts', ['gifts', 'cones']), db.prepare(`INSERT INTO tops (week, player, score, survey, days, at) SELECT week, ?, score, survey, days, at FROM tops WHERE player = ? ${BETTER}`).bind(to, from), db.prepare('UPDATE orders SET player = ? WHERE player = ?').bind(to, from), ...drop(db, from)];
 }
 
 async function login(db, env, { key, code, verifier }, home) {
   if (!PT.DISCORD || !env.DISCORD_SECRET) throw new Refused(400, 'no login');
   if (typeof code !== 'string' || typeof verifier !== 'string') throw new Refused(400, 'discord');
   const mine = await owner(db, key); // before Discord: a code works once, and a new database starts this request again
+  await db.prepare('SELECT 1 FROM tops LIMIT 1').first(); // the newest table, for the same reason
   const who = await discordUser(env, code, verifier, home);
   const has = await db.prepare('SELECT player, save, at FROM accounts WHERE discord = ?').bind(who.id).first();
   // This key may be of somebody else's account, out of a file. Then nothing moves, and this browser changes player.
@@ -276,7 +284,7 @@ async function post(env, title, last, note = '') {
   if (!res.ok) throw new Error(`Discord answered ${res.status}. Check the DISCORD_WEBHOOK secret.`);
 }
 
-// One title per run, because the free plan has little time for drawing: the cron in wrangler.toml runs at 00:05, 00:06 and 00:07.
+// One title per run, because the free plan has little time for drawing: the cron in wrangler.toml runs from 00:05 to 00:08.
 async function announce(env, now) {
   const title = PT.TITLES[new Date(now).getUTCMinutes() - 5];
   if (!title) return;
@@ -286,7 +294,7 @@ async function announce(env, now) {
   await post(env, title, last);
 }
 // The same post right away: the last winner, or else who leads this week, or else an example.
-const EXAMPLE = { name: 'Moss Owl', parcels: 95, points: 12, prs: 3, cones: 8 };
+const EXAMPLE = { name: 'Moss Owl', score: 925, days: 2, parcels: 95, points: 12, prs: 3, cones: 8 };
 async function test(env, now, { webhook, title = 'employee' }) {
   if (!env.DISCORD_WEBHOOK) throw new Refused(400, 'no secret');
   if (typeof webhook !== 'string' || await hash(webhook) !== await hash(env.DISCORD_WEBHOOK.trim())) throw new Refused(403, 'webhook');

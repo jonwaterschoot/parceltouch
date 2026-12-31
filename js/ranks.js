@@ -25,7 +25,10 @@
 
   PT.rank = me; // for js/login.js
 
+  const signed = n => n < 0 ? `-${-n}` : `+${n}`;
   const LISTS = { // what js/score.js does not say about a title, because only this window shows it
+    best: { tab: 'Best', columns: ['Late', 'Points'], row: r => [r.days, r.score], none: 'No scores yet. Finish an order and yours is the first.',
+      rule: 'Your best order counts, so playing more does not add up. At most 1000 points: 500 for being on time, 300 for few moves and 200 for clean loads. The customer can add or take 50.' },
     employee: { tab: 'Parcels', columns: ['Parcels', 'Profit'], row: r => [r.parcels, `¤${r.profit}`], none: 'No orders yet. Finish one and yours is the first.',
       rule: 'Parcels in clean loads count, from every order that ends with a profit. Loads by the creatures do not.' },
     nerd: { tab: 'Bugs', columns: ['PRs', 'Points'], row: r => [r.prs, r.points], none: 'No pull requests yet. Do a bug hunt and yours is the first.',
@@ -37,7 +40,7 @@
     <div class="bar"><h2 id="ranksTitle">Leaderboard</h2><button id="ranksClose" aria-label="Close">Close</button></div>
     <div id="ranksWhich" class="pick" role="group" aria-label="Title">${PT.TITLES.map(t => `<button data-title="${t.id}">${LISTS[t.id].tab}</button>`).join('')}</div>
     <div id="ranksHolder"><span aria-hidden="true">${PT.art.courier}</span><p><small></small><b></b><small></small></p></div>
-    <div id="ranksMine" hidden><p id="ranksWorth"></p>
+    <div id="ranksMine" hidden><div id="ranksRun"><p><b></b> <span></span></p><ul></ul><p id="ranksAnswer"></p><button id="ranksAsk">Ask the customer</button><small>How was it? The answer adds or takes up to 50 points. You can ask once, and it stays.</small></div><p id="ranksWorth"></p>
       <form id="ranksForm"><label for="ranksNick">Nickname</label><input id="ranksNick" maxlength="16" autocomplete="off" spellcheck="false"><button id="ranksSubmit">Submit</button><small>Everybody can see your nickname and totals. After this, pull requests and donations go on the list by themselves.</small></form></div>
     <p id="ranksSay" role="status"></p>
     <div id="ranksSpan" class="pick" role="group" aria-label="Period"><button data-all="0">This week</button><button data-all="1">All time</button></div>
@@ -59,15 +62,17 @@
   };
   const problem = x => why[x.error] || 'The leaderboard does not answer. Check your connection and try again.';
 
-  // first: the title that shows first. game: the parcel game, on its own page.
-  PT.createRanks = function (first, game) {
+  // first: the title that shows first. game: the parcel game, on its own page. led: shows the best scores in its studio.
+  PT.createRanks = function (first, game, led) {
+    const OFFER = 7500; // ms after unwrapping, when that scene in js/view.js is over
+    const own = !!led && !game.free && !!PT.BOARD; // the player's own game, and not the playground or endless autoplay
     const button = $('openRanks');
     button.hidden = !PT.BOARD;
     document.querySelectorAll('.withRanks').forEach(el => { el.hidden = !PT.BOARD; });
     me.write({}); // takes over from the game's entry, before the game stores that without it
     document.body.insertAdjacentHTML('beforeend', HTML);
     const box = $('ranks'), g = game?.state;
-    let lists = {}, title = first, all = false, busy = false, came = false, trouble = '', changed = () => {};
+    let lists = {}, title = first, all = false, busy = false, came = false, offered = false, trouble = '', changed = () => {};
     const order = () => g.deals.join();
     const say = text => PT.art.write($('ranksSay'), text);
 
@@ -76,13 +81,19 @@
       try {
         const res = await fetch(PT.BOARD + path, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), signal: AbortSignal.timeout(10000) });
         const x = await res.json();
-        if (x.employee) { lists = x; came = true; }
+        if (x.employee) { lists = x; came = true; light(); }
         return x;
       } catch { return { error: 'away' }; } finally { busy = false; render(); }
     }
 
+    // The LED display in the studio: this week, or all time while the week is empty.
+    function light(look) {
+      if (!own) return;
+      const { name } = me.read(), { week = [], all = [] } = lists.best || {};
+      led((week.length ? week : all).slice(0, 3).map(r => ({ n: r.score, me: !!name && r.name === name })), look);
+    }
     // The finished order that waits, or null. score: null when it began before there was a leaderboard.
-    const waiting = () => g?.unwrapped && me.read().sent !== order() ? { score: PT.scoreOrder(game.levels, g.deals, g.log) } : null;
+    const waiting = () => g?.unwrapped && me.read().sent !== order() ? { score: PT.scoreOrder(game.levels, g.deals, g.log, g.hints) } : null;
     const list = () => lists[title] || { week: [], all: [], last: null };
     function render() {
       const x = me.read(), now = waiting(), extra = x.prs.length + x.gifts.length;
@@ -109,6 +120,7 @@
       }));
       about.columns.forEach((c, i) => { $('ranksHead').children[i + 1].textContent = c; });
       $('ranksHead').hidden = !rows.length;
+      $('ranksHolder').hidden = $('ranksSpan').hidden = !came;
       $('ranksNone').hidden = !came || rows.length > 0;
       $('ranksNone').textContent = about.none;
       $('ranksRule').textContent = about.rule + ' A new week starts on Monday.';
@@ -116,6 +128,7 @@
       const counts = now && PT.counts(now.score);
       $('ranksMine').hidden = !now && !extra;
       $('ranksForm').hidden = !counts && !extra;
+      run(now?.score, counts);
       const lines = [];
       if (now) lines.push(!now.score ? 'This order began before there was a leaderboard. The next one can count.'
         : counts ? `Your order: ${several(now.score.parcels, 'parcel')}, ¤${now.score.profit} profit, ${several(now.score.days, 'day')} late.`
@@ -127,13 +140,34 @@
       $('ranksCard').hidden = !mine();
       $('ranksLeave').hidden = !x.name || !$('ranksLeaving').hidden;
     }
+    // The points of the order that waits, and what the customer says.
+    const total = s => s.score + (g.surveyed ? PT.survey(g.deals).points : 0);
+    function run(s, counts) {
+      $('ranksRun').hidden = !s;
+      if (!s) return;
+      const [head, parts, , ask, small] = $('ranksRun').children, off = Math.round(100 * (s.moves / s.usual - 1)), days = s.days - PT.rules.COST.startDelay;
+      const rows = [['On time', s.parts.days, 500, !s.usual ? '' : days ? `${several(days, 'extra day')}` : 'no extra days'],
+        ['Moves', s.parts.moves, 300, !s.usual ? '' : `${s.moves}, ${off ? `${Math.abs(off)} % ${off > 0 ? 'more' : 'fewer'} than usual` : 'as usual'}`],
+        ['Clean loads', s.parts.loads, 200, '']];
+      head.firstElementChild.textContent = total(s);
+      head.lastElementChild.textContent = 'points for this order';
+      parts.replaceChildren(...rows.map(([name, n, most, more]) => {
+        const li = document.createElement('li');
+        for (const [tag, text] of [['span', name], ['small', more], ['b', `${n} of ${most}`]]) li.append(Object.assign(document.createElement(tag), { textContent: text }));
+        return li;
+      }));
+      const a = g.surveyed && PT.survey(g.deals);
+      $('ranksAnswer').hidden = !a;
+      if (a) $('ranksAnswer').textContent = `The customer gives a ${a.rate} out of 10, ${signed(a.points)} points. ${a.text}`;
+      ask.hidden = small.hidden = g.surveyed || !counts;
+    }
     // What your card says: the title when you have it, or else your own totals.
     function mine() {
       const { name } = me.read(), { last, week, all } = list(), t = PT.TITLES.find(t => t.id === title);
       if (!name) return null;
       if (last?.name === name) return { title: t.name, name, line: t.line(last) };
       const row = week.find(r => r.name === name) || all.find(r => r.name === name);
-      return row && { title: { employee: 'Helping out at the depot', nerd: 'Hunting bugs', patron: 'Backing open source' }[title], name, line: t.line(row) };
+      return row && { title: { best: 'Sorting with care', employee: 'Helping out at the depot', nerd: 'Hunting bugs', patron: 'Backing open source' }[title], name, line: t.line(row) };
     }
     // Phones share the picture, computers save it.
     async function share() {
@@ -147,10 +181,11 @@
 
     // Sends what waits. Only what the server answered about is taken off, so a lost connection loses nothing.
     async function sendOrder(name) {
-      const sent = order(), x = await ask('/order', { key: me.read().key, name, deals: g.deals, log: g.log });
+      const sent = order(), points = total(waiting().score), x = await ask('/order', { key: me.read().key, name, deals: g.deals, log: g.log, hints: g.hints, survey: g.surveyed });
       if (x.error) return problem(x);
       me.write({ name, sent });
-      return x.again ? 'This order was on the list already.' : 'Your order is on the list. Thank you for sorting.';
+      light(true);
+      return x.again ? 'This order was on the list already.' : `Your order is on the list with ${points} points. Thank you for sorting.`;
     }
     async function sendHunt(name) {
       trouble = '';
@@ -185,12 +220,22 @@
       render();
     }
 
-    async function open(which) {
+    // Opens by itself after an order. Whoever never sent anything makes no contact with the server until they press Submit.
+    function offer() {
+      if (!g.unwrapped || g.home || g.friend || box.open || document.querySelector('dialog[open]')) return;
+      const now = waiting();
+      if (!now || !PT.counts(now.score)) return;
+      offered = true;
+      open('best', !me.read().name);
+    }
+    async function open(which, quiet) {
       if (PT.TITLES.some(t => t.id === which)) title = which;
       $('ranksLeaving').hidden = true;
       $('ranksNick').value = me.read().name;
       box.showModal();
       box.scrollTop = 0;
+      render();
+      if (quiet) return say('');
       say('Fetching the list.');
       const x = await ask('/board');
       say(x.error ? problem(x) : '');
@@ -211,6 +256,7 @@
       if (b.dataset.all) { all = b.dataset.all === '1'; render(); }
       if (b.dataset.title) { title = b.dataset.title; render(); }
       if (b.id === 'ranksCard') share();
+      if (b.id === 'ranksAsk' && !busy) { game.send('survey'); render(); $('ranksSubmit').focus({ preventScroll: true }); }
       if (b.id === 'ranksLeave') { $('ranksLeaving').hidden = false; $('ranksLeaving').firstElementChild.textContent = PT.signedIn?.() ? 'Remove your nickname, all your scores, the online copy of your game and the link with Discord?' : 'Remove your nickname and all your scores?'; render(); $('ranksStay').focus(); }
       if (b.id === 'ranksStay') { $('ranksLeaving').hidden = true; render(); $('ranksLeave').focus(); }
       if (b.id === 'ranksGone') {
@@ -225,8 +271,21 @@
       }
     });
     if (g) {
-      $('score').addEventListener('click', () => open('employee'));
-      game.on(e => { if (['level', 'home', 'arrived', 'unwrap'].includes(e.type)) render(); });
+      $('score').addEventListener('click', () => open('best'));
+      $('stands').addEventListener('click', e => { if (e.target.closest('.toRanks')) open('best'); });
+      box.addEventListener('close', () => { offered = false; });
+      let timer = 0;
+      const visit = () => { if (own && !came && !busy && me.read().name && (g.home || g.unwrapped)) ask('/board'); };
+      game.on(e => {
+        if (!['level', 'home', 'arrived', 'unwrap'].includes(e.type)) return;
+        render();
+        clearTimeout(timer);
+        if (e.type === 'level' && offered) box.close(); // the next order began on a Simple Touch
+        if (own && e.type === 'unwrap') timer = setTimeout(offer, OFFER);
+        visit();
+      });
+      light();
+      visit();
     }
     render();
     return {

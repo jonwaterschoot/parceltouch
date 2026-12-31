@@ -4,9 +4,9 @@ main = "server/worker.mjs"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
-# Monday 00:05 to 00:07 UTC: the three titles go to Discord, one per run.
+# Monday 00:05 to 00:08 UTC: the four titles go to Discord, one per run.
 [triggers]
-crons = ["5-7 0 * * MON"]
+crons = ["5-8 0 * * MON"]
 
 # Without an id, the first deploy makes the database and writes its id here.
 [[d1_databases]]

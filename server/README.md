@@ -19,7 +19,7 @@ Deploy again after a change in `server/`, `js/rules.js`, `js/deal.js`, `js/level
 
 3. Run `npm run board:test` and paste the address again. The server posts a test card of each title right away, marked as a test. It only does that when both addresses are the same.
 
-Every Monday from 00:05 to 00:07 UTC the three titles appear there, each with a share card. A title that nobody earned that week is left out. They come one per minute because drawing a card takes much of the time that the free plan gives a run. Anyone with the address can post in the channel, so never put it in a file here. To stop: `npx wrangler@4 secret delete DISCORD_WEBHOOK`.
+Every Monday from 00:05 to 00:08 UTC the four titles appear there, each with a share card. A title that nobody earned that week is left out. They come one per minute because drawing a card takes much of the time that the free plan gives a run. Anyone with the address can post in the channel, so never put it in a file here. To stop: `npx wrangler@4 secret delete DISCORD_WEBHOOK`.
 
 ## Sign in with Discord
 
@@ -37,6 +37,7 @@ Discord sends the player back to the game with a code. The server trades the cod
 
 - The game sends the layouts and actions of an order. The server plays it again with the same rules, and adds up the result itself.
 - Parcels in clean loads count, from before the creatures took over. The order must end with a profit: cones earned minus cones thrown out. Scales do not count as a loss.
+- Best order of the week has the most points for one order: `PT.scoreOrder` in `js/score.js`. The server counts them itself, except for the hints and the help of the creatures, which are what the browser says. It finds the answer of the customer from the layouts of the order. Orders from before this list are not on it, because the server did not keep their moves.
 - Employee of the week has the most parcels of the past week. A tie goes to more profit, then to fewer days late.
 - Nerd of the week has the most points in the bug hunt. The server plays each pull request again, and counts the features hit by mistake and the bugs hit with the first duck itself. The tempo and playing on a real Simple Touch are what the browser says: a replay cannot prove them.
 - Patron of the week donated the most cones, 4 for each round by a hired developer. A round that plays itself cannot be checked, so donations only count up to the profit of the orders that this player submitted. The rest waits in the browser.
@@ -45,7 +46,7 @@ Discord sends the player back to the game with a code. The server trades the cod
 
 ## What it keeps
 
-The nickname, the totals per week, the layout numbers and time of each order or round, and a hash of a random key that the game made. With Discord: the number of the Discord account, a copy of the game without its key, and the hash of the key of each browser that signed in. The name on Discord only goes to the browser. No email address, and no IP address: Cloudflare sees it, and uses it for a minute to limit how often one address can post. **Remove me from the leaderboard** and **Delete my online data** in the game delete all of it. After a change here, update `privacy.html`.
+The nickname, the totals per week, the points of the best order per week, the layout numbers and time of each order or round, and a hash of a random key that the game made. With Discord: the number of the Discord account, a copy of the game without its key, and the hash of the key of each browser that signed in. The name on Discord only goes to the browser. No email address, and no IP address: Cloudflare sees it, and uses it for a minute to limit how often one address can post. **Remove me from the leaderboard** and **Delete my online data** in the game delete all of it. After a change here, update `privacy.html`.
 
 The key also travels in the file of **Save my game**. Whoever has that file can submit under the nickname, or remove it. When the player signed in with Discord, the key also opens the online copy.
 
