@@ -200,8 +200,12 @@ footer a{color:inherit}footer b{font-weight:500;color:var(--p)}footer{padding:20
 #files,#replace,#sure{display:grid;grid-template-columns:1fr 1fr;gap:8px}#replace p,#sure p{grid-column:1/-1}#fileSay:empty{display:none}#fileSay{color:var(--o)}#fileSay,.fileNote{font-size:14px;line-height:1.3}.fileNote{color:var(--p)}#replaceMine,#erase{background:var(--h)!important;border-color:var(--h)!important;color:#fff}
 #stock{min-width:128px}
 .desk{display:block}.game{container-type:inline-size}#touch{display:none}
-#mirror{display:none}
-@media(min-width:1180px){.desk{display:grid;grid-template-columns:minmax(0,1fr) 332px}.solo .desk{display:block}#mirror{display:block}body:not(.solo) #touch{display:grid}}
+#mirror,#rail{display:none}
+@media(min-width:1180px){.desk{display:grid;grid-template-columns:minmax(0,1fr) 332px}.solo .desk{grid-template-columns:minmax(0,1fr) 56px}.solo #rail,#mirror{display:block}body:not(.solo) #touch{display:grid}}
+/* With the Simple Touch hidden, a narrow strip in its place brings it back. The button stays in view while the page scrolls. */
+#rail{border:solid var(--l);border-width:4px 0 0 4px;background:var(--d)}
+#show{position:sticky;top:0;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;min-height:44px;padding:14px 0;border:0;background:var(--d)}#show:hover{background:var(--n)}#show:focus-visible{outline-offset:-3px}
+#show svg{width:24px;fill:currentColor;shape-rendering:crispEdges}#show .in{fill:var(--d)}#show span{writing-mode:vertical-rl}
 #touch{align-content:start;gap:8px;padding:14px 16px;border:solid var(--l);border-width:4px 0 0 4px;background:var(--d)}
 #touch .bar h2{font-family:"Pixelify Sans",monospace}#touch button:not(.flip){min-height:44px;padding:4px 12px;border:2px solid var(--l);background:var(--d)}
 #touch p{font-size:15px;line-height:1.35;min-height:1.35em}#dial{font-weight:500}#touch small,.sheet small.midi{font-size:14px;line-height:1.3;color:var(--p)}.midi:empty{display:none}

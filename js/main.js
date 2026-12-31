@@ -29,7 +29,11 @@
   solo(saved.hideTouch === true);
   document.addEventListener('click', e => {
     if (e.target.closest('.connect')) midi.connect();
-    if (e.target.closest('#mirror, #hide')) { solo(!document.body.classList.contains('solo')); keep(); }
+    const flip = e.target.closest('#mirror, #hide, #show');
+    if (!flip) return;
+    solo(!document.body.classList.contains('solo'));
+    keep();
+    if (flip.id !== 'mirror') $(flip.id === 'hide' ? 'show' : 'hide').focus({ preventScroll: true }); // the pressed button is gone
   });
   game.on(e => { if (e.type !== 'keyDown' && e.type !== 'keyUp' && e.type !== 'knob') keep(); });
   // The bug hunt spent cones while this page was open or kept by the browser: start again from the save.

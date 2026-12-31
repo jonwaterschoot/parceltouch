@@ -4,6 +4,10 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+### Game
+
+- Added **Show Simple Touch** at the right edge of the game after you hide the drawn Simple Touch. Before, only the Menu brought it back.
+
 ### Leaderboard
 
 - Added a page on the leaderboard server that shows how much is played: players, orders, parcels and pull requests per week. It adds up submitted scores, without names. Visitors are not counted, and just playing still sends nothing.
