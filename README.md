@@ -314,6 +314,7 @@ No instruments yet? Visit your friend with the unlimited budget. Somehow all the
 A few seconds after you open the parcel, the game shows the points of your order and offers to put it on the leaderboard under a nickname. Close it to skip that: **Submit score** opens it again until the next order. The lists are also in the Menu and on the page of the bug hunt, for this week and all time.
 
 - **Best order of the week:** the most points for one order. Only your best one counts, so playing more does not add up.
+- **Best round of the week:** the same for one round of the bug hunt.
 - **Employee of the week:** whoever sorted the most parcels in clean loads. A new week starts on Monday, 00:00 UTC.
 - **Nerd of the week:** most points for pull requests in the bug hunt. A tie goes to fewer pull requests.
 - **Patron of the week:** most cones donated to open source, by hiring a developer in the bug hunt.
@@ -335,7 +336,19 @@ A few seconds after you open the parcel, the game shows the points of your order
 - Time does not count, and undo and restarting a stage are free.
 - **Ask the customer** is a gamble: their answer adds or takes up to 50 points. You can ask once per order, before you submit it, and it stays.
 
-How the server works and what it keeps is in [server/README.md](server/README.md). The game finds the server at the address in `js/ranks.js`.
+### Points for a round of the bug hunt
+
+| Per round | Points | How |
+|---|---|---|
+| Features left alone | 400 | 50 off for each feature you hit |
+| No bugs got away | 200 | 20 off for each one that did |
+| Quick hits | 200 | Fewer beats between a bug showing up and your hit. A wrong hit counts as slow |
+| First ducks | 200 | 50 for each bug hit with the first duck |
+
+- These are for the list of best rounds. Nerd of the week still adds up the points of the pull requests, with the tempo.
+- **Ask for a review**, `R` or P10, before you submit: a developer adds or takes up to 50 points.
+
+[Add a game to the leaderboard](doc/new-game.md) has the steps for the next game. How the server works and what it keeps is in [server/README.md](server/README.md). The game finds the server at the address in `js/ranks.js`.
 
 ## Take your game with you
 
@@ -358,7 +371,8 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/game.js` | Commands in, events out |
 | `js/solver.js` | Finds a solution, for hints and tests |
 | `js/deal.js` | Lays out the parcels anew for each order, and picks how hard they are |
-| `js/score.js` | What a finished order is worth on the leaderboard, and what the customer says |
+| `js/score.js` | What a finished order is worth on the leaderboard |
+| `js/best.js` | The best runs of each game: points, lists, and what customers and developers say |
 | `js/progress.js`, `js/far.js` | How far you are: the estimate, and its window |
 | `js/transfer.js` | Save my game and Open my game |
 | `js/login.js`, `privacy.html` | Sign in with Discord, the online copy of the game, and what is kept |
