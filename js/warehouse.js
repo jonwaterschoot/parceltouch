@@ -164,7 +164,7 @@
       }
     }
     // A visit on tape, from js/shifts.js: every picture comes only from its place on the tape, so it can run both ways.
-    const poor = sheet(W / 2, H, () => {}), half = poor.getContext('2d');
+    const copied = sheet(W, H, () => {}), copy = copied.getContext('2d');
     function play() {
       const { tape, at: now } = film, f = tape.frames[now], me = g.turn, since = e => now - e.at, some = (n, salt) => Math.abs(Math.sin(n * 91.7 + salt * 47.3) * 43758.5) % 1;
       if (stacks !== f.stacks) { stacks = f.stacks; paint(); }
@@ -190,19 +190,18 @@
       else if (f.aim) duck(c, at[me], f.feet[me] - TALL - 3, me === 0);
       worn(film.on && !still);
     }
-    // The picture of an old video tape: half as sharp from left to right, colours that slip, dark lines, and a band of noise.
+    // The picture of an old video tape: sharp, with a thin edge of slipped colour, dark lines, and a band of noise.
     function worn(runs) {
       const t = runs ? time : 0;
-      half.globalCompositeOperation = 'source-over'; half.imageSmoothingEnabled = true; half.drawImage(c.canvas, 0, 0, W / 2, H);
-      c.imageSmoothingEnabled = true;
-      c.drawImage(poor, 0, 0, W, H);
-      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.28; c.drawImage(poor, 3, 0, W, H); c.drawImage(poor, -2, 1, W, H);
-      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.16; r(c, 0, 0, W, H, 'p');
+      copy.drawImage(c.canvas, 0, 0);
+      c.imageSmoothingEnabled = false;
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.14; c.drawImage(copied, 1, 0);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.08; r(c, 0, 0, W, H, 'p');
       c.globalAlpha = 0.3; for (let y = 0; y < H; y += 3) r(c, 0, y, W, 1, 'd');
       const y = Math.floor(runs ? H - time / 28 % (H + 60) : H - 22); // the band goes up slowly
-      for (let j = 0; j < 9; j++) if (y + j >= 0 && y + j < H) { c.globalAlpha = 1; c.drawImage(poor, 0, y + j, W / 2, 1, Math.sin(j * 2.3 + (t / 70 | 0)) * 7, y + j, W, 1); }
+      for (let j = 0; j < 9; j++) if (y + j >= 0 && y + j < H) { c.globalAlpha = 1; c.drawImage(copied, 0, y + j, W, 1, Math.sin(j * 2.3 + (t / 70 | 0)) * 7, y + j, W, 1); }
       for (let i = 0; i < 26; i++) { const q = Math.sin(i * 77.7 + (t / 60 | 0) * 31.1) * 999, x = Math.abs(q) % 1 * W; c.globalAlpha = 0.5; r(c, x, y + i % 9, 3 + i % 11, 1, 'l'); }
-      c.globalAlpha = 1; c.imageSmoothingEnabled = false;
+      c.globalAlpha = 1;
     }
     function topple(s, way, t) { // a rack falls over its foot
       const foot = (way > 0 ? s.x + s.w : s.x) * CELL;
