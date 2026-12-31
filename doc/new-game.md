@@ -16,9 +16,10 @@ A game gets a list of best runs, a title of the week with a Discord post, a shar
 3. Import the rules of the game at the top of `server/worker.mjs`. The path `/run`, the lists, the limit per day and removing a player work by themselves.
 4. On the page of the game, load `js/score.js`, `js/best.js`, `js/card.js`, `js/art.js` and `js/ranks.js`, and make the window with `PT.createRanks('ID')`. The page needs a button with the id `openRanks`.
 5. When a run is done, call `ranks.addRun('ID', run, asked)`. It is sent when the player has a nickname, and waits for one otherwise. `asked` is true when the player asked for the answer.
-6. Show the answer with `PT.answer('ID', luck)` and `PT.answerLine()`. The player asks before the run is sent, once, and there is no way back.
-7. Add a run and a made-up run to `test/server.test.mjs`. Update the leaderboard part of the README, `privacy.html` and the changelog.
-8. After the merge, run `npm run board:deploy`. Runs sent before that are refused, or do not get on the new list.
+6. Call `PT.counted('round')` when a round is finished, for **Count my visits**. It sends nothing without a yes. To count the game apart, add a column to `visits` in `server/worker.mjs`.
+7. Show the answer with `PT.answer('ID', luck)` and `PT.answerLine()`. The player asks before the run is sent, once, and there is no way back.
+8. Add a run and a made-up run to `test/server.test.mjs`. Update the leaderboard part of the README, `privacy.html` and the changelog.
+9. After the merge, run `npm run board:deploy`. Runs sent before that are refused, or do not get on the new list.
 
 Orders and rounds of the bug hunt have paths of their own, `/order` and `/hunt`, because they also count for Employee, Nerd and Patron of the week.
 

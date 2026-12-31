@@ -2,7 +2,7 @@
    Asks for the webhook address, so that it is not kept in a file or in the history of the terminal. */
 const fs = require('node:fs'), path = require('node:path'), readline = require('node:readline');
 for (const f of ['bugs', 'score', 'best']) require(`../js/${f}.js`); // the titles
-const board = process.env.BOARD || /PT\.BOARD = '(https:[^']+)'/.exec(fs.readFileSync(path.join(__dirname, '../js/ranks.js'), 'utf8'))?.[1];
+const board = process.env.BOARD || /PT\.BOARD = '(https:[^']+)'/.exec(fs.readFileSync(path.join(__dirname, '../js/places.js'), 'utf8'))?.[1];
 const why = {
   webhook: 'The server has another address. Paste the full webhook address, or set it again: npx wrangler@4 secret put DISCORD_WEBHOOK',
   'no secret': 'The server has no address yet. Run: npx wrangler@4 secret put DISCORD_WEBHOOK',

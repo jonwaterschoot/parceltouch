@@ -1,11 +1,9 @@
 /* The leaderboard window, on the page of the parcel game and of the bug hunt: the titles of the week with their lists,
    and sending in finished orders, pull requests and donations.
-   The lists come from server/worker.mjs. PT.BOARD is its address. While that is empty, there is no leaderboard. */
+   The lists come from server/worker.mjs. PT.BOARD in js/places.js is its address. While that is empty, there is no leaderboard. */
 (function (root) {
   const PT = root.PT = root.PT || {};
   const $ = id => document.getElementById(id);
-  PT.BOARD = 'https://parceltouch.jonwtr.workers.dev';
-  if (location.hostname === 'localhost') PT.BOARD = 'http://localhost:8787'; // npm run board
   const AT_ONCE = 4; // pull requests in one post. The server takes more, but has about 10 ms to check them
 
   // Who you are on the leaderboard. Its own entry in the browser, because both pages use it, also at the same time:
@@ -47,7 +45,7 @@
     <ol id="ranksRows"></ol>
     <p id="ranksNone" hidden></p>
     <small id="ranksRule"></small>
-    <div id="ranksTogether" class="sheet-part" hidden><h3>Everybody together</h3><dl></dl><small>Added up from submitted scores, without names. Visitors are not counted.</small></div>
+    <div id="ranksTogether" class="sheet-part" hidden><h3>Everybody together</h3><dl></dl><small>From submitted scores, without names.</small><dl></dl><small>From browsers with <b>Count my visits</b> ticked. The real numbers are higher.</small></div>
     <button id="ranksCard" hidden>Share card</button>
     <button id="ranksLeave" hidden>Remove me from the leaderboard</button>
     <div id="ranksLeaving" role="group" aria-label="Remove me from the leaderboard" hidden><p></p><button id="ranksGone">Remove</button><button id="ranksStay">Keep them</button></div>
@@ -99,11 +97,15 @@
       if (!sums) return;
       const DAY = 864e5, monday = new Date((Math.floor((Date.now() / DAY + 3) / 7) * 7 - 3) * DAY).toISOString().slice(0, 10); // weekOf() of the server
       const n = all ? sums.all : sums.weeks.find(w => w.from === monday) || {};
-      $('ranksTogether').querySelector('dl').replaceChildren(...[['Players', n.players], ['Orders', n.orders], ['Parcels sorted', n.parcels], ['Pull requests', n.prs], ['Rounds donated', n.donated]].map(([name, v]) => {
+      const [scores, , visits, note] = $('ranksTogether').querySelectorAll('dl, small');
+      visits.hidden = note.hidden = sums.all.visitors === undefined; // a server from before
+      const fill = (el, rows) => el.replaceChildren(...rows.map(([name, v]) => {
         const row = document.createElement('div');
         for (const [tag, text] of [['dt', name], ['dd', (v || 0).toLocaleString('en')]]) row.append(Object.assign(document.createElement(tag), { textContent: text }));
         return row;
       }));
+      fill(scores, [['Players', n.players], ['Orders', n.orders], ['Parcels sorted', n.parcels], ['Pull requests', n.prs], ['Rounds donated', n.donated]]);
+      fill(visits, [['Visitors', n.visitors], ['Stages finished', n.stages], ['Bug hunt rounds', n.rounds]]);
     }
     // The LED display in the studio: this week, or all time while the week is empty.
     function light(look) {

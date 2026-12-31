@@ -8,7 +8,7 @@ Needs Node.js and a Cloudflare account. Run these in the main folder of the repo
 
 1. `npx wrangler@4 login` opens the browser to sign in to Cloudflare.
 2. `npm run board:deploy` makes the database, puts the server online and prints its address, such as `https://parceltouch.NAME.workers.dev`. The first time it may ask you to choose NAME. It also writes the id of the database to `wrangler.toml`. That id is no secret, so commit it.
-3. Put the address in `PT.BOARD` at the top of `js/ranks.js`, without a slash at the end. An empty address hides the leaderboard in the game.
+3. Put the address in `PT.BOARD` in `js/places.js`, without a slash at the end. An empty address hides the leaderboard and **Count my visits** in the game.
 
 Deploy again after a change in `server/`, `js/rules.js`, `js/deal.js`, `js/levels.js`, `js/score.js`, `js/best.js`, `js/card.js`, `js/bugs.js`, `js/throw.js` or `wrangler.toml`. Until then the server plays orders by the old rules and refuses new ones.
 
@@ -46,7 +46,7 @@ Discord sends the player back to the game with a code. The server trades the cod
 
 ## What it keeps
 
-The nickname, the totals per week, the points of the best order and round per week, the layout numbers and time of each order or round, and a hash of a random key that the game made. With Discord: the number of the Discord account, a copy of the game without its key, and the hash of the key of each browser that signed in. The name on Discord only goes to the browser. No email address, and no IP address: Cloudflare sees it, and uses it for a minute to limit how often one address can post. **Remove me from the leaderboard** and **Delete my online data** in the game delete all of it. After a change here, update `privacy.html`.
+Totals of visits, without who. And from who submits a score: the nickname, the totals per week, the points of the best order and round per week, the layout numbers and time of each order or round, and a hash of a random key that the game made. With Discord: the number of the Discord account, a copy of the game without its key, and the hash of the key of each browser that signed in. The name on Discord only goes to the browser. No email address, and no IP address: Cloudflare sees it, and uses it for a minute to limit how often one address can post. **Remove me from the leaderboard** and **Delete my online data** in the game delete all of it. After a change here, update `privacy.html`.
 
 The key also travels in the file of **Save my game**. Whoever has that file can submit under the nickname, or remove it. When the player signed in with Discord, the key also opens the online copy.
 
@@ -54,9 +54,15 @@ The key also travels in the file of **Save my game**. Whoever has that file can 
 
 Open the address of the server with `/numbers` behind it, such as https://parceltouch.jonwtr.workers.dev/numbers. It shows the players, orders, parcels, pull requests and donated rounds, for all time and per week. `from` is the Monday that a week starts. The game shows this week and all time at the bottom of the leaderboard.
 
-These numbers only add up the scores that players submitted. Somebody who plays without the leaderboard is not in them, and somebody who removes themselves drops out of them. Everybody can open the address, and it has no names.
+The first five only add up the scores that players submitted. Somebody who plays without the leaderboard is not in them, and somebody who removes themselves drops out of them. Everybody can open the address, and it has no names.
 
-It does not count visitors. The Belgian Data Protection Authority wants permission first for that, [also for a site's own statistics](https://www.autoriteprotectiondonnees.be/professionnel/themes/internet/cookies).
+`visitors`, `stages` and `rounds` are different: they come from everybody who ticked **Count my visits**, also without a score. The real numbers are higher.
+
+- The Belgian Data Protection Authority wants permission before a site counts its visitors, [also for its own statistics](https://www.autoriteprotectiondonnees.be/professionnel/themes/internet/cookies). So the box is never ticked by itself, and before that nothing is stored or sent.
+- A visitor is one browser. It counts once per week, and once for all time. Somebody with a phone and a computer counts twice, and so does somebody who ticks the box again after half a year or after unticking it.
+- `stages` are finished stages of the parcel game, `rounds` finished rounds of the bug hunt. The playground and endless autoplay do not count.
+- The table `visits` only has totals. The browser remembers which week it was counted in, not the server.
+- Somebody can send made-up visits. The server only limits how many come from one address per minute.
 
 ## Add a game
 
