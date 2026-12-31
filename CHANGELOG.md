@@ -11,7 +11,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added **Ask the customer**: a survey after the order that adds or takes up to 50 points. Once per order, and there is no way back.
 - Added an offer to submit your score, by itself after you open the parcel. Nothing is sent until you press **Submit**.
 - Added a scoreboard to your studio: a display with the three best orders of the week, which opens the leaderboard.
-- Added a page on the leaderboard server that shows how much is played: players, orders, parcels and pull requests per week. It adds up submitted scores, without names. Visitors are not counted, and just playing still sends nothing.
+- Added **Everybody together** at the bottom of the leaderboard, in both games: the players, orders, parcels and pull requests of this week and all time. It adds up submitted scores, without names. Visitors are not counted, and just playing still sends nothing.
 
 ### Bug hunt
 

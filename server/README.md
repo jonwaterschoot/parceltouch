@@ -52,7 +52,7 @@ The key also travels in the file of **Save my game**. Whoever has that file can 
 
 ## See how much is played
 
-Open the address of the server with `/numbers` behind it, such as https://parceltouch.jonwtr.workers.dev/numbers. It shows the players, orders, parcels, pull requests and donated rounds, for all time and per week. `from` is the Monday that a week starts.
+Open the address of the server with `/numbers` behind it, such as https://parceltouch.jonwtr.workers.dev/numbers. It shows the players, orders, parcels, pull requests and donated rounds, for all time and per week. `from` is the Monday that a week starts. The game shows this week and all time at the bottom of the leaderboard.
 
 These numbers only add up the scores that players submitted. Somebody who plays without the leaderboard is not in them, and somebody who removes themselves drops out of them. Everybody can open the address, and it has no names.
 
