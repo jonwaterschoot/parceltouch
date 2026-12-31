@@ -6,6 +6,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ### Game
 
+- Added **Show Simple Touch** at the right edge of the game after you hide the drawn Simple Touch. Before, only the Menu brought it back.
 - Added a shop, with its own page in the header and the Menu. The scales moved there from the Menu, each with a picture of its notes. Hearing them is free, and the game plays in the one you trade for. The Menu still switches between the scales you own.
 - Added why there is only one scale at first: next to the Simple Touch when you turn the Scale knob, in the Menu and in the shop.
 - Changed the name of **Game** in the header to **Parcels**, now that it is not the only game.

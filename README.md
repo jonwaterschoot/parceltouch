@@ -66,7 +66,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 
 ## Play on a Simple Touch
 
-A Synthux Simple Touch with a Daisy Seed plays the game over USB MIDI. It makes the game's sound too, with the same engine as the browser. On screens of 1180 pixels and wider, a drawn one stands beside the game and works with the mouse.
+A Synthux Simple Touch with a Daisy Seed plays the game over USB MIDI. It makes the game's sound too, with the same engine as the browser. On screens of 1180 pixels and wider, a drawn one stands beside the game and works with the mouse. **Hide** folds it into a narrow strip at the right edge, and **Show Simple Touch** there brings it back.
 
 ### Install
 
