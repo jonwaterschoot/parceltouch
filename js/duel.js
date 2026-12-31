@@ -37,6 +37,7 @@
   // The height at which an employee stands, in pixels from the top.
   function feet(stacks, x) {
     const c = x / CELL | 0, s = stacks.find(s => c >= s.x && c < s.x + s.w);
+    if (!s) return FLOOR;
     let n = s.rows.length;
     while (n && !s.rows[n - 1][c - s.x]) n--;
     return FLOOR - n * ROW;
@@ -116,7 +117,7 @@
       s.type = 'pallet';
       s.rows = [Array.from({ length: s.w }, (_, i) => all[i]?.[2] || 0)];
       const next = stacks[i + way], hit = []; // it takes the upper corner of the next stack along
-      if (next && high > 2) {
+      if (next && high > 2 && (way > 0 ? next.x - s.x - s.w : s.x - next.x - next.w) < 3) {
         const c = way > 0 ? 0 : next.w - 1;
         for (let r = Math.min(high, next.rows.length) - 1; r > 0 && hit.length < 2; r--) if (next.rows[r][c]) { hit.push([next.x + c, r, next.rows[r][c]]); next.rows[r][c] = 0; }
         drop(next);
@@ -127,6 +128,7 @@
   }
 
   // Where a duck goes, one place per tick, until it lies still, gets stuck or hits somebody. who: 0 left, 1 right.
+  // Everybody else in g.at can be hit. In the night shift that are more than one: those in g.down are out already.
   // clear: the tick of the first touch. hit: who is hit, or -1. stuck: it hangs in the roof. scene: the cranes and lamps at every tick.
   // world: how everything is afterwards. With quick it stops at the first touch, and near is how close it came to the other one.
   function fly(g, who, aim, force, quick = false) {
@@ -134,7 +136,7 @@
     const w = { stacks: g.stacks, cranes: g.cranes.map(c => ({ ...c })), lamps: g.lamps.map(l => ({ ...l })), dice: g.dice, picked: g.picked };
     let solid = lookup(w.stacks), feetOf = at.map(x => feet(w.stacks, x));
     let x = at[who] * U, y = from * U, vx = way * Math.trunc(DIR[aim][0] * v / U), vy = -Math.trunc(DIR[aim][1] * v / U);
-    const path = [], events = [], scene = [], other = 1 - who;
+    const path = [], events = [], scene = [], others = at.map((_, i) => i).filter(i => i !== who && !g.down?.[i]);
     let clear = -1, hit = -1, away = false, near = 1e9, rolling = false, spent = false, stuck = false, free = 0; // spent: a wall took its speed, so it hits nobody. free: until this tick nothing under the roof is in the way
     const touch = (type, more) => { if (clear < 0) clear = path.length; events.push({ t: path.length, type, x: x / U, y: y / U, ...more }); };
     const changed = () => { solid = lookup(w.stacks); feetOf = at.map(x => feet(w.stacks, x)); };
@@ -160,11 +162,11 @@
       vx += rolling || spent ? 0 : g.wind; vy += GRAVITY; x += vx; y += vy;
       rolling = false;
       if (Math.abs(x - at[who] * U) + Math.abs(y - from * U) > 20 * U) away = true; // it has left the hand
-      for (const p of [other, who]) if ((p === other || away) && hit < 0 && !spent && Math.abs(vx) + Math.abs(vy) > (p === who ? 2 * SOFT : SOFT)) {
+      for (const p of [...others, who]) if ((p !== who || away) && hit < 0 && !spent && Math.abs(vx) + Math.abs(vy) > (p === who ? 2 * SOFT : SOFT)) {
         const dx = Math.abs(x - at[p] * U), top = (feetOf[p] - TALL) * U;
         if (dx < HALF * U + D && y + D > top && y - D < feetOf[p] * U) hit = p;
       }
-      if (quick) near = Math.min(near, Math.hypot(x / U - at[other], y / U - (feetOf[other] - TALL / 2)));
+      if (quick) for (const p of others) near = Math.min(near, Math.hypot(x / U - at[p], y / U - (feetOf[p] - TALL / 2)));
       if (hit >= 0) { x = Math.max(D, Math.min(W * U - D, x)); y = Math.min(FLOOR * U - D, y); touch('hit', { who: hit }); push(); break; }
       if (x < D || x > W * U - D) { // a wall of the warehouse: it falls down along it
         x = x < D ? D : W * U - D;
@@ -222,6 +224,27 @@
     return { path, events, scene, clear: clear < 0 ? path.length : clear, hit, stuck, world: w };
   }
 
+  // The throw of the bot: the best of many, with a hand that shakes. tries: how many it threw before in this round.
+  function think(g, tries, random) {
+    let best = [72, 70], low = 1e9;
+    const good = [];
+    for (let a = 0; a < 120; a += 3) for (let f = 0; f < 128; f += 3) {
+      const { hit, near } = fly(g, g.turn, a, f, true);
+      if (hit >= 0 && hit !== g.turn) good.push([a, f]); else if (hit < 0 && near < low) { low = near; best = [a, f]; }
+    }
+    if (good.length) best = good[random() % good.length];
+    const shake = Math.max(7, 44 - 8 * tries), off = () => random() % (shake + 1) - random() % (shake + 1);
+    return best.map(v => Math.max(0, Math.min(127, v + off())));
+  }
+  // The lamps hang still, and two claws ride somewhere on the belt.
+  function above(g, random) {
+    g.dice = random(); g.picked = false; g.stuck = [];
+    g.lamps = LAMPS.map(() => ({ a: 0, v: 0 }));
+    const x = random() % EVERY;
+    g.cranes = [x, x + EVERY].map(x => ({ x: (x - OUT) * U, y: CLAW * U, mode: 0, to: -1, kind: 0 }));
+    g.cranes.forEach(c => choose(g, c));
+  }
+
   // bot: the right one is played by the computer. It sees what a throw would do, but its hand is not steady:
   // it gets steadier with every throw of a round.
   PT.createDuel = function (seed, bot = false) {
@@ -238,11 +261,7 @@
       do {
         Object.assign(g, build(random));
         g.wind = g.round === 1 ? 0 : (random() % 2 ? 1 : -1) * (1 + random() % 5);
-        g.dice = random(); g.picked = false; g.stuck = [];
-        g.lamps = LAMPS.map(() => ({ a: 0, v: 0 }));
-        const x = random() % EVERY;
-        g.cranes = [x, x + EVERY].map(x => ({ x: (x - OUT) * U, y: CLAW * U, mode: 0, to: -1, kind: 0 }));
-        g.cranes.forEach(c => choose(g, c));
+        above(g, random);
       } while (++n < 60 && (again(0) || again(1)));
     }
     round(0);
@@ -272,19 +291,7 @@
         else { g.turn = 1 - who; emit({ type: 'turn' }); }
       }
     }
-    // The throw of the bot: the best of many, with a hand that shakes.
-    function think() {
-      let best = [72, 70], low = 1e9;
-      const good = [];
-      for (let a = 0; a < 120; a += 3) for (let f = 0; f < 128; f += 3) {
-        const { hit, near } = fly(g, g.turn, a, f, true);
-        if (hit === 1 - g.turn) good.push([a, f]); else if (hit < 0 && near < low) { low = near; best = [a, f]; }
-      }
-      if (good.length) best = good[random() % good.length];
-      const shake = Math.max(7, 44 - 8 * g.tries[g.turn]), off = () => random() % (shake + 1) - random() % (shake + 1);
-      return best.map(v => Math.max(0, Math.min(127, v + off())));
-    }
-    return { state: g, send, on: fn => ears.push(fn), fly: (a, f) => fly(g, g.turn, a, f), think, look: () => look(g), feet: who => feet(g.stacks, g.at[who]) };
+    return { state: g, send, on: fn => ears.push(fn), fly: (a, f) => fly(g, g.turn, a, f), think: () => think(g, g.tries[g.turn], random), look: () => look(g), feet: who => feet(g.stacks, g.at[who]) };
   };
-  PT.DUEL = { W, H, FLOOR, CELL, ROW, ROOF, LAMPS, LAMP, WAY, TALL, WINS, LIMIT, LOW, HIGH };
+  PT.DUEL = { rules: { fly, pass, look, feet, think, above, count }, COLS, W, H, FLOOR, CELL, ROW, ROOF, LAMPS, LAMP, WAY, TALL, WINS, LIMIT, LOW, HIGH };
 })(globalThis);
