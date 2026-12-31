@@ -6,6 +6,7 @@
   // name is for the header, play for the Menu and the studio. icon: the shape on a grid of 12, and what is cut out of it.
   const PLACES = [
     { file: 'index.html', name: 'Game', play: 'Play parcel sorting', icon: ['M1 3h10v8H1zM3 1h6v1H3z', 'M5 3h2v3H5z'] },
+    { file: 'shop.html', name: 'Shop', play: 'Visit the shop', icon: ['M1 1h10v4H1zM2 5h8v7H2z', 'M2 5h8v1H2zM3 4h1v1H3zM6 4h1v1H6zM9 4h1v1H9zM3 7h2v2H3zM7 7h2v5H7z'] },
     { file: 'standalone.html', name: 'Standalone', play: 'Play standalone', icon: ['M2 0h8v12H2z', 'M3 2h2v2H3zM7 2h2v2H7zM3 6h2v5H3zM6 6h3v2H6zM6 9h3v2H6z'] },
     { file: 'bugs.html', name: 'Bug hunt', play: 'Play bug hunt', icon: ['M2 0h2v2H2zM8 0h2v2H8zM4 2h4v2H4zM3 4h6v7H3zM0 3h1v2h2v1H0zM12 3h-1v2H9v1h3zM0 8h3v1H1v2H0zM12 8H9v1h2v2h1z', 'M4 5h1v2H4zM7 5h1v2H7zM5 8h2v1H5z'] },
     { file: 'playground.html', name: 'Playground', play: 'Pick one level', icon: ['M0 1h12v2H0zM0 3h2v9H0zM10 3h2v9h-2zM4 3h1v6H4zM7 3h1v6H7zM3 9h6v2H3z', ''] },

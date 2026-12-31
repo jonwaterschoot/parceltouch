@@ -332,7 +332,7 @@
   const effect = name => ({ name: name[0].toUpperCase() + name.slice(1), turn(v) { if (name === 'echo') return effects(); music.state.knobs[name] = v; play('knob', { name }); } }); // the echo also follows the force of a throw
   const pots = [
     ...['echo', 'tone', 'length', 'drift', 'grit'].map(effect),
-    { name: 'Scale', turn(v) { const s = owned[Math.min(owned.length - 1, Math.floor(v * owned.length))]; if (s.id !== scale) { scale = s.id; play('scale'); } }, text: () => PT.SCALES[music.scale()].name },
+    { name: 'Scale', turn(v) { const s = owned[Math.min(owned.length - 1, Math.floor(v * owned.length))]; if (s.id !== scale) { scale = s.id; play('scale'); } }, text: () => PT.SCALES[music.scale()].name, note: () => owned.length === 1 ? PT.ONE_SCALE : '' },
   ];
   // The faders: tempo and loops, or the aim while ducks fly. Tempo and loops are then on the screen only.
 
@@ -415,6 +415,7 @@
       state.pots[i] = Math.max(0, Math.min(1, v));
       pots[i].turn(state.pots[i]);
       $('dial').textContent = `${pots[i].name}${pots[i].what || ''}: ${said(i)}`;
+      if (pots[i].note) $('dial').insertAdjacentHTML('beforeend', pots[i].note());
       draw();
     },
     turnSwitch(i, at) {
