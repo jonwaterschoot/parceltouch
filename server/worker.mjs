@@ -1,6 +1,7 @@
 /* The leaderboard, a Cloudflare Worker with a D1 database. See README.md in this folder.
    GET  /board   the lists
    GET  /numbers how much is played, from the scores that players sent: all time and per week, without names
+   POST /count   { visitor, first, stage, round }: adds 1 for each that is true, from somebody who ticked Count my visits. Never says who
    POST /order   { key, name, deals, log, hints, survey }: plays the order again and adds it up. Sending it twice counts once.
                  survey: whether the player asked the customer. The answer follows from deals
    POST /hunt    { key, name, prs, gifts }: pull requests of the bug hunt, played again too, and donated rounds
@@ -43,6 +44,8 @@ const TABLES = [
   'CREATE TABLE IF NOT EXISTS gifts (week INTEGER NOT NULL, player TEXT NOT NULL, gifts INTEGER NOT NULL, cones INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (week, player))',
   // The best run of each player in each game of js/best.js. survey: what the answer added to its score, or nothing when nobody asked.
   'CREATE TABLE IF NOT EXISTS tops (week INTEGER NOT NULL, game TEXT NOT NULL, player TEXT NOT NULL, score INTEGER NOT NULL, survey INTEGER, note INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (week, game, player))',
+  // Only totals: visits of one browser cannot be told apart or put together. js/count.js knows which week it was counted in.
+  'CREATE TABLE IF NOT EXISTS visits (week INTEGER PRIMARY KEY, visitors INTEGER NOT NULL, stages INTEGER NOT NULL, rounds INTEGER NOT NULL)',
   // discord: the number of a Discord account. save: the online copy of the game, as text that only the game reads. at: when, and never twice the same.
   'CREATE TABLE IF NOT EXISTS accounts (discord TEXT PRIMARY KEY, player TEXT NOT NULL UNIQUE, save TEXT, at INTEGER NOT NULL DEFAULT 0)',
   // id: the hash of a key that belongs to another player than the one with that id.
@@ -78,17 +81,26 @@ async function board(db, now) {
   return Object.fromEntries(names.map((id, i) => [id, { week: rows[i * 3], all: rows[i * 3 + 1], last: rows[i * 3 + 2][0] || null }]));
 }
 
-// How much is played, newest week first. Only adds up what players sent for the lists: nothing is counted that they did not submit.
+// How much is played, newest week first: what players sent for the lists, and the visits of who ticked Count my visits.
 // from: the Monday of that week. players: everybody with an order, pull request or donation in it, once.
 async function numbers(db) {
-  const { results } = await db.prepare(`SELECT week, count(DISTINCT player) AS players, sum(orders) AS orders, sum(parcels) AS parcels, sum(prs) AS prs, sum(gifts) AS donated FROM (
-    SELECT week, player, orders, parcels, 0 AS prs, 0 AS gifts FROM totals UNION ALL SELECT week, player, 0, 0, prs, 0 FROM pulls UNION ALL SELECT week, player, 0, 0, 0, gifts FROM gifts UNION ALL SELECT week, player, 0, 0, 0, 0 FROM tops
+  const { results } = await db.prepare(`SELECT week, count(DISTINCT player) AS players, sum(orders) AS orders, sum(parcels) AS parcels, sum(prs) AS prs, sum(gifts) AS donated, sum(visitors) AS visitors, sum(stages) AS stages, sum(rounds) AS rounds FROM (
+    SELECT week, player, orders, parcels, 0 AS prs, 0 AS gifts, 0 AS visitors, 0 AS stages, 0 AS rounds FROM totals UNION ALL SELECT week, player, 0, 0, prs, 0, 0, 0, 0 FROM pulls UNION ALL SELECT week, player, 0, 0, 0, gifts, 0, 0, 0 FROM gifts UNION ALL SELECT week, player, 0, 0, 0, 0, 0, 0, 0 FROM tops UNION ALL SELECT week, NULL, 0, 0, 0, 0, visitors, stages, rounds FROM visits
   ) GROUP BY week ORDER BY week DESC`).all();
   const rows = results.map(({ week, ...n }) => ({ week, n }));
   return {
-    all: rows.find(r => r.week === ALL)?.n || { players: 0, orders: 0, parcels: 0, prs: 0, donated: 0 },
+    all: rows.find(r => r.week === ALL)?.n || { players: 0, orders: 0, parcels: 0, prs: 0, donated: 0, visitors: 0, stages: 0, rounds: 0 },
     weeks: rows.filter(r => r.week !== ALL).map(({ week, n }) => ({ from: new Date((week * 7 - 3) * DAY).toISOString().slice(0, 10), ...n })),
   };
+}
+
+// first: this browser was never counted before, so it counts for all time too.
+async function addVisit(db, now, { visitor, first, stage, round }) {
+  const one = x => x === true ? 1 : 0, add = [one(visitor), one(stage), one(round)];
+  if (!add.some(Boolean)) throw new Refused(400, 'count');
+  const row = (week, v) => db.prepare('INSERT INTO visits (week, visitors, stages, rounds) VALUES (?, ?, ?, ?) ON CONFLICT (week) DO UPDATE SET visitors = visitors + excluded.visitors, stages = stages + excluded.stages, rounds = rounds + excluded.rounds').bind(week, v, add[1], add[2]);
+  await db.batch([row(weekOf(now), add[0]), row(ALL, add[0] * one(first))]);
+  return {};
 }
 
 // The id of whoever has this key: its hash, or the player it was linked to with Discord.
@@ -280,11 +292,12 @@ async function answer(req, env, now) {
   const path = new URL(req.url).pathname, db = env.DB, origin = req.headers.get('Origin');
   if (req.method === 'GET' && path === '/board') return board(db, now);
   if (req.method === 'GET' && path === '/numbers') return numbers(db);
-  if (req.method !== 'POST' || !['/order', '/hunt', '/run', '/login', '/open', '/save', '/leave', '/forget', '/test'].includes(path)) throw new Refused(404, 'path');
+  if (req.method !== 'POST' || !['/count', '/order', '/hunt', '/run', '/login', '/open', '/save', '/leave', '/forget', '/test'].includes(path)) throw new Refused(404, 'path');
   if (!ORIGINS.includes(origin)) throw new Refused(403, 'origin');
   // The address is only used to count, for a minute. It is not stored.
   if (env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get('CF-Connecting-IP') || '' })).success) throw new Refused(429, 'busy');
   const x = await body(req, path === '/save' ? 3 * MOST_SAVE : MOST_BYTES);
+  if (path === '/count') return addVisit(db, now, x);
   if (path === '/test') { await test(env, now, x); return {}; }
   if (path === '/login') return login(db, env, x, HOMES[origin]);
   if (path === '/open') return openCopy(db, x);

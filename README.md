@@ -322,7 +322,8 @@ A few seconds after you open the parcel, the game shows the points of your order
 - **What counts:** orders that end with a profit. Loads by the creatures and mixed loads do not count. Donated cones count up to the profit of the orders you submitted.
 - **Scoreboard:** the display on the wall of your studio shows the three best orders of the week, yours in green. Tap it to open the leaderboard. It stays empty until your first score is in.
 - **Bug hunt:** pull requests and donations wait until you submit them. Once you have a nickname, they go on the lists by themselves when you press **Submit PR**, and the card after the round says so.
-- **Everybody together:** below the list, how much all players did this week or in all time. It adds up submitted scores, without names. Visitors are not counted.
+- **Everybody together:** below the list, how much all players did this week or in all time. It adds up submitted scores, without names.
+- **Count my visits:** a box in the intro, in the Menu and below every page. Tick it, and your visits, finished stages and bug hunt rounds add 1 to totals that everybody can see, without who you are. Without it, nothing is sent.
 - **Share card:** a pixel picture of your title or your parcels.
 - **Your data:** your nickname and totals are public. **Remove me from the leaderboard** deletes them. The nickname belongs to the browser you made it in, or to your Discord account when you [sign in](#take-your-game-with-you). The [privacy page](https://jonwaterschoot.github.io/parceltouch/privacy.html) says what is kept.
 
@@ -407,6 +408,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `img/drawing.svg` | The pixel art Simple Touch for that library, drawn from `js/board.js` by `npm run panel`. Do not edit |
 | `favicon.ico` | The owl in the browser tab, drawn by `npm run icon`. Do not edit |
 | `img/*.png` | The pictures in this README and the social preview. Taken by `npm run pictures` from `tools/pictures.html` |
+| `js/count.js` | Count my visits: the box, and what it sends when it is ticked |
 | `js/places.js` | The switch between the pages and the Menu button, in the header of every page |
 | `js/full.js` | The full screen button on Android |
 | `js/intro.js` | The intro. Its text is in `index.html`, its picture in `js/art.js` |

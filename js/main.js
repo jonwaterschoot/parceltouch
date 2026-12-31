@@ -36,6 +36,7 @@
     if (flip.id !== 'mirror') $(flip.id === 'hide' ? 'show' : 'hide').focus({ preventScroll: true }); // the pressed button is gone
   });
   game.on(e => { if (e.type !== 'keyDown' && e.type !== 'keyUp' && e.type !== 'knob') keep(); });
+  game.on(e => { if (e.type === 'won') PT.counted('stage'); });
   // The bug hunt spent cones while this page was open or kept by the browser: start again from the save.
   const hired = () => { if (!trial) try { if (JSON.parse(localStorage.getItem(KEY))?.hired) location.reload(); } catch {} };
   addEventListener('storage', e => { if (e.key === KEY) hired(); });

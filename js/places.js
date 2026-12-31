@@ -13,6 +13,8 @@
     { more: true, file: 'standalone.html', name: 'Standalone', play: 'Play standalone', icon: ['M2 0h8v12H2z', 'M3 2h2v2H3zM7 2h2v2H7zM3 6h2v5H3zM6 6h3v2H6zM6 9h3v2H6z'] },
   ];
   const PT = globalThis.PT = globalThis.PT || {};
+  PT.BOARD = 'https://parceltouch.jonwtr.workers.dev'; // server/worker.mjs: the leaderboard and the counter. Empty: neither of them
+  if (location.hostname === 'localhost') PT.BOARD = 'http://localhost:8787'; // npm run board
   PT.pages = PLACES; // the studio gets its computer and link once bugs.html is in the list
   // ?play=3 in the address: level 3 of that page, from the playground. The pages keep nothing of it.
   PT.trial = +(/^[1-9]$/.exec(new URLSearchParams(location.search).get('play')) || 0);

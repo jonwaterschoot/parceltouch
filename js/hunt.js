@@ -561,7 +561,7 @@
     else if (e.type === 'start') { play('start'); card(); times(); show(goal()); }
     else if (e.type === 'commit') { play('packed'); turning = setTimeout(turn, ducks ? 0 : 420); show(`Commit ${g.commit} of ${g.need.length} is in. ${goal()}`); }
     else if (e.type === 'ready') { play('packed'); celebrate(); show(trial ? 'All caught.' : 'Your pull request is ready.'); }
-    else if (e.type === 'merged') { visit.rounds++; visit.points += e.points; visit.broken += g.broken; ranks.add({ pr: { ...e.pr, review: reviewed } }); faults += g.broken; calm(); play('merged'); card(); show('The owl merged your pull request.'); }
+    else if (e.type === 'merged') { PT.counted('round'); visit.rounds++; visit.points += e.points; visit.broken += g.broken; ranks.add({ pr: { ...e.pr, review: reviewed } }); faults += g.broken; calm(); play('merged'); card(); show('The owl merged your pull request.'); }
     else if (e.type === 'donated') { if (loop) loop.merged = g.merged; else { visit.rounds++; visit.cones += paid; ranks.add({ gift: g.seed }); donated += paid; gifts++; paid = 0; } calm(); play('merged'); card(); show('The owl merged your donation.'); }
     else if (e.type === 'issue') { stopped = reviewed = false; play('level', { travel: true }); clear(); place(); types(false); card(); show(loop ? `A developer starts in a moment, for ¤${PT.HIRE}. You can just listen.` : 'Read the issue, then start.'); }
     else if (e.type === 'pause') show(g.paused ? 'Paused. Read the code, take a breath.' : goal());
