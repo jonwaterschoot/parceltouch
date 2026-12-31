@@ -68,24 +68,25 @@ h2{font-size:clamp(17px,2.4vw,22px);line-height:1.2;width:fit-content;background
 [data-mode=push] .slot{--edge:var(--h)}[data-mode=listen] .slot{--edge:var(--p)}
 .slot.hint{--edge:var(--l)}.slot.hint .no,#stock.hint{background:var(--l);color:var(--d)}
 #goals{display:flex;justify-content:center;gap:6px;padding:2px 8px 6px}
-.van{position:relative;flex:0 1 150px;overflow:hidden;display:grid;justify-items:center;gap:5px;padding:8px 4px 5px;background:var(--d);border:3px solid var(--edge)}
+/* --big comes from js/view.js: 1, and more on a big screen. */
+.van{position:relative;flex:0 1 calc(150px*var(--big,1));overflow:hidden;display:grid;justify-items:center;gap:5px;padding:8px 4px 5px;background:var(--d);border:3px solid var(--edge)}
 .van:hover,.route:hover{background:var(--n)}
-.car{display:block;width:min(100%,92px)}.car svg{display:block;width:100%}
+.car{display:block;width:min(100%,92px*var(--big,1))}.car svg{display:block;width:100%}
 .cargo{display:flex;gap:3px}
-.cargo i{display:block;width:26px;height:18px;border:2px dashed var(--b)}.cargo i.on{border:0}.cargo svg{display:block;width:100%;height:100%}
+.cargo i{display:block;width:calc(26px*var(--big,1));height:calc(18px*var(--big,1));border:2px dashed var(--b)}.cargo i.on{border:0}.cargo svg{display:block;width:100%;height:100%}
 .van.held{overflow:visible}.held .cargo i.on:not(:has(~i.on)){transform:translateY(-8px)}
 /* A dock: the vehicle in front with what it wants, and the ones that wait. */
-.dock{flex:0 1 310px;grid-template-columns:auto 1fr;align-items:center;gap:5px 8px;padding:6px 8px 5px}
-.dock .car{width:clamp(44px,14vw,84px);min-height:22px}.dock .cargo{justify-self:start}
-.dock .cargo i{width:auto;flex:0 1 44px;height:auto;aspect-ratio:4/3;border:0}.dock .want{opacity:.35}
+.dock{flex:0 1 calc(310px*var(--big,1));grid-template-columns:auto 1fr;align-items:center;gap:5px 8px;padding:6px 8px 5px}
+.dock .car{width:clamp(44px,14vw,84px*var(--big,1));min-height:22px}.dock .cargo{justify-self:start}
+.dock .cargo i{width:auto;flex:0 1 calc(44px*var(--big,1));height:auto;aspect-ratio:4/3;border:0}.dock .want{opacity:.35}
 .dock .no{grid-area:2/1;justify-self:start}.line{grid-area:2/2;display:flex;flex-wrap:wrap;gap:3px 9px;min-height:14px}.line span{display:flex;gap:2px;align-items:center;opacity:.7}
-.line svg{display:block;height:14px}@media(max-width:720px){.dock{padding:5px 4px 4px}.line{gap:3px 5px}.line svg{height:11px}}
-.route{flex:0 1 560px;display:flex;align-items:center;gap:8px;background:var(--d);border:3px solid var(--edge);padding:6px 8px}
+.line svg{display:block;height:calc(14px*var(--big,1))}@media(max-width:720px){.dock{padding:5px 4px 4px}.line{gap:3px 5px}.line svg{height:11px}}
+.route{flex:0 1 calc(560px*var(--big,1));display:flex;align-items:center;gap:8px;background:var(--d);border:3px solid var(--edge);padding:6px 8px}
 .route .no{order:-1}
 .houses{flex:1;display:flex;gap:6px;align-items:end}
-.houses span{flex:0 0 calc((100% - 66px)/5);max-width:84px;opacity:.6}.houses span:first-child{opacity:1}
-.houses svg{display:block;width:100%}.houses small,.houses em{font-family:"DM Mono",monospace}.houses small{font-size:14px;line-height:1.2}
-.houses em{font-style:normal;font-size:15px;align-self:center}
+.houses span{flex:0 0 calc((100% - 66px)/5);max-width:calc(84px*var(--big,1));opacity:.6}.houses span:first-child{opacity:1}
+.houses svg{display:block;width:100%}.houses small,.houses em{font-family:"DM Mono",monospace}.houses small{font-size:calc(14px*var(--big,1));line-height:1.2}
+.houses em{font-style:normal;font-size:calc(15px*var(--big,1));align-self:center}
 
 #racks{flex:1;min-height:200px;display:grid;grid-template-columns:repeat(var(--cols),auto);justify-content:center;align-content:end;justify-items:center;gap:6px 5px;padding:0 8px 8px;overflow:visible}
 .rack{position:relative;width:calc(var(--pw)*1.24);height:calc(var(--pw)*(var(--high)*var(--item) + .16) + 32px);
