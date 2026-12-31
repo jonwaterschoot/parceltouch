@@ -168,6 +168,21 @@
     el.insertAdjacentHTML('beforeend', [[0, 66], [34, 33], [67, 0]].map(([a, b], i) => `<span class="slice c${i}" style="clip-path:inset(${a}% -20px ${b}% -20px)">${art}</span>`).join(''));
     tearing = 5;
   }
+  // The timer line: how much of their time the creatures have left. It runs to where it will be at the next beat.
+  // hold: it waits there, for a pause.
+  const timeline = $('time'), line = timeline.firstElementChild;
+  function time(hold) {
+    const on = g.phase === 'hunt' && g.stay > 0 && g.out.length > 0, left = g.until - g.beat;
+    timeline.classList.toggle('on', on);
+    timeline.classList.toggle('late', on && left < 3);
+    if (!on) return;
+    line.style.transition = 'none';
+    line.style.transform = `scaleX(${left / g.stay})`;
+    if (hold || still) return;
+    line.offsetWidth; // makes it start from there
+    line.style.transition = `transform ${sound.untilBeat()}ms linear`;
+    line.style.transform = `scaleX(${Math.max(0, left - 1) / g.stay})`;
+  }
   function types(on) {
     places.forEach((el, i) => { el.querySelector('.type').innerHTML = on && PT.FILES[g.file].typed && g.types.length ? typeOf(g.types[i]) : ''; });
   }
@@ -236,7 +251,7 @@
     const { points, real } = hunt.result(), hit = g.broken, times = PT.huntTimes(g.slowest), sharp = PT.sharp(g.firsts);
     if (g.hired) return `<ul class="sums">${row('Bugs caught by your developer', total(g.need))}${row('Paid', `¤${paid}`)}${row('Points', 'none, it is a donation')}</ul>`;
     return `<ul class="sums">${row('Bugs caught', total(g.need))}${row('Features hit by mistake', hit, hit ? 'bad' : '')}`
-      + `${row('Ducks thrown', g.ducks)}${row('Pull request', '+4')}${times > 1 ? row(`Tempo ${g.slowest}`, `× ${times}`) : ''}${sharp ? row(`${g.firsts} bugs with the first duck`, '+1') : ''}${real ? row('Tested on hardware', '+1') : ''}${hit ? row('Features hit', `−${hit}`, 'bad') : ''}${row('Points', points, 'total')}</ul>`;
+      + `${row('Bugs that got away', g.away)}${row('Ducks thrown', g.ducks)}${row('Pull request', '+4')}${times > 1 ? row(`Tempo ${g.slowest}`, `× ${times}`) : ''}${sharp ? row(`${g.firsts} bugs with the first duck`, '+1') : ''}${real ? row('Tested on hardware', '+1') : ''}${hit ? row('Features hit', `−${hit}`, 'bad') : ''}${row('Points', points, 'total')}</ul>`;
   }
   // Whether the round is on the leaderboard. It changes while the card is there, so it is filled in separately.
   function where() {
@@ -277,7 +292,7 @@
       el.querySelector('h3').textContent = crowd ? ODD : f.issue;
       el.querySelector('p').textContent = crowd ? 'They all look the same, but one small thing is off on the bug: where it looks, a leg, an eye or an antenna.' : toss ? `${state.on ? 'Aim with the two faders and throw with P08 or P09' : 'Drag in the picture to aim, then press Throw'}. The dots show only the start of the way. A miss is free.` : f.more;
     }
-    if (g.phase === 'ready') el.innerHTML = `<div class="note"><h3>All bugs caught</h3>${trial ? `<ul class="sums">${row('Bugs caught', total(g.need))}${row('Features hit by mistake', g.broken)}</ul>${go('Play it again')}<a class="install" href="playground.html">Back to the playground</a>` : sums() + WHERE + go('Submit PR')}</div>`;
+    if (g.phase === 'ready') el.innerHTML = `<div class="note"><h3>All bugs caught</h3>${trial ? `<ul class="sums">${row('Bugs caught', total(g.need))}${row('Features hit by mistake', g.broken)}${ducks ? '' : row('Bugs that got away', g.away)}</ul>${go('Play it again')}<a class="install" href="playground.html">Back to the playground</a>` : sums() + WHERE + go('Submit PR')}</div>`;
     if (g.phase === 'merged' && stopped) {
       const { rounds, points, cones, broken } = visit;
       el.innerHTML = `<div class="note"><h3>Done for now</h3><div class="review">${PT.art.courier}<p>${rounds === 1 ? 'One round' : `${rounds} rounds`}, and the code sleeps better. So will I.</p></div>`
@@ -519,7 +534,7 @@
         places[c.place].lastElementChild.append(el);
       }
       play('pick', { parcel: g.out[0].kind }); // a creature has the voice of its head
-    } else if (e.type === 'gone') { clear(); types(false); play('gone'); }
+    } else if (e.type === 'gone') { clear(); types(false); play('gone'); show('Time is up, and the bug got away. Here comes another one.'); }
     else if (e.type === 'squash') {
       clear(e.place, 'flat');
       flash(e.place, 'fixed');
@@ -539,6 +554,7 @@
     else if (e.type === 'issue') { stopped = false; play('level', { travel: true }); clear(); place(); types(false); card(); show(loop ? `A developer starts in a moment, for ¤${PT.HIRE}. You can just listen.` : 'Read the issue, then start.'); }
     else if (e.type === 'pause') show(g.paused ? 'Paused. Read the code, take a breath.' : goal());
     if (e.type !== 'beat' && e.type !== 'miss') draw();
+    if (e.type !== 'miss') time(g.paused);
     if (['start', 'pause'].includes(e.type)) wait();
     if (['merged', 'donated', 'issue'].includes(e.type)) { keep(); times(); }
   }

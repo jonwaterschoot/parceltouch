@@ -14,13 +14,15 @@ for (let seed = 1; seed <= 40; seed++) {
     assert.equal(g.phase, 'issue');
     h.send('beat'); assert.equal(g.beat, 0, 'nothing moves before the start');
     h.send('next');
-    let wrong = 0;
+    let wrong = 0, away = 0;
     while (g.phase === 'hunt') {
       if (h.kind() === 'throw') { h.send('throw', ...h.best(), seed % 2); assert(g.due); h.send('settle'); seen[1]++; continue; } // more in throw.test.js
       h.send('beat');
       assert(g.beat < 300, 'a hunt must end');
       if (!g.out.length) continue;
       const pads = g.commit === 3;
+      assert(g.stay >= 4 && g.until > g.beat && g.until - g.beat <= g.stay, 'the timer line fits');
+      if (!away && g.commit !== 1) { while (g.out.length) h.send('beat'); away++; continue; } // the first one gets away
       assert.equal(g.out.filter(c => c.bug).length, 1, 'one bug in every view');
       assert.equal(h.onPads(), pads);
       assert(g.out.every(c => c.place < (pads ? 7 : 2)) && (pads ? new Set(g.out.map(c => c.place)).size === g.out.length : g.out.filter(c => c.place).length * 2 === g.out.length));
@@ -39,6 +41,7 @@ for (let seed = 1; seed <= 40; seed++) {
     }
     const r = Math.floor(n / 5);
     assert.deepEqual(seen, [2, 4, r ? 8 : 6, Math.min(7, 4 + r)], 'crowds grow with the release');
+    assert.deepEqual([g.away >= 1, replayHunt(start, n, g.hits).away, replayHunt(start, n, g.hits).took], [true, g.away, g.took]);
     assert.equal(replayHunt(start, n, g.hits).broken, wrong, 'the same hits fill the same PR');
     assert(!replayHunt(start, n, g.hits.slice(0, -1)), 'one bug short');
     assert(!replayHunt(start + 1, n, g.hits), 'hits of another hunt');
@@ -56,6 +59,9 @@ const h = createHunt(5); h.send('next'); h.send('beat'); h.send('pause'); h.send
 h.send('hit', 99); h.send('hit', -1); h.send('throw', 60, 60); assert.equal(h.state.hits.length, 0);
 h.send('next'); assert(!h.state.paused, 'next goes on after a pause');
 h.send('tempo', 50); h.send('tempo', 200); assert.equal(h.state.slowest, 50, 'the slowest tempo counts');
+// The time gets shorter within a commit and with the releases. Older pull requests keep their own times.
+const stays = (merged, timed) => { const all = []; for (let s = 1; s < 60; s++) { const x = createHunt(s, merged, -1, false, 0, timed), k = x.state; x.send('next'); while (k.phase === 'hunt' && !k.commit) { x.send('beat'); if (k.out.length) { (all[k.caught] ||= []).push(k.stay); x.send('hit', k.out.find(c => c.bug).place); } } } return all.map(l => [Math.min(...l), Math.max(...l)]); };
+assert.deepEqual([stays(0), stays(10), stays(0, false)], [[[6, 8], [5, 7], [5, 7], [4, 6]], [[4, 6], [4, 5], [4, 5], [4, 4]], Array(4).fill([5, 7])]);
 // A hired developer finishes by itself, gives no points and never reports a PR for the other title.
 const d = createHunt(9), heard = []; d.on(e => heard.push(e.type)); d.send('hire');
 for (let i = 0; i < 300 && d.state.phase === 'hunt'; i++) { d.send('beat'); d.send('hit', d.state.out.find(c => !c.bug)?.place ?? 0); d.send('throw', 1, 1); d.send('settle'); }

@@ -21,6 +21,7 @@
   <div class="over"><h2 id="issue"></h2></div>
   <div id="stage"><div id="floor">
     <p id="code"><b id="number"></b><code id="line"></code></p>
+    <div id="time" aria-hidden="true"><i></i></div>
     <div id="field" role="group" aria-label="Places"><canvas id="ground" width="100" height="59" aria-hidden="true"></canvas></div>
     <div id="yard" hidden></div>
     <div id="crew" aria-hidden="true"></div>
@@ -50,7 +51,7 @@
 <p><b>Bug hunt:</b> each file has an issue that tells bugs from features. One bug hides in every view: hit the place where it is.</p>
 <p><b>A round:</b> one pull request, with four commits. First four bugs, left or right. Then four with rubber ducks. Then six in a crowd that looks the same: the bug looks the other way, misses a leg, has a sleepy eye or an antenna without its tip. Then six on the pads, with the issue of the file again. The owl reviews it. Five pull requests make a release, and the next release has bigger crowds. After each round you can stop or play the next one.</p>
 <p><b>Rubber ducks:</b> the owl throws a duck at the bug, over stacks of boxes. Drag in the picture, sideways for direction and up for force, then press Throw. The dots show only the start of the way. A miss is free. From the second release on, the wind takes the duck along.</p>
-<p><b>No hurry:</b> creatures move on the beat, and waiting costs nothing. A hit feature is one more bug to catch.</p>
+<p><b>Time:</b> creatures come and go on the beat. The line above them shows how long they stay, and turns red just before they leave. They stay shorter towards the end of a commit, and in later releases. A bug that gets away costs no points: another one comes. A faster tempo makes the time shorter too. The ducks have no time limit. A hit feature is one more bug to catch.</p>
 <p><b>Points:</b> 4 for a pull request. Tempo 100 or more gives × 1.5, and 140 or more × 2. The slowest tempo of the round counts. Hitting at least 3 of the bugs with the first duck adds 1. Playing most of it on a real Simple Touch adds 1, because you tested on hardware. Each hit feature takes 1 off, but a pull request always gives at least 1.</p>
 <p><b>Developer for hire:</b> for 4 cones, a developer does the round for you, with two creatures that throw parcels at the bugs. Cones are the game money of the parcel game, and only the ones you earned there count: the first 15 stay with the depot. These pull requests give no points. They are donations to open source, with a count of their own.</p>
 <p><b>Endless autoplay:</b> plays by itself, on and on, as music. The creatures sort an order, and the cones they earn pay a developer for rounds here. Then they sort again. The owl plays along behind its desk, and you can take over its knobs and instruments. On a Simple Touch, P03 to P09 are then its notes, P00 the other instrument, and S31 to S34 filter, length, drift and grit. It has its own cones, gives no points and does not count as your donation. Your own round waits: a page that opens again starts it from its issue.</p>
