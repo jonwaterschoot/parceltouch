@@ -39,7 +39,7 @@
   const say = text => { $('status').textContent = text; };
   const number = n => n.toLocaleString('en');
   const note = (kind, label = 0) => play('move', { parcel: kind | label << 3 });
-  const HOPS = { hop: () => sound.drum(HAT, 0.8), over: () => sound.drum(RIM, 0.7), crash() { play('wrong'); sound.drum(KICK); say('Ouch. The table goes on.'); }, home() { play('packed'); say(`Delivered. ${number(POINTS.home)} points.`); } };
+  const HOPS = { crouch: () => sound.drum(SNARE, 0.4), hop: () => sound.drum(HAT, 0.8), over: () => sound.drum(RIM, 0.7), crash() { play('wrong'); sound.drum(KICK); say('Ouch. The table goes on.'); }, home() { play('packed'); say(`Delivered. ${number(POINTS.home)} points.`); } };
   let extra = false; // the next ball is an extra one
   const cheer = n => { sound.drum(OPEN, 0.8); sound.drum(CLAP, 0.6); play('pick', { parcel: 2 | n << 3 }); };
   const REACT = {
@@ -66,7 +66,7 @@
     click: e => sound.drum(RIM, 0.15 + e.hard * 0.4),
     gone() { sound.drum(SNARE, 0.4); },
     single() { play('push'); dots.say(['ONE BALL', 'THE RUN IS OPEN'], 1500); say('Multiball is over. The ramp counts for the parcel run again.'); },
-    hopping() { dots.clear(); play('scale'); sound.drum(CLAP); say('The catch has the ball. Parcel run! Either flipper makes the owl hop. Hold it for a longer hop.'); },
+    hopping() { dots.clear(); play('scale'); sound.drum(CLAP); say('The catch has the ball. Parcel run! Right jumps, and longer is higher. Hold left to crouch.'); },
     hop: e => HOPS[e.what]?.(),
     goon() { play('pick', { parcel: 0 }); sound.drum(OPEN, 0.6); say('The catch lets go. The ball comes back on the left.'); },
     shake(e) { if (e.warn) { dots.say(['CAREFUL', 'IT MAY TILT'], 900); say('Careful. One more shake and it tilts.'); } },
@@ -126,10 +126,10 @@
   // Everything that plays comes through here. What: left, right, up (which also launches), or shake with -1 or 1.
   const playing = () => $('card').hidden && !document.querySelector('dialog[open]');
   function control(what, down, way = 0) {
-    if (!down) { if (what !== 'shake') pinball.send(what === 'up' ? 'plunger' : what, false); if (what === 'up' && g.phase === 'hop') pinball.send('left', false); return; }
+    if (!down) { if (what !== 'shake') pinball.send(what === 'up' ? 'plunger' : what, false); if (what === 'up' && g.phase === 'hop') pinball.send('right', false); return; }
     if (!playing()) return;
     if (what === 'left' || what === 'right') return pinball.send(what, true);
-    if (g.phase === 'hop') { if (what === 'up') pinball.send('left', true); return; }
+    if (g.phase === 'hop') { if (what === 'up') pinball.send('right', true); return; }
     if (what === 'up' && g.phase === 'lane') return pinball.send('plunger', true);
     grit();
     table.shake(way);

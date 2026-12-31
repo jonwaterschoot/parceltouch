@@ -10,7 +10,13 @@
   const OWL = ['3.......3', '33.333.33', '333333333', '300333003', '333313333', '33.333.33', '.3333333.', '.2222222.', '.2221222.', '.2221222.', '..22222..'];
   const LEGS = [['..3...3..', '..3......'], ['...3.3...', '.....3...'], ['.3.....3.', '3.......3']]; // two steps, and in the air
   const PARCEL = ['33333333', '30033003', '30033003', '33333333', '30000003', '30220003', '30220003', '33333333'], SHORT = PARCEL.filter((_, i) => ![2, 5, 6].includes(i));
+  const FLAT = ['3.......3', '33.333.33', '330333033', '333313333', '.2222222.', '.2221222.']; // the owl when it crouches
+  const STEPS = ['..3...3..', '.3.....3.'], ROPE = Array(13).fill('....2....');
   const THINGS = {
+    lamp: [...ROPE, '....3....', '...333...', '..33333..', '.3333333.', '333333333', '333333333', '.1.1.1.1.', '...1.1...'],
+    hook: [...ROPE.slice(1).map(r => r + '.'), '...333....', '3333333333', '3000330003', '3000330003', '3333333333', '3000000003', '3022000003', '3022000003', '3333333333'],
+    bird: ['.....33....', '3...3333...', '33.33330333', '.3333333333', '..33333333.', '...2222....', '....22.....'], // a rubber duck that learned to fly
+
     cone: ['...3...', '...3...', '..333..', '..111..', '.33333.', '.11111.', '.33333.', '3333333'],
     duck: ['.....333.', '.....3033', '3....333.', '33333333.', '32222333.', '33333333.', '.333333..'],
     parcel: PARCEL, stack: [...SHORT, ...PARCEL], two: PARCEL.map(r => r + '.' + r),
@@ -32,12 +38,12 @@
     function run(g) {
       for (let i = 0; i < W; i++) { put(i, GROUND + 1, 2); if ((i + Math.floor(g.at)) % 9 < 2) put(i, GROUND + 2, 1); }
       for (let i = 0; i < 12; i++) put(((i * 31 - g.at * 0.25) % (W + 8) + W + 8) % (W + 8) - 4, 2 + i * 7 % 13, 1); // stars, further away
-      for (const t of g.things) if (t.x - g.at < W && t.x + t.w > g.at) picture(THINGS[t.kind], t.x - g.at, GROUND + 1 - t.h);
+      for (const t of g.things) if (t.x - g.at < W && t.x + t.w > g.at) picture(THINGS[t.kind], t.x - g.at, GROUND + 1 - t.up - t.h);
       picture(DOOR, g.home - g.at + 4, GROUND + 1 - DOOR.length);
       const top = GROUND + 1 - TALL - g.y, legs = LEGS[g.y > 0 ? 2 : g.wait > 0 ? 0 : Math.floor(g.at / 7) % 2];
       if (g.phase === 'crash') { [...OWL].reverse().forEach((row, j) => picture([row], X + (j % 3 - 1) * 2, GROUND + 1 - OWL.length + j)); return middle('OUCH', 4, 3, 2); }
-      picture([...OWL, ...legs], X, top);
-      if (g.wait > 0) { middle('FLIP TO HOP', 5, 3); return; }
+      if (g.low) picture([...FLAT, STEPS[Math.floor(g.at / 7) % 2]], X, GROUND + 1 - PT.HOP.LOW - g.y); else picture([...OWL, ...legs], X, top);
+      if (g.wait > 0) { text('LEFT', 30, 3, 3); text('CROUCH', 60, 3, 2); text('RIGHT', 30, 13, 3); text('JUMP', 66, 13, 2); return; }
       if (g.phase === 'home') return middle('DELIVERED!', 6, 3);
       const left = String(g.things.length - g.over);
       text(left, W - wide(left) - 1, 1, 2);

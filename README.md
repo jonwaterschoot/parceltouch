@@ -54,7 +54,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | In the studio: octave | Low, Middle, High | `↑`, `↓` |
 | In the studio: the others play along or not | Band | `B` |
 | Play one small level | Playground, in the header or Menu | |
-| Pinball: flippers, also to hop | Left and right half of the table | `←`, `→` |
+| Pinball: flippers. In the parcel run, crouch and jump | Left and right half of the table | `←`, `→` |
 | Pinball: launch the ball | Launch: hold, let go | `Space`: hold, let go |
 | Pinball: shake the table | Shake ←, ↑, → | `A`, `W`, `D` |
 | Open the bug hunt | Header or Menu. In the studio, the button above the room or the computer | |
@@ -118,7 +118,7 @@ In the studio some controls do something else:
 
 Notes from the pads all have the same length, because the Simple Touch sends no velocity to the game. With firmware 0.3.0 or older they sound from the computer.
 
-At the [pinball table](https://jonwaterschoot.github.io/parceltouch/pinball.html) P08 and P09 are the flippers. Hold P11 and let go to launch. The other pads shake the table and crush the sound for a moment. P01 stays unused. With firmware 0.6.0 or older the table sounds from the computer.
+At the [pinball table](https://jonwaterschoot.github.io/parceltouch/pinball.html) P08 and P09 are the flippers, and in the parcel run crouch and jump. Hold P11 and let go to launch. The other pads shake the table and crush the sound for a moment. P01 stays unused. With firmware 0.6.0 or older the table sounds from the computer.
 
 In [your friend's studio](#your-friends-studio) the pads, knobs, faders and switches do the same as [without the game](#without-the-game), with three differences. The right switch picks Room, Play or Arp, so the sound stays where it was set before. In Room and Play, P00 picks the next instrument and P02 is the band. The stage is a button on the screen, because P11 is the exciter.
 

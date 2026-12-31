@@ -225,7 +225,7 @@
         if (type === 'home') { score(POINTS.home); g.hops++; }
         if (type === 'home' || type === 'crash') rest = HZ * 2;
         emit('hop', { what: type });
-      });
+      }, g.hops);
       g.down.fill(false);
       emit('hopping');
     }
@@ -315,7 +315,7 @@
     };
     function flip(i, on) {
       on = !!on;
-      if (g.phase === 'hop') { g.hop.press(on); g.down[i] = on; return; }
+      if (g.phase === 'hop') { g.hop[i ? 'hop' : 'crouch'](on); g.down[i] = on; return; }
       if (g.down[i] === on) return;
       g.down[i] = on;
       if (on && !g.tilt && (g.phase === 'play' || g.phase === 'lane')) emit('flip', { side: i });
@@ -346,7 +346,7 @@
       },
       // A simple player: flips when the ball is on the outer part of a flipper. For the test and the cabinet in the playground.
       think() {
-        if (g.phase === 'hop') { const on = g.hop.think(); if (on !== g.down[0]) send('left', on); return; }
+        if (g.phase === 'hop') { g.hop.think().forEach((on, i) => { if (on !== g.down[i]) send(SIDES[i], on); }); return; }
         if (g.phase === 'lane') { const on = !g.pulled || g.plunger < 0.8; if (on !== g.pulled) send('plunger', on); return; }
         FLIPPERS.forEach((f, i) => { const on = g.phase === 'play' && g.balls.some(o => { const along = (o.x - f.x) * f.way; return !o.rail && o.y > 236 && o.y < 268 && along > 19 && along < 32; }); if (on !== g.down[i]) send(SIDES[i], on); });
       },

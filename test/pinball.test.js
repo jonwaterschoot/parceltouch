@@ -66,13 +66,31 @@ while (tilted.state.phase !== 'lane') tilted.tick();
 assert.equal(tilted.state.ball, 2, 'a tilt also ends the ball save');
 assert.equal(tilted.state.tilt, false);
 
-// The run: whoever does nothing crashes, and the bot always gets home. A longer press is a higher hop.
-const high = ticks => { const hop = createHop(chance(1), () => {}), s = hop.state; while (s.wait > 0) hop.tick(); hop.press(true); let top = 0; for (let i = 0; i < 90; i++) { if (i === ticks) hop.press(false); hop.tick(); top = Math.max(top, s.y); } return top; };
-assert(high(40) > high(4) + 4);
-for (let seed = 1; seed <= 40; seed++) for (const bot of [true, false]) {
-  const events = [], hop = createHop(chance(seed), e => events.push(e.type || e)), s = hop.state;
-  for (let i = 0; i < 120 * 90 && !events.includes('home') && !events.includes('crash'); i++) { if (bot) hop.press(hop.think()); hop.tick(); }
-  assert(events.includes(bot ? 'home' : 'crash'), `run ${seed}`);
-  if (bot) assert.equal(s.over, HOP.COUNT);
+// The run: right hops and left crouches. A longer press is a higher hop, and crouching in the air comes down sooner.
+function jump(ticks, crouch) {
+  const hop = createHop(chance(1)), s = hop.state;
+  while (s.wait > 0) hop.tick();
+  hop.hop(true);
+  let top = 0, air = 0;
+  for (let i = 0; i < 90; i++) { if (i === ticks) hop.hop(false); if (i === crouch) hop.crouch(true); hop.tick(); top = Math.max(top, s.y); air += s.y > 0; }
+  return { top, air };
 }
+assert(jump(40).top > jump(4).top + 4);
+assert(jump(40, 45).air < jump(40).air - 5);
+// The bot always gets home. Whoever does nothing, only hops or only crouches does not.
+const kinds = new Set();
+for (let seed = 1; seed <= 60; seed++) for (const who of ['bot', 'none', 'hop', 'crouch']) {
+  const events = [], hop = createHop(chance(seed), e => events.push(e), seed % 5), s = hop.state;
+  s.things.forEach(t => kinds.add(t.kind));
+  assert(s.things.some(t => t.up) && s.things.some(t => !t.up));
+  for (let i = 0; i < 120 * 90 && s.phase === 'run'; i++) {
+    const [crouch, up] = hop.think();
+    if (who === 'bot' || who === 'crouch') hop.crouch(crouch);
+    if (who === 'bot' || who === 'hop') hop.hop(up);
+    hop.tick();
+  }
+  assert.equal(s.phase, who === 'bot' ? 'home' : 'crash', `run ${seed}, ${who}`);
+  if (who === 'bot') assert.equal(s.over, HOP.COUNT);
+}
+assert.equal(kinds.size, 8);
 console.log(`pinball ok: ${GAMES} games, ${seen.ramp} ramps, ${seen.hopping} runs, ${seen.multi} multiballs`);
