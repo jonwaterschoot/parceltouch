@@ -2,6 +2,8 @@
    labels and touch on the pads. Used beside the game and on the standalone page. Knows nothing about either. */
 (function (root) {
   const PT = root.PT = root.PT || {};
+  // Behind the name of the scale, while the Scale knob has nothing else to choose.
+  PT.ONE_SCALE = '. It is the only one you own, so this knob has nothing to change yet. The <a href="shop.html">shop</a> has more.';
   const make = (tag, props) => Object.assign(document.createElement(tag), props);
 
   // For faders that had another use for a while: they are somewhere else than what they set, and take over only

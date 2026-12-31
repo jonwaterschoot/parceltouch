@@ -7,13 +7,25 @@ Newest first. The game and the controller firmware share one version number, exp
 ### Game
 
 - Added **Show Simple Touch** at the right edge of the game after you hide the drawn Simple Touch. Before, only the Menu brought it back.
+- Added a shop, with its own page in the header and the Menu. The scales moved there from the Menu, each with a picture of its notes. Hearing them is free, and the game plays in the one you trade for. The Menu still switches between the scales you own.
+- Added why there is only one scale at first: next to the Simple Touch when you turn the Scale knob, in the Menu and in the shop.
+- Changed the name of **Game** in the header to **Parcels**, now that it is not the only game.
+- Changed the order of the pages in the header and the Menu: the games first, then the shop and Standalone, a little apart.
+- Changed the line that there is nothing to buy, now that there is a shop: nothing costs real money.
 
 ### Leaderboard
 
-- Added a page on the leaderboard server that shows how much is played: players, orders, parcels and pull requests per week. It adds up submitted scores, without names. Visitors are not counted, and just playing still sends nothing.
+- Added points for an order, at most 1000: 500 for being on time, 300 for few moves and 200 for clean loads. Time does not count.
+- Added the lists **Best order** and **Best round**, for the parcel game and the bug hunt, with a title of the week each. Only your best one counts. Orders and rounds from before this version are not on them.
+- Added **Ask the customer**: a survey after the order that adds or takes up to 50 points. Once per order, and there is no way back.
+- Added an offer to submit your score, by itself after you open the parcel. Nothing is sent until you press **Submit**.
+- Added a scoreboard to your studio: a display with the three best orders of the week, which opens the leaderboard.
+- Added **Everybody together** at the bottom of the leaderboard, in both games: the players, orders, parcels and pull requests of this week and all time. It adds up submitted scores, without names. Visitors are not counted, and just playing still sends nothing.
 
 ### Bug hunt
 
+- Added a score for each round, at most 1000: 400 for leaving features alone, 200 when no bug gets away, 200 for quick hits and 200 for first ducks. The tempo does not count in it. The points for Nerd of the week stay as they were.
+- Added **Ask for a review**, before you submit: a developer adds or takes up to 50 points of that score. Also `R`, and P10 on the Simple Touch.
 - Added a timer line above the creatures: it shows how long they stay, and turns red just before they leave. They stay shorter towards the end of a commit and in later releases. A bug that gets away costs no points, and the card at the end of the round counts them. The rubber ducks have no time limit.
 
 ## 0.6.0 (2026-12-30)

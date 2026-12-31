@@ -11,6 +11,8 @@ import '../js/band.js';
 import '../js/score.js';
 import '../js/game.js';
 import '../js/bugs.js';
+import '../js/throw.js';
+import '../js/best.js';
 import '../js/transfer.js';
 import { readFileSync } from 'node:fs';
 import worker, { weekOf } from '../server/worker.mjs';
@@ -32,7 +34,8 @@ const scoreOf = game => scoreOrder(levels, game.state.deals, game.state.log);
 
 const clean = play(3), best = scoreOf(clean);
 const most = levels.reduce((n, l) => n + l.racks.join('').length / 2, 0);
-assert.deepEqual(best, { parcels: most, profit: clean.state.state.money - R.COST.startMoney, days: 1 });
+assert.deepEqual([best.parcels, best.profit, best.days], [most, clean.state.state.money - R.COST.startMoney, 1]);
+assert.deepEqual([best.parts.days, best.parts.loads, best.score], [500, 200, 700 + best.parts.moves]); assert(best.parts.moves > 240 && best.parts.moves <= 300);
 const copy = createGame(levels); copy.load(JSON.parse(JSON.stringify(clean.save())));
 assert.deepEqual(scoreOf(copy), best, 'a reload keeps the score');
 const shop = play(3, (game, n) => { if (n === 1) game.send('scale', 1); });
@@ -40,12 +43,30 @@ assert(shop.state.owned[1]); assert.deepEqual(scoreOf(shop), best, 'a scale does
 const again = play(3, (game, n) => { if (n === 0) { game.send('press', 0); game.send('throwOut'); game.send('restart'); } });
 assert.deepEqual(scoreOf(again), best, 'a restart starts over');
 const thrown = play(3, (game, n) => { if (n === 0) { game.send('press', 0); game.send('throwOut'); } });
-assert.equal(scoreOf(thrown).profit, best.profit - R.COST.throwOut);
+assert.equal(scoreOf(thrown).profit, best.profit - R.COST.throwOut); assert.equal(scoreOf(thrown).parts.days, 475);
+const pushed = scoreOf(play(3, (game, n) => { if (n === 1) game.send('push', 0); }));
+assert.deepEqual([pushed.days, pushed.parts.days], [2, 475], 'a day late costs 25');
+// Hints count as moves, once for the same place, and stay after a restart and a reload.
+const helped = play(3, (game, n) => { if (n === 0) for (let i = 0; i < 9; i++) { game.send('hint'); if (i === 5) game.send('restart'); if (i > 1) { const [m] = solve(game.state.state); game.send('press', m[1]); game.send('press', m[2]); } } });
+assert(helped.state.hints[0] > 5); { const h = helped.state, s = scoreOrder(levels, h.deals, h.log, h.hints); assert(s.moves === scoreOf(helped).moves + h.hints[0] && s.parts.moves < scoreOf(helped).parts.moves); }
+const twice = createGame(levels, 3); twice.send('hint'); twice.send('hint'); assert.deepEqual(twice.state.hints, [1]);
+{ const c = createGame(levels); c.load(JSON.parse(JSON.stringify(helped.save()))); assert.equal(c.state.hints[0], helped.state.hints[0]); }
+for (const odd of [null, 7, ['x', -4, 1e99, {}, 0.5]]) assert.equal(scoreOrder(levels, clean.state.deals, clean.state.log, odd).parts.days, 500);
 const lazy = play(3, game => { game.send('auto'); while (game.state.auto) game.send('autoStep'); });
-assert.equal(scoreOf(lazy).parcels, 0, 'parcels of the creatures do not count');
+assert.equal(scoreOf(lazy).parcels, 0, 'parcels of the creatures do not count'); assert.equal(scoreOf(lazy).score, 0);
 const half = play(3, (game, n) => { if (n === 4) { game.send('auto'); while (game.state.auto) game.send('autoStep'); } });
-assert.equal(scoreOf(half).parcels, most - 16);
-clean.send('next'); clean.send('next'); assert(scoreOf(clean)); clean.send('next'); assert.equal(clean.state.log.length, 0); assert.equal(scoreOf(clean), null, 'a new order has no score yet');
+assert.equal(scoreOf(half).parcels, most - 16); assert.deepEqual([scoreOf(half).parts.days, scoreOf(half).parts.loads], [400, 160]);
+clean.send('survey'); assert(!clean.state.surveyed, 'not before the parcel is open');
+clean.send('next'); clean.send('next'); assert(scoreOf(clean));
+clean.send('survey'); assert(clean.state.surveyed);
+{ const c = createGame(levels); c.load(JSON.parse(JSON.stringify(clean.save()))); assert(c.state.surveyed, 'the answer stays'); c.send('next'); assert(!c.state.surveyed && !c.state.hints.length); }
+// The customer: luck, but the same answer for the same order, and fair over many orders.
+const { random, answer, GAMES } = globalThis.PT, ANSWERS = GAMES.order.answers, survey = deals => answer('order', deals), asked = new Map(), next = random(9);
+for (const [id, x] of Object.entries(GAMES)) { assert.equal(x.answers.reduce((n, a) => n + a.points, 0), 0, id); assert(x.answers.every(a => Math.abs(a.points) <= PT.LUCK && a.text.length < 170), id); assert.equal(Object.values(x.parts).reduce((n, p) => n + p[1], 0), 1000, id); }
+assert.equal(survey(clean.state.deals), survey([...clean.state.deals]));
+for (let i = 0; i < 2800; i++) { const a = survey(levels.map(l => globalThis.PT.written(l) + next())); asked.set(a, (asked.get(a) || 0) + 1); }
+assert.equal(asked.size, ANSWERS.length); assert([...asked.values()].every(n => n > 140 && n < 260));
+ clean.send('next'); assert.equal(clean.state.log.length, 0); assert.equal(scoreOf(clean), null, 'a new order has no score yet');
 console.log(`ok  a clean order counts ${most} parcels and ${best.profit} cones`);
 
 const order = game => ({ deals: game.state.deals, log: game.state.log });
@@ -65,6 +86,7 @@ assert.deepEqual(Object.keys(readSave(pack({ ...mine, other: {}, 'parceltouch-bu
 for (const bad of ['', '[]', 'null', '{}', pack(mine, { v: 2 }), pack(mine, { app: 'x' }), pack(null), pack({ parceltouch: [] }), pack({ parceltouch: { game: { v: 2, level: 'length', acts: [], starts: [] } } })]) assert.equal(readSave(bad), null, bad.slice(0, 60));
 console.log('ok  a saved game travels in a file, and broken files are refused');
 
+for (const t of globalThis.PT.TITLES) for (const n of [1, 1050]) assert(globalThis.PT.card({ title: t.name, name: 'Moss Owl', line: t.line({ parcels: n, points: n, prs: n, cones: n, score: n, days: n, note: n }) }).px.length, t.id);
 const art = readFileSync(new URL('../js/art.js', import.meta.url), 'utf8');
 for (const c of Object.entries(globalThis.PT.CARD_COLOURS)) assert(art.includes(`${c[0]}:'${c[1]}'`), 'the card has the colours of art.js');
 assert(globalThis.PT.card({ title: 'x', name: 'Жук', line: '1' }).px.length, 'a name the font does not have is left out');
@@ -89,7 +111,7 @@ const ann = { key: 'a'.repeat(36), name: 'Ann' }, bob = { key: 'b'.repeat(36), n
 assert.deepEqual((({ all, weeks }) => ({ all, weeks }))(await ask('/numbers')), { all: { players: 0, orders: 0, parcels: 0, prs: 0, donated: 0 }, weeks: [] });
 let r = await ask('/order', { ...ann, ...good });
 assert.equal(r.status, 200); assert.equal(r.allowed, home);
-assert.deepEqual(r.employee.week, [{ name: 'Ann', orders: 1, ...best }]);
+assert.deepEqual(r.employee.week, [{ name: 'Ann', orders: 1, parcels: best.parcels, profit: best.profit, days: 1 }]);
 r = await ask('/order', { ...ann, ...good }); assert(r.again && r.employee.week[0].orders === 1, 'the same order counts once');
 for (const [status, error, x] of [[400, 'order', { ...bob, ...good, deals: [1, 2, 3, 4, 5] }], [400, 'profit', { ...bob, ...order(lazy) }], [409, 'taken', { ...bob, ...good, name: 'a.N n' }], [400, 'name', { ...bob, ...good, name: 'Synthux' }], [400, 'name', { ...bob, ...good, name: 'sh1t' }], [400, 'key', { ...good, name: 'Bob' }], [400, 'order', 7]]) {
   r = await ask('/order', x); assert.deepEqual([r.status, r.error], [status, error]);
@@ -100,6 +122,17 @@ await ask('/order', { ...bob, ...order(thrown) }); r = await ask('/order', { ...
 assert(r.again, 'the same layouts are the same order');
 r = await ask('/order', { ...bob, name: 'Bobby', ...order(play(4)) });
 assert.deepEqual(r.employee.week.map(x => [x.name, x.orders, x.parcels]), [['Bobby', 2, 2 * most], ['Ann', 1, most]]);
+// Best order: one row for each player, and only a better one changes it.
+{
+  const pt = game => scoreOf(game).score, said = game => survey(game.state.deals).points, two = Math.max(pt(thrown), pt(play(4)));
+  assert.deepEqual(r.order.week.map(x => x.name).sort(), ['Ann', 'Bobby']); assert.equal(r.order.all.find(x => x.name === 'Bobby').score, two); assert.equal(r.order.week[0].survey, null);
+  const cy = { key: 'c'.repeat(36), name: 'Cy' }, bad = play(8, (game, n) => { for (let i = 0; i < 2; i++) game.send('push', n + i); }), mine = async () => (await ask('/board')).order.week.find(x => x.name === 'Cy');
+  await ask('/order', { ...cy, ...order(bad), survey: true }); assert.deepEqual(await mine(), { name: 'Cy', score: pt(bad) + said(bad), survey: said(bad), note: bad.state.state.delay });
+  await ask('/order', { ...cy, ...order(play(9)) }); assert.equal((await mine()).score, pt(play(9)));
+  await ask('/order', { ...cy, ...order(play(10, (game, n) => { for (let i = 0; i < 2; i++) game.send('push', n + i); })) }); assert.equal((await mine()).score, pt(play(9)), 'a worse one changes nothing');
+  await ask('/forget', { key: cy.key }); assert.equal(await mine(), undefined);
+  sql.exec('DROP TABLE tops'); assert.equal((await ask('/board')).status, 200, 'the database from before the best orders');
+}
 env.NOW += WEEK;
 r = await ask('/board'); assert(!r.employee.week.length && r.employee.last.name === 'Bobby' && r.employee.all.length === 2, 'a new week, and last week has its winner');
 sql.exec("UPDATE players SET hidden = 1 WHERE name = 'Bobby'"); r = await ask('/board'); assert(r.employee.last.name === 'Ann' && r.employee.all.length === 1, 'a hidden name is nowhere');
@@ -137,6 +170,26 @@ const old = hunt(21, 0, 0, false, true);
 r = await ask('/hunt', { ...eve, prs: [old, hunt(22, 0, 0, true, true)] }); assert.deepEqual([r.prs, r.bad], [2, 0]);
 r = await ask('/hunt', { ...eve, prs: [{ ...old, timed: true }] }); assert.equal(r.bad, 1);
 await ask('/forget', { key: eve.key });
+// Best round: without the tempo, and only for rounds by the times of now.
+{
+  const fay = { key: 'f'.repeat(36), name: 'Fay' }, row = async () => (await ask('/board')).hunt.all.find(x => x.name === 'Fay');
+  const worth = pr => PT.scoreHunt(PT.replayHunt(pr.seed, pr.merged, pr.hits)), good = hunt(41), hurt = hunt(42, 1, 3), said = answer('hunt', [42, 1]).points;
+  await ask('/hunt', { ...fay, prs: [old] }); assert.equal(await row(), undefined);
+  assert.deepEqual([worth(good).parts.clean, worth(good).parts.ducks, worth(good).score > 900, worth(hurt).parts.clean], [400, 200, true, 250]);
+  await ask('/hunt', { ...fay, prs: [{ ...hurt, review: true }] }); assert.deepEqual(await row(), { name: 'Fay', score: worth(hurt).score + said, survey: said, note: 3 });
+  await ask('/hunt', { ...fay, prs: [{ ...good, tempo: 200, real: true }] }); assert.deepEqual(await row(), { name: 'Fay', score: worth(good).score, survey: null, note: 0 });
+  await ask('/forget', { key: fay.key }); assert.equal(await row(), undefined);
+}
+// A new game needs only an entry in js/best.js, with play().
+{
+  const gus = { key: 'g'.repeat(36), name: 'Gus', game: 'order' }, run = { id: 7, score: 600 };
+  assert.equal((await ask('/run', { ...gus, run })).status, 400, 'orders have their own path'); assert.equal((await ask('/run', { ...gus, game: 'constructor', run })).status, 400);
+  GAMES.order.play = r => Number.isInteger(r?.id) && r.score <= 1000 ? { id: r.id, score: r.score, note: 2, luck: [r.id] } : null;
+  for (const bad of [null, 7, {}, { id: 1, score: 1001 }]) assert.equal((await ask('/run', { ...gus, run: bad })).error, 'order');
+  let x = await ask('/run', { ...gus, run, survey: true }); assert.equal(x.order.all.find(y => y.name === 'Gus').score, 600 + answer('order', [7]).points);
+  x = await ask('/run', { ...gus, run: { id: 7, score: 900 } }); assert(x.again); x = await ask('/run', { ...gus, run: { id: 8, score: 900 } }); assert.deepEqual(x.order.all.find(y => y.name === 'Gus'), { name: 'Gus', score: 900, survey: null, note: 2 });
+  delete GAMES.order.play; await ask('/forget', { key: gus.key });
+}
 // The ducks in it are checked too, and pull requests of older versions are refused.
 const at = pr.hits.findIndex(h => h.length === 3), other = (...h) => pr.hits.map((x, i) => i === at ? h : x), [when, aim, force] = pr.hits[at];
 assert(at === 4 && pr.hits.filter(h => h.length === 3).length === 4);
@@ -162,8 +215,8 @@ assert.deepEqual(r.weeks, [{ from: '2027-01-04', players: 1, orders: 0, parcels:
 assert(!/Ann|Bob/.test(JSON.stringify(r)), 'no names');
 // The other titles have their own minute.
 posts.length = 0; globalThis.fetch = async (url, init) => { posts.push(JSON.parse(init.body.get('payload_json')).content); return { ok: true }; };
-for (const minute of [4, 5, 6, 7, 8]) await worker.scheduled({ scheduledTime: env.NOW + WEEK + minute * 6e4 }, env);
-assert.deepEqual(posts.map(t => t.split('. ')[0]), ['**Ann** is Nerd of the week: 26 points for 4 PRs', '**Ann** is Patron of the week: 24 cones to open source']);
+for (const minute of [4, 5, 6, 7, 8, 9]) await worker.scheduled({ scheduledTime: env.NOW + WEEK + minute * 6e4 }, env);
+assert.deepEqual(posts.map(t => t.split('. ')[0]), ['**Ann** is Nerd of the week: 26 points for 4 PRs', '**Ann** is Patron of the week: 24 cones to open source', '**Ann** is Best round of the week: 1000 points, 0 features hit']);
 assert.equal((await ask('/test', { webhook: env.DISCORD_WEBHOOK, title: 'nerd' })).status, 200); assert.equal((await ask('/test', { webhook: env.DISCORD_WEBHOOK, title: 'king' })).status, 400);
 globalThis.fetch = real;
 r = await ask('/forget', { key: ann.key }); assert(PT.TITLES.every(t => !r[t.id].all.length && !r[t.id].last));
@@ -200,8 +253,10 @@ assert.equal((await ask('/order', { ...bob, ...order(play(5)) })).status, 429);
   const second = (await ask('/save', { key: key('1'), save: text + ' ', was: first })).at; assert(second > first, 'two copies in one moment differ');
   // Another browser, with an order of its own.
   await ask('/order', { key: key('2'), name: 'Annie', ...order(play(4)) });
+  sql.exec("UPDATE tops SET score = 990 WHERE score <> (SELECT min(score) FROM tops)");
   r = await sign('2', 'ann'); assert.deepEqual([r.name, r.save, r.at], ['Ann', text + ' ', second]);
   assert.deepEqual(await names(), [['Ann', 2]], 'the scores are added up, and the first nickname stays');
+  assert.deepEqual((await ask('/board')).order.all.map(x => [x.name, x.score]), [['Ann', 990]], 'and the best order stays');
   r = await ask('/open', { key: key('2'), was: second }); assert(r.at === second && !('save' in r) && r.name === 'Ann'); assert.equal((await ask('/open', { key: key('2'), was: first })).save, text + ' ');
   assert.equal((await ask('/order', { key: key('2'), name: 'Ann', ...good })).again, true, 'an order counts once, from any browser');
   await ask('/order', { key: key('3'), name: 'Copy', ...good }); await sign('3', 'ann'); assert.deepEqual(await names(), [['Ann', 2]], 'the same order twice is not added up');

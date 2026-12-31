@@ -20,7 +20,7 @@
       ...['tree', 'drop', 'brain', 'pad'].map((name, i) => ({ name: name[0].toUpperCase() + name.slice(1), what: ' tone', turn: v => sound.tone('tdbp'[i], v) })),
       { name: 'Scale', // only the scales you own, so a turn never spends money
         turn(v) { const mine = PT.SCALES.map((_, i) => i).filter(i => g.owned[i]); game.send('scale', mine[Math.min(mine.length - 1, Math.floor(v * mine.length))]); },
-        text: () => PT.SCALES[g.scale].name },
+        text: () => PT.SCALES[g.scale].name, note: () => g.owned.filter(Boolean).length === 1 ? PT.ONE_SCALE : '' },
       { name: 'Tempo', turn: v => game.send('tempo', tempoAt(v)), text: () => `${g.tempo} beats per minute` },
       { name: 'Loops', what: ' level', turn: v => sound.loops(v) },
     ];
@@ -61,6 +61,7 @@
       if (!now()[i].at) state.pots[i] = v;
       now()[i].turn(v);
       tell(`${now()[i].name}${now()[i].what || ''}: ${said(i)}`);
+      if (now()[i].note) $('dial').insertAdjacentHTML('beforeend', now()[i].note());
       draw();
     }
     const state = { pads: new Array(12).fill('off'), pots: [0.5, 0.5, 0.5, 0.5, 0.5, 0, tempoPot(), 0.5], switches: [0, 2], on: false, sounds: false, keys: false };

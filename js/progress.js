@@ -2,7 +2,7 @@
    the minutes come from the moves that are left, so they only go down when a load is done. js/far.js shows them. */
 (function (root) {
   const PT = root.PT = root.PT || {};
-  const MOVES = [14, 33, 37, 41, 31]; // per stage, the middle of what js/deal.js gives. The test checks them.
+  const MOVES = PT.levels.map(l => l.moves);
   const MOVE = 0.1; // minutes per move, with time to look. A guess.
   const DUCKS = 0.5; // minutes for the ducks between two stages
   const HUNT = 2; // minutes for one pull request in the bug hunt, at its first tempo
@@ -48,5 +48,4 @@
       hunt: { merged: merged % FILES, files: FILES, release: Math.floor(merged / FILES) + 1, minutes: HUNT },
     };
   };
-  PT.STAGE_MOVES = MOVES;
 })(globalThis);

@@ -20,7 +20,7 @@ It is normal to look forward to a parcel. It is also fine if it takes a while. N
 
 At the other end is a small shop that makes synths. You can pay other companies to do much of the work, but everything costs money. Parcels go missing, parts come back faulty and customers get unhappy. Then there are new packaging laws and emission rules. I think it is hard to be a maker in a logical, practical world, so throwing a parcel out costs the depot too.
 
-The depot runs on cones. They only exist in the game, and there is nothing to buy.
+The depot runs on cones. They only exist in the game, and nothing costs real money.
 
 Most parcels still arrive. To me that is a small miracle, and it is what you play for.
 
@@ -61,7 +61,8 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | At your friend's: sound, scale and sound input | Sliders and buttons below the pads | Arrow keys on a slider |
 | See how far you are | Button above the racks, or Menu | |
 | Restart stage, next stage | Restart stage, Next stage | `R`, `N` |
-| Sound on or off, scales, full reset, other pages | Menu, at the top right | `M` |
+| Trade cones for a scale | Shop, in the header or Menu | |
+| Sound on or off, the scales you own, full reset, other pages | Menu, at the top right | `M` |
 
 ## Play on a Simple Touch
 
@@ -90,7 +91,7 @@ Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer
 | S32 | Drop tone | Dark to bright | CC 22 |
 | S33 | Brain tone | Dark to bright | CC 23 |
 | S34 | Pad tone | Dark to bright | CC 24 |
-| S35 | Scale | Out of the ones you own | CC 25 |
+| S35 | Scale | Out of the ones you own. With one, it changes nothing | CC 25 |
 | S36 | Tempo | 40 to 200 beats per minute | CC 26 |
 | S37 | Loop level | Silent to twice the usual level | CC 27 |
 | Left switch | What the pads do | Left: play. Centre: push over. Right: listen | CC 28: 0, 64, 127 |
@@ -155,7 +156,7 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 
 ![The standalone page: a playable Simple Touch in the middle, a Spotykach that plays on the left, the modes and keys on the right](img/standalone.png)
 
-[The standalone page](https://jonwaterschoot.github.io/parceltouch/standalone.html) does the same without a board: it runs the real firmware. **Game** and **Standalone** at the top swap the pages, and your game is kept.
+[The standalone page](https://jonwaterschoot.github.io/parceltouch/standalone.html) does the same without a board: it runs the real firmware. **Parcels** and **Standalone** at the top swap the pages, and your game is kept.
 
 | Action | Pointer or touch | Keyboard |
 |---|---|---|
@@ -247,7 +248,7 @@ Plays on by itself, as music. Press **Endless autoplay** in the parcel game or t
 
 - Each kind has its own voice and range. A star label answers upwards, a moon downwards.
 - Taps walk through the chosen scale and land on the chord of the loop. Loops write new phrases every 8 bars.
-- Major pentatonic is free. Other scales cost 5 to 12 cones once, and stay yours after a restart or bankruptcy.
+- You start with one scale, Major pentatonic. The [shop](https://jonwaterschoot.github.io/parceltouch/shop.html) has six more for 5 to 12 cones. You can hear them first, and they stay yours after a restart or bankruptcy.
 - The engine is C++, in `engine/`. The browser runs it as WebAssembly, the Simple Touch as part of its firmware.
 - A finished stage plays its own reward piece in the chosen scale. It fades out during the travel scene to the next stage.
 - Tap the scene or press any key to skip it. With reduced motion set on the device, no scene plays.
@@ -311,17 +312,45 @@ No instruments yet? Visit your friend with the unlimited budget. Somehow all the
 
 ## Leaderboard
 
-After you open the parcel, **Submit score** adds the order to the leaderboard under a nickname. The lists are also in the Menu and on the page of the bug hunt, for this week and all time.
+A few seconds after you open the parcel, the game shows the points of your order and offers to put it on the leaderboard under a nickname. Close it to skip that: **Submit score** opens it again until the next order. The lists are also in the Menu and on the page of the bug hunt, for this week and all time.
 
+- **Best order of the week:** the most points for one order. Only your best one counts, so playing more does not add up.
+- **Best round of the week:** the same for one round of the bug hunt.
 - **Employee of the week:** whoever sorted the most parcels in clean loads. A new week starts on Monday, 00:00 UTC.
 - **Nerd of the week:** most points for pull requests in the bug hunt. A tie goes to fewer pull requests.
 - **Patron of the week:** most cones donated to open source, by hiring a developer in the bug hunt.
 - **What counts:** orders that end with a profit. Loads by the creatures and mixed loads do not count. Donated cones count up to the profit of the orders you submitted.
+- **Scoreboard:** the display on the wall of your studio shows the three best orders of the week, yours in green. Tap it to open the leaderboard. It stays empty until your first score is in.
 - **Bug hunt:** pull requests and donations wait until you submit them. Once you have a nickname, they go on the lists by themselves when you press **Submit PR**, and the card after the round says so.
+- **Everybody together:** below the list, how much all players did this week or in all time. It adds up submitted scores, without names. Visitors are not counted.
 - **Share card:** a pixel picture of your title or your parcels.
 - **Your data:** your nickname and totals are public. **Remove me from the leaderboard** deletes them. The nickname belongs to the browser you made it in, or to your Discord account when you [sign in](#take-your-game-with-you). The [privacy page](https://jonwaterschoot.github.io/parceltouch/privacy.html) says what is kept.
 
-How the server works and what it keeps is in [server/README.md](server/README.md). The game finds the server at the address in `js/ranks.js`.
+### Points for an order
+
+| Per stage | Points | How |
+|---|---|---|
+| On time | 100 | 25 off for each extra day late, and for each parcel thrown out |
+| Moves | 60 | All of them up to the usual number for that stage, and none at twice that. A hint counts as a move |
+| Clean loads | 40 | The share of loads with one kind and one label |
+
+- That makes 1000 for the five stages. A stage in which the creatures helped gives nothing.
+- Time does not count, and undo and restarting a stage are free.
+- **Ask the customer** is a gamble: their answer adds or takes up to 50 points. You can ask once per order, before you submit it, and it stays.
+
+### Points for a round of the bug hunt
+
+| Per round | Points | How |
+|---|---|---|
+| Features left alone | 400 | 50 off for each feature you hit |
+| No bugs got away | 200 | 20 off for each one that did |
+| Quick hits | 200 | Fewer beats between a bug showing up and your hit. A wrong hit counts as slow |
+| First ducks | 200 | 50 for each bug hit with the first duck |
+
+- These are for the list of best rounds. Nerd of the week still adds up the points of the pull requests, with the tempo.
+- **Ask for a review**, `R` or P10, before you submit: a developer adds or takes up to 50 points.
+
+[Add a game to the leaderboard](doc/new-game.md) has the steps for the next game. How the server works and what it keeps is in [server/README.md](server/README.md). The game finds the server at the address in `js/ranks.js`.
 
 ## Take your game with you
 
@@ -345,6 +374,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/solver.js` | Finds a solution, for hints and tests |
 | `js/deal.js` | Lays out the parcels anew for each order, and picks how hard they are |
 | `js/score.js` | What a finished order is worth on the leaderboard |
+| `js/best.js` | The best runs of each game: points, lists, and what customers and developers say |
 | `js/progress.js`, `js/far.js` | How far you are: the estimate, and its window |
 | `js/transfer.js` | Save my game and Open my game |
 | `js/login.js`, `privacy.html` | Sign in with Discord, the online copy of the game, and what is kept |
@@ -357,6 +387,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/collection.js` | Which instruments come, in what order, and where they stand |
 | `js/band.js` | What the other instruments play along in the studio |
 | `js/scales.js` | Scales and their prices |
+| `shop.html`, `shop.css`, `js/shop.js` | The shop, where cones are traded for scales |
 | `engine/` | Sound engine in C++: voices, melody, loops, echo, compressor. [How to build it](engine/README.md) |
 | `js/sound.js` | Tells the engine what happens in the game |
 | `js/engine-wasm.js` | The engine for the browser, built from `engine/`. Do not edit |
