@@ -106,7 +106,7 @@ const PICTURES = {
   },
   friend() {
     const c = add('<canvas width="528" height="180" style="width:1056px"></canvas>');
-    S.draw(c, { phase: 'home', t: 1, T: 5, count: collection.places.length, on: [2], friend: true });
+    S.draw(c, { phase: 'home', t: 1, T: 5, count: collection.holds[0], on: [2], friend: true });
   },
   // One phrase of the Spotykach, taken while it sounds. The firmware is ready when it has cleared its message.
   async standalone() {

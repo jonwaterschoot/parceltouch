@@ -6,8 +6,9 @@
   const H = 180, FLOOR = 126, BENCH = 98;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const part = (t, a, b) => clamp((t - a) / (b - a)); // how far t is on the way from a to b
-  // A pen that takes the colour letters of js/art.js.
-  const pen = c => { const x = c.getContext('2d'), C = PT.art.colours; return (a, b, w, h, k) => { x.fillStyle = C[k]; x.fillRect(Math.round(a), Math.round(b), Math.round(w), Math.round(h)); }; };
+  // A pen that takes the colour letters of js/art.js, or a mix of two.
+  const pen = c => { const x = c.getContext('2d'), C = PT.art.colours; return (a, b, w, h, k) => { x.fillStyle = C[k] || k; x.fillRect(Math.round(a), Math.round(b), Math.round(w), Math.round(h)); }; };
+  const mix = (a, b, u) => '#' + [1, 3, 5].map(i => Math.round([a, b].map(k => parseInt(PT.art.colours[k].slice(i, i + 2), 16)).reduce((p, q) => p + (q - p) * u)).toString(16).padStart(2, '0')).join('');
   const grid = (r, rows, x, y, map = {}) => rows.forEach((q, j) => [...q].forEach((k, i) => { if (k !== '.') r(x + i, y + j, 1, 1, map[k] || k); }));
   function disc(r, x, y, R, k, hole = 0) {
     for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const d = i * i + j * j; if (d <= R * R + R * 0.6 && d >= hole * hole) r(x + i, y + j, 1, 1, k); }
@@ -136,23 +137,32 @@
     r(x + 29, top + 12, 9, 1, 'd'); r(x + 29, top + 15, 7, 1, 'd'); r(x + 29, top + 18, 9, 1, 'd');
   }
 
-  // What stands still, drawn once for each width.
+  // Wedges of foam, 14 by 14, turned one way or the other.
+  const foam = (r, x, y, turn) => { r(x, y, 13, 13, 'd'); for (let i = 0; i < 4; i++) { const k = i * 3 + 1; if (turn) { r(x + k, y + 1, 2, 11, 'm'); r(x + k, y + 1, 1, 11, 'g'); } else { r(x + 1, y + k, 11, 2, 'm'); r(x + 1, y + k, 11, 1, 'g'); } } };
+
+  // What stands still, drawn once for each width and look. size and decor as in js/game.js.
   const still = document.createElement('canvas');
-  function room(W) {
-    if (still.width === W && still.height === H) return still;
+  let drawn = '';
+  function room(W, size = 0, decor = {}) {
+    const paint = PT.DECOR.find(d => d.tint && decor[d.id])?.tint, look = [W, size, paint, decor.panels, decor.fridge].join();
+    if (drawn === look) return still;
+    drawn = look;
     still.width = W; still.height = H;
-    const r = pen(still), m = W >> 1;
-    r(0, 0, W, H, 'n');
+    const r = pen(still), m = W >> 1, { SIDE, rightOf, leftOf } = PT.collection, more = Array.from({ length: size }, (_, i) => i);
+    const [wall, shade, light] = paint ? [mix('n', paint, 0.32), mix('d', paint, 0.2), mix('m', paint, 0.45)] : 'ndm';
+    r(0, 0, W, H, wall);
     for (let y = 0; y < FLOOR; y++) for (let x = y % 2; x < W; x += 2) { // lamplight fades to the sides
       const d = Math.hypot((x - m) * 0.8, y - 60);
-      if (d > 64 && (d > 100 || (x + y * 2) % 4 === 0)) r(x, y, 1, 1, 'd');
-      else if (d < 34 && x % 4 === 0) r(x, y, 1, 1, 'm');
+      if (d > 64 && (d > 100 || (x + y * 2) % 4 === 0)) r(x, y, 1, 1, shade);
+      else if (d < 34 && x % 4 === 0) r(x, y, 1, 1, light);
     }
     for (let y = FLOOR; y < H; y++) for (let x = 0; x < W; x++) { // floorboards
       const row = (y - FLOOR) / 9 | 0, seam = (y - FLOOR) % 9 === 8 || (x + row * 37 + 400 - (m % 74)) % 74 === 0;
       r(x, y, 1, 1, seam ? 'd' : (x + row * 23) % 31 < 9 && (y - FLOOR) % 9 === 3 ? 'n' : 'm');
     }
     r(0, FLOOR - 4, W, 4, 'b'); r(0, FLOOR - 1, W, 1, 'd');
+    if (decor.panels) for (const [x, y, cols, rows] of [[-28, 38, 4, 4], [-201, 15, 3, 5], [195, 15, 2, 5], ...more.map(i => [rightOf(i) + 58, 15, 2, 5])])
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) foam(r, m + x + i * 14, y + j * 14, (i + j) % 2);
 
     const pine = (a, b, h, k = 'g') => { for (let y = 0; y < h; y++) { const w = 1 + y * 0.34 | 0; r(a - w, b - h + y, w * 2, 1, y % 4 === 3 ? 'n' : k); } r(a - 1, b, 2, 2, 'b'); };
     const drop = (a, b, h) => { for (let y = 0; y < h; y++) { const w = y < h * 0.6 ? Math.ceil(y * 0.5) : Math.ceil((h - y) * 0.7 + 0.6); r(a - w, b - h + y, w * 2, 1, 'h'); } r(a - 1, b - h * 0.4, 1, 2, 'p'); };
@@ -192,16 +202,18 @@
     // A guitar on the wall.
     r(R + 25, 10, 3, 34, 'b'); for (let i = 0; i < 5; i++) r(R + 25, 14 + i * 5, 3, 1, 'd'); r(R + 24, 6, 5, 6, 'b'); disc(r, R + 26, 47, 6, 'o'); disc(r, R + 26, 57, 9, 'o'); disc(r, R + 26, 50, 2, 'd'); r(R + 23, 60, 7, 2, 'd');
     r(m - 146, 14, 5, 2, 'b'); for (const a of [228, 249]) r(m + a, 14, 5, 2, 'b'); // hooks for guitars
-    for (const [a, w] of [[134, 86], [-260, 86]]) { // two more tables, for the collection
+    for (const i of more) r(m + leftOf(i) + 10, 14, 5, 2, 'b');
+    for (const [a, w] of [[134, 86], [-260, 86], ...more.flatMap(i => [[rightOf(i), 86], [leftOf(i) + 30, 62]])]) { // more tables, for the collection
       r(m + a, BENCH, w, 4, 'b'); r(m + a, BENCH + 4, w, 2, 'd');
       for (const b of [6, w - 10]) { r(m + a + b, BENCH + 6, 3, 28, 'b'); r(m + a + b - 3, BENCH + 32, 9, 2, 'b'); }
-      r(m + a + 22, 112, 24, 18, 'b'); r(m + a + 32, 112, 4, 18, 'm'); r(m + a + 48, 118, 18, 12, 'm'); r(m + a + 55, 118, 4, 12, 'n');
+      r(m + a + 22, 112, 24, 18, 'b'); r(m + a + 32, 112, 4, 18, 'm'); if (w > 80) r(m + a + 48, 118, 18, 12, 'm'), r(m + a + 55, 118, 4, 12, 'n');
     }
+    for (const i of more) { windowAt(m + rightOf(i) + 18, 14, 34, 50); windowAt(m + leftOf(i) + 44, 14, 34, 50); }
     windowAt(m + 160, 14, 34, 50); windowAt(m - 236, 14, 34, 50);
     r(L - 98, 96, 46, 3, 'b'); r(L - 96, 88, 42, 8, 'd'); r(L - 96, 92, 42, 5, 'l'); for (let i = 0; i < 20; i++) if (i % 7 !== 2 && i % 7 !== 6) r(L - 95 + i * 2, 92, 1, 3, 'd'); // keyboard
     for (let i = 0; i < 28; i++) { r(L - 92 + i, 99 + i, 2, 1, 'b'); r(L - 62 - i, 99 + i, 2, 1, 'b'); }
-    pot(m + 241, FLOOR + 6, 26);
-    for (let a = 300; a < m; a += 60) { windowAt(m - a - 30, 14, 34, 50); windowAt(m + a - 4, 14, 34, 50); pot(m - a - 40, FLOOR + 4, 18); pot(m + a + 40, FLOOR + 4, 18); }
+    if (!decor.fridge) pot(m + 241, FLOOR + 6, 26);
+    for (let a = 300 + size * SIDE; a < m; a += 60) { windowAt(m - a - 30, 14, 34, 50); windowAt(m + a - 4, 14, 34, 50); pot(m - a - 40, FLOOR + 4, 18); pot(m + a + 40, FLOOR + 4, 18); }
     return still;
   }
 
@@ -255,6 +267,39 @@
     for (const a of [-236, 160]) arch(m + a, 12, 34, 50);
     for (let a = 290; a < m + 40; a += 60) { arch(m - a - 30, 12, 34, 50); arch(m + a - 4, 12, 34, 50); carton(m - a - 34, 130, 34, 28); carton(m + a, 130, 34, 28); }
     return rich;
+  }
+  /* What the shop delivers and does more than hang on the wall. T moves the cones while something plays. */
+  const cone = (r, x, y, R, push) => { disc(r, x, y, R, 'b'); disc(r, x, y, R - 1, 'd'); disc(r, x, y, R - 3 + push, 'm'); disc(r, x, y, Math.max(1, (R >> 2) + push), 'o'); };
+  function speakers(r, m, T, lit) {
+    for (const x of [m - 138, m + 114]) {
+      const push = lit && T % 4 < 2 ? 1 : 0;
+      r(x, 108, 23, 50, 'b'); r(x + 1, 109, 21, 48, 'n'); r(x + 2, 158, 3, 3, 'b'); r(x + 18, 158, 3, 3, 'b');
+      disc(r, x + 11, 115, 3, 'b'); r(x + 11, 115, 1, 1, 'l'); cone(r, x + 11, 128, 7, push); cone(r, x + 11, 146, 8, push);
+    }
+  }
+  function sub(r, m, T, lit) {
+    const x = m + 144, y = 134 - (lit && T % 4 === 0 ? 1 : 0);
+    r(x, y, 34, 30, 'b'); r(x + 1, y + 1, 32, 28, 'd'); r(x + 2, 164, 4, 2, 'b'); r(x + 28, 164, 4, 2, 'b');
+    cone(r, x + 17, y + 14, 12, lit && T % 4 < 2 ? 1 : 0); r(x + 29, y + 26, 2, 1, lit ? 'h' : 'g');
+    if (lit) for (const i of [0, 1]) { const u = (T + i * 3) % 6; r(x - 3 - u, y + 8, 1, 14, 'm'); r(x + 36 + u, y + 8, 1, 14, 'm'); }
+  }
+  const FRIDGE = { x: 228, y: 76, w: 25, h: 54 };
+  function fridge(r, m, open) {
+    const x = m + FRIDGE.x, { y, w, h } = FRIDGE;
+    r(x + 1, y + h - 2, 3, 2, 'd'); r(x + w - 4, y + h - 2, 3, 2, 'd');
+    r(x + 1, y, w - 2, 1, 'l'); r(x, y + 1, w, h - 3, 'l'); r(x + w - 2, y + 1, 2, h - 3, 'b'); r(x, y + h - 3, w, 1, 'b');
+    r(x, y + 15, w, 1, 'd'); r(x + 3, y + 6, 2, 6, 'b'); // the freezer, with its handle
+    if (!open) {
+      r(x + 3, y + 19, 2, 11, 'b');
+      grid(r, ['h.h', 'hhh', '.h.'], x + 9, y + 21); r(x + 15, y + 20, 5, 6, 'o'); r(x + 16, y + 22, 3, 1, 'd'); r(x + 10, y + 30, 3, 3, 'g'); // magnets and a note
+      return;
+    }
+    r(x + 2, y + 17, w - 4, h - 22, 'o'); r(x + 3, y + 18, w - 6, h - 24, 'p');
+    for (const j of [27, 38]) r(x + 3, y + j, w - 6, 1, 'b');
+    r(x + 5, y + 21, 3, 6, 'g'); r(x + 6, y + 19, 1, 2, 'g'); r(x + 10, y + 21, 3, 6, 'g'); r(x + 11, y + 19, 1, 2, 'g'); r(x + 15, y + 23, 5, 4, 'h'); // bottles, and a drop in a jar
+    r(x + 5, y + 34, 8, 4, 'l'); r(x + 6, y + 35, 6, 1, 'h'); // cake
+    r(x + 6, y + 44, 9, 4, 'o'); r(x + 12, y + 40, 5, 5, 'o'); r(x + 17, y + 42, 2, 1, 'h'); r(x + 15, y + 41, 1, 1, 'd'); // a rubber duck
+    r(x + w, y + 14, 5, h - 14, 'b'); r(x + w + 1, y + 15, 3, h - 16, 'l'); // the door
   }
   // A computer on its own desk, with a bug on its screen. It opens the bug hunt.
   const COMPUTER = { x: 68, y: 116, w: 42, h: 54 };
@@ -312,24 +357,28 @@
      phase  'home' (a visit), 'empty', 'enter' (the owl brings the parcel), 'shut', 'open' (it is being unwrapped)
      t      0 to 1, how far that phase is
      friend the friend's studio instead, for a visit
+     size, decor  what the shop built and delivered, as in js/game.js. fridge: true while it is open
      count  how many parcels were unwrapped before this one. js/collection.js knows where those instruments stand
      computer  true: the computer with the bug hunt stands beside the rug
      scores what the LED display shows, and false without a leaderboard
      on     the instruments that sound now, by their place. T: time in steps of 120 ms
      Returns where to look, in pixels from the middle. */
   function draw(c, s) {
-    const W = c.width, m = W >> 1, T = s.T, r = pen(c), ctx = c.getContext('2d'), { places, kindAt } = PT.collection;
-    ctx.drawImage(s.friend ? richRoom(W) : room(W), 0, 0);
+    const W = c.width, m = W >> 1, T = s.T, r = pen(c), ctx = c.getContext('2d'), { places, holds, kindAt } = PT.collection, size = s.friend ? 0 : s.size || 0, decor = !s.friend && s.decor || {};
+    ctx.drawImage(s.friend ? richRoom(W) : room(W, size, decor), 0, 0);
     for (let i = 0; i < W / 14; i++) { const y = 3 + Math.sin(i / 2.2) * 2; r(i * 14, y, 14, 1, 'd'); r(i * 14 + 6, y + 1, 2, 2, (i + (T >> 3)) % 4 ? 'o' : 'l'); } // string lights
     if (!s.friend) for (let i = 0; i < 12; i++) if ((i * 7 + (T >> 2)) % 5 < 2) r(m - 115 + i % 6 * 6, 58 + (i / 6 | 0) * 40, 1, 1, i % 2 ? 'h' : 'l'); // the modular blinks
     // place is where the new one goes. In a full room it has none and walks on to a friend.
-    const n = s.count, place = places[n], again = !place, g = gifts[kindAt(n)];
+    const n = s.count, place = n < holds[size] ? places[n] : undefined, again = !place, g = gifts[kindAt(n)];
     const t = s.phase === 'open' ? s.t : 0, done = t >= 1, home = part(t, 0.84, 0.86) === 1;
     const on = t > 0.86 && t < 1 && !again ? [...s.on, n] : s.on;
     lamps(r, m, { on: s.phase === 'home' ? +(n > 0) : part(t, 0.86, 0.96), lit: on.length > 0, T, word: s.friend && TOYS });
     if (s.friend) ball(r, m + 76, T, on.length > 0);
     places.slice(0, n + (home ? 1 : 0)).forEach((p, i) => gift(r, p.kind, m + p.x, p.y - (on.includes(i) && T % 2 ? 1 : 0), { T, lit: on.includes(i) }));
+    if (decor.fridge) fridge(r, m, s.fridge);
     if (s.computer) computer(r, m, T, s.friend);
+    if (decor.speakers) speakers(r, m, T, on.length > 0);
+    if (decor.sub) sub(r, m, T, on.length > 0);
     if (s.scores && !s.friend) scoreboard(r, m, s.scores);
     const cheer = on.length > 0, bob = T % 8 < 4;
     const quiet = s.phase === 'empty' || s.phase === 'home', walkX = part(t, 0.5, 0.75);
@@ -418,5 +467,5 @@
     gift(pen(c), kind, (c.width - gifts[kind].w) / 2, c.height - (s.hop ? 3 : 0), s);
   }
 
-  PT.studio = { H, W: 528, COMPUTER, SCORES, draw, door, portrait };
+  PT.studio = { H, width: (size = 0) => (PT.collection.HALF + PT.collection.SIDE * size) * 2, COMPUTER, SCORES, FRIDGE, draw, door, portrait };
 })(globalThis);
