@@ -16,7 +16,9 @@
 <main>
   <div class="arena">
     <div id="tallies"><div class="tally" id="tally0"></div><p id="wind" role="img"></p><div class="tally" id="tally1"></div></div>
-    <div id="frame"><canvas id="hall" role="img" aria-label="The warehouse: an employee on a pallet at each side, with racks and pallets of parcels in between. Drag to aim."></canvas></div>
+    <div id="frame"><canvas id="hall" role="img" aria-label="The warehouse: an employee on a pallet at each side, with racks and pallets of parcels in between. Drag to aim."></canvas>
+      <div id="osd" hidden><b id="osdMode"></b><span id="osdWho"></span><span id="osdDuck"></span><span id="osdTime"></span><button id="bigPlay" aria-label="Play the replay"><i></i></button></div></div>
+    <div id="deck" hidden><button id="play"></button><div class="track"><input id="scrub" type="range" min="0" step="1" aria-label="Place on the tape"><div id="marks" aria-hidden="true"></div></div></div>
     <p id="turnPhone">Turn your phone on its side for a bigger picture.</p>
     <div id="card" hidden></div>
   </div>
@@ -31,11 +33,16 @@
 </main>
 <footer>
 <p><b>Warehouse duel:</b> Green and Pink take turns on one screen. Hit the other three times with a rubber duck. After a hit the warehouse is different, and who was hit throws first. Against the bot, you are Green.</p>
-<p><b>Aim:</b> drag in the picture. The duck flies that way, and further is harder. Then press Throw. The white dots show only the start of the way, and the grey ones where your last duck went. Walls bounce, and there is no ceiling to hit.</p>
+<p><b>Aim:</b> drag in the picture. The duck flies that way, and further is harder. Then press Throw. The white dots show only the start of the way, and the grey ones where your last duck went. A wall takes the speed out of a duck, so it hits nobody any more.</p>
 <p><b>Parcels:</b> a duck knocks parcels over. What stands on a pallet drops into the gap. A rack keeps its shelves, so you can throw through a gap, until too little is left and it goes over. It takes a bit of the next one along.</p>
-<p><b>Delay:</b> every parcel you knock over adds 3 hours to your delay, and a whole rack 12 hours more. At 14 days the owl sends you home, and the other wins. There is no clock: take all the time you want.</p>
+<p><b>Under the roof:</b> a duck that hits the roof can get stuck there. A lamp swings when you hit it, and a swinging lamp is in another place. The sky crane goes round all the time, and takes at most one parcel away per turn. Hit what it carries, and that falls too.</p>
+<p><b>No throw twice:</b> after a hit both stand somewhere else, so the aim that hit before does not hit again.</p>
+<p><b>Delay:</b> every parcel you knock over adds 3 hours to your delay, and a whole rack 12 hours more. At 21 days the owl sends you home, and the other wins. There is no clock: take all the time you want.</p>
+<p><b>Day and night shift:</b> a duel for two who are not there at the same time. Green works days, Pink works nights. On every visit you first find a tape of the ducks that the other threw at your side. Play it, or drag the bar to any moment: the marks are the ducks, and a red one hit. The space bar plays and pauses, and left and right wind. Then you throw five at theirs, and stack yours again. Three cardboard copies of you stay behind: put them where a duck hardly gets. After three times each, most hits win. When that is equal, the least delay wins.</p>
+<p><b>Stacking:</b> drag a rack, a pallet or a copy to another place. The rest makes room, and copies stay on what they stand on. With keys: up and down choose, left and right move, S mixes everything, and the space bar is Done.</p>
+<p><b>By link:</b> after a visit you can copy a link and send it to the other. The whole match is in that link: nothing is kept here or on a server. If you close the page during your visit, open the last link again.</p>
 <p><b>Keys:</b> up and down aim, left and right change the force, faster with Shift. The space bar throws.</p>
-<p><b>Simple Touch:</b> S36 aims, S37 is the force, and P08 or P09 throws. The faders take over once they pass where your last aim was. P11 starts a duel, P10 one against the bot.</p>
+<p><b>Simple Touch:</b> S36 aims, S37 is the force, and P08 or P09 throws. The faders take over once they pass where your last aim was. P11 starts a duel, P10 one against the bot. While you stack, S36 chooses, S37 moves, P10 mixes and P08 or P09 is Done. With a tape, S36 or S37 winds, P08 or P09 plays and pauses, and P11 starts your turn.</p>
 <p>This is a first version, only for fun: nothing here gives cones or points. ParcelTouch is a community project, not an official Synthux product. <a href="https://github.com/jonwaterschoot/parceltouch">Source on GitHub</a>.</p>
 </footer>
 <script src="js/places.js"></script>
@@ -48,6 +55,7 @@
 <script src="js/levels.js"></script>
 <script src="js/game.js"></script>
 <script src="js/duel.js"></script>
+<script src="js/shifts.js"></script>
 <script src="js/art.js"></script>
 <script src="js/engine-wasm.js"></script>
 <script src="js/sound.js"></script>
@@ -57,5 +65,6 @@
 <script src="js/midi.js"></script>
 <script src="js/yard.js"></script>
 <script src="js/warehouse.js"></script>
+<script src="js/play-shifts.js"></script>
 <script src="js/play-duel.js"></script>
 </body></html>
