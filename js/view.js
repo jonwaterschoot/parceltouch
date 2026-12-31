@@ -274,7 +274,7 @@
       nothrow: e => e.fromStock ? 'That one is new. Put it on a rack.' : 'Lift a parcel first, then throw it out.',
       send: () => '',
       scale: e => `Now playing in ${PT.SCALES[e.slot].name}.`,
-      poor: e => `${PT.SCALES[e.slot].name} costs ¤${PT.SCALES[e.slot].price}. Clean loads earn cones.`,
+      poor: e => `${e.item === undefined ? `${PT.SCALES[e.slot].name} costs ¤${PT.SCALES[e.slot].price}` : `Not enough cones for ${PT.DECOR[e.item].name}`}. Clean loads earn cones.`,
       auto: e => e.on ? game.tour ? 'The creatures sort. You can just listen.' : game.free ? 'The creatures take over.' : 'The creatures take over. This stage now pays half.' : 'Your turn again.',
       tempo: () => '',
       hire: () => '',
@@ -287,7 +287,9 @@
       bankrupt: () => 'Too many parcels thrown out. The owl bought the depot.',
       hint: e => e.act === 'push' ? `Knotted. Push ${slotName(e.from)} over.` : e.act === 'send' ? `Send ${slotName(e.from)} as it is.` : `Try ${slotName(e.from)} to ${slotName(e.to)}.`,
       arrived: () => `${plural(g.state.delay, 'day')} late, best so far ${g.best}. Something in the box is humming.`,
-      unwrap: e => !e.stays ? `Another ${kinds[e.kind].name}. No room left, so it goes to a friend.` : before() < kinds.length ? kinds[e.kind].out : `Another ${kinds[e.kind].name}. It finds a place.`,
+      unwrap: e => !e.stays ? `Another ${kinds[e.kind].name}. No room left, so it goes to a friend.${g.size < PT.collection.holds.length - 1 ? ' The shop builds bigger rooms.' : ''}` : before() < kinds.length ? kinds[e.kind].out : `Another ${kinds[e.kind].name}. It finds a place.`,
+      decor: e => `${PT.DECOR[e.item].name}: done.`,
+      fridge: () => 'Cold drinks, cake and a rubber duck. The duck is chilling.',
       jam: e => g.friend ? `The ${kinds[e.kind].name}. ${g.mode === 2 ? 'Hold some pads.' : g.mode ? 'Play the pads below.' : ''}` : `The ${kinds[e.kind].name} is yours. Play the pads below.`,
       riff: e => `The ${kinds[e.kind].name}. Play and Arp use it too.`,
       mode: () => ['An instrument on every pad. Tap one.', 'Seven notes. Hold one on the Audrey III.', 'Hold some pads and they play in turn.'][g.mode],
@@ -295,7 +297,7 @@
       knob: () => '',
       band: e => !e.on ? 'Only you play.' : game.others().length ? 'The other instruments play along.' : 'The creatures play along. More instruments join once you have them.',
       octave: () => ['Low notes.', 'Middle notes.', 'High notes.'][g.octave],
-      home: e => g.friend ? (g.opened ? 'Welcome back. Play anything you like.' : 'Your friend has them all already. Nobody knows how.') : !e.on ? (g.arrived ? 'Back in your own studio.' : g.won ? 'All sorted.' : 'Back to sorting.') : !g.opened ? 'An empty table. Your first order will stand here.' : `Pick an instrument and play. Next: ${g.opened < places.length ? a(nameOf(g.opened)) : 'one for a friend'}.`,
+      home: e => g.friend ? (g.opened ? 'Welcome back. Play anything you like.' : 'Your friend has them all already. Nobody knows how.') : !e.on ? (g.arrived ? 'Back in your own studio.' : g.won ? 'All sorted.' : 'Back to sorting.') : !g.opened ? 'An empty table. Your first order will stand here.' : `Pick an instrument and play. Next: ${g.opened < game.holds() ? a(nameOf(g.opened)) : 'one for a friend'}.`,
     };
     // A short scene over the playing field. The next stage is already in place below it.
     let ride = null;
@@ -314,12 +316,13 @@
       (function frame(now) {
         const t = Math.max(0, (now - t0) / ms), f = Math.floor(t * ms / 60);
         if (t >= 1) return stop();
-        if (f !== last) { last = f; atDoor ? S.door(c, t, { T: f >> 1, count: before(), computer: !!hunt }) : A.journey(c, leg, t); }
+        if (f !== last) { last = f; atDoor ? S.door(c, t, { T: f >> 1, count: before(), computer: !!hunt, size: g.size, decor: g.decor }) : A.journey(c, leg, t); }
         ride.id = requestAnimationFrame(frame);
       })(t0);
     }
     // The studio behind the door. One picture that keeps moving, with a button on every instrument.
     let scores = false; // on the LED display. js/ranks.js fills it in
+    let opened = 0; // until when the fridge is open
     let act = { phase: 'shut', t0: 0, ms: 0 }, stands = '', follow = false, there = false;
     const until = [], held = new Set(); // when each instrument falls silent, and the notes that are down
     const { kinds, kindAt, places } = PT.collection, inRoom = () => g.arrived || g.home;
@@ -334,10 +337,10 @@
       const now = performance.now(), t = act.ms ? Math.min(1, (now - act.t0) / act.ms) : 1;
       if (t === 1 && act.phase === 'enter') act = { phase: 'shut', ms: 0 };
       const on = places.map((_, i) => i).filter(i => until[i] > now || (i === g.mine && held.size));
-      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? game.kept() : before(), on, friend: g.friend, computer: !!hunt, scores });
+      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? game.kept() : before(), on, friend: g.friend, computer: !!hunt, scores, size: g.size, decor: g.decor, fridge: opened > now });
       if (follow && look !== undefined) lookAt(look); // small screens show a part of the room
       if (t === 1) follow = false;
-      return t < 1 || on.length > 0;
+      return t < 1 || on.length > 0 || opened > now;
     }
     let painting = false;
     function animate() {
@@ -361,7 +364,7 @@
       b.scrollLeft = (picture.width / 2 + x) * px - b.clientWidth / 2;
     }
     function furnish() {
-      const view = viewWidth(), w = Math.max(view, S.W);
+      const view = viewWidth(), w = Math.max(view, S.width(g.friend ? 0 : g.size));
       if (picture.width !== w) picture.width = w;
       $('room').style.width = w / view * 100 + '%';
       const phase = g.home ? 'home' : g.unwrapped ? 'open' : 'shut';
@@ -369,7 +372,8 @@
       const at = (x, y, bw, bh, attrs, tag = 'button') => `<${tag} ${attrs} style="left:${(w / 2 + x) / w * 100}%;top:${y / S.H * 100}%;width:${bw / w * 100}%;height:${bh / S.H * 100}%"></${tag}>`;
       const pc = S.COMPUTER, computer = hunt && (g.home || g.unwrapped) ? at(pc.x, pc.y, pc.w, pc.h, `href="${hunt.file}" title="${hunt.play}" aria-label="Computer: ${hunt.play}"`, 'a') : '';
       const led = S.SCORES, display = scores && !g.friend && (g.home || g.unwrapped) ? at(led.x, led.y, led.w, led.h, 'class="toRanks" title="Leaderboard" aria-label="Scoreboard: open the leaderboard"') : '';
-      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Take the ${kinds[p.kind].name}" aria-pressed="${i === g.mine}"`)).join('') + computer + display
+      const cold = S.FRIDGE, fridge = g.decor.fridge && !g.friend ? at(cold.x, cold.y, cold.w, cold.h, 'data-cmd="fridge" aria-label="Open the fridge"') : '';
+      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Take the ${kinds[p.kind].name}" aria-pressed="${i === g.mine}"`)).join('') + computer + display + fridge
         : at(-22, 134, 44, 32, 'data-cmd="next" aria-label="Open the parcel"');
       if (stands !== html) { // only when it changed, and the focus stays
         const at = [...$('stands').children].indexOf(document.activeElement);
@@ -445,6 +449,7 @@
       if (e.type === 'level' && e.travel) play(g.level - 1, `Next: ${level().name}`, () => pop([...document.querySelectorAll('#racks .parcel')], 14, '-60px'));
       if (e.type === 'arrived') play(4, 'Knock knock', () => perform('enter', SCENES.enter));
       if (e.type === 'unwrap') perform('open', SCENES.unwrap);
+      if (e.type === 'fridge') { opened = performance.now() + 2500; animate(); }
       if (e.type === 'jam') { sounds(e.slot, SCENES.jam); reveal(e.slot); }
       if (e.type === 'riff') { sounds(e.slot, e.notes * 15000 / g.tempo * (e.kind % 5 ? 1 : 2)); reveal(e.slot); }
       if (e.type === 'won') pop([...document.querySelectorAll('.pack, .car, .houses')], 90, '-14%');

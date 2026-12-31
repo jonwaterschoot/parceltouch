@@ -10,6 +10,11 @@ Newest first. The game and the controller firmware share one version number, exp
 
 - Added **Show Simple Touch** at the right edge of the game after you hide the drawn Simple Touch. Before, only the Menu brought it back.
 - Added a shop, with its own page in the header and the Menu. The scales moved there from the Menu, each with a picture of its notes. Hearing them is free, and the game plays in the one you trade for. The Menu still switches between the scales you own.
+- Added things for your studio to the shop: speakers, a subwoofer, a fridge, soundproofing and three colours of paint, for 5 to 10 cones. The pictures show them in your own room. Once yours, they go away and come back for free.
+- Added four carpets to the shop, for 6 cones each: moss, brain, piano and checkered. One lies in front of the workbench at a time.
+- Added a world outside the studio windows, also at your friend's: day and night in 4 minutes, cars and vans, an owl with a parcel, and creatures that stop to look in. With reduced motion set on the device it stands still.
+- Fixed the moon that hung in every window of the studio. There is one now, and it moves from window to window.
+- Added a bigger studio: three times 4 metres more, for 12, 16 and 20 cones. The first adds places for 9 instruments, the next two for 6 each. Instruments that went to a friend because the room was full come back.
 - Added why there is only one scale at first: next to the Simple Touch when you turn the Scale knob, in the Menu and in the shop.
 - Changed the name of **Game** in the header to **Parcels**, now that it is not the only game.
 - Changed the order of the pages in the header and the Menu: the games first, then the shop and Standalone, a little apart.
@@ -21,7 +26,12 @@ Newest first. The game and the controller firmware share one version number, exp
 ### Playground
 
 - Added the **Warehouse duel**, a first version: two employees take turns throwing a rubber duck at each other, on one wide screen. For two players, or against a bot. Three hits win.
-- Added racks and pallets that break in the duel: parcels fall, gaps open up to throw through, and a rack that has lost too much goes over. Every parcel adds to the delay of who threw, and at 14 days the owl sends them home. The faders of a Simple Touch aim, and P08 or P09 throws.
+- Added racks and pallets that break in the duel: parcels fall, gaps open up to throw through, and a rack that has lost too much goes over. Every parcel adds to the delay of who threw, and at 21 days the owl sends them home. The faders of a Simple Touch aim, and P08 or P09 throws.
+- Added more in the way in the duel: a roof where a duck can get stuck, lamps that swing with their light when you hit them, and a sky crane that rides around and takes parcels away.
+- Changed where the two stand in the duel: somewhere else after every hit, so the same aim does not hit twice in a row. This also works with the faders of a Simple Touch, which stay where they are.
+- Changed the outer walls in the duel: a duck drops down along them, and no longer bounces onto somebody.
+- Changed the bot in the duel: its hand is steadier.
+- Added the **Day and night shift** to the duel, a first version, for two who are not there at the same time. You stack your own warehouse and leave three cardboard copies of yourself behind. The other throws five ducks at them, stacks theirs, and sends a link back. Their throws are on a video tape, which you can play, pause and wind before your own turn. It can also be played on one screen, or against the bot.
 - Added **Parcel pinball**: two flippers, a ramp, three heads that bounce and three labels to hit. Arrow keys, a tap on a half of the table, or P08 and P09.
 - Added the parcel run on the LED panel above the table: three ramps start it, also with other shots in between. A catch over the ramp holds the ball, and the flippers make the owl hop over twelve obstacles.
 - Added a pocket at the end of a small ramp: three balls in it start multiball, with three balls on the table until one is left. In multiball every ball in the pocket is a bonus, and the fourth sends one more onto the table.

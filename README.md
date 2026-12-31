@@ -8,7 +8,7 @@ I'm Jon, aka **jonwtr** on socials and on Discord. ParcelTouch is my own communi
 
 Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. On an Android phone, the button with four corners at the top hides the browser's bars. **Standalone** at the top swaps the game for a [playable Simple Touch](#standalone-in-the-browser). The pixel fonts load from Google Fonts and fall back to a monospace font offline.
 
-Curious about one level? The [playground](https://jonwaterschoot.github.io/parceltouch/playground.html) has every parcel stage, every part of the bug hunt and the ducks to play by itself. It also has a first version of the [warehouse duel](https://jonwaterschoot.github.io/parceltouch/duel.html): two players on one screen, or one against a bot, throw ducks at each other over racks that can fall. And there is a [pinball table](https://jonwaterschoot.github.io/parceltouch/pinball.html): three ramps start a run of the owl on the LED panel, and three balls in the pocket start multiball. Nothing there counts, except a high score at pinball, and your own game stays as it is.
+Curious about one level? The [playground](https://jonwaterschoot.github.io/parceltouch/playground.html) has every parcel stage, every part of the bug hunt and the ducks to play by itself. It also has a first version of the [warehouse duel](https://jonwaterschoot.github.io/parceltouch/duel.html): two players on one screen, or one against a bot, throw ducks at each other over racks that can fall. In its day and night shift you stack your own warehouse, and the other plays when they have time, by a link. And there is a [pinball table](https://jonwaterschoot.github.io/parceltouch/pinball.html): three ramps start a run of the owl on the LED panel, and three balls in the pocket start multiball. Nothing there counts, except a high score at pinball, and your own game stays as it is.
 
 Only here for the instruments? Go straight to [your friend's studio](https://jonwaterschoot.github.io/parceltouch/#friend). It has them all.
 
@@ -64,7 +64,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | At your friend's: sound, scale and sound input | Sliders and buttons below the pads | Arrow keys on a slider |
 | See how far you are | Button above the racks, or Menu | |
 | Restart stage, next stage | Restart stage, Next stage | `R`, `N` |
-| Trade cones for a scale | Shop, in the header or Menu | |
+| Trade cones for a scale or something for the studio | Shop, in the header or Menu | |
 | Sound on or off, the scales you own, full reset, other pages | Menu, at the top right | `M` |
 
 ## Play on a Simple Touch
@@ -297,7 +297,10 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 
 - After stage 5 the owl knocks and the door opens on an artist's studio. Open the door, open the parcel, order again: all three are the Next button, `N` or P11.
 - The studio is open at any time, through the red door or `D`. The stage waits as you left it.
-- Each run brings one instrument: Audrey III, Simple Touch, Spotykach, DIY kit, guitar, rhythm box, drum machine, and then more of each. They fill three tables, stack up and hang on the wall. The studio holds 20. After that they walk on to a friend.
+- Each run brings one instrument: Audrey III, Simple Touch, Spotykach, DIY kit, guitar, rhythm box, drum machine, and then more of each. They fill three tables, stack up and hang on the wall. The studio holds 20. After that they walk on to a friend, until you build a bigger room.
+- The [shop](https://jonwaterschoot.github.io/parceltouch/shop.html) has things for the room: speakers, a subwoofer, a fridge, soundproofing, paint and carpets, for 5 to 10 cones. You trade once, and put them away or back for free. They change the look, not the sound.
+- A bigger room comes in three steps of 4 metres, from 11 to 23 metres wide, for 12, 16 and 20 cones. It then holds 29, 35 and 41 instruments.
+- Outside the windows a day and a night take 4 minutes. Vehicles pass, an owl flies by with a parcel, and creatures stop to look in. They dance when you play.
 - The room is wider than the screen. Swipe, scroll or drag it sideways.
 - The newest instrument is ready to play. Tap another one to pick it, and play the seven pads below the room. Harder taps last longer, and the Audrey III and the Spotykach go on while you hold a pad.
 - The other instruments play along: the lead changes every two bars, a rhythm box and a drum machine take turns with the beat, and the tree and the brain hum below. **Band** turns them all off.
@@ -395,13 +398,14 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/collection.js` | Which instruments come, in what order, and where they stand |
 | `js/band.js` | What the other instruments play along in the studio |
 | `js/scales.js` | Scales and their prices |
-| `shop.html`, `shop.css`, `js/shop.js` | The shop, where cones are traded for scales |
+| `shop.html`, `shop.css`, `js/shop.js` | The shop, where cones are traded for scales and things for the studio |
 | `engine/` | Sound engine in C++: voices, melody, loops, echo, compressor. [How to build it](engine/README.md) |
 | `js/sound.js` | Tells the engine what happens in the game |
 | `js/engine-wasm.js` | The engine for the browser, built from `engine/`. Do not edit |
 | `playground.html`, `playground.css`, `js/playground.js` | The playground: a room with every small level, to play one without the rest |
 | `bugs.html`, `bugs.css`, `js/bugs.js`, `js/hunt.js` | The bug hunt: page, rules of a round, and its drawing and controls |
 | `js/throw.js`, `js/yard.js`, `yard.css` | The rubber ducks: how they fly, and their drawing. For the bug hunt and between two stages |
+| `js/shifts.js`, `js/play-shifts.js` | The day and night shift of the warehouse duel: rules, link and bot, and its part of the page |
 | `duel.html`, `duel.css`, `js/duel.js`, `js/warehouse.js`, `js/play-duel.js` | The warehouse duel, a level of the playground: page, rules and bot, drawing, and controls |
 | `pinball.html`, `pinball.css`, `js/pinball.js`, `js/hop.js` | The pinball table, a level of the playground: page, rules, and rules of the run on the LED panel |
 | `js/cabinet.js`, `js/dots.js`, `js/play-pinball.js` | Drawing of the table and of the LED panel, and the controls |
