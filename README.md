@@ -156,7 +156,7 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 
 ![The standalone page: a playable Simple Touch in the middle, a Spotykach that plays on the left, the modes and keys on the right](img/standalone.png)
 
-[The standalone page](https://jonwaterschoot.github.io/parceltouch/standalone.html) does the same without a board: it runs the real firmware. **Game** and **Standalone** at the top swap the pages, and your game is kept.
+[The standalone page](https://jonwaterschoot.github.io/parceltouch/standalone.html) does the same without a board: it runs the real firmware. **Parcels** and **Standalone** at the top swap the pages, and your game is kept.
 
 | Action | Pointer or touch | Keyboard |
 |---|---|---|

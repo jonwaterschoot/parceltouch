@@ -34,8 +34,8 @@
     PT.art.write($('money'), `¤${money}`);
     $('money').classList.toggle('low', money < 0);
     $('why').textContent = have === 1 ? `You start with one scale, ${S[0].name}. It has no notes that clash, so every tap fits. The others change the mood of all sounds, and each costs cones, once. Hear them first, that is free.`
-      : have < S.length ? `You own ${have} of the ${S.length} scales. Change between them here, in the Menu of the game or with the Scale knob.`
-      : 'You own every scale. Change between them here, in the Menu of the game or with the Scale knob.';
+      : have < S.length ? `You own ${have} of the ${S.length} scales. Change between them here, in the Menu of Parcels or with the Scale knob.`
+      : 'You own every scale. Change between them here, in the Menu of Parcels or with the Scale knob.';
     [...$('wares').children].forEach((li, i) => {
       const { name, price } = S[i], mine = game.owns(i), on = game.scale() === i, b = li.querySelector('[data-scale]');
       li.classList.toggle('mine', mine);
