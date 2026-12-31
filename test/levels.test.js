@@ -140,6 +140,33 @@ shop.send('level', 1); assert(h.level === 1 && eur() === R.COST.startMoney - 5);
 shop.send('level', 0); assert.equal(eur(), R.COST.startMoney - 5);
 console.log('ok  scales are paid once and kept');
 
+// Things for the studio: paid once, then out or away for free. One paint at a time, and the room grows in steps.
+{
+  const { DECOR, collection } = globalThis.PT, at = id => DECOR.findIndex(d => d.id === id), rich = createGame(levels), g = rich.state, cones = () => g.state.money, log = [];
+  const copy = d => { const x = createGame(levels); x.load(JSON.parse(JSON.stringify(d))); return x; };
+  rich.on(e => log.push(e.type));
+  rich.load({ v: 2, level: 1, acts: [], starts: [null, { money: 100, delay: 1 }], opened: 30 });
+  assert.equal(rich.kept(), collection.holds[0]);
+  rich.send('fridge'); rich.send('decor', at('fridge')); assert(cones() === 92 && g.decor.fridge === true);
+  rich.send('decor', at('fridge')); assert(cones() === 92 && g.decor.fridge === false, 'away, and still yours');
+  rich.send('decor', at('fridge')); rich.send('decor', at('paint-moss')); rich.send('decor', at('paint-brick'));
+  assert(cones() === 82 && !g.decor['paint-moss'] && g.decor['paint-brick']);
+  { const x = copy(rich.save()); x.send('decor', at('carpet-keys')); x.send('decor', at('carpet-moss')); assert(x.state.decor['carpet-moss'] && !x.state.decor['carpet-keys'] && x.state.decor['paint-brick'], 'one carpet, and the paint stays'); }
+  for (const n of [1, 2, 3, 3]) { rich.send('decor', at('room')); assert.equal(g.size, n); assert.equal(rich.kept(), Math.min(30, collection.holds[n])); }
+  assert.equal(cones(), 82 - 12 - 16 - 20, 'a full room costs nothing more');
+  rich.send('decor', 99); rich.send('decor', at('room'));
+  const back = copy(rich.save()).state;
+  assert.deepEqual([back.state.money, back.size, back.decor, back.acts.length], [cones(), 3, g.decor, g.acts.length]);
+  rich.send('restart'); assert.equal(cones(), 34, 'a restart does not refund');
+  log.length = 0; rich.send('home'); rich.send('fridge'); rich.send('room', 1); rich.send('fridge'); assert.deepEqual(log, ['home', 'fridge', 'home'], 'the friend has no fridge');
+  assert.equal(rich.kept(), collection.holds[0], 'and a room of the first size');
+  rich.send('reset'); assert.deepEqual([g.size, g.decor], [0, {}]);
+  g.state.money = 4; rich.send('decor', at('panels')); assert(cones() === 4 && !('panels' in g.decor), 'too expensive');
+  const odd = copy({ ...rich.save(), size: 7, decor: { sofa: true, fridge: 'yes', sub: false, 'paint-moss': true, 'paint-ochre': true } }).state;
+  assert.deepEqual([odd.size, odd.decor], [0, { sub: false, 'paint-moss': true, 'paint-ochre': false }]);
+}
+console.log('ok  things for the studio are paid once, and the room grows');
+
 // A developer for the bug hunt is paid with earned cones, and a reload or restart does not give them back.
 const boss = createGame(levels); boss.send('hire'); assert.equal(boss.state.state.money, R.COST.startMoney, 'the first cones stay with the depot');
 boss.load({ v: 2, level: 1, acts: [], starts: [null, { money: R.COST.startMoney + PT.HIRE + 1, delay: 1 }] });
@@ -191,7 +218,7 @@ for (let run = 1; run <= 5; run++) {
   // From the open parcel to the friend and back, each way there is. The parcel stays open, and the order is still there.
   const kept = JSON.stringify(home.save());
   for (const back of [['room', 0], ['friend'], ['home'], ['next']]) {
-    home.send('room', 1); assert(o.friend && o.home && o.unwrapped && home.kept() === globalThis.PT.collection.places.length);
+    home.send('room', 1); assert(o.friend && o.home && o.unwrapped && home.kept() === globalThis.PT.collection.holds[0]);
     home.send(...back); assert(!o.friend && !o.home && o.arrived && o.unwrapped && o.mine === run - 1, back[0]);
   }
   home.send('home'); home.send('room', 0); assert(!o.home, 'there already'); assert.equal(JSON.stringify(home.save()), kept);
@@ -215,7 +242,7 @@ home.send('reset'); assert.equal(o.opened, 0);
   const does = (want, ...cmd) => { log.length = 0; x.send(...cmd); assert.deepEqual(log, want, cmd.join()); };
   does([], 'keyDown', 0); does([], 'band'); does([], 'swap', 1);
   // Without an instrument the door leads to the friend, who has them all and lends every scale.
-  x.send('home'); assert(p.friend && p.mine === 0 && x.kept() === globalThis.PT.collection.places.length);
+  x.send('home'); assert(p.friend && p.mine === 0 && x.kept() === globalThis.PT.collection.holds[0]);
   const money = p.state.money;
   does(['scale'], 'scale', 6); assert(x.scale() === 6 && p.scale === 0 && p.state.money === money && !p.owned[6]);
   does(['jam'], 'swap', -1); assert.equal(p.mine, 5); does(['jam'], 'swap', 1); assert.equal(p.mine, 0);
@@ -244,10 +271,10 @@ home.send('reset'); assert.equal(o.opened, 0);
 }
 console.log('ok  notes and the band in the studio');
 // No two instruments in the same place, and a pile never floats.
-const { places, kinds } = globalThis.PT.collection;
+const { places, kinds, holds, HALF, SIDE } = globalThis.PT.collection;
 const box = p => ({ l: p.x, r: p.x + kinds[p.kind].w, t: p.y - kinds[p.kind].h, b: p.y });
 places.map(box).forEach((p, i, all) => {
-  assert(p.t >= 14 && p.l >= -264 && p.r <= 264, `instrument ${i} leaves the room`);
+  assert(p.t >= 14 && Math.max(-p.l, p.r) <= HALF + SIDE * holds.findIndex(n => i < n), `instrument ${i} leaves the room`);
   all.slice(0, i).forEach((q, j) => assert(p.r <= q.l || p.l >= q.r || p.b <= q.t || p.t >= q.b, `instruments ${j} and ${i} overlap`));
   assert([98, 72, 52].includes(p.b) || all.slice(0, i).some(q => q.t === p.b), `instrument ${i} floats`);
 });

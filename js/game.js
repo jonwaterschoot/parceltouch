@@ -27,6 +27,10 @@
 
    createGame(levels, seed) takes a random whole number for them. Without it, all stages stay as written in levels.js.
 
+   decor(n) trades for item n of PT.DECOR in js/collection.js, for your own studio. Once it is yours, it goes out or away.
+   The bigger room is built in steps: g.size counts them. g.decor has what is yours: true is out, false is away.
+   fridge opens the fridge there.
+
    survey asks the customer about the parcel that was opened. Once per order, and it counts for the score: PT.answer in js/best.js.
    g.hints counts the hints per stage of this order. A restart keeps them.
 
@@ -45,6 +49,7 @@
     const R = PT.rules, listeners = [], random = PT.random(seed);
     const g = { level: 0, stage: null, state: null, held: -1, acts: [], starts: [], deals: [], log: [], hints: [], surveyed: false, won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, ducks: null, best: null, auto: false, tempo: PT.TEMPO.start,
       scale: 0, owned: PT.SCALES.map((_, i) => free || i === 0),
+      size: 0, decor: {},
       mine: -1, octave: 1, band: true,
       friend: false, mode: PLAY, lent: 0, knobs: { ...PT.KNOBS }, // lent: the scale there
       arp: { set: new Array(7).fill(false), length: new Array(7).fill(64), hold: false, order: 0 } }; // the instrument in hand, by its place in the studio, or -1
@@ -74,7 +79,7 @@
     // Winning a stage writes what the next one starts with. A new run clears that, so the stages wait again.
     const isOpen = n => free || n === 0 || !!g.starts[n];
     const over = () => g.won || g.bankrupt;
-    const inStudio = () => g.home || g.unwrapped, kept = () => g.friend ? PT.collection.places.length : Math.min(g.opened, PT.collection.places.length);
+    const inStudio = () => g.home || g.unwrapped, holds = () => PT.collection.holds[g.friend ? 0 : g.size], kept = () => g.friend ? holds() : Math.min(g.opened, holds());
     // Some notes last as long as their key, so whatever changes the sound lets go of them first.
     function letGo() { down.forEach((on, n) => { if (on) commands.keyUp(n); }); }
     // The kinds of instrument in the studio, without the one in hand.
@@ -288,7 +293,7 @@
       octave(n) { if ([0, 1, 2].includes(n) && n !== g.octave) { g.octave = n; emit('octave'); } },
       band() { if (inStudio()) { g.band = !g.band; emit('band', { on: g.band }); } },
       reset() {
-        Object.assign(g, { starts: [], deals: [], log: [], hints: [], surveyed: false, best: null, opened: 0, scale: 0, owned: PT.SCALES.map((_, i) => i === 0) });
+        Object.assign(g, { starts: [], deals: [], log: [], hints: [], surveyed: false, best: null, opened: 0, size: 0, decor: {}, scale: 0, owned: PT.SCALES.map((_, i) => i === 0) });
         begin(0);
         emit('level');
       },
@@ -312,7 +317,7 @@
         if (g.won && g.level < levels.length - 1 && !g.ducks && PT.throwView) return ducks();
         if (g.won && g.level < levels.length - 1) { settleUp(); begin(g.level + 1); return emit('level', { travel: true }); }
         if (g.won && !g.arrived) { g.arrived = true; return emit('arrived'); }
-        if (g.arrived && !g.unwrapped) { g.unwrapped = true; g.opened++; takeSeat(); return emit('unwrap', { kind: PT.collection.kindAt(g.opened - 1), stays: g.opened <= PT.collection.places.length }); }
+        if (g.arrived && !g.unwrapped) { g.unwrapped = true; g.opened++; takeSeat(); return emit('unwrap', { kind: PT.collection.kindAt(g.opened - 1), stays: g.opened <= holds() }); }
         if (!over()) return;
         g.starts = [];
         g.deals = [];
@@ -328,6 +333,23 @@
         spend(PT.HIRE);
         emit('hire');
       },
+      decor(i) {
+        const d = PT.DECOR[i], steps = d?.prices.length > 1, step = steps ? g.size : 0;
+        if (!d || step >= d.prices.length) return;
+        const fresh = steps || !(d.id in g.decor);
+        if (fresh) {
+          if (g.bankrupt || g.state.money < d.prices[step]) return emit('poor', { item: i });
+          spend(d.prices[step]);
+        }
+        if (steps) g.size++;
+        else {
+          const out = !g.decor[d.id];
+          if (out && d.group) for (const x of PT.DECOR) if (x.group === d.group && g.decor[x.id]) g.decor[x.id] = false;
+          g.decor[d.id] = out;
+        }
+        emit('decor', { item: i, fresh });
+      },
+      fridge() { if (inStudio() && !g.friend && g.decor.fridge) emit('fridge'); },
       // Buys the scale the first time, then chooses it.
       scale(i) {
         const s = PT.SCALES[i];
@@ -342,15 +364,15 @@
         emit('scale', { slot: i });
       },
     };
-    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'room', 'mode', 'hold', 'order', 'knob', 'survey'];
+    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'room', 'mode', 'hold', 'order', 'knob', 'survey', 'decor', 'fridge'];
     const WITH_DUCKS = ['throw', 'settle', 'next', 'level', 'tempo', 'scale', 'reset'], AWAY = ['home', 'friend', 'room'];
     begin(0);
     return {
-      state: g, levels, free, tour, sendable, isOpen, earned, kept, others,
+      state: g, levels, free, tour, sendable, isOpen, earned, kept, holds, others,
       scale: () => g.friend ? g.lent : g.scale, owns: i => g.friend || g.owned[i],
       on: fn => listeners.push(fn),
       send(command, slot, value) {
-        if (free && (['home', 'friend', 'room', 'reset'].includes(command) || (command === 'hire' && !tour))) return;
+        if (free && (['home', 'friend', 'room', 'reset', 'decor'].includes(command) || (command === 'hire' && !tour))) return;
         if (!['keyDown', 'keyUp', 'tempo', 'band', 'hold', 'order', 'knob'].includes(command)) letGo();
         if (g.ducks && AWAY.includes(command)) g.ducks = null;
         if (g.ducks && !WITH_DUCKS.includes(command)) return;
@@ -362,7 +384,7 @@
         if (g.home && !IN_STUDIO.includes(command)) return; // the stage waits as it is
         commands[command](slot, value);
       },
-      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, deals: g.deals, log: g.log, hints: g.hints, surveyed: g.surveyed, best: g.best, tempo: g.tempo, arrived: g.arrived, unwrapped: g.unwrapped, opened: g.opened, band: g.band,
+      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, deals: g.deals, log: g.log, hints: g.hints, surveyed: g.surveyed, best: g.best, tempo: g.tempo, arrived: g.arrived, unwrapped: g.unwrapped, opened: g.opened, band: g.band, size: g.size, decor: { ...g.decor },
         scale: PT.SCALES[g.scale].id, owned: PT.SCALES.filter((_, i) => g.owned[i]).map(s => s.id) }),
       // Checks every saved action, so a save from changed levels stops at the first one that no longer fits.
       load(d) {
@@ -378,7 +400,7 @@
         if (Array.isArray(d.owned)) PT.SCALES.forEach((s, i) => { g.owned[i] = i === 0 || d.owned.includes(s.id); });
         g.scale = Math.max(0, PT.SCALES.findIndex((s, i) => s.id === d.scale && g.owned[i]));
         begin(d.level);
-        const s = g.state, paid = p => (p === PT.HIRE || PT.SCALES.some(x => x.price === p)) && s.money >= p;
+        const s = g.state, PRICES = [PT.HIRE, ...PT.SCALES.slice(1).map(x => x.price), ...PT.DECOR.flatMap(x => [...x.prices, ...x.was || []])], paid = p => PRICES.includes(p) && s.money >= p;
         for (const a of d.acts) {
           if (Array.isArray(a) && a[0] === 'help') { R.help(s); g.acts.push(a); continue; }
           if (Array.isArray(a) && a[0] === 'buy' && paid(a[1])) { R.buy(s, a[1]); g.acts.push(a); continue; }
@@ -393,6 +415,9 @@
         g.unwrapped = g.arrived && d.unwrapped === true && g.opened > 0;
         g.surveyed = g.unwrapped && d.surveyed === true;
         g.band = d.band !== false;
+        g.size = PT.collection.holds[d.size] ? d.size : 0;
+        g.decor = {};
+        for (const x of PT.DECOR) if (typeof d.decor?.[x.id] === 'boolean') g.decor[x.id] = d.decor[x.id] && !PT.DECOR.some(y => x.group && y.group === x.group && g.decor[y.id]);
         takeSeat();
       },
     };

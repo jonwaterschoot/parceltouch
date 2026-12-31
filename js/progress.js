@@ -44,7 +44,7 @@
     const rest = g.unwrapped ? kinds - have : kinds - have - 1; // orders after this one, until every instrument is there
     return {
       stages, steps, here, at, minutes,
-      studio: { have, kinds, opened: g.opened, places: PT.collection.places.length, minutes: have === kinds ? 0 : (g.unwrapped ? 0 : minutes) + rest * whole },
+      studio: { have, kinds, opened: g.opened, places: PT.collection.holds[g.size], minutes: have === kinds ? 0 : (g.unwrapped ? 0 : minutes) + rest * whole },
       hunt: { merged: merged % FILES, files: FILES, release: Math.floor(merged / FILES) + 1, minutes: HUNT },
     };
   };

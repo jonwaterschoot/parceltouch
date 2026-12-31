@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ParcelTouch shop</title>
-<meta name="description" content="The shop of ParcelTouch: trade cones, the game money, for scales that change every sound in the game. Nothing here costs real money.">
+<meta name="description" content="The shop of ParcelTouch: trade cones, the game money, for scales that change every sound in the game, and for things in your studio. Nothing here costs real money.">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Pixelify+Sans:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -14,14 +14,21 @@
   <p class="stats"><span id="money" title="Cones: game money"></span></p>
 </header>
 <main>
+  <nav class="jump" aria-label="Shelves"><a href="#forSound">Scales</a><a href="#forStudio">For your studio</a><a href="#forFloor">Carpets</a></nav>
   <div id="hello"><span id="owl" aria-hidden="true"></span><p id="why"></p></div>
   <p class="counter"><span id="status" role="status"></span><button id="sound" aria-pressed="true">Sound on</button></p>
-  <h2>Scales</h2>
+  <h2 id="forSound">Scales</h2>
   <ul class="shelf" id="wares"></ul>
+  <h2 id="forStudio">For your studio</h2>
+  <p class="about"><span id="roomy"></span> <a href="./#studio">Visit your studio</a></p>
+  <ul class="shelf" id="decor"></ul>
+  <h2 id="forFloor">Carpets</h2>
+  <ul class="shelf" id="carpets"></ul>
 </main>
 <footer>
 <p><b>Cones <span class="sign"></span>:</b> the depot's game money. They only exist in the game, and nothing here costs real money. A clean load earns 1.</p>
 <p><b>Scales:</b> the notes behind every tap, loop and instrument, in the parcel game, your studio and the bug hunt. You trade once and keep them, also after a restart or a bankruptcy. Reset full game takes them away. Your friend's studio lends you all of them.</p>
+<p><b>For your studio:</b> yours like the scales, and also gone after Reset full game. The pictures show your own room. Things go away and come back for free, and a bigger room stays bigger. They change how the studio looks, not how it sounds.</p>
 <p><b>Simple Touch:</b> knob S35 walks through the scales you own.</p>
 <p>ParcelTouch is a community project, not an official Synthux product. <a href="https://github.com/jonwaterschoot/parceltouch">Source on GitHub</a>.</p>
 </footer>
@@ -40,6 +47,8 @@
 <script src="js/best.js"></script>
 <script src="js/card.js"></script>
 <script src="js/art.js"></script>
+<script src="js/board.js"></script>
+<script src="js/studio.js"></script>
 <script src="js/ranks.js"></script>
 <script src="js/transfer.js"></script>
 <script src="js/login.js"></script>
