@@ -329,8 +329,7 @@
     const before = () => g.opened - (g.unwrapped ? 1 : 0); // parcels opened before the one in this scene
     const nameOf = n => kinds[kindAt(n)].name, a = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
     const picture = document.querySelector('#studio canvas');
-    const hunt = PT.pages.find(p => p.file === 'bugs.html'); // then the studio has a computer that opens it, and a link
-    if (hunt) $('rooms').insertAdjacentHTML('beforeend', `<a href="${hunt.file}">${hunt.play}</a>`);
+    const hunt = PT.pages.find(p => p.file === 'bugs.html'); // then the studio has a computer that opens it
     const viewWidth = () => { const b = $('studio'); return b.clientHeight ? Math.max(136, Math.min(640, Math.round(S.H * b.clientWidth / b.clientHeight))) : 180; };
     function paint() {
       if (!inRoom()) return;
