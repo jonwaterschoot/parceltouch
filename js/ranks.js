@@ -66,8 +66,8 @@
   PT.createRanks = function (first, game, led) {
     const OFFER = 7500; // ms after unwrapping, when that scene in js/view.js is over
     const own = !!led && !game.free && !!PT.BOARD; // the player's own game, and not the playground or endless autoplay
-    const button = $('openRanks');
-    button.hidden = !PT.BOARD;
+    const button = $('openRanks'); // on the page of a game. The parcel game has it only in the Menu
+    if (button) button.hidden = !PT.BOARD;
     document.querySelectorAll('.withRanks').forEach(el => { el.hidden = !PT.BOARD; });
     me.write({}); // takes over from the game's entry, before the game stores that without it
     document.body.insertAdjacentHTML('beforeend', HTML);
@@ -333,6 +333,7 @@
       visit();
     }
     render();
+    if (!PT.trial && !PT.music) PT.go.ranks = () => open();
     return {
       open,
       // For the save file: without a key, two browsers would end up as two players.

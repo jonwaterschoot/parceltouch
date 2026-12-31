@@ -1,7 +1,7 @@
-/* The header of every page: the switch between the pages, and the Menu button, always at the right end.
+/* The header of every page: the switch between the pages, and the Menu button, always at the right end. And the Menu itself.
    Every button is at the same place on every page, so nothing jumps when you switch.
    PLACES is the only list of pages. A page names its own file in data-page of nav.swap.
-   A page without a #menu dialog gets a short one here. Runs before full.js. */
+   Runs before full.js. */
 {
   // The games come first. more: not a game, so it stands apart after them. A new game goes before those.
   // name is for the header, play for the Menu and the studio. icon: the shape on a grid of 12, and what is cut out of it.
@@ -37,24 +37,54 @@
   const links = text => PLACES.map(({ file, [text]: name, icon, more }) => `<a href="${file}"${more ? ' class="more-of"' : ''} title="${name}" aria-label="${name}"${file === swap.dataset.page ? ' aria-current="page"' : ''}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${icon[0]}"/><path class="in" d="${icon[1]}"/></svg><span>${name}</span></a>`).join('');
   swap.innerHTML = links('name');
   if (!header.querySelector('.stats')) swap.insertAdjacentHTML('afterend', '<p class="stats"></p>'); // it keeps the buttons after it at the right
-  let menu = document.getElementById('menu');
-  const own = !!menu;
-  if (!own) {
-    document.body.insertAdjacentHTML('beforeend', `<dialog id="menu" aria-labelledby="menuTitle"><div class="sheet">
-      <div class="bar"><h2 id="menuTitle">Menu</h2><button id="close" aria-label="Close">Close</button></div>
-      <nav class="places" aria-label="Pages"></nav>
-      <a class="install" href="https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch" target="_blank" rel="noopener">Install firmware ↗</a>
-      <small>Press <b>Upload to device</b> in the library that opens, in Chrome or Edge on a computer.</small>
-      <a class="install" href="https://github.com/jonwaterschoot/parceltouch" target="_blank" rel="noopener">Source on GitHub ↗</a>
-    </div></dialog>`);
-    menu = document.getElementById('menu');
-    menu.addEventListener('click', e => { if (e.target === menu || e.target.closest('#close')) menu.close(); }); // the backdrop too
+
+  // The Menu: the same on every page. A window that is on the page itself opens there: its script puts it in PT.go, by the name in data-go.
+  // Without that, the link opens the parcel game with that window, through js/main.js.
+  // The parcel game adds its scales and saves with #menuPart. The other pages link to them, and pass on their own Sound and Connect buttons.
+  PT.home = swap.dataset.page === 'index.html' && !PT.music; // the player's own parcel game, not a level of the playground
+  PT.go = {};
+  const ROOMS = [
+    ['studio', 'My studio', 'M5 0h2v1h1v1h1v1h1v1h1v1h1v2h-1v5H1V7H0V5h1V4h1V3h1V2h1V1h1z', 'M5 7h2v5H5z'],
+    ['friend', "Friend's studio", 'M2 1h3v3H2zM1 5h5v6H1zM8 3h2v3H8zM7 7h4v4H7z', ''],
+  ];
+  const part = document.getElementById('menuPart');
+  const go = (name, text, style = 'install') => `<a class="${style}" data-go="${name}" href="index.html#${name}">${text}</a>`;
+  document.body.insertAdjacentHTML('beforeend', `<dialog id="menu" aria-labelledby="menuTitle"><div class="sheet">
+    <div class="bar"><h2 id="menuTitle">Menu</h2>${part ? '<span id="purse"></span>' : ''}<button id="close" aria-label="Close">Close</button></div>
+    <nav class="places" aria-label="Pages">${links('play')}${ROOMS.map(([name, text, icon, cut]) => go(name, `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${icon}"/><path class="in" d="${cut}"/></svg><span>${text}</span>`, 'more-of')).join('')}</nav>
+    <div class="links">${go('far', 'How far you are')}${go('ranks', 'Leaderboard')}${go('login', '')}${go('about', 'About this game')}</div>
+    ${part ? part.innerHTML : `<button data-press="sound"></button>${go('settings', 'Scales, saved game and reset')}<button data-press="connect"></button>`}
+    <a class="install" href="https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch" target="_blank" rel="noopener">Install firmware ↗</a>
+    <small>Press <b>Upload to device</b> in the library that opens, in Chrome or Edge on a computer.</small>
+    <a class="install" href="https://github.com/jonwaterschoot/parceltouch" target="_blank" rel="noopener">Source on GitHub ↗</a>
+  </div></dialog>`);
+  const menu = document.getElementById('menu'), find = name => menu.querySelector(`[data-go="${name}"]`);
+  function refresh() {
+    let who;
+    try { who = JSON.parse(localStorage.getItem('parceltouch-login'))?.who; } catch {}
+    find('login').textContent = who ? 'Your game online' : 'Sign in with Discord';
+    find('login').hidden = !PT.BOARD || PT.DISCORD === ''; // not every page knows PT.DISCORD
+    find('ranks').hidden = !PT.BOARD;
+    for (const b of menu.querySelectorAll('[data-press]')) {
+      const real = document.getElementById(b.dataset.press);
+      b.hidden = !real;
+      if (!real) continue;
+      b.textContent = real.textContent;
+      if (b.dataset.press === 'sound') b.setAttribute('aria-pressed', real.textContent === 'Sound on');
+    }
   }
-  menu.querySelector('.places').innerHTML = links('play');
-  // The game opens its own menu, through js/input.js.
-  header.insertAdjacentHTML('beforeend', `<button id="open-menu"${own ? ' data-cmd="menu"' : ''} aria-haspopup="dialog">Menu <kbd>M</kbd></button>`);
-  if (!own) {
-    document.getElementById('open-menu').addEventListener('click', () => menu.showModal());
-    addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.repeat && !document.querySelector('dialog[open]')) menu.showModal(); });
+  PT.openMenu = () => { refresh(); menu.showModal(); menu.scrollTop = 0; };
+  menu.addEventListener('click', e => {
+    if (e.target === menu || e.target.closest('#close')) return menu.close(); // the backdrop too
+    const link = e.target.closest('[data-go]'), press = e.target.closest('[data-press]')?.dataset.press;
+    if (link && PT.go[link.dataset.go] && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); menu.close(); PT.go[link.dataset.go](); }
+    if (press === 'connect') menu.close(); // what it says is on the page
+    if (press) { document.getElementById(press).click(); refresh(); }
+  });
+  // The game opens the Menu through js/input.js.
+  header.insertAdjacentHTML('beforeend', `<button id="open-menu"${part ? ' data-cmd="menu"' : ''} aria-haspopup="dialog">Menu <kbd>M</kbd></button>`);
+  if (!part) {
+    document.getElementById('open-menu').addEventListener('click', PT.openMenu);
+    addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.repeat && !document.querySelector('dialog[open]')) PT.openMenu(); });
   }
 }

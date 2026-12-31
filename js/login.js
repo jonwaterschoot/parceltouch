@@ -55,7 +55,7 @@
   // close: stops the page from storing anything, because another game comes in its place.
   // quiet: a page without the game on it, which only signs in and never starts again by itself.
   PT.createLogin = function (close, quiet) {
-    const button = $('openLogin'), on = !!(PT.DISCORD && PT.BOARD);
+    const on = !!(PT.DISCORD && PT.BOARD);
     if (!on) return { open() {} };
     document.body.insertAdjacentHTML('beforeend', HTML);
     const box = $('login');
@@ -64,7 +64,6 @@
 
     function render() {
       const x = mine();
-      if (button) { button.hidden = false; button.textContent = x ? 'Your game online' : 'Sign in with Discord'; }
       $('loginOut').hidden = !!x;
       $('loginIn').hidden = !x || sure || !!copy;
       $('loginSure').hidden = !x || !sure;
@@ -138,7 +137,7 @@
     async function go() {
       const state = random(), verifier = random();
       PT.rank.write({ key: PT.rank.read().key || crypto.randomUUID() });
-      try { localStorage.setItem(WAY, JSON.stringify({ state, verifier, at: Date.now(), from: button ? '' : location.pathname })); } catch { return say('This browser does not keep saves. Allow site data for this page, then try again.'); }
+      try { localStorage.setItem(WAY, JSON.stringify({ state, verifier, at: Date.now(), from: PT.home ? '' : location.pathname })); } catch { return say('This browser does not keep saves. Allow site data for this page, then try again.'); }
       const code_challenge = base64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
       location.href = 'https://discord.com/oauth2/authorize?' + new URLSearchParams({ response_type: 'code', client_id: PT.DISCORD, scope: 'identify', redirect_uri: new URL('.', location.href).href, state, code_challenge, code_challenge_method: 'S256' });
     }
@@ -198,10 +197,10 @@
     const hello = greeting();
     if (hello) { show(); say(hello); }
     const query = new URLSearchParams(location.search);
-    const arrives = !!button && query.has('state') && (query.has('code') || query.has('error'));
+    const arrives = PT.home && query.has('state') && (query.has('code') || query.has('error'));
     if (arrives) arrive(query); else if (!quiet) back();
     const open = () => { say(''); show(); };
-    PT.openLogin = open; // for the intro and the leaderboard. Without a login on this page it is not there
+    PT.openLogin = PT.go.login = open; // for the intro, the leaderboard and the Menu. Without a login on this page it is not there
     return { open, arrives };
   };
 })(globalThis);

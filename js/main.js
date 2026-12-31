@@ -21,7 +21,8 @@
   const ranks = PT.createRanks('order', game, view.scoreboard);
   const transfer = PT.createTransfer(() => { ranks.key(); keep(); }, () => { closed = true; });
   const login = trial ? null : PT.createLogin(() => { closed = true; });
-  const menu = PT.createMenu(game, sound, keep, intro, ranks, transfer, PT.createFar(game, login), login);
+  PT.createFar(game, login);
+  const menu = PT.createMenu(game, sound, keep, intro, transfer);
   PT.createLaunch(game, ranks);
   const input = PT.createInput(game, view, { menu: menu.open });
   const device = PT.createDevice(game, sound, view, input, PT.createOled(game), ducks);
@@ -42,8 +43,12 @@
   const hired = () => { if (!trial) try { if (JSON.parse(localStorage.getItem(KEY))?.hired) location.reload(); } catch {} };
   addEventListener('storage', e => { if (e.key === KEY) hired(); });
   addEventListener('pageshow', e => { if (e.persisted) hired(); });
-  // index.html#friend skips the game, and #studio goes to your own room.
-  if (!trial) { if (['#studio', '#friend'].includes(location.hash)) game.send('room', +(location.hash === '#friend')); else if (!seen && !login.arrives) intro.open(); }
+  // index.html#friend skips the game, and #studio goes to your own room. The Menu of another page can also open a window here, such as #far: see PT.go.
+  if (!trial && !login.arrives) {
+    const to = location.hash.slice(1), windows = !['studio', 'friend'].includes(to);
+    if (Object.hasOwn(PT.go, to)) { if (windows) history.replaceState(null, '', location.pathname); PT.go[to](); } // a reload does not open the window again
+    else if (!seen) intro.open();
+  }
   const loop = PT.music ? PT.createLoop(game, sound, midi, view.say, device.draw) : null;
   const autoplay = PT.createAutoplay(game, sound.untilBeat, loop?.open);
   if (loop) { autoplay.start(); PT.stayAwake(sound, view.say); }

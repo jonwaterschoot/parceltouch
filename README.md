@@ -67,7 +67,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | See how far you are | Button above the racks, or Menu | |
 | Restart stage, next stage | Restart stage, Next stage | `R`, `N` |
 | Trade cones for a scale or something for the studio | Shop, in the header or Menu | |
-| Sound on or off, the scales you own, full reset, other pages | Menu, at the top right | `M` |
+| Other pages, both studios, leaderboard, sound, the scales you own, full reset | Menu, at the top right of every page | `M` |
 
 ## Play on a Simple Touch
 
@@ -426,14 +426,14 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `favicon.ico` | The owl in the browser tab, drawn by `npm run icon`. Do not edit |
 | `img/*.png` | The pictures in this README and the social preview. Taken by `npm run pictures` from `tools/pictures.html` |
 | `js/count.js` | Count my visits: the box, and what it sends when it is ticked |
-| `js/places.js` | The switch between the pages and the Menu button, in the header of every page |
+| `js/places.js` | The switch between the pages in the header, and the Menu, on every page |
 | `js/full.js` | The full screen button on Android |
 | `js/intro.js` | The intro. Its text is in `index.html`, its picture in `js/art.js` |
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/music.js` | Endless autoplay: from sorting to the bug hunt and back, and keeping the screen on |
 | `js/desk.js`, `desk.css` | The owl's desk in endless autoplay |
 | `js/launch.js` | The window that asks first when the computer or the steel door in the studio leads somewhere else |
-| `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
+| `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, the scales and reset in the Menu, pointer and keyboard, startup |
 
 `rules.js`, `solver.js`, `deal.js`, `levels.js`, `scales.js`, `collection.js`, `progress.js`, `band.js`, `bugs.js`, `throw.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Cones are the exception: they move in steps of 0.5, so count half cones there.
 

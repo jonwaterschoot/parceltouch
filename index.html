@@ -82,34 +82,22 @@
     <div id="start"><button id="play" autofocus>Start sorting</button><button id="skip">Skip the game, play the instruments</button><p id="before" hidden>Played before? <button>Sign in with Discord</button></p></div>
   </div>
 </dialog>
-<dialog id="menu" aria-labelledby="menuTitle">
-  <div class="sheet">
-    <div class="bar"><h2 id="menuTitle">Menu</h2><span id="purse"></span><button id="close" aria-label="Close">Close</button></div>
-    <nav class="places" aria-label="Pages"></nav>
-    <button id="openFar">How far you are</button>
-    <button id="visit">Visit your studio</button>
-    <button id="visitFriend">Visit your friend's studio <kbd>F</kbd></button>
-    <button id="openRanks" hidden>Leaderboard</button>
-    <button id="sound" aria-pressed="true">Sound on</button>
-    <p id="pretend">Cones <span class="sign"></span> are game money. Nothing here costs real money.</p>
-    <ul id="scales"></ul>
-    <div id="moreScales" class="sheet-part"><small id="whyOne"></small><a class="install" href="shop.html">Visit the shop</a></div>
-    <small id="lag"></small>
-    <button class="connect">Connect Simple Touch</button>
-    <small class="midi"></small>
-    <a class="install" href="https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch" target="_blank" rel="noopener">Install firmware ↗</a>
-    <small>Press <b>Upload to device</b> in the library that opens, in Chrome or Edge on a computer.</small>
-    <button id="mirror" aria-pressed="true">Show Simple Touch on screen</button>
-    <button id="about">About this game</button>
-    <button id="openLogin" hidden>Sign in with Discord</button>
-    <div id="files" role="group" aria-label="Your game as a file"><button id="saveGame">Save my game</button><button id="openGame">Open my game</button><input id="saveFile" type="file" accept=".json,application/json" hidden></div>
-    <div id="replace" role="group" aria-label="Open my game" hidden><p>Replace the game in this browser, and its nickname, with the one in the file?</p><button id="replaceMine">Replace</button><button id="keepMine">Keep this one</button></div>
-    <small id="fileSay" role="status"></small>
-    <small class="fileNote">One file with your runs and your nickname, to go on in another browser. Whoever has it can play under your name.</small>
-    <button id="reset">Reset full game</button>
-    <div id="sure" role="group" aria-label="Reset full game" hidden><p>Erase all stages, cones, scales, your best score and the studio with everything in it?</p><button id="erase">Erase all</button><button id="keep">Keep playing</button></div>
-  </div>
-</dialog>
+<template id="menuPart">
+  <button id="sound" aria-pressed="true">Sound on</button>
+  <p id="pretend">Cones <span class="sign"></span> are game money. Nothing here costs real money.</p>
+  <ul id="scales"></ul>
+  <div id="moreScales" class="sheet-part"><small id="whyOne"></small><a class="install" href="shop.html">Visit the shop</a></div>
+  <small id="lag"></small>
+  <button class="connect">Connect Simple Touch</button>
+  <small class="midi"></small>
+  <button id="mirror" aria-pressed="true">Show Simple Touch on screen</button>
+  <div id="files" role="group" aria-label="Your game as a file"><button id="saveGame">Save my game</button><button id="openGame">Open my game</button><input id="saveFile" type="file" accept=".json,application/json" hidden></div>
+  <div id="replace" role="group" aria-label="Open my game" hidden><p>Replace the game in this browser, and its nickname, with the one in the file?</p><button id="replaceMine">Replace</button><button id="keepMine">Keep this one</button></div>
+  <small id="fileSay" role="status"></small>
+  <small class="fileNote">One file with your runs and your nickname, to go on in another browser. Whoever has it can play under your name.</small>
+  <button id="reset">Reset full game</button>
+  <div id="sure" role="group" aria-label="Reset full game" hidden><p>Erase all stages, cones, scales, your best score and the studio with everything in it?</p><button id="erase">Erase all</button><button id="keep">Keep playing</button></div>
+</template>
 <dialog id="progress" aria-labelledby="farTitle">
   <div class="sheet">
     <div class="bar"><h2 id="farTitle">How far you are</h2><button id="farClose" aria-label="Close">Close</button></div>

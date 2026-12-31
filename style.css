@@ -21,8 +21,9 @@ h1{font-size:22px;background:var(--d);padding:0 8px;margin-left:-8px}
 .swap [aria-current]{background:var(--l);color:var(--d)}
 .swap svg,.places svg{width:24px;fill:currentColor;shape-rendering:crispEdges}.swap .in,.places .in{fill:var(--d)}.swap [aria-current] .in,.places [aria-current] .in{fill:var(--l)}
 #open-menu{flex:none;min-height:44px;padding:4px 12px;border:2px solid var(--l);background:var(--d)}
-/* In the Menu the games fill rows of three, and the other pages a row of two below them. */
+/* In the Menu the games fill rows of three, and the other pages and the studios rows of two below them. */
 .places{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.places a{grid-column:span 2;display:grid;justify-items:center;align-content:center;gap:4px;padding:8px 4px;border:2px solid var(--l);color:var(--l);font:500 16px "Pixelify Sans",monospace;text-align:center;line-height:1.1;text-decoration:none}.places .more-of{grid-column:span 3}.places [aria-current]{background:var(--l);color:var(--d)}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:6px}.links .install{text-align:center;line-height:1.1}
 /* A narrow header shows only the icons of the pages, and then leaves the switch to the Menu. The same on every page. */
 @container(max-width:1180px){.swap span{display:none}}
 @container(max-width:760px){.swap{display:none}header h1{width:auto;margin-right:auto}}
@@ -51,7 +52,7 @@ h2{font-size:clamp(17px,2.4vw,22px);line-height:1.2;width:fit-content;background
 
 .over{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;padding-right:clamp(12px,3vw,28px)}.over .pick{flex:none;margin-bottom:6px}.over .pick button{flex:auto;white-space:nowrap}
 /* One level from the playground: no studio, no leaderboard, no progress and no save. */
-.trial:not(.music) #merged,.trial :is(#door,#score,#times,#visit,#visitFriend,#openRanks,#far,#openFar,#purse,#openLogin,#files,.fileNote,#reset){display:none!important}
+.trial:not(.music) #merged,.trial :is(#door,#score,#times,#openRanks,#far,#purse,#files,.fileNote,#reset){display:none!important}
 .trial #auto small,.music :is(#delay,#listen,#undo,#push,#throwOut,#stock,#hint,#restart,#send){display:none!important}
 .endless{display:grid;place-items:center;min-height:44px;padding:4px 12px;border:2px solid var(--b);background:var(--d);color:var(--l);font:500 16px/1.1 "Pixelify Sans",monospace;text-align:center;text-decoration:none}.trial .endless,#auto[hidden]~.endless{display:none}
 #bugs{position:fixed;inset:0;z-index:20;width:100%;height:100%;border:0;background:var(--d);animation:wipe .3s steps(6)}
