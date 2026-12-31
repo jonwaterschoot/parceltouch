@@ -13,6 +13,9 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added a world outside the studio windows, also at your friend's: day and night in 4 minutes, cars and vans, an owl with a parcel, and creatures that stop to look in. With reduced motion set on the device it stands still.
 - Fixed the moon that hung in every window of the studio. There is one now, and it moves from window to window.
 - Added a bigger studio: three times 4 metres more, for 12, 16 and 20 cones. The first adds places for 9 instruments, the next two for 6 each. Instruments that went to a friend because the room was full come back.
+- Added a steel door to both studios, **Go to work**. It leads to the parcels: the stage that waits, or a new order once your parcel is open.
+- Changed the computer in the studio: it asks before it opens the bug hunt. The new door asks too, and says when your last score is not on the leaderboard yet.
+- Changed the place of the modular synth in the studio. It is smaller now, with the keyboard on top, to make room for the door.
 - Added why there is only one scale at first: next to the Simple Touch when you turn the Scale knob, in the Menu and in the shop.
 - Changed the name of **Game** in the header to **Parcels**, now that it is not the only game.
 - Changed the order of the pages in the header and the Menu: the games first, then the shop and Standalone, a little apart.

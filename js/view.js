@@ -369,11 +369,12 @@
       $('room').style.width = w / view * 100 + '%';
       const phase = g.home ? 'home' : g.unwrapped ? 'open' : 'shut';
       if (act.phase !== phase) act = { phase, ms: 0 };
-      const at = (x, y, bw, bh, attrs, tag = 'button') => `<${tag} ${attrs} style="left:${(w / 2 + x) / w * 100}%;top:${y / S.H * 100}%;width:${bw / w * 100}%;height:${bh / S.H * 100}%"></${tag}>`;
-      const pc = S.COMPUTER, computer = hunt && (g.home || g.unwrapped) ? at(pc.x, pc.y, pc.w, pc.h, `href="${hunt.file}" title="${hunt.play}" aria-label="Computer: ${hunt.play}"`, 'a') : '';
+      const at = (x, y, bw, bh, attrs) => `<button ${attrs} style="left:${(w / 2 + x) / w * 100}%;top:${y / S.H * 100}%;width:${bw / w * 100}%;height:${bh / S.H * 100}%"></button>`;
+      const pc = S.COMPUTER, computer = hunt && (g.home || g.unwrapped) ? at(pc.x, pc.y, pc.w, pc.h, `data-launch="hunt" aria-haspopup="dialog" title="${hunt.play}" aria-label="Computer: ${hunt.play}"`) : '';
+      const exit = S.WORK, work = at(exit.x, exit.y, exit.w, exit.h, 'data-launch="work" aria-haspopup="dialog" title="Go to work" aria-label="Door: go to work"');
       const led = S.SCORES, display = scores && !g.friend && (g.home || g.unwrapped) ? at(led.x, led.y, led.w, led.h, 'class="toRanks" title="Leaderboard" aria-label="Scoreboard: open the leaderboard"') : '';
       const cold = S.FRIDGE, fridge = g.decor.fridge && !g.friend ? at(cold.x, cold.y, cold.w, cold.h, 'data-cmd="fridge" aria-label="Open the fridge"') : '';
-      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Take the ${kinds[p.kind].name}" aria-pressed="${i === g.mine}"`)).join('') + computer + display + fridge
+      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Take the ${kinds[p.kind].name}" aria-pressed="${i === g.mine}"`)).join('') + computer + work + display + fridge
         : at(-22, 134, 44, 32, 'data-cmd="next" aria-label="Open the parcel"');
       if (stands !== html) { // only when it changed, and the focus stays
         const at = [...$('stands').children].indexOf(document.activeElement);

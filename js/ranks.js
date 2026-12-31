@@ -355,6 +355,7 @@
         const x = me.read(), week = lists[id]?.week || [], at = week.findIndex(r => r.name === x.name);
         return { name: x.name, busy, waits: (id === 'patron' ? x.gifts : x.prs).length, trouble: trouble.trim(), row: week[at], place: at + 1 };
       },
+      unsent() { const now = PT.BOARD && waiting(); return !!now && PT.counts(now.score); }, // a finished order that is not on the list yet
       watch(fn) { changed = fn; },
     };
   };
