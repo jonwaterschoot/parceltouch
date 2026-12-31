@@ -1,0 +1,21 @@
+/* The shop, on top of style.css: a shelf for every sort of thing, with a card for each. */
+.shop{background:radial-gradient(circle,var(--n) 1px,transparent 1.5px) 0 0/16px 16px var(--d)}
+.shop main{max-width:1240px;margin:auto;padding:4px clamp(12px,3vw,28px) 0}
+#hello{display:flex;align-items:end;gap:12px;max-width:76ch}#owl{flex:none;width:52px;animation:sway 1.2s steps(1) infinite}#owl svg{display:block}
+.counter{display:flex;align-items:center;gap:12px;min-height:44px;margin-top:14px}#status{flex:1;color:var(--o)}
+.shop main button{min-height:44px;padding:4px 12px;border:2px solid var(--l);background:var(--d)}
+.shop h2{margin:8px 0 0;padding:0}
+.shelf{list-style:none;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:20px;padding:14px 0 18px;border-bottom:10px solid var(--m);box-shadow:0 4px 0 var(--g)}
+.ware{display:grid;grid-template-rows:auto auto 1fr auto;background:var(--n);border:4px solid var(--b)}
+.ware.mine{border-color:var(--g)}.ware.on{border-color:var(--l)}
+.ware h3{display:flex;justify-content:space-between;gap:8px;margin:0;padding:5px 12px;background:var(--b);color:var(--d);font:700 20px/1.2 "Pixelify Sans",monospace;font-variant-ligatures:none}
+.mine h3{background:var(--g)}.on h3{background:var(--l)}.ware h3 small{font:500 14px/24px "DM Mono",monospace}
+/* The twelve notes of an octave, low to high. The ones in the scale stand up. */
+.tune{display:grid;grid-template-columns:repeat(12,1fr);align-items:end;gap:4px;height:84px;padding:10px 12px;background:var(--d)}
+.tune i{height:6px;background:var(--m)}.tune .in{height:calc(16px + var(--n12)*4px);background:var(--o)}
+.mine .tune .in{background:var(--g)}.on .tune .in{background:var(--p)}
+.tune.plays .in{animation:step .3s steps(1) 4;animation-delay:calc(var(--n12)*40ms)}
+.ware p{padding:10px 12px 0;font-size:15px;line-height:1.35}
+.deal{display:grid;grid-template-columns:auto 1fr;gap:8px;padding:10px 12px 12px}.shop main .deal button{font:500 15px "DM Mono",monospace}
+.shop main .deal .trade:enabled{background:var(--h);border-color:var(--h);color:#fff}
+.shop main .deal [aria-pressed=true]{background:var(--l);color:var(--d)}

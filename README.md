@@ -20,7 +20,7 @@ It is normal to look forward to a parcel. It is also fine if it takes a while. N
 
 At the other end is a small shop that makes synths. You can pay other companies to do much of the work, but everything costs money. Parcels go missing, parts come back faulty and customers get unhappy. Then there are new packaging laws and emission rules. I think it is hard to be a maker in a logical, practical world, so throwing a parcel out costs the depot too.
 
-The depot runs on cones. They only exist in the game, and there is nothing to buy.
+The depot runs on cones. They only exist in the game, and nothing costs real money.
 
 Most parcels still arrive. To me that is a small miracle, and it is what you play for.
 
@@ -61,7 +61,8 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | At your friend's: sound, scale and sound input | Sliders and buttons below the pads | Arrow keys on a slider |
 | See how far you are | Button above the racks, or Menu | |
 | Restart stage, next stage | Restart stage, Next stage | `R`, `N` |
-| Sound on or off, scales, full reset, other pages | Menu, at the top right | `M` |
+| Trade cones for a scale | Shop, in the header or Menu | |
+| Sound on or off, the scales you own, full reset, other pages | Menu, at the top right | `M` |
 
 ## Play on a Simple Touch
 
@@ -90,7 +91,7 @@ Web MIDI needs Chrome or Edge on a computer or Android, or Firefox on a computer
 | S32 | Drop tone | Dark to bright | CC 22 |
 | S33 | Brain tone | Dark to bright | CC 23 |
 | S34 | Pad tone | Dark to bright | CC 24 |
-| S35 | Scale | Out of the ones you own | CC 25 |
+| S35 | Scale | Out of the ones you own. With one, it changes nothing | CC 25 |
 | S36 | Tempo | 40 to 200 beats per minute | CC 26 |
 | S37 | Loop level | Silent to twice the usual level | CC 27 |
 | Left switch | What the pads do | Left: play. Centre: push over. Right: listen | CC 28: 0, 64, 127 |
@@ -155,7 +156,7 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 
 ![The standalone page: a playable Simple Touch in the middle, a Spotykach that plays on the left, the modes and keys on the right](img/standalone.png)
 
-[The standalone page](https://jonwaterschoot.github.io/parceltouch/standalone.html) does the same without a board: it runs the real firmware. **Game** and **Standalone** at the top swap the pages, and your game is kept.
+[The standalone page](https://jonwaterschoot.github.io/parceltouch/standalone.html) does the same without a board: it runs the real firmware. **Parcels** and **Standalone** at the top swap the pages, and your game is kept.
 
 | Action | Pointer or touch | Keyboard |
 |---|---|---|
@@ -247,7 +248,7 @@ Plays on by itself, as music. Press **Endless autoplay** in the parcel game or t
 
 - Each kind has its own voice and range. A star label answers upwards, a moon downwards.
 - Taps walk through the chosen scale and land on the chord of the loop. Loops write new phrases every 8 bars.
-- Major pentatonic is free. Other scales cost 5 to 12 cones once, and stay yours after a restart or bankruptcy.
+- You start with one scale, Major pentatonic. The [shop](https://jonwaterschoot.github.io/parceltouch/shop.html) has six more for 5 to 12 cones. You can hear them first, and they stay yours after a restart or bankruptcy.
 - The engine is C++, in `engine/`. The browser runs it as WebAssembly, the Simple Touch as part of its firmware.
 - A finished stage plays its own reward piece in the chosen scale. It fades out during the travel scene to the next stage.
 - Tap the scene or press any key to skip it. With reduced motion set on the device, no scene plays.
@@ -386,6 +387,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/collection.js` | Which instruments come, in what order, and where they stand |
 | `js/band.js` | What the other instruments play along in the studio |
 | `js/scales.js` | Scales and their prices |
+| `shop.html`, `shop.css`, `js/shop.js` | The shop, where cones are traded for scales |
 | `engine/` | Sound engine in C++: voices, melody, loops, echo, compressor. [How to build it](engine/README.md) |
 | `js/sound.js` | Tells the engine what happens in the game |
 | `js/engine-wasm.js` | The engine for the browser, built from `engine/`. Do not edit |
