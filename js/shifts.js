@@ -25,6 +25,7 @@
     }
     return s.at.every(c => whole(c, ZONE - 1)) && new Set(s.at).size === COPIES;
   }
+  const goodThrow = t => Array.isArray(t) && t.length === 3 && whole(t[0], WAIT) && whole(t[1], 127) && whole(t[2], 127);
   // The pieces next to each other, as close as can be to where they are wanted.
   function fit(want) {
     const order = want.map((_, i) => i).sort((a, b) => want[a] + PIECES[a].w / 2 - want[b] - PIECES[b].w / 2 || a - b), x = [];
@@ -74,13 +75,13 @@
   }
 
   // One visit's ducks, with the same commands and events as PT.createDuel. o.points and o.delay: from the visits before.
-  // o.look: only to look at, while somebody stacks.
+  // state.hold: the crane waits, while a server is asked. o.look: only to look at, while somebody stacks.
   function play(match, n, stack, o = {}) {
     const ears = [], me = who(n), log = [];
     const g = { ...board(match.seed, n, stack), shift: true, bot: !!o.bot, phase: o.look ? 'stack' : 'aim', round: n, turn: me, points: [...o.points || [0, 0]], delay: [...o.delay || [0, 0]], left: DUCKS, waited: 0, aims: [[72, 70], [72, 70]] };
     const emit = e => ears.forEach(fn => fn(e));
     function send(type, a, b) {
-      if (type === 'pass') { if (g.phase === 'aim' && g.waited < WAIT) { g.waited++; rules.pass(g); } }
+      if (type === 'pass') { if (g.phase === 'aim' && !g.hold && g.waited < WAIT) { g.waited++; rules.pass(g); } }
       else if (type === 'throw') {
         if (g.phase !== 'aim' || !whole(a, 127) || !whole(b, 127)) return;
         const f = rules.fly(g, me, a, b), hours = f.events.reduce((n, e) => n + (e.hours || 0), 0);
@@ -155,7 +156,7 @@
       if (!n) { if (throws?.length) return null; continue; }
       if (!Array.isArray(throws) || throws.length > DUCKS) return null;
       const p = play(match, n, match.visits[n - 1].stack, { points, delay });
-      for (const t of throws) { if (p.state.phase !== 'aim' || !Array.isArray(t) || !whole(t[0], WAIT) || !whole(t[1], 127) || !whole(t[2], 127)) return null; again(p, t); }
+      for (const t of throws) { if (p.state.phase !== 'aim' || !goodThrow(t)) return null; again(p, t); }
       if (p.state.phase !== 'done') return null;
       ({ points, delay } = p.state);
     }
@@ -205,5 +206,5 @@
     const x = place(stack.at[i - PIECES.length], 1), y = rules.feet(p.state.stacks, x + 1);
     return [x, y - PT.DUEL.TALL, CELL, PT.DUEL.TALL];
   }
-  PT.SHIFTS = { TURNS, VISITS, DUCKS, COPIES, ZONE, WAIT, PIECES, who, goodStack, move, shuffle, play, again, tape, result, visit, pack, unpack, frame };
+  PT.SHIFTS = { TURNS, VISITS, DUCKS, COPIES, ZONE, WAIT, PIECES, VERSION, who, goodStack, goodThrow, move, shuffle, play, again, tape, result, visit, pack, unpack, frame };
 })(globalThis);

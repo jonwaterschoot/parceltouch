@@ -10,7 +10,7 @@ Needs Node.js and a Cloudflare account. Run these in the main folder of the repo
 2. `npm run board:deploy` makes the database, puts the server online and prints its address, such as `https://parceltouch.NAME.workers.dev`. The first time it may ask you to choose NAME. It also writes the id of the database to `wrangler.toml`. That id is no secret, so commit it.
 3. Put the address in `PT.BOARD` in `js/places.js`, without a slash at the end. An empty address hides the leaderboard and **Count my visits** in the game.
 
-Deploy again after a change in `server/`, `js/rules.js`, `js/deal.js`, `js/levels.js`, `js/score.js`, `js/best.js`, `js/card.js`, `js/bugs.js`, `js/throw.js` or `wrangler.toml`. Until then the server plays orders by the old rules and refuses new ones.
+Deploy again after a change in `server/`, `js/rules.js`, `js/deal.js`, `js/levels.js`, `js/score.js`, `js/best.js`, `js/card.js`, `js/bugs.js`, `js/throw.js`, `js/duel.js`, `js/shifts.js` or `wrangler.toml`. Until then the server plays orders by the old rules and refuses new ones.
 
 ## Post the title to Discord
 
@@ -33,6 +33,15 @@ To try it with `npm run board`, put `DISCORD_SECRET=...` in a file `.dev.vars`. 
 
 Discord sends the player back to the game with a code. The server trades the code for the account number and name, and hands the access back right away. When a sign-in fails, `npx wrangler@4 tail` shows what Discord answered.
 
+## The day and night shift between two players
+
+`duels.mjs` keeps the matches of players who signed in with Discord. It plays every duck again, and a duck counts as soon as it is thrown, so nobody can try again after a reload. A program could still work out the best throw: the rules cannot tell.
+
+- When a visit ends, the server posts in the channel of `DISCORD_WEBHOOK` and tags who is next. Only players who ticked **Others may challenge me** are tagged, and only they can be challenged by nickname. Without the secret there are no tags, and the matches work.
+- Discord only alerts players who can see that channel.
+- At most 10 matches at the same time and 10 new ones a day per player. A match that nobody plays for 30 days is deleted.
+- After a change to a flight in `js/duel.js` or to `js/shifts.js`, raise `VERSION` in `js/shifts.js`. Matches by the older rules then disappear from the lists.
+
 ## What counts
 
 - The game sends the layouts and actions of an order. The server plays it again with the same rules, and adds up the result itself.
@@ -47,7 +56,7 @@ Discord sends the player back to the game with a code. The server trades the cod
 
 ## What it keeps
 
-Totals of visits, without who. And from who submits a score: the nickname, the totals per week, the points of the best order, round and pinball game per week, the layout numbers and time of each of them, and a hash of a random key that the game made. With Discord: the number of the Discord account, a copy of the game without its key, and the hash of the key of each browser that signed in. The name on Discord only goes to the browser. No email address, and no IP address: Cloudflare sees it, and uses it for a minute to limit how often one address can post. **Remove me from the leaderboard** and **Delete my online data** in the game delete all of it. After a change here, update `privacy.html`.
+Totals of visits, without who. And from who submits a score: the nickname, the totals per week, the points of the best order, round and pinball game per week, the layout numbers and time of each of them, and a hash of a random key that the game made. With Discord: the number of the Discord account, a copy of the game without its key, the hash of the key of each browser that signed in, the matches of the day and night shift, and whether others may challenge and tag this player. The name on Discord only goes to the browser. No email address, and no IP address: Cloudflare sees it, and uses it for a minute to limit how often one address can post. **Remove me from the leaderboard** and **Delete my online data** in the game delete all of it. After a change here, update `privacy.html`.
 
 The key also travels in the file of **Save my game**. Whoever has that file can submit under the nickname, or remove it. When the player signed in with Discord, the key also opens the online copy.
 

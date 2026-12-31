@@ -34,6 +34,10 @@
 #scrub::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:36px;border:0;border-radius:0;background:#fff}#scrub::-moz-range-thumb{width:14px;height:36px;border:0;border-radius:0;background:#fff}
 #marks{position:absolute;left:7px;right:7px;top:18px;height:8px;background:linear-gradient(var(--o),var(--o)) 0/var(--at,0%) 100% no-repeat var(--m)}#marks i{position:absolute;top:-6px;width:4px;height:20px;margin-left:-2px;background:var(--b)}#marks i.in{background:var(--h)}
 .slip .two>:only-child{grid-column:1/-1}.slip .link{display:flex;gap:8px}.slip .link input{flex:1;min-width:0;padding:0 8px;border:3px solid var(--m);background:var(--n);color:#fff;font:14px "DM Mono",monospace}
+.net ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;max-height:32vh;overflow:auto}.net li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:2px solid var(--m);font-size:15px}.net .do{display:flex;gap:6px;flex:none}
+.slip.net button{min-height:44px;font-size:16px;padding:4px 12px}.slip.net :is(.do button,.plain){background:var(--d);border:2px solid var(--l)}.slip.net .do [data-net=play]{background:var(--h);border-color:var(--h)}.net p:empty{display:none}
+.net .link{min-height:44px}.net select{flex:1;min-width:0;padding:0 8px;border:3px solid var(--m);border-radius:0;background:var(--n);color:#fff;font:16px "DM Mono",monospace}.net label a{color:var(--p)}.net label{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.35}.net label input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--g)}
+.duel.shift .tally b:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:820px){
   #tallies{gap:6px}.tally{grid-template-columns:1fr auto;padding:4px 8px}.late{grid-column:1/-1;justify-self:stretch;display:flex;justify-content:space-between}#wind{min-width:0;font-size:14px}
   #throw{min-width:150px}

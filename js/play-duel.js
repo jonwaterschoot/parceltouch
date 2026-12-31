@@ -1,5 +1,5 @@
 /* The page of the warehouse duel: keeps the turns of js/duel.js, moves the hand of the bot, and wires pointer, keyboard and Simple Touch.
-   js/warehouse.js draws, js/play-shifts.js adds the day and night shift. It is a level of the playground, so it keeps nothing, pays nothing and sends nothing. */
+   js/warehouse.js draws, js/play-shifts.js adds the day and night shift. It is a level of the playground, so it keeps and pays nothing. Only shifts online go to a server: js/online.js. */
 {
   const PT = globalThis.PT, { W, WAY, WINS, LIMIT, LOW, HIGH } = PT.DUEL;
   const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8,7 +8,7 @@
   try { parcels = JSON.parse(localStorage.getItem('parceltouch')) || {}; } catch {} // the scale and the sound come from the game
   const fresh = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1;
   const NAMES = ['Green', 'Pink'], LOOPS = [0, 2, 1, 3];
-  const name = who => who && g.bot ? 'The bot' : NAMES[who];
+  const name = who => g.shift ? shifts.name(who) : who && g.bot ? 'The bot' : NAMES[who];
   const lower = who => name(who).replace('The', 'the'); // in the middle of a sentence
   let duel = null, g = null, aim = 72, force = 70, on = false; // on: a duel is being played
   let bot = 0; // counts up with every duel, so that a late timer does nothing
@@ -75,7 +75,7 @@
   }
 
   const say = text => { $('status').textContent = text; };
-  const mine = () => on && g.phase === 'aim' && !(g.bot && g.turn === 1);
+  const mine = () => on && !shifts?.waits() && g.phase === 'aim' && !(g.bot && g.turn === 1);
   function set(a, f) {
     const clamp = v => Math.max(0, Math.min(127, v));
     aim = clamp(a); force = clamp(f);
@@ -83,7 +83,7 @@
     effects();
     tally();
   }
-  const fire = () => { if (shifts?.press()) return; if (mine()) duel.send('throw', Math.round(aim), Math.round(force)); };
+  const fire = () => { if (shifts?.press()) return; if (mine() && !shifts.toss(Math.round(aim), Math.round(force))) duel.send('throw', Math.round(aim), Math.round(force)); };
   // The hand of the bot goes to where it throws, and waits a moment.
   function hand(dt) {
     timers(dt);
@@ -159,10 +159,10 @@
       : `<p>Two employees, a quiet night and a box of rubber ducks. Take turns, and hit the other three times.</p><p class="more">Racks and parcels in the way can go, but every one you knock over adds to your delay. At three weeks the owl sends you home.</p>`}
       <div class="two"><button data-bot="0">Two players</button><button data-bot="1">Against the bot</button></div>
       ${over ? '' : '<p><b>Day and night shift:</b> stack your own warehouse, and take turns when you have time.</p>'}
-      <div class="two"><button data-shift="0">Shifts for two</button><button data-shift="1">Shifts with the bot</button></div><a class="install" href="playground.html">Back to the playground</a></div>`;
+      <div class="two"><button data-shift="0">Shifts for two</button><button data-shift="1">Shifts with the bot</button></div>${PT.BOARD && PT.DISCORD ? '<button data-online>Shifts online, with Discord</button>' : ''}<a class="install" href="playground.html">Back to the playground</a></div>`;
     el.querySelector(`[data-bot="${+(over && g.bot)}"]`).focus({ preventScroll: true });
   }
-  $('card').addEventListener('click', e => { const b = e.target.closest('[data-bot]'); if (b) start(b.dataset.bot === '1'); const s = e.target.closest('[data-shift]'); if (s) shifts.start(s.dataset.shift === '1'); });
+  $('card').addEventListener('click', e => { const b = e.target.closest('[data-bot]'); if (b) start(b.dataset.bot === '1'); const s = e.target.closest('[data-shift]'); if (s) shifts.start(s.dataset.shift === '1'); if (e.target.closest('[data-online]')) shifts.online(); });
   function leave() { bot++; goal = null; on = false; g = duel = null; shifts.stop(); target.fill(0); play('level', {}); effects(); tally(); demo(); card(); say(''); }
   $('again').addEventListener('click', leave);
 
@@ -232,6 +232,7 @@
     timers: (hours, now) => hours.forEach((h, i) => { target[i] = h; if (now) shown[i] = h; }),
     now: () => bot,
   });
+  PT.createLogin(() => {}, true); // only to sign in: this page changes nothing in the game
   mute(parcels.muted === true);
   demo();
   tally();

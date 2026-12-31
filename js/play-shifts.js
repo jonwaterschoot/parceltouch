@@ -1,15 +1,17 @@
 /* The day and night shift on the page of the warehouse duel: showing the last visit, throwing, stacking, and passing the match on.
    The rules are in js/shifts.js. js/play-duel.js has the page itself, and gives what is needed from it.
-   Nothing is kept: a match lives in this page and in the link that a player copies. */
+   A match lives in this page and in the link that a player copies, or on the server when both signed in: js/online.js. */
 (function (root) {
   const PT = root.PT = root.PT || {}, S = PT.SHIFTS, { W, CELL, COLS } = PT.DUEL;
   const NAMES = ['Green', 'Pink'], SHIFT = ['day', 'night'], PART = S.PIECES.length + S.COPIES;
   PT.createShifts = function (page) {
     let match = null, bot = false, part = '', d = null; // part: show (the last visit again), throw, stack or card
     let stack = null, pick = 0, base = null, throws = [], held = null;
+    let net = null, wait = false; // the match on the server, and if it is being asked
     let at = 0, running = false; // the place on the tape
     const n = () => match.visits.length, me = () => S.who(n());
-    const name = who => who && bot ? 'The bot' : NAMES[who];
+    const name = who => net ? net.names[who] || NAMES[who] : who && bot ? 'The bot' : NAMES[who];
+    const safe = text => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
     const live = () => part === 'show' || part === 'throw' || part === 'stack';
     const $ = q => page.card.querySelector(q);
 
@@ -73,7 +75,9 @@
       part = 'throw';
       base = upTo(n());
       d = S.play(match, n(), match.visits[n() - 1].stack, { ...base, bot });
-      page.look(d, `${name(me())}, your ${SHIFT[me()]} shift. Five ducks, three copies.`);
+      for (const t of net?.throws || []) S.again(d, t); // thrown before a reload
+      if (d.state.phase === 'done') return stacking();
+      page.look(d, d.log.length ? `${d.state.left} of your ducks left.` : `${name(me())}, your ${SHIFT[me()]} shift. Five ducks, three copies.`);
     }
     function stacking() {
       part = 'stack';
@@ -93,7 +97,44 @@
     function choose(i) { pick = (i + PART) % PART; page.hall.mark(box(pick)); }
     function mix() { stack = S.shuffle(PT.random(page.fresh())); page.play('push'); preview(); }
 
-    function finish() { // the visit is over
+    // Asks the server. Returns its answer, or null after showing what is wrong.
+    async function tell(what, more) {
+      const now = page.now(), game = net;
+      wait = true; page.tally();
+      const x = await online.ask(what, { id: game.id, n: n(), ...more });
+      wait = false;
+      if (page.now() !== now || net !== game) return null;
+      page.tally();
+      if (!x.error) return x;
+      if (x.error === 'newer' || x.error === 'gone' || x.error === 'out') { leaveNet(); online.show(online.problem(x)); } else page.say(`${online.problem(x)}`);
+      return null;
+    }
+    // One duck. The server knows about it before anybody sees where it goes.
+    async function toss(a, f) {
+      if (wait || d.state.phase !== 'aim') return;
+      d.state.hold = true;
+      const p = d, x = await tell('throw', { i: d.log.length, t: [d.state.waited, a, f] });
+      p.state.hold = false;
+      if (x) { net.tagged = x.tagged; p.send('throw', a, f); }
+    }
+    function leaveNet() { net = null; part = ''; running = false; deck(false); page.hall.mark(null); }
+    // A match from the server.
+    function join(game) {
+      net = game; bot = false; base = null;
+      match = { seed: game.seed, visits: game.visits };
+      if (game.over && S.who(n() - 1) === game.side) return end();
+      begin();
+    }
+
+    async function finish() { // the visit is over
+      if (net && n() < S.VISITS - 1) {
+        const x = !wait && await tell('stack', { stack });
+        if (!x) return;
+        const them = net.names[1 - net.side], open = !them && online.address(net.id), shift = SHIFT[net.side];
+        page.play('packed');
+        leaveNet(); part = 'card'; page.say('');
+        return slip(`Your ${shift} shift is over`, open ? `<p>Send this link to somebody. Whoever opens it first plays against you.</p>${link()}` : `<p>${x.tagged ? `${safe(them)} got a tag in the Discord channel.` : `${safe(them)} finds the match in their list. They get no tag, so tell them it is their turn.`}</p>`, [['online', 'My matches']], open);
+      }
       const last = n() === S.VISITS - 1;
       match.visits.push({ throws, stack: last ? undefined : stack });
       page.play('packed');
@@ -111,31 +152,39 @@
       const r = S.result(match), row = (what, a, b) => `<tr><th>${what}</th><td>${a}</td><td>${b}</td></tr>`;
       page.play('arrived');
       page.say('');
-      slip(r.winner < 0 ? 'Nobody wins, nobody loses' : bot && !r.winner ? 'You win' : `${name(r.winner)} wins`,
+      slip(r.winner < 0 ? 'Nobody wins, nobody loses' : bot && !r.winner ? 'You win' : net && r.winner === net.side ? 'You win' : `${safe(name(r.winner))} wins`,
         `<p>${r.winner >= 0 && r.points[0] === r.points[1] ? 'As many hits, but less delay.' : 'Three shifts each. The day after, somebody has to sort all this out.'}</p>
-        <table><tr><td></td><th>${name(0)}</th><th>${name(1)}</th></tr>${row('Hits', ...r.points)}${row('Delay', ...r.delay.map(page.late))}</table>${bot ? '' : link()}`, [['new', 'Again'], ['leave', 'Other duels']]);
+        <table><tr><td></td><th>${safe(name(0))}</th><th>${safe(name(1))}</th></tr>${row('Hits', ...r.points)}${row('Delay', ...r.delay.map(page.late))}</table>${bot || net ? '' : link()}`, net ? [['online', 'My matches']] : [['new', 'Again'], ['leave', 'Other duels']]);
     }
     const link = () => '<div class="link"><input readonly aria-label="Link to this match"><button data-do="copy">Copy link</button></div>';
+    let copied = null;
     const address = () => `${location.href.split('#')[0]}#shift=${S.pack(match)}`;
-    function slip(title, body, buttons) {
+    function slip(title, body, buttons, url = '') {
       page.card.hidden = false;
       page.card.innerHTML = `<div class="slip"><h2>${title}</h2>${body}<div class="two">${buttons.map(([k, text]) => `<button data-do="${k}">${text}</button>`).join('')}</div></div>`;
-      if ($('input')) $('input').value = address();
+      copied = url || address;
+      if ($('input')) $('input').value = url || address();
       $('.two button').focus({ preventScroll: true });
       page.tally();
     }
     page.card.addEventListener('click', async e => {
       const what = e.target.closest('[data-do]')?.dataset.do;
       if (what === 'copy') {
-        try { await navigator.clipboard.writeText(address()); e.target.textContent = 'Copied'; } catch { $('input').select(); page.say('Copy the marked link with your keyboard or a long press.'); }
+        try { await navigator.clipboard.writeText(typeof copied === 'string' ? copied : address()); e.target.textContent = 'Copied'; } catch { $('input').select(); page.say('Copy the marked link with your keyboard or a long press.'); }
       }
       if (what === 'go') begin();
       if (what === 'new') start(bot);
       if (what === 'leave') page.leave();
+      if (what === 'online') { leaveNet(); online.show(); }
     });
 
-    function start(against) { bot = against; match = { seed: page.fresh(), visits: [] }; base = null; begin(); }
+    function start(against) { net = null; bot = against; match = { seed: page.fresh(), visits: [] }; base = null; begin(); }
+    const online = PT.createOnline({
+      card: page.card, play: game => { if (game) join(game); else online.show(); }, back: () => page.leave(),
+      drawn: () => { part = 'card'; page.card.querySelector('button')?.focus({ preventScroll: true }); page.tally(); },
+    });
     function open() { // from a link
+      if (online.open()) { part = 'card'; return true; }
       const text = location.hash.match(/^#shift=([\w-]+)$/)?.[1];
       if (!text) return false;
       const found = S.unpack(text);
@@ -186,13 +235,16 @@
     function nudge(way) { const was = JSON.stringify(stack); for (let k = 1; k <= S.ZONE && JSON.stringify(stack) === was; k++) shift(pick, place(pick) + way * k); }
 
     return {
-      start, open,
-      stop() { part = ''; held = null; running = false; deck(false); page.hall.mark(null); },
+      start, open, name,
+      online: () => { net = null; online.show(); },
+      toss: (a, f) => { if (!net) return false; toss(a, f); return true; },
+      waits: () => wait,
+      stop() { net = null; part = ''; held = null; running = false; deck(false); page.hall.mark(null); },
       button: () => !live() ? '' : part === 'show' ? n() === S.VISITS ? 'Result' : 'My turn' : part === 'stack' ? 'Done' : '',
       // The big button. Returns true when it was not for throwing.
       press() {
         if (part === 'show') { shown(); return true; }
-        if (part === 'stack') { finish(); return true; }
+        if (part === 'stack') { if (!wait) finish(); return true; }
         return part === 'card';
       },
       frame(dt) { if (part === 'show' && running) wind(at + dt * 0.06, true); }, // 60 pictures a second
