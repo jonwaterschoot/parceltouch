@@ -1,5 +1,5 @@
 /* The page of the warehouse duel: keeps the turns of js/duel.js, moves the hand of the bot, and wires pointer, keyboard and Simple Touch.
-   js/warehouse.js draws. It is a level of the playground, so it keeps nothing, pays nothing and sends nothing. */
+   js/warehouse.js draws, js/play-shifts.js adds the day and night shift. It is a level of the playground, so it keeps nothing, pays nothing and sends nothing. */
 {
   const PT = globalThis.PT, { W, WAY, WINS, LIMIT, LOW, HIGH } = PT.DUEL;
   const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -12,6 +12,7 @@
   const lower = who => name(who).replace('The', 'the'); // in the middle of a sentence
   let duel = null, g = null, aim = 72, force = 70, on = false; // on: a duel is being played
   let bot = 0; // counts up with every duel, so that a late timer does nothing
+  let shifts = null; // the day and night shift, below
   let goal = null; // where the hand of the bot goes
 
   // What the sound and the OLED need to know, in the shape of the parcel game, as in js/hunt.js.
@@ -39,20 +40,24 @@
   // The delay timers. They run to the new time, an hour at a time.
   const shown = [0, 0], ducks = PT.art.duck;
   const late = h => `${Math.floor(h / 24)} d ${String(h % 24).padStart(2, '0')} h`;
-  for (const who of [0, 1]) $('tally' + who).innerHTML = `<b></b><span class="hits" role="img">${ducks.repeat(WINS)}</span><span class="late">Delay <output></output></span><i class="full"><i></i></i>`;
+  for (const who of [0, 1]) $('tally' + who).innerHTML = `<b></b><span class="hits" role="img">${ducks.repeat(WINS)}<b class="count"></b></span><span class="late">Delay <output></output></span><i class="full"><i></i></i>`;
   function tally() {
     for (const who of [0, 1]) {
       const el = $('tally' + who), points = g ? g.points[who] : 0;
       el.querySelector('b').textContent = g ? name(who) : NAMES[who];
       el.classList.toggle('turn', on && g.phase === 'aim' && g.turn === who);
-      el.querySelector('.hits').setAttribute('aria-label', `${points} of ${WINS} hits`);
+      el.querySelector('.hits').setAttribute('aria-label', g?.shift ? `${points} hits` : `${points} of ${WINS} hits`);
       [...el.querySelectorAll('.hits svg')].forEach((d, i) => d.classList.toggle('in', i < points));
     }
+    document.body.classList.toggle('shift', !!g?.shift);
+    if (g?.shift) for (const who of [0, 1]) $('tally' + who).querySelector('.count').textContent = g.points[who];
     const n = g ? Math.abs(g.wind) : 0;
     $('wind').textContent = n ? g.wind > 0 ? `Fan ${'›'.repeat(n)}` : `${'‹'.repeat(n)} Fan` : 'Fan off';
     $('wind').setAttribute('aria-label', n ? `The fan blows to the ${g.wind > 0 ? 'right' : 'left'}, ${n} of 5` : 'The fan is off');
-    $('throw').setAttribute('aria-disabled', !mine());
-    $('at').textContent = on ? `${Math.round(LOW + aim * (HIGH - LOW) / 127)}°, force ${Math.round(force / 1.27)}` : '';
+    const other = shifts?.button(); // during a night shift, Throw does more
+    $('throw').firstChild.data = `${other || 'Throw'} `;
+    $('throw').setAttribute('aria-disabled', !mine() && !other);
+    $('at').textContent = on && g.phase !== 'stack' ? `${Math.round(LOW + aim * (HIGH - LOW) / 127)}°, force ${Math.round(force / 1.27)}` : '';
   }
   const target = [0, 0];
   let wait = 0;
@@ -70,7 +75,7 @@
   }
 
   const say = text => { $('status').textContent = text; };
-  const mine = () => on && g.phase === 'aim' && !(g.bot && g.turn === 1);
+  const mine = () => on && g.phase === 'aim' && !g.replay && !(g.bot && g.turn === 1);
   function set(a, f) {
     const clamp = v => Math.max(0, Math.min(127, v));
     aim = clamp(a); force = clamp(f);
@@ -78,7 +83,7 @@
     effects();
     tally();
   }
-  const fire = () => { if (mine()) duel.send('throw', Math.round(aim), Math.round(force)); };
+  const fire = () => { if (shifts?.press()) return; if (mine()) duel.send('throw', Math.round(aim), Math.round(force)); };
   // The hand of the bot goes to where it throws, and waits a moment.
   function hand(dt) {
     timers(dt);
@@ -88,7 +93,7 @@
     if (aim !== goal.a || force !== goal.f) { set(near(aim, goal.a), near(force, goal.f)); if (aim === goal.a && force === goal.f) goal.wait = 350; return; }
     const { a, f } = goal;
     goal = null;
-    duel.send('throw', a, f);
+    if (g.shift) shifts.fire(a, f); else duel.send('throw', a, f);
   }
   const hall = PT.createWarehouse($('hall'), {
     still, frame: hand,
@@ -99,7 +104,8 @@
       if (e.type === 'claw') { play('move', { parcel: e.kind ? e.kind - 1 : 2 }); if (e.kind) say('That one was on its way out. Back to the pile.'); }
       if (e.type === 'stuck') { play('nothing'); say('The duck is stuck in the roof. Somebody will find it in spring.'); }
       if (e.type === 'fall') { play('push'); say('A whole rack goes over. That will take days to sort out.'); }
-      if (e.type === 'hit') {
+      if (e.type === 'hit' && g.shift) { play(e.who === g.turn ? 'wrong' : 'packed'); say(e.who === g.turn ? 'The duck came back. That is a hit for nobody.' : 'Quack. Down goes the cardboard.'); tally(); }
+      else if (e.type === 'hit') {
         play(e.who === g.turn ? 'wrong' : 'packed');
         say(e.who === g.turn ? `The duck came back to ${lower(e.who)}. That is a hit for ${lower(1 - e.who)}.` : `Quack. ${name(g.turn)} hit ${lower(e.who)}.`);
         tally();
@@ -119,6 +125,7 @@
     if (g.bot && g.turn) { const now = bot; setTimeout(() => { if (now !== bot) return; const [a, f] = duel.think(); goal = { a, f, wait: 0 }; }, 700); }
   }
   function react(e) {
+    if (g.shift && e.type !== 'throw') return shifts.react(e);
     if (e.type === 'throw') { hall.toss(e); play('undo'); effects(); tally(); if (!g.bot || !g.turn) say(''); }
     if (e.type === 'turn') turn('');
     if (e.type === 'round') turn(`Round ${g.round}. ${g.wind ? `The fan blows to the ${g.wind > 0 ? 'right' : 'left'}, ${Math.abs(g.wind)} of 5.` : 'The fan is off.'}`);
@@ -140,18 +147,22 @@
   }
   const row = (what, a, b) => `<tr><th>${what}</th><td>${a}</td><td>${b}</td></tr>`;
   function card() {
+    shifts?.stop();
     const over = g && g.phase === 'done', el = $('card');
     el.hidden = false;
     const you = over && g.bot && !g.winner;
     el.innerHTML = `<div class="slip"><h2>${over ? you ? 'You win' : `${name(g.winner)} wins` : 'Warehouse duel'}</h2>${over
       ? `<p>${g.why === 'delay' ? `${name(1 - g.winner)} caused three weeks of delay, and the owl sent them home.` : 'Three hits. Now somebody has to sort all this out.'}</p>
         <table><tr><td></td><th>${name(0)}</th><th>${name(1)}</th></tr>${row('Hits', ...g.points)}${row('Ducks thrown', ...g.ducks)}${row('Delay', ...g.delay.map(late))}</table>`
-      : `<p>Two employees, a quiet night and a box of rubber ducks. Take turns, and hit the other three times.</p><p>Racks and parcels in the way can go, but every one you knock over adds to your delay. At three weeks the owl sends you home.</p>`}
-      <div class="two"><button data-bot="0">Two players</button><button data-bot="1">Against the bot</button></div><a class="install" href="playground.html">Back to the playground</a></div>`;
+      : `<p>Two employees, a quiet night and a box of rubber ducks. Take turns, and hit the other three times.</p><p class="more">Racks and parcels in the way can go, but every one you knock over adds to your delay. At three weeks the owl sends you home.</p>`}
+      <div class="two"><button data-bot="0">Two players</button><button data-bot="1">Against the bot</button></div>
+      ${over ? '' : '<p><b>Day and night shift:</b> stack your own warehouse, and take turns when you have time.</p>'}
+      <div class="two"><button data-shift="0">Shifts for two</button><button data-shift="1">Shifts with the bot</button></div><a class="install" href="playground.html">Back to the playground</a></div>`;
     el.querySelector(`[data-bot="${+(over && g.bot)}"]`).focus({ preventScroll: true });
   }
-  $('card').addEventListener('click', e => { const b = e.target.closest('[data-bot]'); if (b) start(b.dataset.bot === '1'); });
-  $('again').addEventListener('click', () => { bot++; goal = null; on = false; g = duel = null; target.fill(0); play('level', {}); effects(); tally(); demo(); card(); say(''); });
+  $('card').addEventListener('click', e => { const b = e.target.closest('[data-bot]'); if (b) start(b.dataset.bot === '1'); const s = e.target.closest('[data-shift]'); if (s) shifts.start(s.dataset.shift === '1'); });
+  function leave() { bot++; goal = null; on = false; g = duel = null; shifts.stop(); target.fill(0); play('level', {}); effects(); tally(); demo(); card(); say(''); }
+  $('again').addEventListener('click', leave);
 
   // Dragging moves the point that the duck flies towards, from where it was: further away is harder.
   const FAR = 120, field = document.querySelector('.arena'); // also beside the picture, so a finger never has to cover it
@@ -185,12 +196,13 @@
       hit[n] = down;
       if (!down) return;
       if (n === 8 || n === 9) fire();
+      if (shifts.pad(n)) return;
       if (n === 11 && !$('card').hidden) start(g ? g.bot : false);
       if (n === 10 && !$('card').hidden) start(true);
     },
     pot(i, v) {
       if (i < 5) { pots[i] = v; if (i) { music.state.knobs[KNOBS[i]] = v; play('knob', { name: KNOBS[i] }); } else effects(); }
-      if (i < 6) return;
+      if (i < 6 || shifts.pot(i, v)) return;
       const takes = meet.takes(i, v, (i === 6 ? aim : force) / 127);
       if (takes && mine()) set(i === 6 ? v * 127 : aim, i === 7 ? v * 127 : force);
     },
@@ -202,8 +214,24 @@
 
   // Behind the first card stands a warehouse to look at.
   function demo() { hall.show(PT.createDuel(fresh())); }
+  // The day and night shift uses this page. look: shows another warehouse, with or without somebody throwing.
+  shifts = PT.createShifts({
+    hall, say, play, tally, fresh, late, leave, canvas: $('hall'), field, card: $('card'), still,
+    look(d, text) {
+      bot++; goal = null; duel = d; g = d.state; on = true;
+      d.on(react);
+      g.delay.forEach((h, i) => { target[i] = h; });
+      $('card').hidden = true;
+      if (felt.length) meet.loosen();
+      hall.show(d);
+      if (g.phase === 'aim') set(...g.aims[g.turn]); else { effects(); tally(); }
+      say(text);
+    },
+    aims: (a, f) => { goal = { a, f, wait: 0 }; },
+    now: () => bot,
+  });
   mute(parcels.muted === true);
   demo();
   tally();
-  card();
+  if (!shifts.open()) card();
 }

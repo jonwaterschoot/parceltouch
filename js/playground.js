@@ -28,7 +28,7 @@
     { title: 'Duck throw', all: [
       { ...ducks(4, 'Duck throw', false), tint: 'o', text: 'Aim, and throw a rubber duck at the bug.' },
       { ...ducks(5, 'In the wind', true), tint: 'l', text: 'The same, but the wind takes the duck along.' },
-      { url: 'duel.html', name: 'Warehouse duel', size: 'two players, or a bot', screen: dueling, tint: 'g', text: 'Take turns, and hit the other over racks that can fall.' },
+      { url: 'duel.html', name: 'Warehouse duel', size: 'two players, or a bot', screen: dueling, tint: 'g', text: 'Take turns, or play the day and night shift over your own racks.' },
     ] },
   ];
 
