@@ -370,10 +370,10 @@ console.log('ok  12 pads on the drawn Simple Touch');
 
 // How far you are: the minutes count sorting, so they only go down, and the moves behind them are those of the layouts.
 {
-  const { progress, minutes, STAGE_MOVES, FILES, deal, layout, random } = globalThis.PT;
+  const { progress, minutes, FILES, deal, layout, random } = globalThis.PT;
   levels.forEach((l, n) => {
     const next = random(n + 1), all = Array.from({ length: 9 }, () => solve(R.create(layout(l, deal(l, next, 0.5)))).length).sort((a, b) => a - b);
-    assert(Math.abs(all[4] - STAGE_MOVES[n]) <= STAGE_MOVES[n] * 0.2, `${l.name}: takes about ${all[4]} moves, STAGE_MOVES in js/progress.js says ${STAGE_MOVES[n]}`);
+    assert(Math.abs(all[4] - l.moves) <= l.moves * 0.2, `${l.name}: takes about ${all[4]} moves, js/levels.js says ${l.moves}`);
   });
   const x = createGame(levels, 3), s = x.state;
   let left = progress(x).minutes;

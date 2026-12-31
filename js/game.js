@@ -27,6 +27,9 @@
 
    createGame(levels, seed) takes a random whole number for them. Without it, all stages stay as written in levels.js.
 
+   survey asks the customer about the parcel that was opened. Once per order, and it counts for the score: PT.answer in js/best.js.
+   g.hints counts the hints per stage of this order. A restart keeps them.
+
    g.log has the actions that finished each stage of this order, for the leaderboard. See score.js.
 
    The state of a stage is its start plus a list of actions, so undo and saves simply replay the list. */
@@ -40,7 +43,7 @@
   const ROOM = 0, PLAY = 1, ARP = 2;
   PT.createGame = function (levels, seed = 0, free = false, tour = false) {
     const R = PT.rules, listeners = [], random = PT.random(seed);
-    const g = { level: 0, stage: null, state: null, held: -1, acts: [], starts: [], deals: [], log: [], won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, ducks: null, best: null, auto: false, tempo: PT.TEMPO.start,
+    const g = { level: 0, stage: null, state: null, held: -1, acts: [], starts: [], deals: [], log: [], hints: [], surveyed: false, won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, ducks: null, best: null, auto: false, tempo: PT.TEMPO.start,
       scale: 0, owned: PT.SCALES.map((_, i) => free || i === 0),
       mine: -1, octave: 1, band: true,
       friend: false, mode: PLAY, lent: 0, knobs: { ...PT.KNOBS }, // lent: the scale there
@@ -48,6 +51,7 @@
     const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
     const setTempo = n => { g.tempo = Math.max(PT.TEMPO.min, Math.min(PT.TEMPO.max, Math.round(n) || PT.TEMPO.start)); };
     const down = new Array(7).fill(false); // the notes that are held
+    let hinted = ''; // where the last hint was, so that asking twice counts once
     let plan = []; // the rest of the last hint, so following hints never goes round in circles
 
     function begin(n, acts = []) {
@@ -203,7 +207,10 @@
         if (over()) return;
         g.held = -1;
         const a = advise();
-        if (a) emit('hint', a);
+        if (!a) return;
+        const at = [g.level, g.acts.length, a.act, a.from, a.to].join();
+        if (at !== hinted) { hinted = at; g.hints[g.level] = (g.hints[g.level] || 0) + 1; }
+        emit('hint', a);
       },
       // From here on this stage pays half, also after the player takes over again. Only a restart undoes that.
       auto() {
@@ -281,7 +288,7 @@
       octave(n) { if ([0, 1, 2].includes(n) && n !== g.octave) { g.octave = n; emit('octave'); } },
       band() { if (inStudio()) { g.band = !g.band; emit('band', { on: g.band }); } },
       reset() {
-        Object.assign(g, { starts: [], deals: [], log: [], best: null, opened: 0, scale: 0, owned: PT.SCALES.map((_, i) => i === 0) });
+        Object.assign(g, { starts: [], deals: [], log: [], hints: [], surveyed: false, best: null, opened: 0, scale: 0, owned: PT.SCALES.map((_, i) => i === 0) });
         begin(0);
         emit('level');
       },
@@ -310,9 +317,12 @@
         g.starts = [];
         g.deals = [];
         g.log = [];
+        g.hints = [];
+        g.surveyed = false;
         begin(0);
         emit('level');
       },
+      survey() { if (g.unwrapped && !g.surveyed) { g.surveyed = true; emit('survey'); } },
       hire() {
         if (earned() < PT.HIRE) return emit('nothing');
         spend(PT.HIRE);
@@ -332,7 +342,7 @@
         emit('scale', { slot: i });
       },
     };
-    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'room', 'mode', 'hold', 'order', 'knob'];
+    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'room', 'mode', 'hold', 'order', 'knob', 'survey'];
     const WITH_DUCKS = ['throw', 'settle', 'next', 'level', 'tempo', 'scale', 'reset'], AWAY = ['home', 'friend', 'room'];
     begin(0);
     return {
@@ -352,7 +362,7 @@
         if (g.home && !IN_STUDIO.includes(command)) return; // the stage waits as it is
         commands[command](slot, value);
       },
-      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, deals: g.deals, log: g.log, best: g.best, tempo: g.tempo, arrived: g.arrived, unwrapped: g.unwrapped, opened: g.opened, band: g.band,
+      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, deals: g.deals, log: g.log, hints: g.hints, surveyed: g.surveyed, best: g.best, tempo: g.tempo, arrived: g.arrived, unwrapped: g.unwrapped, opened: g.opened, band: g.band,
         scale: PT.SCALES[g.scale].id, owned: PT.SCALES.filter((_, i) => g.owned[i]).map(s => s.id) }),
       // Checks every saved action, so a save from changed levels stops at the first one that no longer fits.
       load(d) {
@@ -362,6 +372,7 @@
         // Saves from before the layouts keep the written one in every stage that was open.
         g.deals = levels.map((_, n) => Array.isArray(d.deals) ? (Number.isInteger(d.deals[n]) ? d.deals[n] : undefined) : n <= d.level || g.starts[n] ? 0 : undefined);
         g.log = Array.isArray(d.log) ? d.log : []; // score.js checks what is in it
+        g.hints = levels.map((_, n) => Number.isInteger(d.hints?.[n]) && d.hints[n] > 0 ? d.hints[n] : 0);
         setTempo(d.tempo);
         g.best = num(d.best) ? d.best : null;
         if (Array.isArray(d.owned)) PT.SCALES.forEach((s, i) => { g.owned[i] = i === 0 || d.owned.includes(s.id); });
@@ -380,6 +391,7 @@
         g.opened = Number.isInteger(d.opened) && d.opened > 0 ? d.opened : 0;
         g.arrived = g.won && d.level === levels.length - 1 && d.arrived === true;
         g.unwrapped = g.arrived && d.unwrapped === true && g.opened > 0;
+        g.surveyed = g.unwrapped && d.surveyed === true;
         g.band = d.band !== false;
         takeSeat();
       },

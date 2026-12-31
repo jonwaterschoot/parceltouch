@@ -278,6 +278,7 @@
       auto: e => e.on ? game.tour ? 'The creatures sort. You can just listen.' : game.free ? 'The creatures take over.' : 'The creatures take over. This stage now pays half.' : 'Your turn again.',
       tempo: () => '',
       hire: () => '',
+      survey: () => '',
       won: () => game.tour ? g.level < game.levels.length - 1 ? 'All sorted. The next stage comes by itself.' : game.earned() < PT.HIRE ? 'All sorted. A new order comes by itself.' : 'All sorted. These cones pay for a developer in the bug hunt.' : game.free ? 'Well sorted. The next one has other parcels.' : `All sorted. ${PT.keptWhere()}`,
       ducks: () => `Bugs got into the boxes. Aim, and throw ducks.${g.ducks.state.wind ? ' It is windy.' : ''}`,
       duck: () => '',
@@ -318,6 +319,7 @@
       })(t0);
     }
     // The studio behind the door. One picture that keeps moving, with a button on every instrument.
+    let scores = false; // on the LED display. js/ranks.js fills it in
     let act = { phase: 'shut', t0: 0, ms: 0 }, stands = '', follow = false, there = false;
     const until = [], held = new Set(); // when each instrument falls silent, and the notes that are down
     const { kinds, kindAt, places } = PT.collection, inRoom = () => g.arrived || g.home;
@@ -332,7 +334,7 @@
       const now = performance.now(), t = act.ms ? Math.min(1, (now - act.t0) / act.ms) : 1;
       if (t === 1 && act.phase === 'enter') act = { phase: 'shut', ms: 0 };
       const on = places.map((_, i) => i).filter(i => until[i] > now || (i === g.mine && held.size));
-      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? game.kept() : before(), on, friend: g.friend, computer: !!hunt });
+      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? game.kept() : before(), on, friend: g.friend, computer: !!hunt, scores });
       if (follow && look !== undefined) lookAt(look); // small screens show a part of the room
       if (t === 1) follow = false;
       return t < 1 || on.length > 0;
@@ -366,7 +368,8 @@
       if (act.phase !== phase) act = { phase, ms: 0 };
       const at = (x, y, bw, bh, attrs, tag = 'button') => `<${tag} ${attrs} style="left:${(w / 2 + x) / w * 100}%;top:${y / S.H * 100}%;width:${bw / w * 100}%;height:${bh / S.H * 100}%"></${tag}>`;
       const pc = S.COMPUTER, computer = hunt && (g.home || g.unwrapped) ? at(pc.x, pc.y, pc.w, pc.h, `href="${hunt.file}" title="${hunt.play}" aria-label="Computer: ${hunt.play}"`, 'a') : '';
-      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Take the ${kinds[p.kind].name}" aria-pressed="${i === g.mine}"`)).join('') + computer
+      const led = S.SCORES, display = scores && !g.friend && (g.home || g.unwrapped) ? at(led.x, led.y, led.w, led.h, 'class="toRanks" title="Leaderboard" aria-label="Scoreboard: open the leaderboard"') : '';
+      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Take the ${kinds[p.kind].name}" aria-pressed="${i === g.mine}"`)).join('') + computer + display
         : at(-22, 134, 44, 32, 'data-cmd="next" aria-label="Open the parcel"');
       if (stands !== html) { // only when it changed, and the focus stays
         const at = [...$('stands').children].indexOf(document.activeElement);
@@ -465,7 +468,15 @@
     }, 120);
     // On click, not pointer down: the rest of the tap would reach the rack underneath.
     for (const el of [$('ride'), picture]) el.addEventListener('click', stop);
-    return { say, glitch() { if (!still.matches) tearing = 5; }, remember, topParcel, slotEl, skip: stop,
+    return {
+      // list: the best scores, as { n, me }. look: moves the room there, for screens that show a part of it.
+      scoreboard(list, look) {
+        scores = list;
+        if (!inRoom()) return;
+        furnish();
+        if (look) lookAt(S.SCORES.x + S.SCORES.w / 2);
+      },
+      say, glitch() { if (!still.matches) tearing = 5; }, remember, topParcel, slotEl, skip: stop,
       // The band and the arp: the first instrument of this kind in the room shows it, or the one in hand. key: the pad of an arp, or -1.
       light(kind, ms, key) {
         if (g.mine < 0) return;

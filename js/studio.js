@@ -270,6 +270,19 @@
     r(a + 3, y + 3, 4, 1, 'o'); r(a + 3, y + 5, 2, 1, 'p'); r(a + 20, y + 18, 2, 1, 'h');
     grid(r, BUG, a + 9 + (T >> 2) % 3, y + 6);
   }
+  // A small LED display with the three best scores of the week. It opens the leaderboard. scores: { n, me }, or none while it is not known.
+  const SCORES = { x: 65, y: 8, w: 34, h: 39 };
+  const DIGITS = ['###,#.#,#.#,#.#,###', '.#.,##.,.#.,.#.,###', '###,..#,###,#..,###', '###,..#,.##,..#,###', '#.#,#.#,###,..#,..#', '###,#..,###,..#,###', '###,#..,###,#.#,###', '###,..#,..#,.#.,.#.', '###,#.#,###,#.#,###', '###,#.#,###,..#,###'].map(d => d.split(','));
+  function scoreboard(r, m, scores = []) {
+    const { x, y, w, h } = SCORES, dots = (rows, a, b, k) => rows.forEach((row, j) => [...row].forEach((c, i) => { if (c === '#') r(a + i * 2, b + j * 2, 2, 2, k); }));
+    r(m + x, y, w, h, 'b'); r(m + x + 2, y + 2, w - 4, h - 4, 'd');
+    for (let i = 0; i < 3; i++) {
+      const s = scores[i], b = y + 3 + i * 12;
+      if (!s) { for (let k = 0; k < 3; k++) r(m + x + 7 + k * 8, b + 4, 4, 2, 'm'); continue; }
+      const text = String(s.n), a = m + x + (w >> 1) + 1 - text.length * 4;
+      [...text].forEach((d, k) => dots(DIGITS[d], a + k * 8, b, s.me ? 'g' : 'o'));
+    }
+  }
   // Drop head, sunglasses, indoors, at night. T moves them down for a look now and then.
   function friend(r, x, y, s) {
     resident(r, 'd', x, y, s);
@@ -301,6 +314,7 @@
      friend the friend's studio instead, for a visit
      count  how many parcels were unwrapped before this one. js/collection.js knows where those instruments stand
      computer  true: the computer with the bug hunt stands beside the rug
+     scores what the LED display shows, and false without a leaderboard
      on     the instruments that sound now, by their place. T: time in steps of 120 ms
      Returns where to look, in pixels from the middle. */
   function draw(c, s) {
@@ -316,6 +330,7 @@
     if (s.friend) ball(r, m + 76, T, on.length > 0);
     places.slice(0, n + (home ? 1 : 0)).forEach((p, i) => gift(r, p.kind, m + p.x, p.y - (on.includes(i) && T % 2 ? 1 : 0), { T, lit: on.includes(i) }));
     if (s.computer) computer(r, m, T, s.friend);
+    if (s.scores && !s.friend) scoreboard(r, m, s.scores);
     const cheer = on.length > 0, bob = T % 8 < 4;
     const quiet = s.phase === 'empty' || s.phase === 'home', walkX = part(t, 0.5, 0.75);
     if (s.friend) {
@@ -403,5 +418,5 @@
     gift(pen(c), kind, (c.width - gifts[kind].w) / 2, c.height - (s.hop ? 3 : 0), s);
   }
 
-  PT.studio = { H, W: 528, COMPUTER, draw, door, portrait };
+  PT.studio = { H, W: 528, COMPUTER, SCORES, draw, door, portrait };
 })(globalThis);

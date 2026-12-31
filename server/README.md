@@ -10,7 +10,7 @@ Needs Node.js and a Cloudflare account. Run these in the main folder of the repo
 2. `npm run board:deploy` makes the database, puts the server online and prints its address, such as `https://parceltouch.NAME.workers.dev`. The first time it may ask you to choose NAME. It also writes the id of the database to `wrangler.toml`. That id is no secret, so commit it.
 3. Put the address in `PT.BOARD` at the top of `js/ranks.js`, without a slash at the end. An empty address hides the leaderboard in the game.
 
-Deploy again after a change in `server/`, `js/rules.js`, `js/deal.js`, `js/levels.js`, `js/score.js`, `js/card.js`, `js/bugs.js`, `js/throw.js` or `wrangler.toml`. Until then the server plays orders by the old rules and refuses new ones.
+Deploy again after a change in `server/`, `js/rules.js`, `js/deal.js`, `js/levels.js`, `js/score.js`, `js/best.js`, `js/card.js`, `js/bugs.js`, `js/throw.js` or `wrangler.toml`. Until then the server plays orders by the old rules and refuses new ones.
 
 ## Post the title to Discord
 
@@ -19,7 +19,7 @@ Deploy again after a change in `server/`, `js/rules.js`, `js/deal.js`, `js/level
 
 3. Run `npm run board:test` and paste the address again. The server posts a test card of each title right away, marked as a test. It only does that when both addresses are the same.
 
-Every Monday from 00:05 to 00:07 UTC the three titles appear there, each with a share card. A title that nobody earned that week is left out. They come one per minute because drawing a card takes much of the time that the free plan gives a run. Anyone with the address can post in the channel, so never put it in a file here. To stop: `npx wrangler@4 secret delete DISCORD_WEBHOOK`.
+Every Monday from 00:05 UTC the titles appear there, each with a share card. A title that nobody earned that week is left out. They come one per minute because drawing a card takes much of the time that the free plan gives a run. Anyone with the address can post in the channel, so never put it in a file here. To stop: `npx wrangler@4 secret delete DISCORD_WEBHOOK`.
 
 ## Sign in with Discord
 
@@ -37,6 +37,7 @@ Discord sends the player back to the game with a code. The server trades the cod
 
 - The game sends the layouts and actions of an order. The server plays it again with the same rules, and adds up the result itself.
 - Parcels in clean loads count, from before the creatures took over. The order must end with a profit: cones earned minus cones thrown out. Scales do not count as a loss.
+- Best order and Best round of the week have the most points for one order or one round of the bug hunt. The server counts them itself. For an order, the hints and the help of the creatures are what the browser says. The answer of the customer or the developer follows from the order or round. Orders and rounds from before these lists are not on them, because the server did not keep their moves.
 - Employee of the week has the most parcels of the past week. A tie goes to more profit, then to fewer days late.
 - Nerd of the week has the most points in the bug hunt. The server plays each pull request again, and counts the features hit by mistake and the bugs hit with the first duck itself. The tempo and playing on a real Simple Touch are what the browser says: a replay cannot prove them.
 - Patron of the week donated the most cones, 4 for each round by a hired developer. A round that plays itself cannot be checked, so donations only count up to the profit of the orders that this player submitted. The rest waits in the browser.
@@ -45,7 +46,7 @@ Discord sends the player back to the game with a code. The server trades the cod
 
 ## What it keeps
 
-The nickname, the totals per week, the layout numbers and time of each order or round, and a hash of a random key that the game made. With Discord: the number of the Discord account, a copy of the game without its key, and the hash of the key of each browser that signed in. The name on Discord only goes to the browser. No email address, and no IP address: Cloudflare sees it, and uses it for a minute to limit how often one address can post. **Remove me from the leaderboard** and **Delete my online data** in the game delete all of it. After a change here, update `privacy.html`.
+The nickname, the totals per week, the points of the best order and round per week, the layout numbers and time of each order or round, and a hash of a random key that the game made. With Discord: the number of the Discord account, a copy of the game without its key, and the hash of the key of each browser that signed in. The name on Discord only goes to the browser. No email address, and no IP address: Cloudflare sees it, and uses it for a minute to limit how often one address can post. **Remove me from the leaderboard** and **Delete my online data** in the game delete all of it. After a change here, update `privacy.html`.
 
 The key also travels in the file of **Save my game**. Whoever has that file can submit under the nickname, or remove it. When the player signed in with Discord, the key also opens the online copy.
 
@@ -56,6 +57,10 @@ Open the address of the server with `/numbers` behind it, such as https://parcel
 These numbers only add up the scores that players submitted. Somebody who plays without the leaderboard is not in them, and somebody who removes themselves drops out of them. Everybody can open the address, and it has no names.
 
 It does not count visitors. The Belgian Data Protection Authority wants permission first for that, [also for a site's own statistics](https://www.autoriteprotectiondonnees.be/professionnel/themes/internet/cookies).
+
+## Add a game
+
+The steps are in [doc/new-game.md](../doc/new-game.md).
 
 ## Look after the names
 

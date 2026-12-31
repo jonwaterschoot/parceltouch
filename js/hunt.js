@@ -21,6 +21,7 @@
   let faults = count(saved.faults); // features hit by mistake in all merged rounds
   const ranks = PT.createRanks('nerd');
   const visit = { rounds: 0, points: 0, cones: 0, broken: 0 }; // since the page opened, for the card after Stop here
+  let reviewed = false; // the player asked a developer about this round. js/best.js has the answers
   let stopped = false; // that card is on the page, after a merged round
   // Developers: cones for the one at work, which stay paid after a reload, and cones and pull requests donated so far.
   let paid = count(saved.paid), donated = count(saved.donated), gifts = count(saved.gifts);
@@ -253,18 +254,28 @@
     return `<ul class="sums">${row('Bugs caught', total(g.need))}${row('Features hit by mistake', hit, hit ? 'bad' : '')}`
       + `${row('Bugs that got away', g.away)}${row('Ducks thrown', g.ducks)}${row('Pull request', '+4')}${times > 1 ? row(`Tempo ${g.slowest}`, `× ${times}`) : ''}${sharp ? row(`${g.firsts} bugs with the first duck`, '+1') : ''}${real ? row('Tested on hardware', '+1') : ''}${hit ? row('Features hit', `−${hit}`, 'bad') : ''}${row('Points', points, 'total')}</ul>`;
   }
+  // The points for the list of best rounds. A review can add or take some, once, before the pull request goes in.
+  const luck = () => reviewed ? PT.answer('hunt', [g.seed, g.merged - (g.phase === 'merged' ? 1 : 0)]) : null;
+  const score = () => PT.scoreHunt(g).score + (luck()?.points || 0);
+  const asks = () => g.phase === 'ready' && !late && !g.hired && !trial && !PT.music && !reviewed; // whether that is possible now
+  function review() { if (!asks()) return; reviewed = true; play('pick', { parcel: 0 }); card(); draw(); show('A developer had a look.'); }
+  function best() {
+    if (g.hired) return '';
+    const a = luck();
+    return `<ul class="sums">${row('Round score', `${score()} of 1000`, 'total')}</ul>` + (a ? `<p class="said">${PT.answerLine('hunt', a)}</p>` : g.phase === 'ready' ? `<button class="ask">${PT.GAMES.hunt.ask} <kbd>P10</kbd></button><small>It adds or takes up to ${PT.LUCK} points of the round score. You can ask once.</small>` : '');
+  }
   // Whether the round is on the leaderboard. It changes while the card is there, so it is filled in separately.
   function where() {
     const el = $('where'), open = $('card').querySelector('.rank');
     if (!el) return;
-    const s = ranks.status(g.hired ? 'patron' : 'nerd'), what = g.hired ? 'donation' : 'points';
+    const s = ranks.status(g.hired ? 'patron' : 'nerd'), top = ranks.status('hunt'), what = g.hired ? 'donation' : 'points';
     let text, kind = '';
     if (g.phase === 'ready') text = s.name ? `Submit, and your ${what} ${g.hired ? 'goes' : 'go'} on the leaderboard as ${s.name}.` : `Submit first. Then you can put your ${what} on the leaderboard.`;
     else if (!s.name) text = `Your ${what} ${g.hired ? 'is' : 'are'} not on the leaderboard yet. Choose a nickname to put ${g.hired ? 'it' : 'them'} there.`;
     else if (s.busy) text = 'Sending to the leaderboard.';
     else if (s.trouble) { text = `Not on the leaderboard. ${s.trouble}`; kind = 'bad'; }
     else if (s.waits) text = g.hired ? 'Your donation waits. It counts once the order that earned the cones is on the leaderboard.' : 'Your points wait to be sent to the leaderboard.';
-    else { text = `On the leaderboard as ${s.name}.` + (s.row ? ` This week: ${g.hired ? `¤${s.row.cones}` : `${s.row.points} points`}, place ${s.place}.` : ''); kind = 'in'; }
+    else { text = `On the leaderboard as ${s.name}.` + (s.row ? ` This week: ${g.hired ? `¤${s.row.cones}` : `${s.row.points} points`}, place ${s.place}.` : '') + (!g.hired && top.row ? ` Your best round: ${top.row.score}, place ${top.place}.` : ''); kind = 'in'; }
     el.className = kind;
     PT.art.write(el, text);
     if (open) open.textContent = s.name ? kind === 'bad' ? 'Submit again' : 'See the leaderboard' : 'Put it on the leaderboard';
@@ -292,7 +303,7 @@
       el.querySelector('h3').textContent = crowd ? ODD : f.issue;
       el.querySelector('p').textContent = crowd ? 'They all look the same, but one small thing is off on the bug: where it looks, a leg, an eye or an antenna.' : toss ? `${state.on ? 'Aim with the two faders and throw with P08 or P09' : 'Drag in the picture to aim, then press Throw'}. The dots show only the start of the way. A miss is free.` : f.more;
     }
-    if (g.phase === 'ready') el.innerHTML = `<div class="note"><h3>All bugs caught</h3>${trial ? `<ul class="sums">${row('Bugs caught', total(g.need))}${row('Features hit by mistake', g.broken)}${ducks ? '' : row('Bugs that got away', g.away)}</ul>${go('Play it again')}<a class="install" href="playground.html">Back to the playground</a>` : sums() + WHERE + go('Submit PR')}</div>`;
+    if (g.phase === 'ready') el.innerHTML = `<div class="note"><h3>All bugs caught</h3>${trial ? `<ul class="sums">${row('Bugs caught', total(g.need))}${row('Features hit by mistake', g.broken)}${ducks ? '' : row('Bugs that got away', g.away)}</ul>${go('Play it again')}<a class="install" href="playground.html">Back to the playground</a>` : sums() + best() + WHERE + go('Submit PR')}</div>`;
     if (g.phase === 'merged' && stopped) {
       const { rounds, points, cones, broken } = visit;
       el.innerHTML = `<div class="note"><h3>Done for now</h3><div class="review">${PT.art.courier}<p>${rounds === 1 ? 'One round' : `${rounds} rounds`}, and the code sleeps better. So will I.</p></div>`
@@ -302,7 +313,7 @@
       const last = g.merged % PT.FILES.length === 0;
       const won = g.hired ? `<b class="cones">¤${PT.HIRE} donated</b>` : `<b>+${hunt.result().points} points</b>`;
       const rows = g.hired ? row('Donated to open source', `¤${donated}`) + row('Pull requests donated', gifts) : row('Features hit this round', g.broken, g.broken ? 'bad' : '') + row('In all rounds', faults);
-      el.innerHTML = `<div class="note"><h3>${last ? `Release ${g.merged / PT.FILES.length} is out` : `Round ${g.file + 1} done`}</h3><div class="review">${PT.art.courier}<p></p></div><div class="won"><b class="stamp">Merged</b>${won}</div><ul class="sums faults">${rows}</ul>${files(g.file + 1)}${WHERE}${RANK}<div class="two"><button class="stop">Stop here</button>${go(last ? 'Next release' : 'Next round')}</div></div>`;
+      el.innerHTML = `<div class="note"><h3>${last ? `Release ${g.merged / PT.FILES.length} is out` : `Round ${g.file + 1} done`}</h3><div class="review">${PT.art.courier}<p></p></div><div class="won"><b class="stamp">Merged</b>${won}</div><ul class="sums faults">${rows}</ul>${best()}${files(g.file + 1)}${WHERE}${RANK}<div class="two"><button class="stop">Stop here</button>${go(last ? 'Next release' : 'Next round')}</div></div>`;
       el.querySelector('p').textContent = last ? (g.merged === PT.FILES.length ? 'Five files, all merged. The next release has bigger crowds, and the wind is up. Hold on to your ducks.' : 'Five files, all merged. The next release is a bit harder. I will be on my branch.') : pick(g.hired ? THANKS : OWL[Math.min(2, g.broken)]);
     }
     where();
@@ -381,7 +392,7 @@
     if (desk) for (let i = 1; i < 5; i++) state.pots[i] = desk.value(pots[i].id);
     if (!$('board').offsetWidth) return;
     const on = g.phase === 'hunt' && !g.paused && !brief;
-    panel.labels.forEach((el, n) => { const i = PADS().indexOf(n); el.textContent = { [PAUSE]: 'Pause', [HIRE]: g.phase === 'issue' && !trial && !PT.music ? 'Hire' : '', [NEXT]: 'Next' }[n] || (i < 0 ? '' : n); });
+    panel.labels.forEach((el, n) => { const i = PADS().indexOf(n); el.textContent = { [PAUSE]: 'Pause', [HIRE]: g.phase === 'issue' && !trial && !PT.music ? 'Hire' : asks() ? 'Review' : '', [NEXT]: 'Next' }[n] || (i < 0 ? '' : n); });
     if (ducks) for (const n of [8, 9]) panel.labels[n].textContent = g.phase === 'hunt' ? 'Throw' : '';
     if (loop) { for (let n = 3; n < 10; n++) panel.labels[n].textContent = n - 2; panel.labels[0].textContent = 'Synth'; }
     state.pads = hit.map((down, n) => {
@@ -389,7 +400,7 @@
       if (g.phase === 'ready' && lit[n]) return 'hit';
       if (n === NEXT) return on || late ? 'off' : 'hint';
       if (n === PAUSE) return g.phase === 'hunt' ? 'idle' : 'off';
-      if (n === HIRE && g.phase === 'issue' && !trial && !PT.music) return 'idle';
+      if (n === HIRE && ((g.phase === 'issue' && !trial && !PT.music) || asks())) return 'idle';
       if (loop) return n === 1 || n === HIRE ? 'off' : 'idle';
       const i = PADS().indexOf(n);
       if (ducks) return i < 0 || !on ? 'off' : yard.ready() ? 'hint' : 'idle';
@@ -407,7 +418,7 @@
       if (loop && n > 2 && n < 10) return desk.pad(n - 3, down);
       if (!down) return;
       if (loop && n === 0) return desk.swap();
-      if (n === NEXT) next(); else if (n === HIRE) hire(); else if (n === PAUSE) hunt.send('pause'); else if (ducks) { if (n === 8 || n === 9) fire(real); } else if (PADS().includes(n)) hunt.send('hit', PADS().indexOf(n), real);
+      if (n === NEXT) next(); else if (n === HIRE) { if (g.phase === 'ready') review(); else hire(); } else if (n === PAUSE) hunt.send('pause'); else if (ducks) { if (n === 8 || n === 9) fire(real); } else if (PADS().includes(n)) hunt.send('hit', PADS().indexOf(n), real);
     },
     pot(i, v, real) {
       if (real && desk && i > 0 && i < 5) { desk.turn(pots[i].id, v); $('dial').textContent = `${pots[i].name}: ${Math.round(desk.value(pots[i].id) * 100)}`; return; }
@@ -549,9 +560,9 @@
     else if (e.type === 'start') { play('start'); card(); times(); show(goal()); }
     else if (e.type === 'commit') { play('packed'); turning = setTimeout(turn, ducks ? 0 : 420); show(`Commit ${g.commit} of ${g.need.length} is in. ${goal()}`); }
     else if (e.type === 'ready') { play('packed'); celebrate(); show(trial ? 'All caught.' : 'Your pull request is ready.'); }
-    else if (e.type === 'merged') { visit.rounds++; visit.points += e.points; visit.broken += g.broken; ranks.add({ pr: e.pr }); faults += g.broken; calm(); play('merged'); card(); show('The owl merged your pull request.'); }
+    else if (e.type === 'merged') { visit.rounds++; visit.points += e.points; visit.broken += g.broken; ranks.add({ pr: { ...e.pr, review: reviewed } }); faults += g.broken; calm(); play('merged'); card(); show('The owl merged your pull request.'); }
     else if (e.type === 'donated') { if (loop) loop.merged = g.merged; else { visit.rounds++; visit.cones += paid; ranks.add({ gift: g.seed }); donated += paid; gifts++; paid = 0; } calm(); play('merged'); card(); show('The owl merged your donation.'); }
-    else if (e.type === 'issue') { stopped = false; play('level', { travel: true }); clear(); place(); types(false); card(); show(loop ? `A developer starts in a moment, for ¤${PT.HIRE}. You can just listen.` : 'Read the issue, then start.'); }
+    else if (e.type === 'issue') { stopped = reviewed = false; play('level', { travel: true }); clear(); place(); types(false); card(); show(loop ? `A developer starts in a moment, for ¤${PT.HIRE}. You can just listen.` : 'Read the issue, then start.'); }
     else if (e.type === 'pause') show(g.paused ? 'Paused. Read the code, take a breath.' : goal());
     if (e.type !== 'beat' && e.type !== 'miss') draw();
     if (e.type !== 'miss') time(g.paused);
@@ -596,7 +607,7 @@
   });
   const mute = on => { sound.mute(on); $('sound').textContent = on ? 'Sound off' : 'Sound on'; };
   $('next').addEventListener('click', next);
-  $('card').addEventListener('click', e => { if (e.target.closest('.go')) next(); else if (e.target.closest('.hire')) hire(); else if (e.target.closest('.stop')) stop(); else if (e.target.closest('.rank')) ranks.open(g.hired ? 'patron' : 'nerd'); });
+  $('card').addEventListener('click', e => { if (e.target.closest('.go')) next(); else if (e.target.closest('.hire')) hire(); else if (e.target.closest('.ask')) review(); else if (e.target.closest('.stop')) stop(); else if (e.target.closest('.rank')) ranks.open(g.hired ? 'patron' : 'hunt'); });
   $('openRanks').addEventListener('click', () => ranks.open());
   $('pause').addEventListener('click', () => hunt.send('pause'));
   $('sound').addEventListener('click', () => mute(!sound.muted));
@@ -617,6 +628,7 @@
     else if (digit) { if (PADS().includes(+digit[1])) hunt.send('hit', PADS().indexOf(+digit[1])); }
     else if (k === 'n' || (k === 'enter' && !e.target.closest?.('button, a'))) next();
     else if (k === 'h') hire();
+    else if (k === 'r') review();
     else if (k === 'p') hunt.send('pause');
   });
 
