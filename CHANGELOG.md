@@ -23,13 +23,17 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added the **Warehouse duel**, a first version: two employees take turns throwing a rubber duck at each other, on one wide screen. For two players, or against a bot. Three hits win.
 - Added racks and pallets that break in the duel: parcels fall, gaps open up to throw through, and a rack that has lost too much goes over. Every parcel adds to the delay of who threw, and at 14 days the owl sends them home. The faders of a Simple Touch aim, and P08 or P09 throws.
 - Added **Parcel pinball**: two flippers, a ramp, three heads that bounce and three labels to hit. Arrow keys, a tap on a half of the table, or P08 and P09.
-- Added the parcel run on the LED panel above the table: three ramps in a row, without a head or a lost ball in between, start it. The flippers make the owl hop over twelve obstacles.
-- Added shaking the table, with every other pad except P01, or `A`, `W` and `D`. Each shake crushes the sound for a moment. Four quick ones tilt the table until the next ball.
+- Added the parcel run on the LED panel above the table: three ramps start it, also with other shots in between. A catch over the ramp holds the ball, and the flippers make the owl hop over twelve obstacles.
+- Added a pocket at the end of a small ramp: three balls in it start multiball, with three balls on the table until one is left. In multiball every ball in the pocket is a bonus, and the fourth sends one more onto the table.
+- Added extra balls: in multiball the owl pushes a package one stage further for every ramp, and at the fourth it bursts into an extra ball. At most three per game.
+- Added a ball save: a ball you lose in its first 10 seconds comes back by itself, while the green light between the flippers is on.
+- Added shaking the table, with every other pad except P01, or `A`, `W` and `D`. Each shake crushes the sound for a moment. Four quick ones tilt the table until the next ball, and in multiball it takes seven.
 
 ### Leaderboard
 
 - Added points for an order, at most 1000: 500 for being on time, 300 for few moves and 200 for clean loads. Time does not count.
 - Added the lists **Best order** and **Best round**, for the parcel game and the bug hunt, with a title of the week each. Only your best one counts. Orders and rounds from before this version are not on them.
+- Added the list **Pinball**, for the highest score on the pinball table, with a title of the week. It needs a new deploy of the server.
 - Added **Ask the customer**: a survey after the order that adds or takes up to 50 points. Once per order, and there is no way back.
 - Added an offer to submit your score, by itself after you open the parcel. Nothing is sent until you press **Submit**.
 - Added a scoreboard to your studio: a display with the three best orders of the week, which opens the leaderboard.

@@ -62,7 +62,7 @@ clean.send('survey'); assert(clean.state.surveyed);
 { const c = createGame(levels); c.load(JSON.parse(JSON.stringify(clean.save()))); assert(c.state.surveyed, 'the answer stays'); c.send('next'); assert(!c.state.surveyed && !c.state.hints.length); }
 // The customer: luck, but the same answer for the same order, and fair over many orders.
 const { random, answer, GAMES } = globalThis.PT, ANSWERS = GAMES.order.answers, survey = deals => answer('order', deals), asked = new Map(), next = random(9);
-for (const [id, x] of Object.entries(GAMES)) { assert.equal(x.answers.reduce((n, a) => n + a.points, 0), 0, id); assert(x.answers.every(a => Math.abs(a.points) <= PT.LUCK && a.text.length < 170), id); assert.equal(Object.values(x.parts).reduce((n, p) => n + p[1], 0), 1000, id); }
+for (const [id, x] of Object.entries(GAMES).filter(x => !x[1].high)) { assert.equal(x.answers.reduce((n, a) => n + a.points, 0), 0, id); assert(x.answers.every(a => Math.abs(a.points) <= PT.LUCK && a.text.length < 170), id); assert.equal(Object.values(x.parts).reduce((n, p) => n + p[1], 0), 1000, id); }
 assert.equal(survey(clean.state.deals), survey([...clean.state.deals]));
 for (let i = 0; i < 2800; i++) { const a = survey(levels.map(l => globalThis.PT.written(l) + next())); asked.set(a, (asked.get(a) || 0) + 1); }
 assert.equal(asked.size, ANSWERS.length); assert([...asked.values()].every(n => n > 140 && n < 260));
@@ -189,6 +189,19 @@ await ask('/forget', { key: eve.key });
   let x = await ask('/run', { ...gus, run, survey: true }); assert.equal(x.order.all.find(y => y.name === 'Gus').score, 600 + answer('order', [7]).points);
   x = await ask('/run', { ...gus, run: { id: 7, score: 900 } }); assert(x.again); x = await ask('/run', { ...gus, run: { id: 8, score: 900 } }); assert.deepEqual(x.order.all.find(y => y.name === 'Gus'), { name: 'Gus', score: 900, survey: null, note: 2 });
   delete GAMES.order.play; await ask('/forget', { key: gus.key });
+}
+// Pinball: a plain high score, that the server finds by playing the game again.
+{
+  const pip = { key: 'p'.repeat(36), name: 'Pip', game: 'pinball' }, games = [3, 4].map(seed => {
+    const game = PT.createPinball(seed); game.send('start');
+    while (game.state.phase !== 'over') { game.think(); game.tick(); }
+    return { run: { seed, log: game.log }, score: game.state.score };
+  }).sort((a, b) => b.score - a.score);
+  for (const run of [null, {}, { seed: 3 }, { seed: 3, log: [5], score: 1e9 }]) assert.equal((await ask('/run', { ...pip, run })).error, 'order');
+  let x = await ask('/run', { ...pip, run: games[0].run, survey: true }), row = x.pinball.week.find(y => y.name === 'Pip');
+  assert.deepEqual([row.score, row.survey], [games[0].score, null], 'nobody gives an answer for pinball');
+  x = await ask('/run', { ...pip, run: games[1].run }); assert.equal(x.pinball.all.find(y => y.name === 'Pip').score, games[0].score, 'only the highest counts');
+  await ask('/forget', { key: pip.key });
 }
 // The ducks in it are checked too, and pull requests of older versions are refused.
 const at = pr.hits.findIndex(h => h.length === 3), other = (...h) => pr.hits.map((x, i) => i === at ? h : x), [when, aim, force] = pr.hits[at];

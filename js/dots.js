@@ -4,7 +4,7 @@
   const PT = root.PT = root.PT || {}, { W, H, GROUND, X, TALL } = PT.HOP, C = PT.art.colours;
   const LIGHTS = ['#1c1a12', '#6b3512', '#b0591c', '#ff9a3c'], SIZE = 4; // off to bright, and the pixels per light
   // 5 by 7 letters, a byte per column with the top in bit 0.
-  const FONT = Object.fromEntries('0 3e5149453e 1 00427f4000 2 4261514946 3 2141454b31 4 1814127f10 5 2745454539 6 3c4a494930 7 0171090503 8 3649494936 9 064949291e A 7e1111117e B 7f49494936 C 3e41414122 D 7f4141221c E 7f49494941 F 7f09090901 G 3e4149497a H 7f0808087f I 00417f4100 J 2040413f01 K 7f08142241 L 7f40404040 M 7f020c027f N 7f0408107f O 3e4141413e P 7f09090906 Q 3e4151215e R 7f09192946 S 4649494931 T 01017f0101 U 3f4040403f V 1f2040201f W 3f4038403f X 6314081463 Y 0708700807 Z 6151494543 ! 00005f0000 . 0060600000 , 0050300000 - 0808080808 : 0036360000'
+  const FONT = Object.fromEntries('0 3e5149453e 1 00427f4000 2 4261514946 3 2141454b31 4 1814127f10 5 2745454539 6 3c4a494930 7 0171090503 8 3649494936 9 064949291e A 7e1111117e B 7f49494936 C 3e41414122 D 7f4141221c E 7f49494941 F 7f09090901 G 3e4149497a H 7f0808087f I 00417f4100 J 2040413f01 K 7f08142241 L 7f40404040 M 7f020c027f N 7f0408107f O 3e4141413e P 7f09090906 Q 3e4151215e R 7f09192946 S 4649494931 T 01017f0101 U 3f4040403f V 1f2040201f W 3f4038403f X 6314081463 Y 0708700807 Z 6151494543 ! 00005f0000 / 2010080402 . 0060600000 , 0050300000 - 0808080808 : 0036360000'
     .split(' ').flatMap((x, i, all) => i % 2 ? [] : [[x, all[i + 1].match(/../g).map(b => parseInt(b, 16))]]));
   // Pictures: 1 to 3 is how bright, a dot is nothing and 0 is dark.
   const OWL = ['3.......3', '33.333.33', '333333333', '300333003', '333313333', '33.333.33', '.3333333.', '.2222222.', '.2221222.', '.2221222.', '..22222..'];
@@ -42,16 +42,37 @@
       const left = String(g.things.length - g.over);
       text(left, W - wide(left) - 1, 1, 2);
     }
+    // The owl pushes the package one of four stages on. At the last one it bursts, and prize is what was in it.
+    const stop = n => 14 + n * 22;
+    function pushing({ n, at, prize }) {
+      const way = Math.min(1, at / 1300), x = stop(n - 1) + (stop(n) - stop(n - 1)) * way, burst = n === 4 ? at - 1300 : -1;
+      for (let i = 0; i < W; i++) put(i, GROUND + 1, 2);
+      for (let i = 1; i <= 4; i++) for (let j = 0; j < 2; j++) for (let k = 0; k < 6; k++) put(stop(i) + 1 + k, GROUND + 2 + j, i < n || i === n && way === 1 ? 3 : 1);
+      picture([...OWL, ...LEGS[way < 1 ? Math.floor(at / 130) % 2 : 0]], x - 9, GROUND + 1 - TALL);
+      if (burst < 0) { picture(PARCEL, x, GROUND - 7); return middle(n < 4 ? `EXTRA BALL ${n}/4` : 'EXTRA BALL', 2, 2); }
+      for (let i = 0; i < 26; i++) { const a = i * 2.4, r = burst / 14 * (0.5 + i % 5 / 6), up = burst / 260; put(x + 4 + Math.cos(a) * r, GROUND - 4 + Math.sin(a) * r * 0.7 + up * up, 3 - Math.min(2, Math.floor(burst / 450))); }
+      const y = GROUND - 4 - Math.abs(Math.sin(burst / 330)) * 9;
+      for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j < 12) put(x + 4 + i, y + j, i === -1 && j === -1 ? 1 : 3);
+      if (Math.floor(burst / 160) % 3) middle(prize, 2, 3);
+    }
+    function count(words, x, n, of) { // a word, and a box for each one that is done
+      text(words, x, 23, 2);
+      x += wide(words) + 2;
+      for (let i = 0; i < of; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 5; k++) if (i < n || j % 4 === 0 || k % 4 === 0) put(x + i * 7 + k, 24 + j, i < n ? 3 : 1);
+    }
     return {
+      // n: 1 to 4. prize: what comes out at 4.
+      push(n, prize = 'EXTRA BALL') { message = { n, prize, at: 0, ms: n < 4 ? 2100 : 3600 }; },
       // Shows up to two lines for so many milliseconds.
       say(lines, ms = 1500) { message = { lines, ms }; },
       clear() { message = null; },
       // g: the state of js/pinball.js. dt: milliseconds since the last time. best: the highest score so far.
       draw(g, dt, best = 0) {
         now.fill(0);
-        if (message && (message.ms -= dt) <= 0) message = null;
+        if (message && (message.ms -= dt) <= 0) message = null; else if (message?.n) message.at += dt;
         const blink = Math.floor(g.ticks / 40) % 2;
         if (g.phase === 'hop') run(g.hop.state);
+        else if (message?.n) pushing(message);
         else if (message) {
           const [a, b] = message.lines, big = wide(a, 2) <= W ? 2 : 1;
           middle(a, b ? big > 1 ? 3 : 6 : big > 1 ? 9 : 12, 3, big);
@@ -60,10 +81,11 @@
           middle(String(g.score), 3, 3, 2);
           if (g.phase === 'over') middle(blink ? 'GAME OVER' : `BEST ${best}`, 22, 2);
           else {
-            text(`BALL ${g.ball}`, 2, 23, 2);
-            const words = g.phase === 'lane' ? 'LAUNCH' : g.save > 0 && (g.save > 240 || blink) ? 'BALL SAVE' : '';
-            if (words) text(words, W - wide(words) - 2, 23, 2);
-            else for (let i = 0; i < 3; i++) { const on = i < g.row; for (let j = 0; j < 6; j++) for (let k = 0; k < 6; k++) if (on || j % 5 === 0 || k % 5 === 0) put(W - 26 + i * 8 + k, 23 + j, on ? 3 : 1); } // ramps in a row
+            const saved = g.save > PT.PINBALL.GRACE;
+            if (g.phase === 'lane') { text(`BALL${g.ball}`, 2, 23, 2); text('LAUNCH', 90, 23, 2); }
+            else if (g.multi) { count('EXTRA', 2, g.push, 4); count('BALL', 75, g.more, 4); }
+            else if (saved && g.ticks % 480 < 240) middle('BALL SAVE', 23, 2);
+            else { text(`BALL${g.ball}`, 2, 23, 2); count('MULTI', 36, g.fed, 3); count('RUN', 89, g.row, 3); }
           }
         }
         for (let i = 0; i < now.length; i++) if (now[i] !== shown[i]) {

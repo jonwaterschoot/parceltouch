@@ -8,7 +8,7 @@ I'm Jon, aka **jonwtr** on socials and on Discord. ParcelTouch is my own communi
 
 Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. On an Android phone, the button with four corners at the top hides the browser's bars. **Standalone** at the top swaps the game for a [playable Simple Touch](#standalone-in-the-browser). The pixel fonts load from Google Fonts and fall back to a monospace font offline.
 
-Curious about one level? The [playground](https://jonwaterschoot.github.io/parceltouch/playground.html) has every parcel stage, every part of the bug hunt and the ducks to play by itself. It also has a first version of the [warehouse duel](https://jonwaterschoot.github.io/parceltouch/duel.html): two players on one screen, or one against a bot, throw ducks at each other over racks that can fall. And there is a [pinball table](https://jonwaterschoot.github.io/parceltouch/pinball.html): shoot three ramps in a row, and the owl runs and hops on the LED panel. Nothing there counts, and your own game stays as it is.
+Curious about one level? The [playground](https://jonwaterschoot.github.io/parceltouch/playground.html) has every parcel stage, every part of the bug hunt and the ducks to play by itself. It also has a first version of the [warehouse duel](https://jonwaterschoot.github.io/parceltouch/duel.html): two players on one screen, or one against a bot, throw ducks at each other over racks that can fall. And there is a [pinball table](https://jonwaterschoot.github.io/parceltouch/pinball.html): three ramps start a run of the owl on the LED panel, and three balls in the pocket start multiball. Nothing there counts, except a high score at pinball, and your own game stays as it is.
 
 Only here for the instruments? Go straight to [your friend's studio](https://jonwaterschoot.github.io/parceltouch/#friend). It has them all.
 
@@ -322,6 +322,7 @@ A few seconds after you open the parcel, the game shows the points of your order
 
 - **Best order of the week:** the most points for one order. Only your best one counts, so playing more does not add up.
 - **Best round of the week:** the same for one round of the bug hunt.
+- **Pinball score of the week:** the highest score on the pinball table in the playground. Nobody adds or takes points.
 - **Employee of the week:** whoever sorted the most parcels in clean loads. A new week starts on Monday, 00:00 UTC.
 - **Nerd of the week:** most points for pull requests in the bug hunt. A tie goes to fewer pull requests.
 - **Patron of the week:** most cones donated to open source, by hiring a developer in the bug hunt.

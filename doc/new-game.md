@@ -6,12 +6,13 @@ A game gets a list of best runs, a title of the week with a Discord post, a shar
 
 - [ ] A run is a seed plus the list of what the player did. The rules make no browser calls, so the server can play the run again.
 - [ ] Score only what that replay shows. Played time, tempo and hints are what the browser says: leave them out, or give them little weight.
-- [ ] The replay takes less than about 5 ms. The free plan of Cloudflare gives about 10 ms per request.
+- [ ] The replay takes less than about 5 ms. The free plan of Cloudflare gives about 10 ms per request. Pinball needs more for a long game.
+- [ ] Rules with movement in them use no `Math.sin`, `Math.cos` or `Math.hypot`: browsers round those differently, and the server would find another score.
 - [ ] Rounds that play by themselves do not count.
 
 ## Steps
 
-1. Add an entry to `PT.GAMES` in `js/best.js`. The top of that file says what each field is. The `parts` add up to 1000, and the points of all `answers` together to 0.
+1. Add an entry to `PT.GAMES` in `js/best.js`. The top of that file says what each field is. The `parts` add up to 1000, and the points of all `answers` together to 0. A plain high score has `high` instead, and skips steps with answers.
 2. Give it `play(run)`: it plays the run again and returns `{ id, score, note, luck }`, or `null` when the run is not right. A run may hold anything, so check every value.
 3. Import the rules of the game at the top of `server/worker.mjs`. The path `/run`, the lists, the limit per day and removing a player work by themselves.
 4. On the page of the game, load `js/score.js`, `js/best.js`, `js/card.js`, `js/art.js` and `js/ranks.js`, and make the window with `PT.createRanks('ID')`. The page needs a button with the id `openRanks`.

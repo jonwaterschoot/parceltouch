@@ -2,34 +2,45 @@
 const assert = require('node:assert');
 const path = require('node:path');
 for (const f of ['deal', 'hop', 'pinball']) require(path.join(__dirname, '..', 'js', f + '.js'));
+const { PT } = globalThis;
 const { createPinball, createHop, random, PINBALL: P, HOP } = globalThis.PT;
 const text = x => JSON.stringify(x), chance = seed => { const next = random(seed); return () => next() / 2 ** 32; };
 
-// The bot plays whole games. The ball never leaves the table, and three ramps in a row always start the run.
-const seen = {}, GAMES = 6;
+// The bot plays whole games. No ball ever leaves the table, and the counts lead to the run, multiball and extra balls.
+const seen = {}, GAMES = 10;
 for (let seed = 1; seed <= GAMES; seed++) {
   const game = createPinball(seed), g = game.state;
-  let row = 0;
+  let most = 0;
   game.on(e => {
     seen[e.type] = (seen[e.type] || 0) + 1;
-    if (e.type === 'ramp') assert.equal(e.row, ++row);
-    if (e.type === 'lost' || e.type === 'lane') row = 0;
-    if (e.type === 'hopping') { assert.equal(row, P.IN_ROW); row = 0; }
+    if (e.type === 'ramp' || e.type === 'pocket') assert(!g.multi);
+    if (e.type === 'push' || e.type === 'bonus') assert(g.multi);
+    if (e.type === 'hopping') { assert.equal(g.row, 0); assert.equal(g.balls.length, 1, 'the catch holds the only ball'); assert(g.balls[0].rail); }
+    if (e.type === 'multi') assert.equal(g.balls.length + g.feed, 3);
+    if (e.type === 'single') assert.equal(g.balls.length + g.feed, 1);
   });
   game.send('start');
   let had = 0;
   while (g.phase !== 'over') {
-    assert(g.ticks < 120 * 60 * 30, 'a game comes to an end');
+    assert(g.ticks < P.LONGEST, 'a game comes to an end');
     game.think(); game.tick();
-    assert(g.x > 0 && g.x < P.W && g.y > 0 && g.y < P.H + 40, `the ball is at ${g.x}, ${g.y}`);
+    for (const b of g.balls) assert(b.x > 0 && b.x < P.W && b.y > 0 && b.y < P.H + 20, `a ball is at ${b.x}, ${b.y}`);
+    most = Math.max(most, g.balls.length);
     assert(g.score >= had, 'points are never taken away');
     had = g.score;
   }
+  assert(most <= P.MOST && g.earned <= 3);
   assert.equal(g.ball, P.BALLS);
+  // The leaderboard plays it again.
+  const again = PT.replayPinball(seed, game.log);
+  assert.equal(again.score, g.score);
+  assert.equal(PT.replayPinball(seed, game.log.slice(0, 5)), null, 'not a whole game');
 }
-for (const type of ['launch', 'wall', 'sling', 'bumper', 'target', 'ramp', 'hopping', 'goon', 'saved', 'drain']) assert(seen[type], `${type} happens`);
+for (const type of ['launch', 'wall', 'sling', 'bumper', 'target', 'ramp', 'hopping', 'goon', 'saved', 'drain', 'pocket', 'multi', 'push', 'extra', 'again', 'bonus', 'added', 'single', 'click']) assert(seen[type], `${type} happens`);
 assert.equal(seen.over, GAMES);
 assert.equal(seen.hopping, seen.goon, 'the ball comes back after every run');
+for (const bad of [null, 7, [], ['x'], [-1], [1e99], Array(30000).fill(1)]) assert.equal(PT.replayPinball(1, bad), null);
+assert.equal(PT.replayPinball(0, []), null);
 
 // The same seed and the same presses give the same game.
 const play = seed => { const game = createPinball(seed); game.send('start'); for (let i = 0; i < 6000; i++) { game.think(); game.tick(); } return text(game.state); };
@@ -45,6 +56,7 @@ function shaking(times, wait) {
   for (let i = 0; i < times && g.phase === 'play'; i++) { game.send('shake', i % 2 ? 1 : -1); for (let n = 0; n < wait; n++) game.tick(); }
   return game;
 }
+{ const game = shaking(0), g = game.state; g.multi = true; for (let i = 0; i < 6; i++) game.send('shake', 1); assert.equal(g.tilt, false, 'multiball is steadier'); game.send('shake', 1); assert.equal(g.tilt, true); }
 assert.equal(shaking(3, 6).state.tilt, false);
 const tilted = shaking(4, 6);
 assert.equal(tilted.state.tilt, true);
@@ -63,4 +75,4 @@ for (let seed = 1; seed <= 40; seed++) for (const bot of [true, false]) {
   assert(events.includes(bot ? 'home' : 'crash'), `run ${seed}`);
   if (bot) assert.equal(s.over, HOP.COUNT);
 }
-console.log(`pinball ok: ${GAMES} games, ${seen.ramp} ramps, ${seen.hopping} runs`);
+console.log(`pinball ok: ${GAMES} games, ${seen.ramp} ramps, ${seen.hopping} runs, ${seen.multi} multiballs`);

@@ -2,8 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ParcelTouch parcel pinball</title>
-<meta name="claude:search" content="ParcelTouch parcel pinball, a pinball table in dark pixel art. Two flippers, a ramp, three labels and a tilt when you shake too hard. Three ramps in a row start a hop over the obstacles game on the LED panel. Also: arcade, flipper, endless runner, drum sounds.">
-<meta name="description" content="A pinball table in the parcel depot. Three ramps in a row start a hopping run on the LED panel.">
+<meta name="claude:search" content="ParcelTouch parcel pinball, a pinball table in dark pixel art. Two flippers, a ramp, three labels and a tilt when you shake too hard. Ramps start a hop over the obstacles game on the LED panel. Also: arcade, flipper, endless runner, drum sounds.">
+<meta name="description" content="A pinball table in the parcel depot. With multiball, extra balls and a hopping run on the LED panel.">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Pixelify+Sans:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -16,7 +16,7 @@
 <main>
   <div id="arena">
     <div id="machine">
-      <canvas id="dots" role="img" aria-label="LED panel with the score, the ramps in a row and the parcel run"></canvas>
+      <canvas id="dots" role="img" aria-label="LED panel with the score, the counts and the parcel run"></canvas>
       <canvas id="table" width="180" height="280" role="img" aria-label="The pinball table. Tap the left or right half for a flipper."></canvas>
     </div>
     <div id="card" hidden></div>
@@ -28,6 +28,7 @@
     <div class="tools">
       <button id="again">New game</button>
       <button id="sound">Sound on</button>
+      <button id="openRanks" hidden>Leaderboard</button>
       <button id="connect">Connect Simple Touch</button>
       <a class="install" href="playground.html">Back to the playground</a>
       <small class="midi" role="status"></small>
@@ -37,11 +38,14 @@
 <footer>
 <p><b>Flippers:</b> the left and right arrow keys, or tap the left or right half of the table.</p>
 <p><b>Launch:</b> hold the space bar or the Launch button and let go. Longer is harder.</p>
-<p><b>Parcel run:</b> three ramps in a row start it on the LED panel. A head you hit or a ball you lose breaks the row. In the run, both flippers make the owl hop, and a longer press is a higher hop.</p>
-<p><b>Labels:</b> hit all three at the left wall, and the owl brings back a ball you lose in the next 15 seconds.</p>
+<p><b>Parcel run:</b> three ramps start it on the LED panel, also with other shots in between. The catch over the ramp holds the ball. Both flippers make the owl hop, and a longer press is a higher hop.</p>
+<p><b>Multiball:</b> three balls in the pink pocket at the left send two more onto the table. It lasts until one is left. The parcel run waits, and the table tilts less easily.</p>
+<p><b>In multiball:</b> four ramps push a package to an extra ball, at most three per game. Every ball in the pocket is a bonus, and the fourth sends one more onto the table.</p>
+<p><b>Ball save:</b> while the green light between the flippers is on, a ball you lose comes back. That is the first 10 seconds of a ball, and 15 seconds after you hit all three labels at the left wall.</p>
 <p><b>Shake:</b> A, W and D, by their place on the keyboard, or the Shake buttons. Four quick shakes tilt the table, and the flippers stop until the next ball.</p>
 <p><b>Simple Touch:</b> P08 and P09 are the flippers. Hold P11 and let go to launch. All other pads except P01 shake the table and crush the sound for a moment.</p>
-<p>This is only for fun: nothing here gives cones or points for the leaderboard. ParcelTouch is a community project, not an official Synthux product. <a href="https://github.com/jonwaterschoot/parceltouch">Source on GitHub</a>.</p>
+<p class="withRanks" hidden><b>Leaderboard:</b> only your highest score counts. Choose a nickname once, and a better game goes on the list by itself.</p>
+<p>Nothing here gives cones, and your own game stays as it is. ParcelTouch is a community project, not an official Synthux product. <a href="https://github.com/jonwaterschoot/parceltouch">Source on GitHub</a>.</p>
 </footer>
 <script src="js/places.js"></script>
 <script src="js/full.js"></script>
@@ -54,7 +58,11 @@
 <script src="js/game.js"></script>
 <script src="js/hop.js"></script>
 <script src="js/pinball.js"></script>
+<script src="js/score.js"></script>
+<script src="js/best.js"></script>
+<script src="js/card.js"></script>
 <script src="js/art.js"></script>
+<script src="js/ranks.js"></script>
 <script src="js/engine-wasm.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/board.js"></script>

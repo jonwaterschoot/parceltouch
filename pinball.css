@@ -15,7 +15,7 @@
 .slip h2{margin:0;padding:0;font:700 26px/1.15 "Pixelify Sans",monospace;font-variant-ligatures:none}
 .slip p{margin:0;font-size:15px;line-height:1.4}
 .slip table{border-collapse:collapse;font-size:15px}.slip :is(th,td){padding:4px 6px;border-bottom:2px solid var(--m);text-align:right;font-weight:500}.slip th{text-align:left}
-.slip button{min-height:56px;border:0;background:var(--h);color:#fff;font-size:19px;font-weight:700}
+.slip button{min-height:56px;border:0;background:var(--h);color:#fff;font-size:19px;font-weight:700}.slip .second{min-height:44px;background:var(--m);font-size:17px}
 #turnPhone{display:none;margin:0;font-size:13px;color:var(--p)}
 @media(max-aspect-ratio:1/1),(max-width:560px){
   .pinball main{grid-template:minmax(0,1fr) auto/minmax(0,1fr);height:auto}

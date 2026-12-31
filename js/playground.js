@@ -31,7 +31,7 @@
       { url: 'duel.html', name: 'Warehouse duel', size: 'two players, or a bot', screen: dueling, tint: 'g', text: 'Take turns, and hit the other over racks that can fall.' },
     ] },
     { title: 'Arcade', all: [
-      { url: 'pinball.html', name: 'Parcel pinball', size: 'three balls', screen: rolling, tint: 'h', text: 'Three ramps in a row, and the owl starts to run.' },
+      { url: 'pinball.html', name: 'Parcel pinball', size: 'three balls', screen: rolling, tint: 'h', text: 'Ramps, a pocket, multiball, and an owl that runs.' },
     ] },
   ];
 
@@ -211,7 +211,7 @@
     let ball, g, top = H - SHOWS;
     function begin() { ball = PT.createPinball(Math.random() * 2 ** 32 >>> 0); g = ball.state; ball.on(e => table.event(e)); ball.send('start'); }
     function draw(ms = 0) {
-      const x = canvas.getContext('2d'), to = Math.max(0, Math.min(H - SHOWS, g.y - SHOWS / 2));
+      const x = canvas.getContext('2d'), to = Math.max(0, Math.min(H - SHOWS, Math.max(0, ...g.balls.map(b => b.y)) - SHOWS / 2));
       top = ms ? top + (to - top) * 0.12 : to;
       table.draw(g, ms, top); dots.draw(g, ms);
       x.fillStyle = C.d; x.fillRect(0, 0, WIDE, HIGH);

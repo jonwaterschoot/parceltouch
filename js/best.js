@@ -1,6 +1,6 @@
 /* Every game with a list of best runs: its points, its list and what somebody says about the run. No browser calls:
    js/ranks.js shows it, and server/worker.mjs uses it to check. How to add a game: doc/new-game.md
-   A best run is at most 1000 points, plus or minus LUCK for the answer. Only a player's best run is on the list.
+   A best run is at most 1000 points, plus or minus LUCK for the answer, except in a game with high. Only a player's best run is on the list.
 
    name, tab, card   the title of the week, the button of the list, and the share card of whoever is on it without the title
    line              what a card says about a row from the server: { name, score, survey, note }
@@ -9,6 +9,7 @@
    none, rule        the list while it is empty, and what counts
    ask, says         the button, and how the answer begins
    answers           rate: out of 10, points: up to LUCK either way. All of a game together make 0, so asking is a fair gamble
+   high              a plain high score: no most, so no parts, ask, says or answers
    play              only for a game that sends its runs to /run: plays the run again. null, or { id, score, note, luck }.
                      The run may hold anything. id: a text that is the same for the same run. luck: whole numbers from the run, for the answer
    The order and the round of the bug hunt have a path of their own on the server, because they also count for other lists. */
@@ -60,6 +61,16 @@
         { rate: 5, points: -10, text: 'The dev had another pull request open, and gave you its stars.' },
         { rate: 6, points: 10, text: 'The dev wants one more comment in the code, but forgot to say where.' },
       ],
+    },
+    pinball: {
+      name: 'Pinball score of the week', tab: 'Pinball', card: 'Keeping the balls rolling', line: r => `${r.score.toLocaleString('en')} points`,
+      column: 'Extra', high: true,
+      none: 'No games yet. Play the pinball table in the playground and yours is the first.',
+      rule: 'Your highest score on the pinball table counts. Extra is how many extra balls you played: at the same score, fewer is better.',
+      play(run) {
+        const { seed, log } = run || {}, g = PT.replayPinball(seed, log);
+        return g && { id: `${seed}`, score: g.score, note: g.earned - g.extra };
+      },
     },
   };
   // luck: whole numbers that belong to the run. The same run gets the same answer, so asking again changes nothing, and the server finds it too.
