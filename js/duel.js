@@ -20,7 +20,8 @@
   const part = (v, percent) => Math.trunc(v * percent / 100);
   const WAY = [1, -1]; // which way the two throw. Where they stand is g.at, in pixels
   const ROOF = 10, STUCK = 45; // the lowest beam, and in how many of 100 times a duck gets stuck there
-  const LAMPS = [72, 180, 288], LAMP = { y: 25, half: 8, high: 4, far: 10 }; // y: its middle. far: how far it swings to a side
+  const LAMPS = [72, 180, 288], LAMP = { cord: 18, half: 8, high: 4 }, FAR = 15000, TURN = 65536; // the cord from the roof to its middle, and how far it swings to a side: 82 degrees, with 65536 for a whole turn
+  const SIN = Array.from({ length: 1024 }, (_, i) => Math.round(Math.sin(i / 512 * Math.PI) * U)), sin = a => SIN[a >> 6 & 1023], cos = a => sin(a + TURN / 4);
   const RIDE = 110, LIFT = 200, CLAW = 34, OUT = 20, EVERY = 200; // the sky crane: its speeds, how low the claw hangs, how far it goes out of sight, and pixels between two claws
 
   // Stacks stand next to each other from left to right. rows: from the floor up, each with a kind (1 to 4) per column, or 0.
@@ -69,8 +70,8 @@
   function pass(w) {
     let took = null;
     for (const l of w.lamps) {
-      l.v = part(l.v - Math.trunc(l.d / 90), 99.4); l.d += l.v;
-      if (Math.abs(l.d) > LAMP.far * U) { l.d = Math.sign(l.d) * LAMP.far * U; l.v = 0; }
+      l.v = part(l.v - Math.trunc(sin(l.a) / 4), 99.4); l.a += l.v; // a pendulum. a: its angle, above 0 to the right
+      if (Math.abs(l.a) > FAR) { l.a = Math.sign(l.a) * FAR; l.v = -part(l.v, 30); }
     }
     for (const c of w.cranes) {
       if (c.mode === 0) { // riding
@@ -92,7 +93,7 @@
     }
     return took;
   }
-  const look = w => ({ cranes: w.cranes.map(c => [c.x / U, c.y / U, c.kind]), lamps: w.lamps.map(l => l.d / U) }); // for the drawing
+  const look = w => ({ cranes: w.cranes.map(c => [c.x / U, c.y / U, c.kind]), lamps: w.lamps.map(l => l.a / TURN * 2 * Math.PI) }); // for the drawing
 
   const drop = s => { if (s.type === 'pallet') for (let i = 0; i < s.w; i++) { const all = s.rows.map(r => r[i]).filter(Boolean); s.rows.forEach((r, j) => { r[i] = all[j] || 0; }); } };
   // Takes parcels out at x, y, within a radius, and lets racks fall that have too little left. way: 1 to the right.
@@ -180,7 +181,7 @@
         touch('bounce'); vy = Math.abs(part(vy, 50)); vx = part(vx, 70);
       }
       if (path.length >= free) {
-        const l = w.lamps.findIndex((l, i) => { const v = vx; if (!against(LAMPS[i] * U + l.d, LAMP.y * U, LAMP.half, LAMP.high)) return false; l.v += part(v, 45); return true; });
+        const l = w.lamps.findIndex((l, i) => { const s = sin(l.a), k = cos(l.a), push = Math.trunc((vx * k - vy * s) / U), wide = Math.abs(s), flat = Math.abs(k); if (!against(LAMPS[i] * U + LAMP.cord * s, ROOF * U + LAMP.cord * k, (LAMP.half * flat + LAMP.high * wide) / U, (LAMP.high * flat + LAMP.half * wide) / U)) return false; l.v += part(push, 95); return true; });
         const c = l < 0 ? w.cranes.find(c => against(c.x, c.y + (c.kind ? 4 : -2) * U, 6, c.kind ? 7 : 3)) : null;
         if (quick && (l >= 0 || c)) break;
         if (l >= 0) touch('lamp', { lamp: l });
@@ -238,7 +239,7 @@
         Object.assign(g, build(random));
         g.wind = g.round === 1 ? 0 : (random() % 2 ? 1 : -1) * (1 + random() % 5);
         g.dice = random(); g.picked = false; g.stuck = [];
-        g.lamps = LAMPS.map(() => ({ d: 0, v: 0 }));
+        g.lamps = LAMPS.map(() => ({ a: 0, v: 0 }));
         const x = random() % EVERY;
         g.cranes = [x, x + EVERY].map(x => ({ x: (x - OUT) * U, y: CLAW * U, mode: 0, to: -1, kind: 0 }));
         g.cranes.forEach(c => choose(g, c));

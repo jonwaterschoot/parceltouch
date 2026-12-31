@@ -170,7 +170,7 @@
 
   // The warehouse duel: two bots.
   function dueling(canvas) {
-    const { W, H, TALL } = PT.DUEL, UP = W / 1.6 - H, P = PT.hall, back = P.hall(); // UP: the rows above the roof
+    const { W, H, TALL } = PT.DUEL, UP = W / 1.6 - H, P = PT.hall, back = P.hall(false), bright = P.hall(true); // UP: the rows above the roof
     Object.assign(canvas, { width: W, height: H + UP });
     let duel, g, stacks, feet, spots, stuck, flight = null, at = 0;
     const calm = () => { stacks = g.stacks; spots = g.at; stuck = g.stuck; feet = [duel.feet(0), duel.feet(1)]; };
@@ -180,9 +180,11 @@
       x.setTransform(1, 0, 0, 1, 0, 0);
       x.fillStyle = C.d; x.fillRect(0, 0, W, UP);
       x.translate(0, UP);
+      const look = flight ? flight.scene[Math.min(at, flight.scene.length - 1)] : duel.look();
       x.drawImage(back, 0, 0);
+      P.light(x, look, bright);
       stacks.forEach(s => P.stack(x, s));
-      P.roof(x, flight ? flight.scene[Math.min(at, flight.scene.length - 1)] : duel.look(), stuck);
+      P.roof(x, look, stuck);
       for (const who of [0, 1]) P.person(x, who, spots[who], feet[who]);
       if (flight) P.duck(x, ...flight.path[Math.min(at, flight.path.length - 1)], flight.who === 0, at * 0.05); else P.duck(x, spots[g.turn], feet[g.turn] - TALL - 3, g.turn === 0);
     }

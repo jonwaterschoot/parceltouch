@@ -39,16 +39,17 @@
       for (const a of [x - 1, x + s.w * CELL - 1]) { r(c, a, FLOOR - high * ROW - 3, 2, high * ROW + 3, 'o'); for (let y = FLOOR - high * ROW; y < FLOOR; y += 4) r(c, a, y, 1, 1, 'd'); }
     } else { r(c, x, FLOOR, s.w * CELL, 1, 'l'); for (let i = 0; i <= s.w; i++) r(c, x + i * CELL - (i ? 3 : 0), FLOOR + 1, 3, 2, 'b'); } // the pallet
   }
-  function hall(c, wide = W, up = 0) { // up: extra rows above
-    r(c, 0, -up, wide, H + up, 'd');
-    for (let y = 26; y < FLOOR; y++) for (let x = 0; x < wide; x++) { // the light of the lamps, as dots
-      const off = Math.min(...LAMPS.map(l => Math.abs(x - l))), lit = off < 10 + (y - 26) * 0.42;
-      if (lit ? (x + (y % 4 >> 1)) % 2 === 0 && y % 2 === 0 : (x + (y % 8 >> 2) * 4) % 8 === 0 && y % 4 === 0) r(c, x, y, 1, 1, 'n');
+  // lit: as it looks in the light of a lamp.
+  function hall(c, lit) {
+    const wide = W;
+    r(c, 0, 0, W, H, 'd');
+    for (let y = 12; y < FLOOR; y++) for (let x = 0; x < wide; x++) { // light is more dots
+      if (lit ? (x + y) % 2 === 0 : (x + (y % 8 >> 2) * 4) % 8 === 0 && y % 4 === 0) r(c, x, y, 1, 1, 'n');
     }
     // Far away: more racks, and the door of a dock.
     for (const [x, w, h] of [[0, 50, 96], [56, 58, 112], [246, 58, 112], [310, 50, 96]]) for (let y = FLOOR - h; y < FLOOR; y += 16) {
       r(c, x, y, w, 1, 'm');
-      for (let i = 0; i < w - 8; i += 9) if ((x + i * 7 + y * 3) % 5) r(c, x + i + 1, y + 16 - 6 - (i + y) % 6, 8, 6 + (i + y) % 6, 'n');
+      for (let i = 0; i < w - 8; i += 9) if ((x + i * 7 + y * 3) % 5) r(c, x + i + 1, y + 16 - 6 - (i + y) % 6, 8, 6 + (i + y) % 6, lit ? 'm' : 'n');
       r(c, x, y, 1, 16, 'm'); r(c, x + w - 1, y, 1, 16, 'm');
     }
     r(c, 134, FLOOR - 74, 92, 74, 'm'); r(c, 138, FLOOR - 70, 84, 70, 'n');
@@ -58,14 +59,31 @@
     r(c, 0, FLOOR, wide, H - FLOOR, 'm'); r(c, 0, FLOOR, wide, 1, 'b');
     for (let x = 0; x < wide; x += 12) for (let i = 0; i < 4; i++) r(c, x + i, FLOOR + 5 + i, 6, 1, 'o');
   }
+  // The light of the lamps on the walls. bright: the hall as it looks in the light.
+  function light(c, look, bright) {
+    c.save();
+    c.beginPath();
+    look.lamps.forEach((a, i) => {
+      const s = Math.sin(a), k = Math.cos(a), at = (side, along) => [LAMPS[i] + side * k + along * s, ROOF - side * s + along * k], end = LAMP.cord + 3, far = 260;
+      [at(-7, end), at(7, end), at(7 + far * 0.42, end + far), at(-7 - far * 0.42, end + far)].forEach((p, n) => n ? c.lineTo(...p) : c.moveTo(...p));
+      c.closePath();
+    });
+    c.clip();
+    c.drawImage(bright, 0, 0);
+    c.restore();
+  }
   // What moves under the roof: the lamps, the sky crane on its belt, and ducks that got stuck. look: from js/duel.js.
   function roof(c, look, stuck, belt = 0) {
     r(c, 0, ROOF, W, 2, 'n');
     for (let x = belt % 6 - 6; x < W; x += 6) r(c, x, ROOF, 3, 1, 'b');
-    look.lamps.forEach((d, i) => {
-      const x = Math.round(LAMPS[i] + d), y = LAMP.y - LAMP.high;
-      for (let j = 0; j < y - ROOF; j++) r(c, LAMPS[i] + d * j / (y - ROOF), ROOF + j, 1, 1, 'b');
-      r(c, x - 4, y, 9, 2, 'b'); r(c, x - 8, y + 2, 17, 3, 'b'); r(c, x - 6, y + 5, 13, 2, 'l');
+    look.lamps.forEach((a, i) => {
+      // Pixel by pixel, so that it stays sharp at every angle. along and side: the place on the lamp, from where its cord hangs.
+      const s = Math.sin(a), k = Math.cos(a), top = LAMP.cord - LAMP.high;
+      for (let y = 0; y < 30; y++) for (let x = -30; x <= 30; x++) {
+        const along = Math.round(x * s + y * k), side = Math.abs(Math.round(x * k - y * s)), j = along - top;
+        const colour = along < 0 ? '' : j < 0 ? side ? '' : 'b' : j < 2 ? side < 5 ? 'b' : '' : j < 5 ? side < 9 ? 'b' : '' : j < 7 && side < 7 ? 'l' : '';
+        if (colour) r(c, LAMPS[i] + x, ROOF + y, 1, 1, colour);
+      }
     });
     for (const [x, y, kind] of look.cranes) {
       if (x < -12 || x > W + 12) continue;
@@ -77,14 +95,14 @@
     for (const x of stuck) { duck(c, x, ROOF - 3, x < W / 2, Math.PI * 0.85); r(c, x - 4, ROOF, 9, 1, 'm'); }
   }
   const person = (c, who, x, y) => c.drawImage(CREW[who], x - 7, Math.round(y) - TALL);
-  PT.hall = { hall: () => sheet(W, H, c => hall(c)), stack, person, duck, roof };
+  PT.hall = { hall: lit => sheet(W, H, c => hall(c, lit)), light, stack, person, duck, roof };
 
   const LINE = 18, DIZZY = 900; // ticks of the guide line, and milliseconds of the glitch
   const AFTER = 550, AFTER_HIT = 2300; // milliseconds after a miss and after a hit
   // o.touch(event): something happens in the flight. o.landed(): it is over, and everything lies still.
   PT.createWarehouse = function (canvas, o) {
     Object.assign(canvas, { width: W, height: H });
-    const c = canvas.getContext('2d'), still = o.still, back = PT.hall.hall(), front = sheet(W, H, () => {});
+    const c = canvas.getContext('2d'), still = o.still, back = PT.hall.hall(false), bright = PT.hall.hall(true), front = sheet(W, H, () => {});
     let duel = null, g = null, stacks = [], at = [0, 0], stuck = [], belt = 0, feet = [0, 0], falls = [0, 0], flight = null, guide = null, trails = [[], []];
     let time = 0, last = 0, ticks = 0, due = 0, bits = [], racks = [], dizzy = [-1e9, -1e9], hop = [-1e9, -1e9], shake = 0, blow = 0, run = 0;
 
@@ -140,7 +158,9 @@
     function draw() {
       const [a, b] = shake ? [Math.sin(time) * shake * 0.3, Math.cos(time * 1.7) * shake * 0.2] : [0, 0];
       c.setTransform(1, 0, 0, 1, 0, 0);
+      const look = flight && !flight.done ? flight.scene[Math.min(ticks, flight.scene.length - 1)] : duel.look();
       c.drawImage(back, 0, 0);
+      light(c, look, bright);
       // The fan in the wall turns with the wind and sends dust along.
       const spin = Math.abs(Math.floor(blow * 1.2)) % 2;
       r(c, 171, 36, 18, 18, 'b'); r(c, 173, 38, 14, 14, 'd');
@@ -151,7 +171,7 @@
       }
       c.translate(Math.round(a), Math.round(b));
       c.drawImage(front, 0, 0);
-      roof(c, flight && !flight.done ? flight.scene[Math.min(ticks, flight.scene.length - 1)] : duel.look(), stuck, belt);
+      roof(c, look, stuck, belt);
       racks = racks.filter(k => time - k.at < 520);
       for (const k of racks) { // it falls over its foot
         const t = (time - k.at) / 520, foot = (k.way > 0 ? k.s.x + k.s.w : k.s.x) * CELL;
