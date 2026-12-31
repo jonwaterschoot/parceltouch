@@ -46,15 +46,17 @@
       hintOn = [];
       fit();
     }
-    // Parcel width: tries every number of columns and keeps the one with the largest parcels.
+    // Parcel width: tries every number of columns and keeps the one with the largest parcels, and of equals the one with the fewest rows.
+    // The largest size grows with the floor, so that a big screen gets big racks in one row.
     function fit() {
       const box = $('racks'), n = box.children.length, w = box.clientWidth - 16, h = box.clientHeight - 8;
       if (!n || w < 50) return;
       const tall = level().height * (g.level < 2 ? 1.2 : 0.8) + 0.5;
+      const most = Math.max(104, h * 0.15);
       let best = [0, n];
       for (let c = 1; c <= n; c++) {
-        const rows = Math.ceil(n / c), pw = Math.min((w - 5 * (c - 1)) / c / 1.24, ((h - 6 * (rows - 1)) / rows - 34) / tall, 104);
-        if (pw > best[0]) best = [pw, c];
+        const rows = Math.ceil(n / c), pw = Math.min((w - 5 * (c - 1)) / c / 1.24, ((h - 6 * (rows - 1)) / rows - 34) / tall, most);
+        if (pw > best[0] || pw === best[0] && rows < Math.ceil(n / best[1])) best = [pw, c];
       }
       box.style.setProperty('--pw', Math.max(best[0], 24) + 'px');
       box.style.setProperty('--cols', best[1]);
