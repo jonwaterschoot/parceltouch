@@ -20,6 +20,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the computer in the studio: it asks before it opens the bug hunt. The new door asks too, and says when your last score is not on the leaderboard yet.
 - Changed the place of the modular synth in the studio. It is smaller now, with the keyboard on top, to make room for the door.
 - Added why there is only one scale at first: next to the Simple Touch when you turn the Scale knob, in the Menu and in the shop.
+- Changed **Menu**: it is now the same on every page. **My studio**, **Friend's studio**, **How far you are**, **Leaderboard**, **Sign in with Discord** and **About this game** were only in the Menu of the parcel game. **Scales, saved game and reset** on the other pages opens that part of the Menu there.
 - Changed the name of **Game** in the header to **Parcels**, now that it is not the only game.
 - Changed the order of the pages in the header and the Menu: the games first, then the shop and Standalone, a little apart.
 - Added the **Drum machine**, the seventh instrument: kick, snare, rimshot, clap, two hi-hats and a cowbell. It is in the seventh parcel, at your friend's and on P09 of a Simple Touch without a game.

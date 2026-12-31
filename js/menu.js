@@ -1,15 +1,15 @@
-/* The menu: sound on or off, the scales you own to hear and choose, and the full reset. More scales are in the shop, js/shop.js. */
+/* The part of the Menu that only the parcel game has: sound on or off, the scales you own to hear and choose, and the full reset. The rest is in js/places.js. More scales are in the shop, js/shop.js. */
 (function (root) {
   const PT = root.PT = root.PT || {};
   const $ = id => document.getElementById(id);
 
-  PT.createMenu = function (game, sound, keep, intro, ranks, transfer, far, login) {
+  PT.createMenu = function (game, sound, keep, intro, transfer) {
     const g = game.state, box = $('menu');
     $('scales').innerHTML = PT.SCALES.map((s, i) => `<li><div><b>${s.name}</b><small>${s.mood}</small></div><button data-try="${i}" aria-label="Hear ${s.name}">Hear</button><button data-scale="${i}"></button></li>`).join('');
     // A reset cannot be undone, so it takes a second tap.
     const ask = on => { $('reset').hidden = on; $('sure').hidden = !on; };
     function render() {
-      $('visit').hidden = $('visitFriend').hidden = g.arrived && !g.unwrapped; // the parcel first
+      for (const el of box.querySelectorAll('[data-go=studio], [data-go=friend]')) el.hidden = PT.home && g.arrived && !g.unwrapped; // the parcel first
       $('sound').textContent = sound.muted ? 'Sound off' : 'Sound on';
       $('sound').setAttribute('aria-pressed', !sound.muted);
       PT.art.write($('purse'), $('money').dataset.text);
@@ -27,24 +27,19 @@
       $('whyOne').textContent = more === PT.SCALES.length - 1 ? 'You start with one scale. Trade cones for others in the shop, and you keep them.' : `The shop has ${more} more scale${more === 1 ? '' : 's'}.`;
     }
     box.addEventListener('click', e => {
-      if (e.target === box) return box.close(); // the backdrop
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.try) sound.preview(+b.dataset.try);
       if (b.dataset.scale) game.send('scale', +b.dataset.scale);
       if (b.id === 'sound') { sound.mute(!sound.muted); keep(); }
-      if (b.id === 'close') box.close();
-      if (b.id === 'visit') { box.close(); game.send('room', 0); }
-      if (b.id === 'visitFriend') { box.close(); game.send('room', 1); }
-      if (b.id === 'about') { box.close(); return intro.open(); }
-      if (b.id === 'openRanks') { box.close(); return ranks.open(); }
-      if (b.id === 'openLogin') { box.close(); return login.open(); }
-      if (b.id === 'openFar') { box.close(); return far.open(); }
       if (b.id === 'reset') { ask(true); $('keep').focus(); }
       if (b.id === 'keep') { ask(false); $('reset').focus(); }
       if (b.id === 'erase') { game.send('reset'); box.close(); }
       render();
     });
-    return { open() { ask(false); transfer.reset(); render(); box.showModal(); setTimeout(render, 600); } };
+    const open = () => { ask(false); transfer.reset(); render(); PT.openMenu(); setTimeout(render, 600); };
+    PT.go.about = intro.open;
+    if (PT.home) Object.assign(PT.go, { studio() { game.send('room', 0); }, friend() { game.send('room', 1); }, settings() { open(); $('sound').scrollIntoView(); } });
+    return { open };
   };
 })(globalThis);

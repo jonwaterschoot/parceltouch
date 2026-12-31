@@ -56,6 +56,6 @@
     box.addEventListener('click', e => { if (e.target === box || e.target.closest('#farClose')) box.close(); }); // the backdrop too
     game.on(e => { if (!['keyDown', 'keyUp', 'knob', 'pick', 'cancel'].includes(e.type)) pill(); });
     pill();
-    return { open };
+    if (PT.home) PT.go.far = open;
   };
 })(globalThis);

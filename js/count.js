@@ -47,7 +47,7 @@
   }
   const intro = document.querySelector('#intro .sheet');
   if (intro) add(intro, document.getElementById('start'));
-  add(document.querySelector('#menu .sheet'), document.getElementById('about'));
+  add(document.querySelector('#menu .sheet'));
   const footer = document.querySelector('footer');
   add(footer, footer.firstChild);
   addEventListener('storage', e => { if (e.key === KEY || e.key === null) show(); });
