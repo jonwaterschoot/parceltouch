@@ -57,7 +57,8 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | Pinball: flippers. In the parcel run, crouch and jump | Left and right half of the table | `←`, `→` |
 | Pinball: launch the ball | Launch: hold, let go | `Space`: hold, let go |
 | Pinball: shake the table | Shake ←, ↑, → | `A`, `W`, `D` |
-| Open the bug hunt | Header or Menu. In the studio, the button above the room or the computer | |
+| Open the bug hunt | Header or Menu. In the studio, the button above the room, or the computer, which asks first | |
+| Go from the studio to the parcels | Steel door in the room, which asks first. Or the red door | `D` |
 | Visit your friend's studio from a stage | Skip the game in the intro, or Menu | `F` |
 | At your friend's: what the pads do | Room, Play, Arp | `R`, `P`, `A` |
 | At your friend's, in Arp: keep the notes, change their order | Hold, Order | `H`, `O` |
@@ -297,6 +298,7 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 
 - After stage 5 the owl knocks and the door opens on an artist's studio. Open the door, open the parcel, order again: all three are the Next button, `N` or P11.
 - The studio is open at any time, through the red door or `D`. The stage waits as you left it.
+- The steel door with the sign **Go to work** leads to the parcels, from your friend's studio too: to the stage that waits, or to a new order once the parcel is open. It asks first, and so does the computer with the bug hunt.
 - Each run brings one instrument: Audrey III, Simple Touch, Spotykach, DIY kit, guitar, rhythm box, drum machine, and then more of each. They fill three tables, stack up and hang on the wall. The studio holds 20. After that they walk on to a friend, until you build a bigger room.
 - The [shop](https://jonwaterschoot.github.io/parceltouch/shop.html) has things for the room: speakers, a subwoofer, a fridge, soundproofing, paint and carpets, for 5 to 10 cones. You trade once, and put them away or back for free. They change the look, not the sound.
 - A bigger room comes in three steps of 4 metres, from 11 to 23 metres wide, for 12, 16 and 20 cones. It then holds 29, 35 and 41 instruments.
@@ -429,6 +431,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/autoplay.js` | Times the creatures to the beat |
 | `js/music.js` | Endless autoplay: from sorting to the bug hunt and back, and keeping the screen on |
 | `js/desk.js`, `desk.css` | The owl's desk in endless autoplay |
+| `js/launch.js` | The window that asks first when the computer or the steel door in the studio leads somewhere else |
 | `js/view.js`, `js/menu.js`, `js/input.js`, `js/main.js` | Screen, menu, pointer and keyboard, startup |
 
 `rules.js`, `solver.js`, `deal.js`, `levels.js`, `scales.js`, `collection.js`, `progress.js`, `band.js`, `bugs.js`, `throw.js` and `game.js` make no browser calls. State is small integers, ready to port to C++. Cones are the exception: they move in steps of 0.5, so count half cones there.

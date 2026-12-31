@@ -29,7 +29,7 @@
 
    decor(n) trades for item n of PT.DECOR in js/collection.js, for your own studio. Once it is yours, it goes out or away.
    The bigger room is built in steps: g.size counts them. g.decor has what is yours: true is out, false is away.
-   fridge opens the fridge there.
+   fridge opens the fridge there. work goes from either studio to the parcels: the stage that waits, or a new order.
 
    survey asks the customer about the parcel that was opened. Once per order, and it counts for the score: PT.answer in js/best.js.
    g.hints counts the hints per stage of this order. A restart keeps them.
@@ -303,6 +303,12 @@
         settleUp();
         begin(n); emit('level');
       },
+      // Out of the studio to the parcels: the stage that waits, or a new order once the parcel is open.
+      work() {
+        if (!inStudio()) return;
+        if (g.home) commands.home();
+        if (g.unwrapped) commands.next();
+      },
       next() {
         if (tour && g.won) {
           const n = (g.level + 1) % levels.length, { money, delay } = g.state;
@@ -364,7 +370,7 @@
         emit('scale', { slot: i });
       },
     };
-    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'room', 'mode', 'hold', 'order', 'knob', 'survey', 'decor', 'fridge'];
+    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'room', 'mode', 'hold', 'order', 'knob', 'survey', 'decor', 'fridge', 'work'];
     const WITH_DUCKS = ['throw', 'settle', 'next', 'level', 'tempo', 'scale', 'reset'], AWAY = ['home', 'friend', 'room'];
     begin(0);
     return {

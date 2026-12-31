@@ -217,6 +217,21 @@
     if (rug === 'carpet-moss') for (const [a, b] of [[-38, -4], [27, 7], [44, -5], [-12, 10]]) { r(m + a, 158 + b, 2, 3, 'l'); r(m + a - 2, 156 + b, 6, 2, 'h'); r(m + a, 156 + b, 1, 1, 'l'); }
   }
 
+  // The steel door to the depot, in both studios. Unlike the red front door it leads to the parcels.
+  const WORK = { x: -120, y: 23, w: 40, h: 103 };
+  const LETTERS = { G: ['###', '#..', '#.#', '#.#', '###'], O: ['###', '#.#', '#.#', '#.#', '###'], T: ['###', '.#.', '.#.', '.#.', '.#.'], W: ['#...#', '#...#', '#.#.#', '##.##', '#...#'], R: ['##.', '#.#', '##.', '#.#', '#.#'], K: ['#.#', '#.#', '##.', '#.#', '#.#'] };
+  function workDoor(r, m) {
+    const x = m + WORK.x, y = 46, text = (word, a, b, z, k) => { for (const l of word) { LETTERS[l].forEach((q, j) => [...q].forEach((c, i) => { if (c === '#') r(a + i * z, b + j * z, z, z, k); })); a += (LETTERS[l][0].length + 1) * z; } };
+    r(x, WORK.y, 40, 21, 'o'); r(x + 1, WORK.y + 1, 38, 19, 'd'); // the sign
+    text('GO', x + 12, WORK.y + 2, 1, 'l'); text('TO', x + 21, WORK.y + 2, 1, 'l'); text('WORK', x + 3, WORK.y + 9, 2, 'o');
+    r(x, y, 40, 80, 'l'); r(x + 2, y + 2, 36, 78, 'd'); r(x + 3, y + 3, 34, 77, 'g'); r(x + 3, y + 3, 1, 77, 'l'); r(x + 36, y + 3, 1, 77, 'm');
+    r(x + 9, y + 9, 22, 24, 'd'); r(x + 10, y + 10, 20, 22, 'o'); // a window on the depot, with racks and a parcel
+    r(x + 10, y + 19, 20, 1, 'd'); r(x + 10, y + 29, 20, 1, 'd');
+    r(x + 12, y + 14, 6, 5, 'b'); r(x + 14, y + 14, 2, 5, 'm'); r(x + 21, y + 12, 7, 7, 'h'); r(x + 24, y + 12, 1, 7, 'd'); r(x + 14, y + 22, 9, 7, 'b'); r(x + 18, y + 22, 2, 7, 'm');
+    r(x + 6, y + 42, 28, 3, 'l'); r(x + 6, y + 45, 28, 1, 'm'); // push bar
+    for (let j = 0; j < 12; j++) for (let i = 0; i < 34; i++) r(x + 3 + i, y + 66 + j, 1, 1, (i + j) % 10 < 5 ? 'o' : 'd'); // hazard stripes
+  }
+
   // What stands still, drawn once for each width and look. size and decor as in js/game.js.
   const still = document.createElement('canvas');
   let drawn = '';
@@ -264,10 +279,10 @@
 
     // From here on, only wider screens show it.
     const L = m - 76, R = m + 76;
-    r(L - 44, 44, 40, 82, 'b'); r(L - 42, 46, 36, 78, 'd'); // modular synth
-    for (let row = 0; row < 4; row++) for (let i = 0; i < 6; i++) { r(L - 42 + i * 6, 46 + row * 20, 1, 18, 'm'); knob(r, L - 40 + i * 6, 48 + row * 20); if ((i + row) % 2) knob(r, L - 40 + i * 6, 53 + row * 20); r(L - 39 + i * 6, 60 + row * 20, 2, 2, 'b'); }
-    [['h', -38, 61, -15, 81, 12], ['g', -27, 61, -9, 101, 8], ['o', -39, 81, -21, 101, 14], ['p', -14, 61, -33, 101, 10]].forEach(([k, a, b, c, d, s]) => cable(r, L + a, b, L + c, d, s, k));
-    pot(L - 24, 44, 14);
+    r(L - 98, 85, 40, 41, 'b'); r(L - 96, 86, 36, 39, 'd'); // modular synth
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 6; i++) { r(L - 96 + i * 6, 86 + row * 20, 1, 18, 'm'); knob(r, L - 94 + i * 6, 88 + row * 20); if ((i + row) % 2) knob(r, L - 94 + i * 6, 93 + row * 20); r(L - 93 + i * 6, 100 + row * 20, 2, 2, 'b'); }
+    [['h', -92, 101, -69, 121, 6], ['g', -81, 101, -63, 121, 4], ['o', -68, 101, -87, 121, 5]].forEach(([k, a, b, c, d, s]) => cable(r, L + a, b, L + c, d, s, k));
+    workDoor(r, m);
     // The moss instrument with drops and a brain, on a stand.
     r(R + 4, 100, 46, 12, 'b'); r(R + 4, 96, 46, 5, 'g'); for (let i = 0; i < 46; i += 2) r(R + 4 + i, 95 + i % 3, 1, 1, 'g'); for (let i = 1; i < 46; i += 5) r(R + 4 + i, 102, 1, 10, 'm');
     r(R + 8, 112, 3, 16, 'b'); r(R + 43, 112, 3, 16, 'b');
@@ -284,8 +299,7 @@
     }
     for (const i of more) { windowAt(m + rightOf(i) + 18, 14, 34, 50); windowAt(m + leftOf(i) + 44, 14, 34, 50); }
     windowAt(m + 160, 14, 34, 50); windowAt(m - 236, 14, 34, 50);
-    r(L - 98, 96, 46, 3, 'b'); r(L - 96, 88, 42, 8, 'd'); r(L - 96, 92, 42, 5, 'l'); for (let i = 0; i < 20; i++) if (i % 7 !== 2 && i % 7 !== 6) r(L - 95 + i * 2, 92, 1, 3, 'd'); // keyboard
-    for (let i = 0; i < 28; i++) { r(L - 92 + i, 99 + i, 2, 1, 'b'); r(L - 62 - i, 99 + i, 2, 1, 'b'); }
+    r(L - 99, 75, 42, 10, 'b'); r(L - 98, 76, 40, 8, 'd'); r(L - 98, 79, 40, 5, 'l'); for (let i = 0; i < 19; i++) if (i % 7 !== 2 && i % 7 !== 6) r(L - 97 + i * 2, 79, 1, 3, 'd'); // keyboard, on top of it
     if (!decor.fridge) pot(m + 241, FLOOR + 6, 26);
     for (let a = 300 + size * SIDE; a < m; a += 60) { windowAt(m - a - 30, 14, 34, 50); windowAt(m + a - 4, 14, 34, 50); pot(m - a - 40, FLOOR + 4, 18); pot(m + a + 40, FLOOR + 4, 18); }
     return still;
@@ -332,10 +346,10 @@
 
     // From here on, only wider screens show it.
     const speaker = (x, y, w, h) => { r(x, y - h, w, h, 'b'); r(x + 1, y - h + 1, w - 2, h - 2, 'd'); disc(r, x + (w >> 1), y - (h * 0.33 | 0), w * 0.36 | 0, 'b'); disc(r, x + (w >> 1), y - (h * 0.33 | 0), w * 0.28 | 0, 'n'); disc(r, x + (w >> 1), y - (h * 0.33 | 0), 2, 'o'); disc(r, x + (w >> 1), y - (h * 0.76 | 0), w * 0.18 | 0, 'b'); };
-    for (const [y, h] of [[128, 42], [86, 42]]) { speaker(m - 124, y, 26, h); speaker(m - 98, y, 26, h); }
-    drop(m - 111, 44, 16); drop(m - 86, 44, 12, 'o'); // too good for the garden
-    carton(m - 170, 130, 38, 30); carton(m - 164, 100, 28, 22); flaps(m - 164, 78, 28);
-    carton(m + 72, 130, 40, 34); carton(m + 78, 96, 30, 24); carton(m + 82, 72, 20, 16); flaps(m + 82, 56, 20); carton(m + 113, 130, 18, 14);
+    for (const x of [-174, -148]) speaker(m + x, 128, 26, 42);
+    drop(m - 161, 86, 13); drop(m - 135, 86, 10, 'o'); // too good for the garden
+    workDoor(r, m);
+    carton(m + 72, 130, 40, 34); speaker(m + 72, 96, 20, 32); speaker(m + 92, 96, 20, 32); speaker(m + 72, 64, 20, 32); speaker(m + 92, 64, 20, 32); carton(m + 113, 130, 18, 14);
     for (const a of [-148, 226, 247]) r(m + a, 14, 5, 2, 'o'); // hooks for guitars
     for (const a of [-236, 160]) arch(m + a, 12, 34, 50);
     for (let a = 290; a < m + 40; a += 60) { arch(m - a - 30, 12, 34, 50); arch(m + a - 4, 12, 34, 50); carton(m - a - 34, 130, 34, 28); carton(m + a, 130, 34, 28); }
@@ -443,7 +457,7 @@
     outside(r, W, s.sky ?? T, s.friend ? richViews : views, s.on.length > 0);
     ctx.drawImage(back, 0, 0);
     for (let i = 0; i < W / 14; i++) { const y = 3 + Math.sin(i / 2.2) * 2; r(i * 14, y, 14, 1, 'd'); r(i * 14 + 6, y + 1, 2, 2, (i + (T >> 3)) % 4 ? 'o' : 'l'); } // string lights
-    if (!s.friend) for (let i = 0; i < 12; i++) if ((i * 7 + (T >> 2)) % 5 < 2) r(m - 115 + i % 6 * 6, 58 + (i / 6 | 0) * 40, 1, 1, i % 2 ? 'h' : 'l'); // the modular blinks
+    if (!s.friend) for (let i = 0; i < 12; i++) if ((i * 7 + (T >> 2)) % 5 < 2) r(m - 169 + i % 6 * 6, 98 + (i / 6 | 0) * 20, 1, 1, i % 2 ? 'h' : 'l'); // the modular blinks
     // place is where the new one goes. In a full room it has none and walks on to a friend.
     const n = s.count, place = n < holds[size] ? places[n] : undefined, again = !place, g = gifts[kindAt(n)];
     const t = s.phase === 'open' ? s.t : 0, done = t >= 1, home = part(t, 0.84, 0.86) === 1;
@@ -543,5 +557,5 @@
     gift(pen(c), kind, (c.width - gifts[kind].w) / 2, c.height - (s.hop ? 3 : 0), s);
   }
 
-  PT.studio = { H, width: (size = 0) => (PT.collection.HALF + PT.collection.SIDE * size) * 2, COMPUTER, SCORES, FRIDGE, draw, door, portrait };
+  PT.studio = { H, width: (size = 0) => (PT.collection.HALF + PT.collection.SIDE * size) * 2, COMPUTER, SCORES, FRIDGE, WORK, draw, door, portrait };
 })(globalThis);

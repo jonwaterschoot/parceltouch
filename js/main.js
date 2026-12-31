@@ -22,6 +22,7 @@
   const transfer = PT.createTransfer(() => { ranks.key(); keep(); }, () => { closed = true; });
   const login = trial ? null : PT.createLogin(() => { closed = true; });
   const menu = PT.createMenu(game, sound, keep, intro, ranks, transfer, PT.createFar(game, login), login);
+  PT.createLaunch(game, ranks);
   const input = PT.createInput(game, view, { menu: menu.open });
   const device = PT.createDevice(game, sound, view, input, PT.createOled(game), ducks);
   const midi = PT.createMidi(device, text => { for (const el of document.querySelectorAll('.midi')) el.textContent = text; });
