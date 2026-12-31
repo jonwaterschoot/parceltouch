@@ -57,7 +57,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | Pinball: flippers. In the parcel run, crouch and jump | Left and right half of the table | `←`, `→` |
 | Pinball: launch the ball | Launch: hold, let go | `Space`: hold, let go |
 | Pinball: shake the table | Shake ←, ↑, → | `A`, `W`, `D` |
-| Open the bug hunt | Header or Menu. In the studio, the button above the room, or the computer, which asks first | |
+| Open the bug hunt | Header or Menu. In the studio, the computer, which asks first | |
 | Go from the studio to the parcels | Steel door in the room, which asks first. Or the red door | `D` |
 | Play pinball | The playground. In the studio, the pinball table, which asks first | |
 | Visit your friend's studio from a stage | Skip the game in the intro, or Menu | `F` |

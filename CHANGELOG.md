@@ -19,6 +19,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added a steel door to both studios, **Go to work**. It leads to the parcels: the stage that waits, or a new order once your parcel is open.
 - Changed the computer in the studio: it asks before it opens the bug hunt. The new door asks too, and says when your last score is not on the leaderboard yet.
 - Changed the place of the modular synth in the studio. It is smaller now, with the keyboard on top, to make room for the door.
+- Removed **Play bug hunt** above the studio. The computer in the room, the header and the Menu open the bug hunt.
 - Added why there is only one scale at first: next to the Simple Touch when you turn the Scale knob, in the Menu and in the shop.
 - Changed the name of **Game** in the header to **Parcels**, now that it is not the only game.
 - Changed the order of the pages in the header and the Menu: the games first, then the shop and Standalone, a little apart.
