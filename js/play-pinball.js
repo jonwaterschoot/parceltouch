@@ -198,13 +198,15 @@
   $('connect').addEventListener('click', () => midi.connect());
 
   // The table stands still behind a menu and in a hidden tab.
-  let last = 0, due = 0;
+  let last = 0, due = 0, told = 0;
+  const ram = new Uint8Array(512);
   function frame(now) {
     const dt = Math.min(50, now - (last || now));
     last = now;
     if (playing()) for (due += dt; due >= 1000 / HZ; due -= 1000 / HZ) pinball.tick();
     table.draw(g, dt);
     dots.draw(g, dt, best);
+    if (now - told > 30) { told = now; oled.picture(dots.bits(ram)); } // the OLED takes 32 ms for a whole picture
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

@@ -6,7 +6,7 @@
 namespace synthux {
 
 // From github.com/jonwaterschoot/TouchSpore, display/oled.*, MIT, copyright Jon Waterschoot.
-// Changed for ParcelTouch: Invert(), and a copy over MIDI that is sent whole on every Mirror(true).
+// Changed for ParcelTouch: Invert(), Picture(), and a copy over MIDI that is sent whole on every Mirror(true).
 //
 // 128 x 32 SSD1306 at 0x3C on I2C1 (D11 SCL, D12 SDA), next to the MPR121 (0x5A). Optional: without
 // one, nothing goes to the bus after Init().
@@ -32,6 +32,7 @@ public:
     int  Frame(uint8_t* frame); // writes the next one and returns its size, 0 when nothing waits
 
     void Clear();
+    void Picture(const uint8_t* all); // 512 bytes: 4 rows of 128, bit 0 on top
     void ClearTop(); // the first 8 rows
     void Pixel(int x, int y, bool on);
     void Invert(int x0, int y0, int x1, int y1); // corners inclusive

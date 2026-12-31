@@ -59,6 +59,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | Pinball: shake the table | Shake ←, ↑, → | `A`, `W`, `D` |
 | Open the bug hunt | Header or Menu. In the studio, the button above the room, or the computer, which asks first | |
 | Go from the studio to the parcels | Steel door in the room, which asks first. Or the red door | `D` |
+| Play pinball | The playground. In the studio, the pinball table, which asks first | |
 | Visit your friend's studio from a stage | Skip the game in the intro, or Menu | `F` |
 | At your friend's: what the pads do | Room, Play, Arp | `R`, `P`, `A` |
 | At your friend's, in Arp: keep the notes, change their order | Hold, Order | `H`, `O` |
@@ -192,7 +193,7 @@ Few boards have an OLED. An Android phone, a tablet or a computer can show the s
 
 ### OLED
 
-Optional: a 128 × 32 SSD1306 screen on D11 (SCL) and D12 (SDA). It shows the racks, stage, cones and days, and names the control you move. [Wiring and what the shapes mean](firmware/README.md#oled-optional).
+Optional: a 128 × 32 SSD1306 screen on D11 (SCL) and D12 (SDA). It shows the racks, stage, cones and days, and names the control you move. At the pinball table it is the LED panel. [Wiring and what the shapes mean](firmware/README.md#oled-optional).
 
 ### Mix the computer's sound in
 
@@ -298,9 +299,9 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 
 - After stage 5 the owl knocks and the door opens on an artist's studio. Open the door, open the parcel, order again: all three are the Next button, `N` or P11.
 - The studio is open at any time, through the red door or `D`. The stage waits as you left it.
-- The steel door with the sign **Go to work** leads to the parcels, from your friend's studio too: to the stage that waits, or to a new order once the parcel is open. It asks first, and so does the computer with the bug hunt.
+- The steel door with the sign **Go to work** leads to the parcels, from your friend's studio too: to the stage that waits, or to a new order once the parcel is open. It asks first, and so do the computer with the bug hunt and the pinball table.
 - Each run brings one instrument: Audrey III, Simple Touch, Spotykach, DIY kit, guitar, rhythm box, drum machine, and then more of each. They fill three tables, stack up and hang on the wall. The studio holds 20. After that they walk on to a friend, until you build a bigger room.
-- The [shop](https://jonwaterschoot.github.io/parceltouch/shop.html) has things for the room: speakers, a subwoofer, a fridge, soundproofing, paint and carpets, for 5 to 10 cones. You trade once, and put them away or back for free. They change the look, not the sound.
+- The [shop](https://jonwaterschoot.github.io/parceltouch/shop.html) has things for the room: speakers, a subwoofer, a fridge, soundproofing, paint and carpets, for 5 to 10 cones, and a pinball table that you can play, for 40. You trade once, and put them away or back for free. They change the look, not the sound.
 - A bigger room comes in three steps of 4 metres, from 11 to 23 metres wide, for 12, 16 and 20 cones. It then holds 29, 35 and 41 instruments.
 - Outside the windows a day and a night take 4 minutes. Vehicles pass, an owl flies by with a parcel, and creatures stop to look in. They dance when you play.
 - The room is wider than the screen. Swipe, scroll or drag it sideways.

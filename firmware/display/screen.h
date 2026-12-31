@@ -13,6 +13,8 @@ public:
 
     // A kShow message from the game, see config.h.
     void Message(uint8_t a, uint8_t b);
+    // Eight dots of the picture that a game sends in the state kPinball.
+    void Column(uint8_t row, uint8_t x, uint8_t dots) { _picture[(row & 3) * 128 + (x & 127)] = dots; }
     void Scale(uint8_t scale) { _scale = scale; }
     void Tempo(uint16_t bpm) { _tempo = bpm; }
     void Wrong(uint32_t now) { _glitch = now + 260; }
@@ -45,6 +47,7 @@ private:
 
     Slot _slots[kSlots] = {};
     uint8_t _count = 0, _at = 0, _held = kNone, _stage = 0, _money = 0, _days = 0, _state = 0, _stock = 0, _hint = kNone;
+    uint8_t _picture[4 * 128] = {};
     bool _desk = false; // see kShowDesk
     bool _game = false; // true once a game has sent something
 

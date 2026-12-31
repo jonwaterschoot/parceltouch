@@ -122,7 +122,7 @@ void Screen::_top(Oled& o, uint32_t now) {
         return;
     }
     if (_state == kStudio || _state == kFriend) { o.Text(0, 0, "Studio: tap a pad"); return; }
-    if (_state >= kHunt) { o.Text(0, 0, _state == kHunt ? "Bug hunt" : _state == kThrow ? "Duck throw" : "Pinball"); return; }
+    if (_state >= kHunt) { if (_state != kPinball) o.Text(0, 0, _state == kHunt ? "Bug hunt" : "Duck throw"); return; }
     if (_state == kBankrupt) { o.Text(0, 0, "Bankrupt. P11: again"); return; }
     if (_state == kAtDoor) { o.Text(0, 0, "Knock knock. P11"); return; }
     // The stage on the left, cones and days on the right. The sign is a small version of CONE in js/art.js.
@@ -186,7 +186,10 @@ void Screen::Draw(Oled& o, uint32_t now) {
     if (_new_hint) { _new_hint = false; _hint_until = now + 4000; }
     if (_moved != kNothing && static_cast<int32_t>(_until - now) <= 0) _moved = kNothing;
     if (!_game) _keys(o);
-    else if (_state == kStudio || _state == kFriend) {
+    else if (_state == kPinball) { // the whole screen, and a control that moves covers the top
+        o.Picture(_picture);
+        if (_moved != kNothing && _moved != kLeft) o.ClearTop();
+    } else if (_state == kStudio || _state == kFriend) {
         for (int i = 0; i < _count; i++) { // one box per note
             const int x = i * 16;
             const char number[2] = { static_cast<char>('1' + i), 0 };

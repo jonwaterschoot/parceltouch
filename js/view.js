@@ -374,7 +374,8 @@
       const exit = S.WORK, work = at(exit.x, exit.y, exit.w, exit.h, 'data-launch="work" aria-haspopup="dialog" title="Go to work" aria-label="Door: go to work"');
       const led = S.SCORES, display = scores && !g.friend && (g.home || g.unwrapped) ? at(led.x, led.y, led.w, led.h, 'class="toRanks" title="Leaderboard" aria-label="Scoreboard: open the leaderboard"') : '';
       const cold = S.FRIDGE, fridge = g.decor.fridge && !g.friend ? at(cold.x, cold.y, cold.w, cold.h, 'data-cmd="fridge" aria-label="Open the fridge"') : '';
-      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Take the ${kinds[p.kind].name}" aria-pressed="${i === g.mine}"`)).join('') + computer + work + display + fridge
+      const tilt = S.PINBALL, table = (g.friend || g.decor.pinball) && (g.home || g.unwrapped) ? at(tilt.x, tilt.y, tilt.w, tilt.h, 'data-launch="pinball" aria-haspopup="dialog" title="Play pinball" aria-label="Pinball table: play"') : '';
+      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Take the ${kinds[p.kind].name}" aria-pressed="${i === g.mine}"`)).join('') + computer + work + display + fridge + table
         : at(-22, 134, 44, 32, 'data-cmd="next" aria-label="Open the parcel"');
       if (stands !== html) { // only when it changed, and the focus stays
         const at = [...$('stands').children].indexOf(document.activeElement);

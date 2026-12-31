@@ -46,12 +46,23 @@
         group(i, [[SLOT, i], [TYPE, TYPES[x.type] + (x.boxes.length ? PACKED : 0)], [WANTS, wants], ...(x.boxes.length ? x.boxes.map(b => b.kind | b.label << 3) : x.items).map(p => [PARCEL, p])]);
       });
     }
+    // The LED panel of the pinball table: 512 bytes, 4 rows of 128 columns with 8 dots, bit 0 on top. Sends the columns that
+    // changed, and a few others each time, because a message that got lost over USB is not reported. See kPictureChannel in firmware/config.h.
+    const MOST = 128, AGAIN = 4, was = new Int16Array(512);
+    let next = 0, again = 0;
+    function picture(ram) {
+      if (!send || !balls) return;
+      const one = i => { was[i] = ram[i]; send([0xa1 + (i >> 7) + (ram[i] >> 7) * 4, i & 127, ram[i] & 127]); };
+      for (let k = 0; k < AGAIN; k++) { one(again); again = (again + 1) % 512; }
+      let n = 0;
+      for (let k = 0; k < 512 && n < MOST; k++) { const i = (next + k) % 512; if (ram[i] !== was[i]) { one(i); n++; if (n === MOST) next = i + 1; } }
+    }
     game.on(e => {
       sync();
       if (send && e.type === 'hint' && e.from < 8 && e.to < 8) send([CONTROL, HINT, e.from * 8 + e.to]);
     });
     // to: gives bytes to a connected Simple Touch, or null when it is gone.
-    // version: what its firmware knows, kSoundVersion in firmware/config.h. 3: the friend's studio. 4: the bug hunt, g.hunt is 'hunt' or 'throw', and the ducks between two stages. 5: also 'pinball'.
-    return { connect(to, version = 0) { send = to; names = version > 2; hunts = version > 3; balls = version > 4; sent = new Map(); sync(); } };
+    // version: what its firmware knows, kSoundVersion in firmware/config.h. 3: the friend's studio. 4: the bug hunt, g.hunt is 'hunt' or 'throw', and the ducks between two stages. 5: also 'pinball', with picture().
+    return { picture, connect(to, version = 0) { send = to; names = version > 2; hunts = version > 3; balls = version > 4; sent = new Map(); was.fill(-1); sync(); } };
   };
 })(globalThis);

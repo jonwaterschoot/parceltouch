@@ -94,6 +94,9 @@ void ControllerUI::_receive() {
             _sound->Post(kKey, e.data[0], e.type == NoteOn ? e.data[1] : 0);
         } else if (e.type == ChannelPressure) {
             _sound->Post(kHold, e.data[0] & 63, e.data[0] >> 6);
+        } else if (e.type == PolyphonicKeyPressure && e.channel >= kPictureChannel - 1) {
+            const uint8_t row = e.channel - (kPictureChannel - 1);
+            _screen.Column(row & 3, e.data[0], e.data[1] | (row >> 2) << 7);
         } else if (e.type == PolyphonicKeyPressure) {
             _sound->Post(kLength, e.data[0], e.data[1]);
         } else if (e.type == PitchBend) {

@@ -160,6 +160,7 @@ console.log('ok  scales are paid once and kept');
   rich.send('restart'); assert.equal(cones(), 34, 'a restart does not refund');
   log.length = 0; rich.send('home'); rich.send('fridge'); rich.send('room', 1); rich.send('fridge'); assert.deepEqual(log, ['home', 'fridge', 'home'], 'the friend has no fridge');
   assert.equal(rich.kept(), collection.holds[0], 'and a room of the first size');
+  { const x = createGame(levels); x.load({ v: 2, level: 1, acts: [], starts: [null, { money: 40, delay: 1 }] }); x.send('decor', at('pinball')); assert(x.state.state.money === 0 && x.state.decor.pinball); assert(copy(x.save()).state.decor.pinball); }
   rich.send('reset'); assert.deepEqual([g.size, g.decor], [0, {}]);
   g.state.money = 4; rich.send('decor', at('panels')); assert(cones() === 4 && !('panels' in g.decor), 'too expensive');
   const odd = copy({ ...rich.save(), size: 7, decor: { sofa: true, fridge: 'yes', sub: false, 'paint-moss': true, 'paint-ochre': true } }).state;

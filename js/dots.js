@@ -67,6 +67,12 @@
       for (let i = 0; i < of; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 5; k++) if (i < n || j % 4 === 0 || k % 4 === 0) put(x + i * 7 + k, 24 + j, i < n ? 3 : 1);
     }
     return {
+      // The same picture for the OLED of a Simple Touch, which has one strength: the dim lights become every other dot.
+      bits(ram) {
+        ram.fill(0);
+        for (let i = 0; i < now.length; i++) { const x = i % W, y = i / W | 0; if (now[i] > 1 || now[i] && (x + y) % 2) ram[(y >> 3) * W + x] |= 1 << (y & 7); }
+        return ram;
+      },
       // n: 1 to 4. prize: what comes out at 4.
       push(n, prize = 'EXTRA BALL') { message = { n, prize, at: 0, ms: n < 4 ? 2100 : 3600 }; },
       // Shows up to two lines for so many milliseconds.

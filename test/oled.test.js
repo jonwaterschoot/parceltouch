@@ -72,3 +72,28 @@ console.log(`ok  the OLED follows the game through all stages, at most ${most} m
     assert.equal(seen[79], state, `firmware ${version}, ${mode}`);
   }
 }
+
+// The LED panel of the pinball table: the firmware must end up with every dot, also after lost messages, and in parts that its queue of 256 can hold.
+{
+  const table = createGame(levels), o = createOled(table), there = new Uint8Array(512).fill(0x55), want = Uint8Array.from({ length: 512 }, (_, i) => i * 73 + (i >> 3) & 255);
+  const first = +read('firmware/config.h').match(/kPictureChannel = (\d+)/)[1] - 1;
+  let n = 0, lose = false;
+  const wire = ([s, a, b]) => {
+    if (s >> 4 !== 0xa) return;
+    n++;
+    assert(a < 128 && b < 128);
+    if (lose && n % 9 === 0) return;
+    const row = (s & 15) - first;
+    assert(row >= 0 && row < 8);
+    there[(row & 3) * 128 + a] = b | (row >> 2) << 7; // as in ControllerUI::_receive()
+  };
+  table.state.hunt = 'pinball';
+  o.connect(wire, 4); o.picture(want); assert.equal(n, 0, 'older firmware gets no picture');
+  o.connect(wire, 5);
+  for (let i = 0; i < 6; i++) { n = 0; o.picture(want); assert(n <= 140, `${n} messages at once`); }
+  assert.deepEqual(there, want);
+  lose = true; want.reverse(); for (let i = 0; i < 6; i++) o.picture(want);
+  lose = false; for (let i = 0; i < 128; i++) o.picture(want);
+  assert.deepEqual(there, want, 'a lost column comes back');
+  console.log('ok  the OLED shows the LED panel of the pinball table');
+}

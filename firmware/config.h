@@ -20,7 +20,7 @@ constexpr uint8_t kRightSwitch = 29; // S07/S08: 0 up, 64 centre, 127 down
 // 1: the messages of the game. 2: also the keys of the instruments, for the studio.
 // 3: also the volume and the screen of the friend's studio.
 // 4: also the filter and the grit over everything, and the screens of the bug hunt.
-// 5: also the drums, the seventh instrument, and the screen of the pinball table.
+// 5: also the drums, the seventh instrument, and the LED panel of the pinball table.
 constexpr uint8_t kHasSound = 30, kSoundVersion = 5;
 constexpr uint8_t kInstrument = 31; // the one that Play and Arp use, 0 to 6 as in js/collection.js
 
@@ -48,7 +48,12 @@ enum Show : uint8_t {
 };
 enum ShowState : uint8_t { kSorting, kDone, kBankrupt, kAtDoor, kStudio, kFriend, kHunt, kThrow, kPinball };
 // kFriend: the studio where the controls are those without a game. kHunt: the bug hunt. kThrow: its duck throw, where the faders aim.
-// kPinball: the pinball table, where the pads are flippers and shake it
+// kPinball: the pinball table, where the pads are flippers and shake it. The game sends its LED panel, see kPictureChannel
+
+// Received while the state is kPinball: one column of 8 dots, as polyphonic key pressure with the column and its upper
+// 7 dots. The channel tells the rest: from kPictureChannel on, the four rows of 8 dots, then the same four with the
+// lowest dot on. Not SysEx, because a browser asks a stricter question for that.
+constexpr uint8_t kPictureChannel = 2; // 2 to 9
 
 // Received: the game asks for all positions.
 constexpr uint8_t kAskAll = 119;

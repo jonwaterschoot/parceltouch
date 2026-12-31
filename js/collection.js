@@ -72,6 +72,7 @@
     { id: 'speakers', name: 'Speakers', prices: [10], text: 'Two towers beside the rug. They move with what you play.' },
     { id: 'sub', name: 'Subwoofer', prices: [8], text: 'Mostly for the floor. Drops feel at home near it.' },
     { id: 'fridge', name: 'Fridge', prices: [8], text: 'Tap it for a look inside. The light really goes out.' },
+    { id: 'pinball', name: 'Pinball table', prices: [40], text: 'Three balls and an owl that runs. Your friend already has one.' },
     { id: 'panels', name: 'Soundproofing', prices: [6], text: 'Foam panels for the wall. The neighbours sent a card.' },
     { id: 'paint-moss', name: 'Moss paint', prices: [5], group: 'paint', tint: 'g', text: 'Green walls, as if the garden came in.' },
     { id: 'paint-brick', name: 'Brick paint', prices: [5], group: 'paint', tint: 'h', text: 'A warm dark red. It took two coats.' },
