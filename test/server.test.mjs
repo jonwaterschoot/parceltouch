@@ -119,17 +119,24 @@ assert.equal((await ask('/test', { webhook: env.DISCORD_WEBHOOK })).status, 200)
 globalThis.fetch = async () => ({ ok: false, status: 401 }); r = await ask('/test', { webhook: env.DISCORD_WEBHOOK }); assert(r.status === 502 && r.error.includes('401') && !r.error.includes('example'));
 globalThis.fetch = real;
 // Pull requests of the bug hunt.
-function hunt(seed, merged = 0, broken = 0) {
-  const h = PT.createHunt(seed, merged), g = h.state;
+// last: each hit comes just before the creatures leave.
+function hunt(seed, merged = 0, broken = 0, timed = true, last = false) {
+  const h = PT.createHunt(seed, merged, -1, false, 0, timed), g = h.state;
   h.send('next');
-  while (g.phase === 'hunt') { if (h.kind() === 'throw') { h.send('throw', ...h.best()); h.send('settle'); continue; } h.send('beat'); if (g.out.length) h.send('hit', g.broken < broken ? g.out.find(c => c.place !== g.out.find(c => c.bug).place).place : g.out.find(c => c.bug).place); }
-  return { seed, merged, hits: g.hits, tempo: 100, real: false };
+  while (g.phase === 'hunt') { if (h.kind() === 'throw') { h.send('throw', ...h.best()); h.send('settle'); continue; } h.send('beat'); if (g.out.length && (!last || g.until - g.beat === 1)) h.send('hit', g.broken < broken ? g.out.find(c => c.place !== g.out.find(c => c.bug).place).place : g.out.find(c => c.bug).place); }
+  return { seed, merged, hits: g.hits, tempo: 100, real: false, ...(timed && { timed }) };
 }
 sql.exec('UPDATE players SET hidden = 0');
 r = await ask('/hunt', { ...ann, prs: [hunt(11), { ...hunt(12, 1), real: true }, hunt(13, 2, 3)], gifts: [] });
 assert.deepEqual([r.prs, r.bad, r.nerd.week], [3, 0, [{ name: 'Ann', prs: 3, points: 7 + 8 + 4 }]], JSON.stringify(r));
 r = await ask('/hunt', { ...ann, prs: [hunt(11), hunt(14), hunt(14)] }); assert.deepEqual([r.nerd.week[0].prs, r.nerd.week[0].points], [4, 26], 'a pull request counts once');
 const pr = hunt(15);
+// Pull requests from before the timer line have no mark, and keep the times of then.
+const eve = { key: 'e'.repeat(36), name: 'Eve' };
+const old = hunt(21, 0, 0, false, true);
+r = await ask('/hunt', { ...eve, prs: [old, hunt(22, 0, 0, true, true)] }); assert.deepEqual([r.prs, r.bad], [2, 0]);
+r = await ask('/hunt', { ...eve, prs: [{ ...old, timed: true }] }); assert.equal(r.bad, 1);
+await ask('/forget', { key: eve.key });
 // The ducks in it are checked too, and pull requests of older versions are refused.
 const at = pr.hits.findIndex(h => h.length === 3), other = (...h) => pr.hits.map((x, i) => i === at ? h : x), [when, aim, force] = pr.hits[at];
 assert(at === 4 && pr.hits.filter(h => h.length === 3).length === 4);

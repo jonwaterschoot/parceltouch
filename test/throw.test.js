@@ -54,7 +54,7 @@ for (let seed = 1; seed <= 6; seed++) for (const merged of [0, 4, 7, 13]) {
   }
   assert.equal(kinds, 'throw');
   assert.equal(g.broken, hurt);
-  assert.deepEqual(replayHunt(seed * 31, merged, g.hits), { broken: hurt, firsts: g.firsts }, 'the same throws fill the same PR');
+  assert.deepEqual(replayHunt(seed * 31, merged, g.hits), { broken: hurt, firsts: g.firsts, away: 0, took: g.took }, 'the same throws fill the same PR');
   const cut = g.hits.findIndex(x => x.length === 3);
   assert(!replayHunt(seed * 31, merged, g.hits.filter((_, i) => i !== cut)) || g.hits[cut][2] === 0, 'a throw short'); // only a miss may be left out
   assert(!replayHunt(seed * 31, merged, g.hits.map((x, i) => i === cut ? [x[0] + 1e5, x[1], x[2]] : x)), 'a throw at another beat');

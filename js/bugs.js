@@ -3,8 +3,10 @@
    sides: the places are left and right, with one creature on each. throw: the owl throws rubber ducks at the bug, see js/throw.js.
    crowd: left and right again, but everything looks the same, except for one small detail on the bug. pads: the places are P03 to P09.
    BUGS says how many finish a commit.
-   Hitting a feature adds a bug to the commit and takes a point off, so a hunt gets longer but is never lost. Waiting too long costs nothing,
-   and neither does a duck that misses.
+   Hitting a feature adds a bug to the commit and takes a point off, so a hunt gets longer but is never lost. A duck that misses costs nothing.
+   The creatures stay for a number of beats, g.stay, and leave at g.until. The time gets shorter within a commit and with each release: see stay().
+   A bug that got away counts in g.away, and another one comes. g.took has the beats that each caught bug was in view.
+   While ducks fly there is no time limit.
    Five PRs, one for each file, make a release. In the next release the crowds are larger, and the ducks fly in the wind.
 
    A hired developer can do a hunt instead: it hits every bug on the beat, and the PR is a donation. It gives no points,
@@ -18,13 +20,15 @@
    After a duck hits the bug the view stays until settle, so that the page can show the duck first. The beats do not count while ducks fly.
    No browser calls and no clock: whoever calls beat keeps the time.
    A hunt is its seed plus the list g.hits of [beat, place] and, for a duck, [beat, aim, force], so PT.replayHunt() can check it anywhere.
-   A change to the random numbers, to show() or to js/throw.js breaks that check for hunts that were kept. */
+   timed false plays by the rules up to version 0.6.0, for pull requests that waited in a browser since then: their creatures stay as long as in STAYED.
+   A change to the random numbers, to stay(), to show() or to js/throw.js breaks that check for hunts that were kept. */
 (function (root) {
   const PT = root.PT = root.PT || {};
   const KINDS = ['sides', 'throw', 'crowd', 'pads'], BUGS = [4, 4, 6, 6], COMMITS = BUGS.length;
   const ALONE = [4, 8, 8, 8], EXTRA = 4; // bugs in a part by itself, and how many hit features can add to a commit
   const FIRSTS = 3; // bugs hit with the first duck, for the extra point
-  const STAY = { sides: 5, crowd: 10, pads: 8 }; // beats that the creatures stay at least
+  const STAY = { sides: 6, crowd: 12, pads: 9 }, LEAST = 4; // beats that the first creatures of a commit stay, and the least for any. Up to 2 more by chance
+  const STAYED = { sides: 5, crowd: 10, pads: 8 };
   // What can differ on the bug in a crowd: it looks the other way, misses a leg, has a sleepy eye, or an antenna without its tip.
   const TELLS = ['left', 'five', 'sleepy', 'bare'];
   const PADS = 7, LOOK = 2, AIM = 3; // beats a developer needs to find a bug, and to aim a duck
@@ -62,21 +66,21 @@
   PT.sharp = firsts => firsts >= FIRSTS ? 1 : 0;
 
   // seed: a whole number, not 0. merged: how many PRs came before, which picks the file and the release.
-  PT.createHunt = function (seed, merged = 0, part = -1, windy = false, few = 0) {
+  PT.createHunt = function (seed, merged = 0, part = -1, windy = false, few = 0, timed = true) {
     const listeners = [];
     // out: the creatures in view, each with its place. types: the kind of head each place is for, empty in a crowd. tell: what differs on the bug of a crowd.
     // For the ducks: wind, guide (ticks of the guide line), tries (thrown in this view), firsts (bugs hit with the first one),
     // ducks (thrown in this hunt), and due: the bug is gone, and the next view waits for settle.
-    const g = { merged: 0, points: 0, tempo: 72, seed: 0, file: 0, release: 0, phase: 'issue', paused: false, beat: 0, commit: 0, caught: 0, need: [], broken: 0, out: [], types: [], tell: '', hits: [], real: 0, slowest: 0, hired: false, wind: 0, guide: 0, tries: 0, firsts: 0, ducks: 0, due: false };
+    const g = { merged: 0, points: 0, tempo: 72, seed: 0, file: 0, release: 0, phase: 'issue', paused: false, beat: 0, commit: 0, caught: 0, need: [], broken: 0, out: [], types: [], tell: '', hits: [], real: 0, slowest: 0, hired: false, wind: 0, guide: 0, tries: 0, firsts: 0, ducks: 0, due: false, stay: 0, until: 0, away: 0, took: [] };
     let best = null, looked = 0; // a throw that hits the bug alone, and the beats a developer has aimed
-    let random, until, from, since; // the beats at which the creatures leave, at which the next ones may come, and at which these came
+    let random, from, since; // the beats at which the next creatures may come, and at which these came
     const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
     const kind = () => KINDS[g.commit], onPads = () => kind() === 'pads', need = c => part < 0 ? BUGS[c] : c === part ? few || ALONE[c] : 0;
 
     function begin(seed, merged) {
       random = PT.random(seed);
-      until = from = 0;
-      Object.assign(g, { merged, seed, file: merged % FILES.length, release: Math.floor(merged / FILES.length), phase: 'issue', paused: false, beat: 0, commit: Math.max(0, part), caught: 0, need: BUGS.map((_, c) => need(c)), broken: 0, out: [], types: [], tell: '', hits: [], real: 0, hired: false, wind: 0, guide: 0, tries: 0, firsts: 0, ducks: 0, due: false });
+      from = 0;
+      Object.assign(g, { merged, seed, file: merged % FILES.length, release: Math.floor(merged / FILES.length), phase: 'issue', paused: false, beat: 0, commit: Math.max(0, part), caught: 0, need: BUGS.map((_, c) => need(c)), broken: 0, out: [], types: [], tell: '', hits: [], real: 0, hired: false, wind: 0, guide: 0, tries: 0, firsts: 0, ducks: 0, due: false, stay: 0, until: 0, away: 0, took: [] });
     }
     const create = (place, bug) => ({ ...creature(random, FILES[g.file], g.types[place], bug), place, bug });
     // A crowd of the same creature. The issue of the file does not count here.
@@ -84,6 +88,11 @@
       const { same, tell } = alike(random);
       g.tell = tell;
       return places.map((place, i) => ({ ...same, ...(i === bug ? { [tell]: !same[tell] } : {}), place, bug: i === bug }));
+    }
+    // How many beats the creatures stay: a third less at the end of a commit, and a beat less for each of the first two releases.
+    function stay(chance) {
+      if (!timed) return STAYED[kind()] + chance;
+      return Math.max(LEAST, STAY[kind()] + chance - Math.round(STAY[kind()] / 3 * g.caught / need(g.commit)) - Math.min(2, g.release));
     }
     // Brings out one bug and its features.
     function show() {
@@ -103,14 +112,15 @@
       const bug = random() % places.length;
       g.out = kind() === 'crowd' ? crowd(places, bug) : places.map((place, i) => create(place, i === bug));
       since = g.beat;
-      until = g.beat + STAY[kind()] + random() % 3;
+      g.stay = stay(random() % 3);
+      g.until = g.beat + g.stay;
       emit('show');
     }
     // The same for the ducks, with boxes under them. The views get harder within the commit: see throwView().
     function aimed() {
       const { best: b, ...view } = PT.throwView(random, { file: FILES[g.file], step: Math.floor(4 * g.caught / need(g.commit)), release: g.release, windy: part < 0 ? g.release > 0 : windy });
       best = b;
-      Object.assign(g, view, { tries: 0 });
+      Object.assign(g, view, { tries: 0, stay: 0 });
       looked = 0;
       emit('show');
     }
@@ -147,7 +157,7 @@
       g.out = [];
       const bug = there.find(c => c.bug);
       from = g.beat + (bug ? 1 : 2); // a wrong hit leaves time to see it
-      if (bug) g.caught++; else more(1);
+      if (bug) { g.caught++; g.took.push(g.beat - since); } else more(1);
       emit(bug ? 'squash' : 'break', { place, kind: (bug || there[0]).kind });
       done();
     }
@@ -156,7 +166,7 @@
         if (g.phase !== 'hunt' || g.paused) return;
         if (kind() === 'throw') { if (g.hired && !g.due && ++looked >= AIM) toss(...best); return; }
         g.beat++;
-        if (g.out.length && until <= g.beat) { g.out = []; from = g.beat + 1; emit('gone'); }
+        if (g.out.length && g.until <= g.beat) { g.out = []; g.away++; from = g.beat + 1; emit('gone'); }
         if (!g.out.length && from <= g.beat) show();
         else if (g.hired && g.out.length && g.beat >= since + LOOK) strike(g.out.find(c => c.bug).place);
         emit('beat');
@@ -177,7 +187,7 @@
           const { real, points } = result();
           g.phase = 'merged';
           g.points += points;
-          emit('merged', { points, real, pr: { seed: g.seed, merged: g.merged++, hits: g.hits, tempo: g.slowest, real } });
+          emit('merged', { points, real, pr: { seed: g.seed, merged: g.merged++, hits: g.hits, tempo: g.slowest, real, timed: true } });
         } else if (g.phase === 'merged') { begin(random(), g.merged); emit('issue'); }
       },
       pause() { if (g.phase === 'hunt') { g.paused = !g.paused; emit('pause'); } },
@@ -189,9 +199,10 @@
     return { state: g, kind, onPads, result, best: () => best, fly: (aim, force) => PT.fly(g, aim, force), on: fn => listeners.push(fn), send(command, ...a) { commands[command](...a); } };
   };
 
-  // Whether these hits and throws fill a PR: false, or { broken, firsts } for PT.huntPoints(). merged: how many PRs came before it.
-  PT.replayHunt = function (seed, merged, hits) {
-    const h = PT.createHunt(seed, merged), g = h.state;
+  // Whether these hits and throws fill a PR: false, or { broken, firsts } for PT.huntPoints(), and away and took. merged: how many PRs came before it.
+  // timed: false for a PR without that mark, from version 0.6.0 or older.
+  PT.replayHunt = function (seed, merged, hits, timed = true) {
+    const h = PT.createHunt(seed, merged, -1, false, 0, timed), g = h.state;
     h.send('next');
     for (const [beat, a, force] of hits) {
       h.send('settle'); // the page does it before the next one can come
@@ -202,7 +213,7 @@
       if (g.hits.length === before) return false; // nothing was there, or not a throw
     }
     h.send('settle');
-    return g.phase === 'ready' && { broken: g.broken, firsts: g.firsts };
+    return g.phase === 'ready' && { broken: g.broken, firsts: g.firsts, away: g.away, took: g.took };
   };
   Object.assign(PT, { FILES, LOOK, BUGS, ALONE, creature, alike });
 })(globalThis);

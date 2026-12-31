@@ -128,7 +128,7 @@ function pointsOf(pr) {
   if (!pr || !whole(pr.seed, 1, 0xffffffff) || !whole(pr.merged, 0, 1e6)) return 0;
   if (!whole(pr.tempo, 40, 200)) return 0;
   if (!Array.isArray(pr.hits) || pr.hits.length > MOST_HITS || !pr.hits.every(Array.isArray)) return 0;
-  const done = PT.replayHunt(pr.seed, pr.merged, pr.hits);
+  const done = PT.replayHunt(pr.seed, pr.merged, pr.hits, pr.timed === true);
   return done ? PT.huntPoints(pr.tempo, pr.real === true, done.broken, done.firsts) : 0;
 }
 
