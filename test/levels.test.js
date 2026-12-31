@@ -151,6 +151,7 @@ console.log('ok  scales are paid once and kept');
   rich.send('decor', at('fridge')); assert(cones() === 92 && g.decor.fridge === false, 'away, and still yours');
   rich.send('decor', at('fridge')); rich.send('decor', at('paint-moss')); rich.send('decor', at('paint-brick'));
   assert(cones() === 82 && !g.decor['paint-moss'] && g.decor['paint-brick']);
+  { const x = copy(rich.save()); x.send('decor', at('carpet-keys')); x.send('decor', at('carpet-moss')); assert(x.state.decor['carpet-moss'] && !x.state.decor['carpet-keys'] && x.state.decor['paint-brick'], 'one carpet, and the paint stays'); }
   for (const n of [1, 2, 3, 3]) { rich.send('decor', at('room')); assert.equal(g.size, n); assert.equal(rich.kept(), Math.min(30, collection.holds[n])); }
   assert.equal(cones(), 82 - 12 - 16 - 20, 'a full room costs nothing more');
   rich.send('decor', 99); rich.send('decor', at('room'));

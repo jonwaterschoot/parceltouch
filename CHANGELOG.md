@@ -9,6 +9,9 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added **Show Simple Touch** at the right edge of the game after you hide the drawn Simple Touch. Before, only the Menu brought it back.
 - Added a shop, with its own page in the header and the Menu. The scales moved there from the Menu, each with a picture of its notes. Hearing them is free, and the game plays in the one you trade for. The Menu still switches between the scales you own.
 - Added things for your studio to the shop: speakers, a subwoofer, a fridge, soundproofing and three colours of paint, for 5 to 10 cones. The pictures show them in your own room. Once yours, they go away and come back for free.
+- Added four carpets to the shop, for 6 cones each: moss, brain, piano and checkered. One lies in front of the workbench at a time.
+- Added a world outside the studio windows, also at your friend's: day and night in 4 minutes, cars and vans, an owl with a parcel, and creatures that stop to look in. With reduced motion set on the device it stands still.
+- Fixed the moon that hung in every window of the studio. There is one now, and it moves from window to window.
 - Added a bigger studio: three times 4 metres more, for 12, 16 and 20 cones. The first adds places for 9 instruments, the next two for 6 each. Instruments that went to a friend because the room was full come back.
 - Added why there is only one scale at first: next to the Simple Touch when you turn the Scale knob, in the Menu and in the shop.
 - Changed the name of **Game** in the header to **Parcels**, now that it is not the only game.

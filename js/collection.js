@@ -75,5 +75,9 @@
     { id: 'paint-moss', name: 'Moss paint', prices: [5], group: 'paint', tint: 'g', text: 'Green walls, as if the garden came in.' },
     { id: 'paint-brick', name: 'Brick paint', prices: [5], group: 'paint', tint: 'h', text: 'A warm dark red. It took two coats.' },
     { id: 'paint-ochre', name: 'Ochre paint', prices: [5], group: 'paint', tint: 'o', text: 'The colour of lamplight, also when it is off.' },
+    { id: 'carpet-moss', name: 'Moss carpet', prices: [6], group: 'carpet', text: 'Long hair, soft, and it needs water.' },
+    { id: 'carpet-brain', name: 'Brain carpet', prices: [6], group: 'carpet', text: 'Handy when a melody slips your mind.' },
+    { id: 'carpet-keys', name: 'Piano carpet', prices: [6], group: 'carpet', text: 'Two octaves for your feet. It stays silent.' },
+    { id: 'carpet-check', name: 'Checkered carpet', prices: [6], group: 'carpet', text: 'Black and cream squares. Nobody has won yet.' },
   ];
 })(globalThis);

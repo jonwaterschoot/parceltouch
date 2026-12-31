@@ -292,8 +292,9 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 - After stage 5 the owl knocks and the door opens on an artist's studio. Open the door, open the parcel, order again: all three are the Next button, `N` or P11.
 - The studio is open at any time, through the red door or `D`. The stage waits as you left it.
 - Each run brings one instrument: Audrey III, Simple Touch, Spotykach, DIY kit, guitar, rhythm box, and then more of each. They fill three tables, stack up and hang on the wall. The studio holds 20. After that they walk on to a friend, until you build a bigger room.
-- The [shop](https://jonwaterschoot.github.io/parceltouch/shop.html) has things for the room: speakers, a subwoofer, a fridge, soundproofing and paint, for 5 to 10 cones. You trade once, and put them away or back for free. They change the look, not the sound.
+- The [shop](https://jonwaterschoot.github.io/parceltouch/shop.html) has things for the room: speakers, a subwoofer, a fridge, soundproofing, paint and carpets, for 5 to 10 cones. You trade once, and put them away or back for free. They change the look, not the sound.
 - A bigger room comes in three steps of 4 metres, from 11 to 23 metres wide, for 12, 16 and 20 cones. It then holds 29, 35 and 41 instruments.
+- Outside the windows a day and a night take 4 minutes. Vehicles pass, an owl flies by with a parcel, and creatures stop to look in. They dance when you play.
 - The room is wider than the screen. Swipe, scroll or drag it sideways.
 - The newest instrument is ready to play. Tap another one to pick it, and play the seven pads below the room. Harder taps last longer, and the Audrey III and the Spotykach go on while you hold a pad.
 - The other instruments play along: the lead changes every two bars, a rhythm box keeps the beat, and the tree and the brain hum below. **Band** turns them all off.

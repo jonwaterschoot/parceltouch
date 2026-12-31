@@ -28,9 +28,11 @@
     <p>${s.mood[0].toUpperCase() + s.mood.slice(1)}. ${s.steps.length} notes.</p>
     <div class="deal"><button data-try="${i}" aria-label="Hear ${s.name}">Hear</button><button data-scale="${i}"></button></div></li>`).join('');
 
-  $('decor').innerHTML = D.map((d, i) => `<li class="ware"><h3><span>${d.name}</span><small></small></h3>
+  const card = (d, i) => `<li class="ware"><h3><span>${d.name}</span><small></small></h3>
     <canvas class="look${d.prices.length > 1 ? ' all' : ''}" aria-hidden="true"></canvas><p>${d.text || ''}</p>
-    <div class="deal one"><button data-decor="${i}"></button></div></li>`).join('');
+    <div class="deal one"><button data-decor="${i}"></button></div></li>`;
+  D.forEach((d, i) => $(d.group === 'carpet' ? 'carpets' : 'decor').insertAdjacentHTML('beforeend', card(d, i)));
+  const cards = D.map((_, i) => document.querySelector(`[data-decor="${i}"]`).closest('li')); // in the order of D
   // Which part of the room shows it: the middle, and the width. Half as high.
   const LOOK = { speakers: [0, 110, 280], sub: [160, 150, 96], fridge: [234, 100, 120], panels: [0, 66, 132], 'paint-moss': [180, 64, 128], 'paint-brick': [180, 64, 128], 'paint-ochre': [180, 64, 128] };
   const stage = document.createElement('canvas');
@@ -41,7 +43,7 @@
     if (now === shown) return;
     shown = now;
     D.forEach((d, i) => {
-      const c = $('decor').children[i].querySelector('canvas'), x = LOOK[d.id], size = x ? g.size : Math.min(g.size + 1, holds.length - 1), decor = { ...g.decor };
+      const c = cards[i].querySelector('canvas'), x = d.group === 'carpet' ? [0, 158, 150] : LOOK[d.id], size = x ? g.size : Math.min(g.size + 1, holds.length - 1), decor = { ...g.decor };
       if (d.group) for (const o of D) if (o.group === d.group) decor[o.id] = false;
       if (x) decor[d.id] = true;
       const W = stage.width = PT.studio.width(size), H = stage.height = PT.studio.H;
@@ -74,7 +76,7 @@
     const g = game.state;
     pictures(g);
     $('roomy').textContent = `Your room is ${metres(g.size)} metres wide and has space for ${holds[g.size]} instruments.`;
-    [...$('decor').children].forEach((li, i) => {
+    cards.forEach((li, i) => {
       const d = D[i], steps = d.prices.length > 1, full = steps && g.size >= d.prices.length, mine = steps ? full : d.id in g.decor, on = full || g.decor[d.id] === true;
       const price = d.prices[steps ? g.size : 0], b = li.querySelector('button'), short = !mine && (bankrupt || money < price);
       li.classList.toggle('mine', mine);
@@ -83,7 +85,7 @@
       PT.art.write(li.querySelector('small'), full ? 'done' : on ? d.tint ? 'on the wall' : 'in your studio' : mine ? 'yours' : `¤${price}`);
       b.className = mine ? '' : 'trade';
       b.disabled = full || short;
-      const does = full ? 'As big as it gets' : on ? d.tint ? 'Back to bare walls' : 'Put away' : mine ? d.tint ? 'Paint the walls' : 'Put it back' : '';
+      const does = full ? 'As big as it gets' : on ? d.tint ? 'Back to bare walls' : 'Put away' : mine ? d.tint ? 'Paint the walls' : d.group ? 'Roll it out' : 'Put it back' : '';
       PT.art.write(b, does || (bankrupt ? 'Bankrupt' : short ? `¤${price - money} short` : `Trade ¤${price}`));
       b.setAttribute('aria-label', does ? `${does}: ${d.name}` : short ? `${d.name} costs ${price} cones, not enough cones yet` : `Trade ${price} cones for ${d.name}`);
     });
