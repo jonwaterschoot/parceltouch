@@ -4,6 +4,10 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+### Leaderboard
+
+- Added a page on the leaderboard server that shows how much is played: players, orders, parcels and pull requests per week. It adds up submitted scores, without names. Visitors are not counted, and just playing still sends nothing.
+
 ### Bug hunt
 
 - Added a timer line above the creatures: it shows how long they stay, and turns red just before they leave. They stay shorter towards the end of a commit and in later releases. A bug that gets away costs no points, and the card at the end of the round counts them. The rubber ducks have no time limit.

@@ -86,6 +86,7 @@ async function ask(path, body, origin = home) {
 }
 const ann = { key: 'a'.repeat(36), name: 'Ann' }, bob = { key: 'b'.repeat(36), name: 'Bob' };
 { const { status, allowed, ...lists } = await ask('/board'); assert.deepEqual(Object.keys(lists), PT.TITLES.map(t => t.id)); for (const l of Object.values(lists)) assert.deepEqual(l, { week: [], all: [], last: null }, 'makes its own tables'); }
+assert.deepEqual((({ all, weeks }) => ({ all, weeks }))(await ask('/numbers')), { all: { players: 0, orders: 0, parcels: 0, prs: 0, donated: 0 }, weeks: [] });
 let r = await ask('/order', { ...ann, ...good });
 assert.equal(r.status, 200); assert.equal(r.allowed, home);
 assert.deepEqual(r.employee.week, [{ name: 'Ann', orders: 1, ...best }]);
@@ -154,6 +155,11 @@ r = await ask('/hunt', { ...ann, gifts: [3, 4, 5, 6, 7] }); assert.deepEqual([r.
 r = await ask('/hunt', { key: 'c'.repeat(36), name: 'Cy', gifts: [1] }); assert.equal(r.gifts, 0); assert.equal(sql.prepare("SELECT count(*) n FROM players WHERE name = 'Cy'").get().n, 0);
 assert.equal((await ask('/hunt', { ...ann, gifts: ['x'] })).status, 400);
 sql.exec("UPDATE players SET hidden = 1 WHERE name = 'Bobby'");
+// How much is played. Ann did a bit of everything, and is one player.
+r = await ask('/numbers');
+assert.deepEqual(r.all, { players: 2, orders: 3, parcels: 3 * most, prs: 4, donated: 6 });
+assert.deepEqual(r.weeks, [{ from: '2027-01-04', players: 1, orders: 0, parcels: 0, prs: 4, donated: 6 }, { from: '2026-12-28', players: 2, orders: 3, parcels: 3 * most, prs: 0, donated: 0 }]);
+assert(!/Ann|Bob/.test(JSON.stringify(r)), 'no names');
 // The other titles have their own minute.
 posts.length = 0; globalThis.fetch = async (url, init) => { posts.push(JSON.parse(init.body.get('payload_json')).content); return { ok: true }; };
 for (const minute of [4, 5, 6, 7, 8]) await worker.scheduled({ scheduledTime: env.NOW + WEEK + minute * 6e4 }, env);

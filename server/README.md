@@ -49,6 +49,14 @@ The nickname, the totals per week, the layout numbers and time of each order or 
 
 The key also travels in the file of **Save my game**. Whoever has that file can submit under the nickname, or remove it. When the player signed in with Discord, the key also opens the online copy.
 
+## See how much is played
+
+Open the address of the server with `/numbers` behind it, such as https://parceltouch.jonwtr.workers.dev/numbers. It shows the players, orders, parcels, pull requests and donated rounds, for all time and per week. `from` is the Monday that a week starts.
+
+These numbers only add up the scores that players submitted. Somebody who plays without the leaderboard is not in them, and somebody who removes themselves drops out of them. Everybody can open the address, and it has no names.
+
+It does not count visitors. The Belgian Data Protection Authority wants permission first for that, [also for a site's own statistics](https://www.autoriteprotectiondonnees.be/professionnel/themes/internet/cookies).
+
 ## Look after the names
 
 A few rude words are refused in `server/worker.mjs`. To hide a nickname that got through:
