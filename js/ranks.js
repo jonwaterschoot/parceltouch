@@ -40,6 +40,7 @@
     <div id="ranksMine" hidden><div id="ranksRun"><p><b></b> <span></span></p><ul></ul><p id="ranksAnswer"></p><button id="ranksAsk">${PT.GAMES.order.ask}</button><small>How was it? The answer adds or takes up to 50 points. You can ask once, and it stays.</small></div><p id="ranksWorth"></p>
       <form id="ranksForm"><label for="ranksNick">Nickname</label><input id="ranksNick" maxlength="16" autocomplete="off" spellcheck="false"><button id="ranksSubmit">Submit</button><small>Everybody can see your nickname and totals. After this, pull requests and donations go on the list by themselves.</small></form></div>
     <p id="ranksSay" role="status"></p>
+    <div id="ranksLogin" class="sheet-part" hidden><small>Keep your nickname, scores and game when you change to another phone or browser. You can play without it too.</small><button>Sign in with Discord</button></div>
     <div id="ranksSpan" class="pick" role="group" aria-label="Period"><button data-all="0">This week</button><button data-all="1">All time</button></div>
     <p id="ranksHead" aria-hidden="true"><span>Nickname</span><span></span><span></span></p>
     <ol id="ranksRows"></ol>
@@ -53,12 +54,13 @@
   const several = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
   const why = {
     name: 'Use another nickname: 2 to 16 letters or digits. Spaces, dots and dashes may go in between.',
-    taken: 'Somebody else has that nickname. Choose another one.' + (PT.DISCORD ? ' Is it yours? Sign in with Discord, in the Menu of the parcel game.' : ''),
+    taken: 'Somebody else has that nickname. Choose another one.' + (PT.DISCORD ? ' Is it yours? Sign in with Discord.' : ''),
     profit: 'This order made no profit, so it stays off the list. The next one can count.',
     order: 'The leaderboard could not play this again. Reload the page and submit it once more.',
     busy: 'Too much at once. Wait a while, then submit again.',
   };
-  const problem = x => why[x.error] || 'The leaderboard does not answer. Check your connection and try again.';
+  let failed = ''; // why the last post was refused
+  const problem = x => why[failed = x.error] || 'The leaderboard does not answer. Check your connection and try again.';
 
   // first: the title that shows first. game: the parcel game, on its own page. led: shows the best scores in its studio.
   PT.createRanks = function (first, game, led) {
@@ -70,7 +72,7 @@
     me.write({}); // takes over from the game's entry, before the game stores that without it
     document.body.insertAdjacentHTML('beforeend', HTML);
     const box = $('ranks'), g = game?.state;
-    let lists = {}, title = first, all = false, busy = false, came = false, offered = false, trouble = '', changed = () => {};
+    let lists = {}, title = first, all = false, busy = false, came = false, offered = false, login = false, trouble = '', changed = () => {};
     const order = () => g.deals.join();
     const say = text => PT.art.write($('ranksSay'), text);
 
@@ -159,6 +161,7 @@
       if (x.runs.length) lines.push(`Other games to submit: ${several(x.runs.length, 'run')}.`);
       if (x.gifts.length) lines.push(`Donated cones to submit: ¤${x.gifts.length * PT.HIRE}.`);
       PT.art.write($('ranksWorth'), lines.join(' '));
+      $('ranksLogin').hidden = !login || !PT.openLogin || PT.signedIn();
       $('ranksSubmit').disabled = $('ranksLeave').disabled = $('ranksGone').disabled = busy;
       $('ranksCard').hidden = !mine();
       $('ranksLeave').hidden = !x.name || !$('ranksLeaving').hidden;
@@ -245,12 +248,14 @@
     }
     async function sendAll(name) {
       const now = waiting(), said = [];
+      failed = '';
       me.write({ key: me.read().key || crypto.randomUUID() }); // before it is sent, or a lost answer would lose the nickname
       if (now && PT.counts(now.score)) said.push(await sendOrder(name));
       const { prs, gifts } = me.read();
       if (prs.length || gifts.length) { const t = await sendHunt(name); if (!said.includes(t)) said.push(t); }
       if (me.read().runs.length) said.push(await sendRuns(name));
       say(said.join(' '));
+      login = failed ? failed === 'taken' : !!me.read().name; // there is something to keep now, or it is kept already
       render();
     }
 
@@ -264,6 +269,7 @@
     }
     async function open(which, quiet) {
       if (PT.TITLES.some(t => t.id === which)) title = which;
+      login = false;
       $('ranksLeaving').hidden = true;
       $('ranksNick').value = me.read().name;
       box.showModal();
@@ -289,6 +295,7 @@
       if (b.id === 'ranksClose') box.close();
       if (b.dataset.all) { all = b.dataset.all === '1'; render(); }
       if (b.dataset.title) { title = b.dataset.title; render(); }
+      if (b.closest('#ranksLogin')) PT.openLogin(); // on top: closing it brings this window back
       if (b.id === 'ranksCard') share();
       if (b.id === 'ranksAsk' && !busy) { game.send('survey'); render(); $('ranksSubmit').focus({ preventScroll: true }); }
       if (b.id === 'ranksLeave') { $('ranksLeaving').hidden = false; $('ranksLeaving').firstElementChild.textContent = PT.signedIn?.() ? 'Remove your nickname, all your scores, the online copy of your game and the link with Discord?' : 'Remove your nickname and all your scores?'; render(); $('ranksStay').focus(); }
@@ -300,6 +307,7 @@
         me.write({ key: '', name: '', prs: [], gifts: [], runs: [] }); // sent stays, so the same order does not come back under a new name
         $('ranksLeaving').hidden = true;
         $('ranksNick').value = '';
+        login = false;
         say('Your nickname and scores are gone.');
         render();
       }

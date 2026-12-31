@@ -1,7 +1,7 @@
 /* Sign in with Discord, and the online copy of the game that comes with it. The copy is the file of js/transfer.js without the
    key and nickname. It is saved within a minute after a change and when you leave the page, and fetched when you come back.
    When this browser and the online copy both changed, you choose. The server side is in server/worker.mjs.
-   Only the page of the parcel game has the button. The bug hunt only keeps the copy up to date. */
+   Discord always answers to the page of the parcel game. A sign-in that began on another page goes back there after that. */
 (function (root) {
   const PT = root.PT = root.PT || {};
   const $ = id => document.getElementById(id);
@@ -11,6 +11,10 @@
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const mine = () => { const x = read(KEY); return x && typeof x === 'object' && typeof x.who === 'string' ? x : null; };
   const write = change => { try { localStorage.setItem(KEY, JSON.stringify({ ...mine(), ...change })); } catch {} };
+  // What this window says on the next page, in the same tab.
+  const HELLO = 'parceltouch-login-hello';
+  const greet = text => { try { sessionStorage.setItem(HELLO, text); } catch {} };
+  const greeting = () => { try { const text = sessionStorage.getItem(HELLO); sessionStorage.removeItem(HELLO); return text; } catch { return null; } };
   PT.signedIn = () => !!mine();
   PT.online = () => { const x = mine(); return x && { who: x.who, at: x.at ? time(x.at) : '' }; }; // for the window How far you are
   PT.signedOut = () => { try { localStorage.removeItem(KEY); } catch {} };
@@ -54,7 +58,7 @@
     if (!on) return { open() {} };
     document.body.insertAdjacentHTML('beforeend', HTML);
     const box = $('login');
-    let busy = false, sure = false, copy = null; // copy: the online game that waits for a choice
+    let busy = false, sure = false, copy = null, from = ''; // copy: the online game that waits for a choice. from: the page where the sign-in began, when it was not this one
     const say = text => { $('loginSay').textContent = text; };
 
     function render() {
@@ -82,9 +86,10 @@
     // Puts the online game in this browser and starts the page again with it.
     function use({ text, saves, at }) {
       close();
-      try { PT.putSave(saves, true); } catch { return say('This browser has no room for the game. Allow site data for this page, then reload.'); }
-      write({ at, sum: sum(PT.packSave(true)), sending: '', put: Date.now(), hello: box.open });
-      location.reload();
+      try { PT.putSave(saves, true); } catch { say('This browser has no room for the game. Allow site data for this page, then reload.'); return false; }
+      write({ at, sum: sum(PT.packSave(true)), sending: '', put: Date.now() });
+      if (box.open) greet('Your online game is here.');
+      if (from) location.href = from; else location.reload();
     }
     // What to do with an online copy that this browser did not have yet.
     function meet({ save, at }) {
@@ -95,12 +100,18 @@
       const saves = PT.readSave(save);
       if (!saves) return say('The online copy cannot be read. Reload the page, or the game here is older than the copy.');
       const local = text && JSON.parse(text).saves;
-      if (here === x.sum || isFresh(local)) return use({ saves, at });
+      if (here === x.sum || isFresh(local)) return use({ saves, at }) !== false;
       copy = { saves, at };
       $('loginThere').textContent = `Online: ${about(saves)}, saved on ${time(at)}.`;
       $('loginHere').textContent = `In this browser: ${about(local)}.`;
       say('');
       show();
+    }
+    // Back to where the sign-in began, with what this window says.
+    function goBack(text) {
+      if (!from || copy) return say(text);
+      greet(text);
+      location.href = from;
     }
     async function pull() {
       const x = mine();
@@ -126,7 +137,7 @@
     async function go() {
       const state = random(), verifier = random();
       PT.rank.write({ key: PT.rank.read().key || crypto.randomUUID() });
-      try { localStorage.setItem(WAY, JSON.stringify({ state, verifier, at: Date.now() })); } catch { return say('This browser does not keep saves. Allow site data for this page, then try again.'); }
+      try { localStorage.setItem(WAY, JSON.stringify({ state, verifier, at: Date.now(), from: button ? '' : location.pathname })); } catch { return say('This browser does not keep saves. Allow site data for this page, then try again.'); }
       const code_challenge = base64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
       location.href = 'https://discord.com/oauth2/authorize?' + new URLSearchParams({ response_type: 'code', client_id: PT.DISCORD, scope: 'identify', redirect_uri: new URL('.', location.href).href, state, code_challenge, code_challenge_method: 'S256' });
     }
@@ -136,16 +147,20 @@
       try { localStorage.removeItem(WAY); } catch {}
       history.replaceState(null, '', location.pathname);
       show();
-      if (query.get('error')) return say('You did not sign in. Your game stays in this browser.');
+      if (way?.state === query.get('state') && /^\/[\w/-]+\.html$/.test(way.from)) from = way.from;
+      if (query.get('error')) return goBack('You did not sign in. Your game stays in this browser.');
       if (!way || way.state !== query.get('state') || Date.now() - way.at > 6e5) return say('This sign-in is too old or began in another browser. Sign in again.');
       say('Signing in.');
       const x = await ask('/login', { code: query.get('code'), verifier: way.verifier });
-      if (x.error) return say(problem(x));
+      if (x.error) return goBack(problem(x));
       write({ who: x.who, at: x.at, sum: '', sending: '' });
       PT.rank.write({ name: x.name });
       say('You are signed in.');
-      await meet(x);
+      const moving = meet(x); // true: another game comes, and the page with it
+      if (moving === true) return;
+      await moving;
       render();
+      if (from) goBack('You are signed in.');
     }
 
     box.addEventListener('click', async e => {
@@ -154,7 +169,7 @@
       if (id === 'loginClose') box.close();
       if (id === 'loginGo') go();
       if (id === 'loginUse') use(copy);
-      if (id === 'loginKeep') { write({ at: copy.at, sum: '' }); copy = null; await push(); render(); }
+      if (id === 'loginKeep') { write({ at: copy.at, sum: '' }); copy = null; await push(); render(); if (from) goBack('You are signed in.'); }
       if (id === 'loginForget') { sure = true; render(); $('loginStay').focus(); }
       if (id === 'loginStay') { sure = false; render(); $('loginForget').focus(); }
       if (id === 'loginLeave' || id === 'loginGone') {
@@ -179,9 +194,13 @@
     addEventListener('storage', e => { if (e.key === KEY && e.newValue && JSON.parse(e.newValue).put !== JSON.parse(e.oldValue || '{}').put) { close(); location.reload(); } else if (e.key === KEY) render(); });
 
     render();
-    if (mine()?.hello) { write({ hello: false }); show(); say('Your online game is here.'); }
+    const hello = greeting();
+    if (hello) { show(); say(hello); }
     const query = new URLSearchParams(location.search);
-    if (button && query.has('state') && (query.has('code') || query.has('error'))) arrive(query); else back();
-    return { open() { say(''); show(); } };
+    const arrives = !!button && query.has('state') && (query.has('code') || query.has('error'));
+    if (arrives) arrive(query); else back();
+    const open = () => { say(''); show(); };
+    PT.openLogin = open; // for the intro and the leaderboard. Without a login on this page it is not there
+    return { open, arrives };
   };
 })(globalThis);

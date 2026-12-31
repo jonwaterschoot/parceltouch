@@ -10,6 +10,7 @@
     let timer = 0;
     box.addEventListener('click', e => { if (e.target === box || e.target.closest('#play')) box.close(); // the backdrop too
       if (e.target.closest('#skip')) { box.close(); skip(); }
+      if (e.target.closest('#before')) { box.close(); PT.openLogin(); }
     });
     box.addEventListener('close', () => { clearInterval(timer); done(); });
     return {
@@ -18,6 +19,7 @@
         PT.art.knobs(picture, still.matches ? 200 : 0);
         clearInterval(timer);
         if (!still.matches) timer = setInterval(() => { if (!document.hidden) PT.art.knobs(picture, ++tick); }, 60);
+        $('before').hidden = !PT.openLogin || PT.signedIn();
         box.showModal();
         box.scrollTop = 0;
       },

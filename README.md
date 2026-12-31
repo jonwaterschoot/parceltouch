@@ -357,7 +357,7 @@ A few seconds after you open the parcel, the game shows the points of your order
 
 The game is kept in your browser, on that device, after every move. It is not a cookie, but the browser's own storage. Clearing the data of the browser erases it, and Safari may do so when you stay away for a week or more. **How far you are** tells where yours is kept. There are two ways to go on in another one.
 
-**Sign in with Discord** in the Menu keeps your runs, scales, studio, nickname and scores online. Sign in on another device and they are there. The game is saved online within a minute after a change, and when you leave the page. When two browsers both went on without the other, you choose which game stays. Scores of both are added up. **Sign out** leaves the game in the browser, and **Delete my online data** removes everything from the server.
+**Sign in with Discord** keeps your runs, scales, studio, nickname and scores online. The button is in the Menu, in the intro, and in the leaderboard after you submit a score. Sign in on another device and they are there. The game is saved online within a minute after a change, and when you leave the page. When two browsers both went on without the other, you choose which game stays. Scores of both are added up. **Sign out** leaves the game in the browser, and **Delete my online data** removes everything from the server.
 
 **Save my game** in the Menu writes it to `parceltouch-save.json`, with your runs, scales, studio and nickname. **Open my game** puts it in another browser, in place of the game there. After that the two go their own way: save again to take the newest one along. Whoever has the file can play under your nickname.
 

@@ -20,6 +20,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added **Ask the customer**: a survey after the order that adds or takes up to 50 points. Once per order, and there is no way back.
 - Added an offer to submit your score, by itself after you open the parcel. Nothing is sent until you press **Submit**.
 - Added a scoreboard to your studio: a display with the three best orders of the week, which opens the leaderboard.
+- Added **Sign in with Discord** to the intro, to go on with your game on a new phone, and to the leaderboard after you submit a score. It works from the bug hunt too, and brings you back there. Playing without it stays as it was.
 - Added **Everybody together** at the bottom of the leaderboard, in both games: the players, orders, parcels and pull requests of this week and all time. It adds up submitted scores, without names. Just playing still sends nothing.
 - Added **Count my visits**: a box in the intro, in the Menu and below every page, to help Jon see how many people play. It is empty until you tick it. A visit, a finished stage or a bug hunt round then adds 1 to the totals below the leaderboard, without who you are. Untick it to stop.
 

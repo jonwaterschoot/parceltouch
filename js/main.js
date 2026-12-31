@@ -42,7 +42,7 @@
   addEventListener('storage', e => { if (e.key === KEY) hired(); });
   addEventListener('pageshow', e => { if (e.persisted) hired(); });
   // index.html#friend skips the game.
-  if (!trial) { if (location.hash === '#friend') game.send('room', 1); else if (!seen) intro.open(); }
+  if (!trial) { if (location.hash === '#friend') game.send('room', 1); else if (!seen && !login.arrives) intro.open(); }
   const loop = PT.music ? PT.createLoop(game, sound, midi, view.say, device.draw) : null;
   const autoplay = PT.createAutoplay(game, sound.untilBeat, loop?.open);
   if (loop) { autoplay.start(); PT.stayAwake(sound, view.say); }
