@@ -222,7 +222,9 @@ for (let run = 1; run <= 5; run++) {
     home.send(...back); assert(!o.friend && !o.home && o.arrived && o.unwrapped && o.mine === run - 1, back[0]);
   }
   home.send('home'); home.send('room', 0); assert(!o.home, 'there already'); assert.equal(JSON.stringify(home.save()), kept);
-  home.send('next'); assert(!o.arrived && !o.unwrapped && o.level === 0 && o.opened === run);
+  // A new order: with Next, or through the door to work, also straight from the friend.
+  if (run % 3 === 2) home.send('room', 1);
+  home.send(run % 3 ? 'work' : 'next'); assert(!o.arrived && !o.unwrapped && !o.home && !o.friend && o.level === 0 && o.opened === run);
 }
 // A visit leaves the stage as it was.
 home.send('press', 0); home.send('press', 4); home.send('press', 1);
@@ -234,6 +236,8 @@ assert.deepEqual(heard, ['jam', 'jam', 'jam']);
 assert(!reload().home && reload().acts.length === acts);
 home.send('next'); assert(!o.home && o.acts.length === acts && JSON.stringify(o.state) === left);
 home.send('home'); home.send('home'); assert(!o.home);
+for (const n of [0, 1]) { home.send('room', n); home.send('work'); assert(!o.home && !o.friend && o.acts.length === acts && JSON.stringify(o.state) === left, 'back to work, and the stage waited'); }
+heard.length = 0; home.send('work'); assert.deepEqual(heard, [], 'at work already');
 home.send('reset'); assert.equal(o.opened, 0);
 // Playing in the studio: notes only with an instrument in hand, and none of them stays on.
 {
