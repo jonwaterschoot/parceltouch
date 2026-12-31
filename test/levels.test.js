@@ -440,3 +440,13 @@ console.log('ok  how far you are');
   const small = createGame(levels, 7, true); small.send('hire'); assert.equal(small.state.acts.length, 0, 'no developer in the playground');
   console.log(`ok  endless autoplay pays for ${rounds.join(', ')} rounds`);
 }
+
+// Every page loads what the leaderboard needs before it. Without it, a page also loses the online copy of the game.
+{
+  const fs = require('node:fs'), root = path.join(__dirname, '..');
+  for (const page of fs.readdirSync(root).filter(f => f.endsWith('.html'))) {
+    const all = [...fs.readFileSync(path.join(root, page), 'utf8').matchAll(/<script src="js\/([\w-]+)\.js"/g)].map(m => m[1]), at = all.indexOf('ranks');
+    if (at >= 0) for (const f of ['score', 'best', 'art']) assert(all.slice(0, at).includes(f), `${page} needs js/${f}.js before js/ranks.js`);
+  }
+}
+console.log('ok  the pages load what the leaderboard needs');
