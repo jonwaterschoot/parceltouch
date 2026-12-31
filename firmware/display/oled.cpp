@@ -38,6 +38,7 @@ bool Oled::Init(I2CHandle& i2c) {
 }
 
 void Oled::Clear() { std::memset(_fb, 0, sizeof(_fb)); }
+void Oled::Picture(const uint8_t* all) { std::memcpy(_fb, all, sizeof(_fb)); }
 void Oled::ClearTop() { std::memset(_fb, 0, kWidth); }
 
 void Oled::Pixel(int x, int y, bool on) {

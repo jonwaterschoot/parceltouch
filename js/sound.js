@@ -5,10 +5,11 @@
 (function (root) {
   const PT = root.PT = root.PT || {};
   const CONTROL = 0xb0, SCALE = 0xc0, TEMPO = 0xe0, KEY = 0x90, HOLD = 0xd0, LENGTH = 0xa0;
-  const ECHO = 20, TONE = 21, LOOPS = 27, PARTS = 40, FADE = 41, SONG = 42, BAR = 43, PICK = 50, PLACE = 51, LISTEN = 52, CUE = 53, TRY = 54, UNWRAP = 55, JAM = 56, RIFF = 57;
+  const ECHO = 20, TONE = 21, LOOPS = 27, PARTS = 40, FADE = 41, SONG = 42, BAR = 43, PICK = 50, PLACE = 51, LISTEN = 52, CUE = 53, TRY = 54, UNWRAP = 55, JAM = 56, RIFF = 57, DRUM = 58;
   const BRIGHT = 30, LONG = 31, DRIFT = 32, GRIT = 33, LINE_IN = 34, EXCITE = 35, VOLUME = 36, FILTER = 37, DIRT = 38;
   const CUES = ['back', 'nothing', 'wrong', 'push', 'throwOut', 'send', 'packed', 'bankrupt', 'scale', 'arrived', 'visit', 'leave'];
   const RESIDENTS = 1 | 4; // the tree and the brain live in the studio, so their loops carry the band
+  const DRUMS = 6; // the drum machine, in js/collection.js
   const TAPS = 1, SONGS = 2, INPUT = 4;
   // Which parts sound where, for each place of the right switch: Simple Touch, both, computer.
   // In the last two the Simple Touch passes on what the computer sends into its audio input.
@@ -107,7 +108,7 @@
   }
 
   PT.createSound = function (game) {
-    let ac = null, node = null, there = null, keys = false, place = HERE, muted = false, beatAt = -1, bar = 0, onBand = () => {}, loud = null, source = null;
+    let ac = null, node = null, there = null, keys = false, drums = false, place = HERE, muted = false, beatAt = -1, bar = 0, onBand = () => {}, loud = null, source = null;
     let guest = false; // in the friend's studio, where the knobs are those of the standalone mode
     let parts = ['', '']; // what was sent last: sending it again would let go of held notes
     const state = new Map(); // the last message of everything that lasts, for an engine that joins later
@@ -130,12 +131,14 @@
     // 64 is exactly 0.5, the sound as designed.
     const knob = v => v <= 0.5 ? Math.round(v * 128) : 64 + Math.round((v - 0.5) * 126);
 
+    const playsThere = kind => keys && (kind !== DRUMS || drums);
     // Without a connected Simple Touch everything sounds here.
     function route() {
       const silent = muted || away();
       let p = PLACES[there ? place : HERE];
-      // Firmware up to 0.3.0 cannot play the keys, so the studio then sounds here.
-      if (there && !keys && game.state.mine >= 0) p = { here: PLACES[HERE].here, there: p.there & INPUT };
+      // Firmware up to 0.3.0 cannot play the keys, and up to 0.6.0 no drum machine, so that then sounds here.
+      const mine = game.state.mine;
+      if (there && mine >= 0 && !playsThere(PT.collection.kindAt(mine))) p = { here: PLACES[HERE].here, there: p.there & INPUT };
       const want = [silent ? 0 : p.here, silent ? p.there & INPUT : p.there];
       [here, there].forEach((to, i) => {
         if (!to || want[i] === parts[i]) return;
@@ -204,7 +207,7 @@
       node.port.onmessage = ({ data }) => {
         if (data.played) {
           for (const k of data.played) {
-            if (keys) { there?.([KEY, k.kind * 8 + k.key, k.octave]); there?.([LENGTH, k.kind * 8 + k.key, k.length]); }
+            if (playsThere(k.kind)) { there?.([KEY, k.kind * 8 + k.key, k.octave]); there?.([LENGTH, k.kind * 8 + k.key, k.length]); }
             onBand(k.kind, 60 * 2 ** (k.length * 5.5 / 127), k.arp ? k.key : -1);
           }
           return;
@@ -244,7 +247,7 @@
 
     // A key of an instrument goes down or up. length: 0 to 127.
     function note({ kind, key, on, octave, length }) {
-      const at = kind * 8 + key, to = m => { here(m); if (keys) there?.(m); };
+      const at = kind * 8 + key, to = m => { here(m); if (playsThere(kind)) there?.(m); };
       if (on) to([KEY, at, octave]);
       to([HOLD, at, +on]);
       if (on) to([LENGTH, at, length]);
@@ -318,12 +321,15 @@
       },
       // One short sound by its name. kind: the voice for pick and move.
       play(name, kind) { if (name === 'pick' || name === 'move') once(name === 'pick' ? PICK : PLACE, kind * 3); else cue(name); },
+      // One of the drums, 0 to 6 as kDrum in engine/messages.h. hard: 0 to 1.
+      drum(n, hard = 1) { once(DRUM, n * 16 + Math.max(1, Math.min(15, Math.round(hard * 15)))); },
       // The right switch: 0 Simple Touch, 1 both, 2 computer.
       place(at) { place = at; route(); },
-      // send: gives bytes to a Simple Touch that has the engine, or null when it is gone. canKeys: it also plays the keys.
-      device(send, canKeys = false) {
+      // send: gives bytes to a Simple Touch that has the engine, or null when it is gone. canKeys: it also plays the keys. canDrums: also the drums.
+      device(send, canKeys = false, canDrums = false) {
         there = send;
         keys = canKeys;
+        drums = canDrums;
         parts[1] = '';
         if (there) tellAll(there);
         route();

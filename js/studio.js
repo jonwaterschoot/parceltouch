@@ -84,6 +84,12 @@
       r(x + 24, y + 3, 7, 4, 'h'); r(x + 25 + (s.lit ? s.T % 5 : 1), y + 4, 1, 2, 'l');
       for (let i = 0; i < 10; i++) r(x + 2 + i * 3, y + 9, 2, 4, s.lit && s.T % 10 === i ? 'l' : i % 4 ? i % 2 ? 'p' : 'b' : 'o');
     } },
+    { id: 'drums', draw(r, x, y, s) { // four rubber pads, and a row of steps below them
+      box(r, x, y, this.w, this.h);
+      ['h', 'o', 'p', 'g'].forEach((k, i) => { const on = s.lit && (s.T >> 1) % 4 === i; r(x + 3 + i * 8, y + 3, 6, 6, on ? 'l' : k); r(x + 4 + i * 8, y + 4, 2, 1, 'l'); });
+      knob(r, x + 36, y + 3); knob(r, x + 40, y + 3); r(x + 36, y + 7, 6, 2, 'm'); r(x + 36 + (s.lit ? s.T % 5 : 2), y + 7, 1, 2, 'l');
+      for (let i = 0; i < 13; i++) r(x + 3 + i * 3, y + 12, 2, 3, s.lit && s.T % 13 === i ? 'l' : i % 4 ? 'm' : 'o');
+    } },
   ];
   const gifts = looks.map((x, n) => ({ ...PT.collection.kinds[n], ...x }));
   // The loose parts that follow the DIY kit out of the parcel: resistor, capacitor, lamp, knob.
@@ -382,6 +388,27 @@
     r(x + 6, y + 44, 9, 4, 'o'); r(x + 12, y + 40, 5, 5, 'o'); r(x + 17, y + 42, 2, 1, 'h'); r(x + 15, y + 41, 1, 1, 'd'); // a rubber duck
     r(x + w, y + 14, 5, h - 14, 'b'); r(x + w + 1, y + 15, 3, h - 16, 'l'); // the door
   }
+  // The pinball table, seen from its front: the LED panel, the glass with the ball on it, and a coin door. It opens pinball.html.
+  const PINBALL = { x: -216, y: 98, w: 44, h: 72 };
+  const RUNNER = ['l.l', 'lll', 'oo.', '.o.'];
+  function pinball(r, m, T, lit) {
+    const x = m + PINBALL.x, y = PINBALL.y, blink = (T >> 2) % 3;
+    r(x + 3, y, 38, 19, 'h'); r(x + 5, y + 2, 34, 15, 'd'); // the head, with an owl that runs over its panel
+    for (let i = 0; i < 16; i++) r(x + 6 + i * 2, y + 14, 1, 1, 'o');
+    const at = T % 22, hop = [0, 2, 3, 2, 0][at % 11 - 4] || 0;
+    grid(r, RUNNER, x + 10, y + 10 - hop);
+    for (const a of [0, 11, 22]) { const b = x + 35 + a - at; if (b > x + 5 && b < x + 38) r(b, y + 11, 2, 3, 'h'); }
+    for (let i = 0; i < 5; i++) r(x + 14 + i * 4, y + 4, 2, 2, i % 3 === blink ? 'l' : 'b');
+    for (let j = 0; j < 25; j++) { const w = 17 + j * 0.2 | 0; r(x + 22 - w - 1, y + 19 + j, w * 2 + 2, 1, 'b'); r(x + 22 - w, y + 19 + j, w * 2, 1, 'n'); } // the table gets wider towards you
+    const up = lit && T % 4 < 2;
+    [['h', 10, 25], ['p', 26, 24], ['g', 18, 30]].forEach(([k, a, b], i) => { disc(r, x + a + 3, y + b, 3, i === blink ? 'l' : k); r(x + a + 2, y + b, 1, 1, 'd'); r(x + a + 4, y + b, 1, 1, 'd'); });
+    r(x + 35, y + 22, 2, 14, 'o'); r(x + 7, y + 33, 2, 5, 'h'); r(x + 34, y + 38, 1, 5, 'l');
+    r(x + 12, y + (up ? 39 : 40), 7, 2, 'l'); r(x + 24, y + (up ? 39 : 40), 7, 2, 'l'); // flippers
+    const u = T % 26 / 13, v = u < 1 ? u : 2 - u; r(x + 11 + Math.sin(T / 5) * 5 + 9, y + 22 + v * v * 16, 2, 2, 'l');
+    r(x, y + 44, 44, 13, 'h'); r(x, y + 44, 44, 2, 'b'); r(x + 1, y + 55, 42, 2, 'd'); // the front, with two buttons, a coin door and the plunger
+    r(x + 1, y + 48, 2, 3, 'l'); r(x + 41, y + 48, 2, 3, 'l'); r(x + 16, y + 48, 12, 7, 'd'); r(x + 19, y + 50, 2, 3, 'o'); r(x + 23, y + 50, 2, 3, 'o'); r(x + 34, y + 49, 3, 3, 'b'); r(x + 35, y + 52, 1, 3, 'l');
+    for (const a of [3, 37]) { r(x + a, y + 57, 4, 13, 'b'); r(x + a - 1, y + 70, 6, 2, 'd'); r(x + a, y + 57, 1, 13, 'l'); }
+  }
   // A computer on its own desk, with a bug on its screen. It opens the bug hunt.
   const COMPUTER = { x: 68, y: 116, w: 42, h: 54 };
   const BUG = ['g.g.....g', '.g.....g.', '..ggggg..', 'g.gdgdg.g', '.ggggggg.', '..ggggg..', '.g.ggg.g.', 'g.......g'];
@@ -460,6 +487,7 @@
     if (s.friend) ball(r, m + 76, T, on.length > 0);
     places.slice(0, n + (home ? 1 : 0)).forEach((p, i) => gift(r, p.kind, m + p.x, p.y - (on.includes(i) && T % 2 ? 1 : 0), { T, lit: on.includes(i) }));
     if (decor.fridge) fridge(r, m, s.fridge);
+    if (decor.pinball || s.friend) pinball(r, m, T, on.length > 0);
     if (s.computer) computer(r, m, T, s.friend);
     if (decor.speakers) speakers(r, m, T, on.length > 0);
     if (decor.sub) sub(r, m, T, on.length > 0);
@@ -551,5 +579,5 @@
     gift(pen(c), kind, (c.width - gifts[kind].w) / 2, c.height - (s.hop ? 3 : 0), s);
   }
 
-  PT.studio = { H, width: (size = 0) => (PT.collection.HALF + PT.collection.SIDE * size) * 2, COMPUTER, SCORES, FRIDGE, WORK, draw, door, portrait };
+  PT.studio = { H, width: (size = 0) => (PT.collection.HALF + PT.collection.SIDE * size) * 2, COMPUTER, SCORES, FRIDGE, PINBALL, WORK, draw, door, portrait };
 })(globalThis);

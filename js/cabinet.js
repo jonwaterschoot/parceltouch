@@ -1,0 +1,123 @@
+/* Draws the pinball table, js/pinball.js: 180 by 280 pixels, in the colours of the game. Also for the screen in the playground.
+   event(e) gets everything the rules report, for lights and the shaking. Knows no points, texts or sounds. */
+(function (root) {
+  const PT = root.PT = root.PT || {}, C = PT.art.colours, P = PT.PINBALL, { W, H, R } = P;
+  const KINDS = ['t', 'b', 'd'], LABELS = ['h', 'o', 'l']; // the heads on the bumpers, and the colours of the three labels
+  const TILTED = 900, SHAKEN = 320; // milliseconds
+  const r = (c, x, y, w, h, k) => { c.fillStyle = C[k]; c.fillRect(Math.round(x), Math.round(y), w, h); };
+  function disc(c, x, y, R, k) { for (let j = -R; j <= R; j++) { const w = Math.round(Math.sqrt(Math.max(0, R * R + R * 0.7 - j * j))); r(c, x - w, y + j, w * 2 + 1, 1, k); } }
+  function line(c, a, b, thick, k) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])); for (let i = 0; i <= n; i++) r(c, a[0] + (b[0] - a[0]) * i / n - thick / 2, a[1] + (b[1] - a[1]) * i / n - thick / 2, thick, thick, k); }
+  const path = (c, points, thick, k) => { for (let i = 1; i < points.length; i++) line(c, points[i - 1], points[i], thick, k); };
+  const sheet = fn => { const s = Object.assign(document.createElement('canvas'), { width: W, height: H }); fn(s.getContext('2d')); return s; };
+  const mirror = ([x, y]) => [167 - x, y];
+  const { RAIL, POCKET, TOP } = P, side = (i, d) => { const [a, b] = [RAIL[Math.max(0, i - 3)], RAIL[Math.min(RAIL.length - 1, i + 3)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [RAIL[i][0] - (b[1] - a[1]) / l * d, RAIL[i][1] + (b[0] - a[0]) / l * d]; };
+
+  function floor(c) {
+    r(c, 0, 0, W, H, 'd');
+    // The night garden: moss with rings, as on Jon's panels.
+    const inside = (x, y) => y > 60 ? x > 4 && x < 163 : ((x - 90) / 86) ** 2 + ((y - 60) / 56) ** 2 < 1;
+    for (let y = 4; y < H; y++) for (let x = 4; x < 176; x++) {
+      if (!inside(x, y)) continue;
+      const d = Math.hypot(x - 83.5, (y - 176) * 1.15), e = Math.hypot(x - 78, y - 82);
+      const ring = d < 44 ? Math.floor(d + 1.6 * Math.sin((x + y * 0.6) / 5)) % 7 < 2 : e < 58 && Math.floor(e) % 9 === 0;
+      if (ring) r(c, x, y, 1, 1, d < 44 ? 'm' : 'n'); else if ((x + (y % 4 >> 1) * 2) % 4 === 0 && y % 2 === 0) r(c, x, y, 1, 1, 'n');
+    }
+    for (let y = 90; y < 262; y += 8) for (let i = 0; i < 4; i++) { r(c, P.LANE.x - i, y + i, 1, 1, 'm'); r(c, P.LANE.x + i, y + i, 1, 1, 'm'); } // the way up
+    for (const s of [p => p, mirror]) { // slings
+      const [a, b, d] = P.SLING.map(s);
+      for (let y = a[1]; y <= d[1]; y++) { const edge = a[0] + (d[0] - a[0]) * (y - a[1]) / (d[1] - a[1]), low = y <= b[1] ? a[0] : b[0] + (d[0] - b[0]) * (y - b[1]) / (d[1] - b[1]); r(c, Math.min(edge, low), y, Math.abs(edge - low) + 1, 1, y % 3 ? 'm' : 'g'); }
+      path(c, [a, b, d], 2, 'b'); path(c, P.GUIDE.map(s), 2, 'b');
+    }
+    path(c, [[4, H], [4, 60], ...P.arch, [176, 60], [176, H]], 3, 'b');
+    path(c, [[P.LANE.left, 84], [P.LANE.left, H]], 3, 'b');
+    // The mouth of the ramp.
+    for (let y = 98; y < 134; y++) { const w = 10 + Math.max(0, y - 108) * 0.35; r(c, 129 - w, y, w * 2, 1, y % 6 < 2 ? 'm' : 'n'); }
+    // The small ramp, and the pocket with its little roof at the end.
+    for (let y = 112; y < 130; y++) { const w = 10 + (y - 112) * 0.36; r(c, POCKET.x - w, y, w * 2, 1, y % 6 < 2 ? 'm' : 'n'); }
+    disc(c, POCKET.x, POCKET.hole, 8, 'd');
+    path(c, [[17, 142], [28, 112], [28, 95], [39, 89], [50, 95], [50, 112], [61, 142]], 2, 'p');
+    path(c, [[104, 146], [118, 108], [118, 98]], 2, 'o'); path(c, [[140, 98], [140, 108], [151, 146]], 2, 'o');
+  }
+  function rails(c) {
+    for (let i = 12; i < RAIL.length - 4; i += 11) line(c, side(i, -5), side(i, 5), 1, 'm');
+    for (const d of [-6, 6]) for (let i = 2; i < RAIL.length; i++) { const [x, y] = side(i, d); r(c, x, y, 2, 2, i % 11 < 2 ? 'l' : 'b'); }
+  }
+  let back = null, over = null, heads = null; // drawn once, for every table on the page
+  function ready() {
+    back = sheet(floor); over = sheet(rails);
+    heads = KINDS.map(k => { const s = Object.assign(document.createElement('canvas'), { width: 20, height: 15 }), c = s.getContext('2d'); for (let y = 0; y < 15; y++) for (let x = 0; x < 20; x++) { const q = PT.art.head(k, x, y); if (q) r(c, x, y, 1, 1, q); } return s; });
+  }
+
+  PT.createTable = function (canvas, o = {}) {
+    if (!back) ready();
+    const c = canvas.getContext('2d'), still = o.still, trails = new WeakMap(), lit = [0, 0, 0], sling = [0, 0];
+    let time = 0, shaken = 0, way = 0, dizzy = 0, flash = 0, caught = 0, blast = 0;
+    function event(e) {
+      if (e.type === 'bumper') lit[e.n] = 130;
+      if (e.type === 'sling') sling[e.side] = 110;
+      if (e.type === 'ramp' || e.type === 'push' || e.type === 'bank') flash = 500;
+      if (e.type === 'pocket' || e.type === 'bonus') caught = 700;
+      if (e.type === 'multi') blast = 1800;
+      if (e.type === 'tilt') dizzy = TILTED;
+    }
+    function ball(x, y) {
+      disc(c, x, y, R, 'd'); disc(c, x, y, R - 1, 'l');
+      r(c, x - 1, y + 2, 4, 1, 'b'); r(c, x + 2, y, 1, 2, 'b'); r(c, x - 2, y - 2, 1, 1, 'p');
+    }
+    // top: the first row of the table that shows, for a low screen.
+    function draw(g, dt = 0, top = 0) {
+      time += dt;
+      for (const list of [lit, sling]) list.forEach((v, i) => { list[i] = Math.max(0, v - dt); });
+      shaken = Math.max(0, shaken - dt); dizzy = Math.max(0, dizzy - dt); flash = Math.max(0, flash - dt); caught = Math.max(0, caught - dt); blast = Math.max(0, blast - dt);
+      const w = shaken / SHAKEN, dx = still ? 0 : Math.round(Math.sin(shaken / 22) * 4 * w + way * 3 * w), dy = still || way ? 0 : Math.round(-4 * w), blink = still || Math.floor(time / 260) % 2;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      r(c, 0, 0, canvas.width, canvas.height, 'd');
+      c.translate(dx, dy - Math.round(top));
+      c.drawImage(back, 0, 0);
+      const live = !g.tilt;
+      P.TARGETS.forEach((t, i) => { const down = g.targets[i], [x, y] = t.a; r(c, 5, y, down ? 2 : 5, 13, down ? 'm' : LABELS[i]); if (!down) { r(c, 5, y + 12, 5, 1, 'd'); r(c, 9, y, 1, 13, 'b'); } disc(c, 16, y + 6, 1, down && live ? LABELS[i] : 'm'); });
+      // The counts of the ramp and the pocket, and the arrow that asks for the next.
+      const arrows = (x, n, of, glow, k) => { for (let i = 0; i < of; i++) for (let j = 0; j < 4; j++) r(c, x - j, 169 - i * 7 + j, j * 2 + 1, 1, live && (n > i || glow && blink) ? k : live && n === i && g.phase !== 'ready' && blink ? 'h' : 'm'); };
+      arrows(129, g.multi ? g.push : g.row, g.multi ? 4 : 3, flash > 0, 'o');
+      arrows(POCKET.x, g.multi ? g.more : g.fed, g.multi ? 4 : 3, caught > 0, 'p');
+      if (live && (caught > 0 && blink || blast > 0)) for (let a = 0; a < 12; a++) { const d = 11 + (time / 40 + a * 3) % 8; r(c, POCKET.x + Math.cos(a / 12 * 6.283) * d, POCKET.hole + Math.sin(a / 12 * 6.283) * d, 2, 2, a % 2 ? 'p' : 'l'); }
+      // The light between the flippers: a ball you lose now comes back.
+      const safe = live && (g.save > P.GRACE + 240 || g.save > P.GRACE && Math.floor(time / 130) % 2);
+      disc(c, 83, 266, 4, safe ? 'g' : 'n'); if (safe) { r(c, 82, 263, 2, 5, 'l'); r(c, 81, 264, 4, 1, 'l'); }
+      if (g.extra) for (let i = 0; i < g.extra; i++) disc(c, 72 - i * 9, 272, 2, 'l'); // extra balls that wait
+      P.BUMPERS.forEach((b, i) => { const on = lit[i] > 0; disc(c, b.x, b.y, b.r, on ? 'l' : 'b'); disc(c, b.x, b.y, b.r - 1, on ? 'o' : 'd'); c.drawImage(heads[i], b.x - 8, b.y - 6, 16, 12); });
+      sling.forEach((v, i) => { const [a, , b] = P.SLING.map(i ? mirror : p => p); line(c, a, b, v ? 3 : 2, v ? 'l' : 'o'); });
+      const inLane = g.balls.find(b => !b.gate);
+      if (!inLane) line(c, [163, 84], [175, 74], 2, 'o');
+      // The plunger, pulled down by how long you hold.
+      const y = P.LANE.y + R + 2 + g.plunger * 8 * (g.pulled ? 1 : 0);
+      r(c, 165, y, 9, 2, 'l'); for (let i = 0; i < 4; i++) r(c, 167, y + 3 + i * 3, 5, 1, 'b');
+      P.FLIPPERS.forEach((f, i) => {
+        const a = g.flips[i], n = P.LONG;
+        for (let d = 0; d <= n; d++) { const q = Math.round(3.6 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, 'd'); }
+        for (let d = 0; d <= n; d++) { const q = Math.round(2.8 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, live ? 'o' : 'm'); }
+        disc(c, f.x, f.y, 1, 'l');
+      });
+      const held = g.phase === 'hop';
+      if (!still) for (const b of g.balls) {
+        let t = trails.get(b);
+        if (!t) trails.set(b, t = []);
+        t.push([b.x, b.y]); if (t.length > 6) t.shift();
+        if (g.phase === 'play' && !b.pocket) t.forEach(([x, y], i) => { if (i % 2) r(c, x - 1, y - 1, 2, 2, 'b'); });
+      }
+      for (const b of g.balls) if (!b.rail) ball(b.x, b.y + (g.pulled ? g.plunger * 8 : 0));
+      c.drawImage(over, 0, 0);
+      if (g.tilt || held) { c.fillStyle = '#12130f99'; c.fillRect(-9, -9, W + 18, H + 18); }
+      for (const b of g.balls) if (b.rail) ball(b.x, b.y);
+      // The catch over the ramp: open while the run waits, shut around the ball while the owl runs.
+      const [u, v] = RAIL[TOP], next = live && !g.multi && g.row === P.RUN - 1;
+      r(c, u - 9, v - 9, 2, 18, 'o'); r(c, u + 8, v - 9, 2, 18, 'o');
+      if (held) { r(c, u - 9, v - 9, 19, 2, 'l'); r(c, u - 9, v + 8, 19, 2, 'l'); } else { r(c, u - 9, v - 10, 6, 2, next && blink ? 'l' : 'o'); r(c, u + 4, v - 10, 6, 2, next && blink ? 'l' : 'o'); r(c, u - 9, v + 9, 6, 2, 'o'); r(c, u + 4, v + 9, 6, 2, 'o'); }
+      if (dizzy && !still) { // the glitch: slices that jump sideways
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        for (let i = 0; i < 9; i++) { const y = (i * 47 + (time / 70 | 0) * 31) % canvas.height, h = 3 + i % 4 * 3; c.drawImage(canvas, 0, y, W, h, Math.round(Math.sin(i * 9 + time / 60) * 14 * dizzy / TILTED), y, W, h); r(c, (i * 37) % W, y, 22, 1, i % 2 ? 'h' : 'l'); }
+      }
+    }
+    return { event, draw, shake(to) { shaken = SHAKEN; way = to; } };
+  };
+})(globalThis);

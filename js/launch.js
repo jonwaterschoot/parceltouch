@@ -1,4 +1,4 @@
-/* The window that asks first when something in the studio leads somewhere else: the computer to the bug hunt, the steel door to the parcels.
+/* The window that asks first when something in the studio leads somewhere else: the computer to the bug hunt, the pinball table to its own page, the steel door to the parcels.
    js/view.js marks those buttons with data-launch. Its text is made when it opens, from where the game is. */
 (function (root) {
   const PT = root.PT = root.PT || {};
@@ -20,6 +20,7 @@
     }
     const PLACES = {
       hunt: () => ({ spot: PT.studio.COMPUTER, title: 'Start the bug hunt?', text: 'Your studio and your order stay as they are.', yes: hunt.play, go: () => { location.href = hunt.file; } }),
+      pinball: () => ({ spot: PT.studio.PINBALL, title: 'Play pinball?', text: g.friend ? 'Your friend holds the record. Or says so.' : 'It is yours, so no coins needed. Your order waits as it is.', yes: 'Play pinball', go: () => { location.href = 'pinball.html'; } }),
       work: () => ({ spot: PT.studio.WORK, title: 'Go to work?', text: work(), yes: g.unwrapped ? 'Start a new order' : 'Go to work', go: () => game.send('work') }),
     };
     function open(name) {

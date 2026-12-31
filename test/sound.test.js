@@ -39,8 +39,9 @@ const good = (r, what) => check(r.finite && r.peak > 0.02 && r.peak <= 1, `${wha
 {
   check(start().run(1).peak === 0, 'nothing plays before the first message');
   const each = (a, from, to, name) => { for (let b = from; b <= to; b++) { const e = start(); e.say(a, b); good(e.run(2.6), `${name} ${b}`); } };
-  each(50, 0, 11, 'pick'); each(51, 0, 11, 'place'); each(52, 0, 11, 'listen'); each(53, 0, 11, 'cue'); each(54, 0, 6, 'try scale'); each(55, 0, 5, 'unwrap'); each(55, 127, 127, 'unwrap without a phrase'); each(56, 0, 5, 'studio');
-  for (let kind = 0; kind < 6; kind++) for (const notes of [1, 15]) { const e = start(); e.say(57, kind * 16 + notes); good(e.run(4), `riff ${kind}, ${notes} notes`); }
+  each(50, 0, 11, 'pick'); each(51, 0, 11, 'place'); each(52, 0, 11, 'listen'); each(53, 0, 11, 'cue'); each(54, 0, 6, 'try scale'); each(55, 0, 6, 'unwrap'); each(55, 127, 127, 'unwrap without a phrase'); each(56, 0, 6, 'studio');
+  for (let kind = 0; kind < 7; kind++) for (const notes of [1, 15]) { const e = start(); e.say(57, kind * 16 + notes); good(e.run(4), `riff ${kind}, ${notes} notes`); }
+  for (let drum = 0; drum < 7; drum++) for (const hard of [2, 15]) { const e = start(); e.say(58, drum * 16 + hard); good(e.run(0.5), `drum ${drum}, ${hard} of 15`); check(e.run(3).peak < 0.4, `drum ${drum} goes on`); }
   each(42, 16, 20, 'reward');
   for (const bits of [1, 2, 4, 8, 15]) { const e = start(); e.say(42, bits); good(e.run(14), `loops ${bits}`); }
 }
@@ -55,7 +56,7 @@ for (const rate of [22050, 44100, 48000, 96000, 192000]) for (const [knob, bpm] 
   good(r, `${rate} Hz, knobs at ${knob}, ${bpm} beats per minute`);
 }
 // The keys: every one sounds, a short one stops soon, and a long one goes on.
-for (let key = 0; key < 48; key++) for (const octave of [0, 1, 2]) {
+for (let key = 0; key < 56; key++) for (const octave of [0, 1, 2]) {
   if (key % 8 === 7) continue;
   const e = start();
   e.x.message(TEMPO, 200, 1); e.say(20, 0); e.run(0.4); // no echo
@@ -80,7 +81,7 @@ for (let key = 0; key < 48; key++) for (const octave of [0, 1, 2]) {
     out.forEach((v, i) => { if (Math.abs(v) > loudest * 0.05) last = i; });
     return { out, power, bright: Math.sqrt(slope / power), long: last / RATE, loudest };
   }
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
     const plain = hear(i, []), at = (k, v) => hear(i, [[k, v]]);
     check(at(BRIGHT, 0).bright < plain.bright * 0.97 && at(BRIGHT, 127).bright > plain.bright * 1.4, `tone does little on instrument ${i}`);
     check(at(LONG, 0).long < plain.long * 0.6 && at(LONG, 127).long > plain.long * 1.4, `length does little on instrument ${i}`);
@@ -96,7 +97,7 @@ for (let key = 0; key < 48; key++) for (const octave of [0, 1, 2]) {
     check(Math.abs(e.run(0.5).rms / f.run(0.5).rms - 1) < 0.01, 'the knobs still work after a game takes over');
   }
   // Fast, hard and overlapping, with each knob at its end: below 0.7, where the soft clip starts.
-  for (let i = 0; i < 6; i++) for (const knob of [-1, 0, 1, 2, 3]) {
+  for (let i = 0; i < 7; i++) for (const knob of [-1, 0, 1, 2, 3]) {
     const e = start();
     e.say(40, 1); e.say(20, 0);
     if (knob >= 0) e.say(30 + knob, 127);
@@ -110,6 +111,19 @@ for (let key = 0; key < 48; key++) for (const octave of [0, 1, 2]) {
   good(e.run(1), 'a held loop');
   e.x.message(0xd0, 16, 0); e.run(0.5);
   check(e.run(0.5).peak < 0.002, 'a loop goes on after its key is let go');
+}
+// The drums: a harder hit is louder, the closed hi-hat ends the open one, and a wild ball does not clip.
+{
+  const hit = (e, drum, hard = 15) => e.say(58, drum * 16 + hard);
+  const loud = [3, 15].map(hard => { const e = start(); hit(e, 0, hard); return e.run(0.3).peak; });
+  check(loud[1] > loud[0] * 3, `soft and hard kick: ${loud.map(v => v.toFixed(2))}`);
+  const rings = shut => { const e = start(); e.say(20, 0); hit(e, 5); e.run(0.05); if (shut) hit(e, 4, 1); e.run(0.06); return e.run(0.1).rms; };
+  check(rings(true) < rings(false) * 0.4, 'the closed hi-hat leaves the open one ringing');
+  const e = start();
+  e.say(42, 15);
+  let peak = 0;
+  for (let i = 0; i < 150; i++) { hit(e, i * 5 % 7); peak = Math.max(peak, e.run(0.06).peak); }
+  check(peak < 0.8, `150 fast drums over the loops: peak ${peak.toFixed(2)}`);
 }
 // The filter and the grit over everything: strong at the ends, open in the middle, and off again with a game.
 {
@@ -172,7 +186,7 @@ for (let key = 0; key < 48; key++) for (const octave of [0, 1, 2]) {
   check(apart(at(DRIFT, 127), plain) > 0.2, 'drift does little on the input');
   check(apart(at(GRIT, 127), plain) > 0.2, 'grit does little on the input');
   check(apart(at(20, 127), plain) > 0.02, 'echo does little on the input');
-  for (const i of [0, 1, 2, 3, 4, 5]) {
+  for (const i of [0, 1, 2, 3, 4, 5, 6]) {
     const keys = [i * 8, i * 8 + 2], alone = hear([], keys), shaken = hear([[EXCITE, 127]], keys);
     check(apart(shaken, alone) > 0.05 && shaken.peak < 0.75, `the exciter on instrument ${i}: ${apart(shaken, alone).toFixed(2)}, peak ${shaken.peak.toFixed(2)}`);
     check(shaken.end < 0.02, `the strings of instrument ${i} ring on: ${shaken.end.toFixed(3)}`);

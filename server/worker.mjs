@@ -22,6 +22,8 @@ import '../js/levels.js';
 import '../js/score.js';
 import '../js/bugs.js';
 import '../js/throw.js';
+import '../js/hop.js';
+import '../js/pinball.js';
 import '../js/best.js';
 import '../js/card.js';
 import { duel, DUEL_TABLES, forgetDuels, mergeDuels } from './duels.mjs';
@@ -128,7 +130,7 @@ const today = async (db, id, now, like) => (await db.prepare(`SELECT count(*) AS
 const BETTER = 'ON CONFLICT (week, game, player) DO UPDATE SET score = excluded.score, survey = excluded.survey, note = excluded.note, at = excluded.at WHERE excluded.score > score OR (excluded.score = score AND excluded.note < note)';
 // Puts a run on the lists of its game, for this week and all time, when it is the player's best. luck: the numbers for the answer, or null when nobody asked.
 function best(db, now, id, game, { score, note }, luck) {
-  const survey = luck ? PT.answer(game, luck).points : null;
+  const survey = luck && PT.GAMES[game].answers ? PT.answer(game, luck).points : null;
   return [weekOf(now), ALL].map(w => db.prepare(`INSERT INTO tops (week, game, player, score, survey, note, at) VALUES (?, ?, ?, ?, ?, ?, ?) ${BETTER}`).bind(w, game, id, score + survey, survey, note, now));
 }
 async function addOrder(db, now, { key, name, deals, log, hints, survey }) {

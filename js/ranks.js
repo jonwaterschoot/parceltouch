@@ -32,13 +32,13 @@
     patron: { tab: 'Donated', columns: ['Rounds', 'Cones'], row: r => [r.gifts, `¤${r.cones}`], none: 'Nobody donated yet. Hire a developer in the bug hunt and be the first.',
       rule: 'Cones paid to developers in the bug hunt, for the open source cause. They count up to the profit of the orders you submitted.' },
   };
-  for (const [id, { tab, column, none, rule }] of Object.entries(PT.GAMES)) LISTS[id] = { tab, columns: [column, 'Points'], row: r => [r.note, r.score], none, rule };
+  for (const [id, { tab, column, none, rule }] of Object.entries(PT.GAMES)) LISTS[id] = { tab, columns: [column, 'Points'], row: r => [r.note, r.score.toLocaleString('en')], none, rule };
   const HTML = `<dialog id="ranks" aria-labelledby="ranksTitle"><div class="sheet">
     <div class="bar"><h2 id="ranksTitle">Leaderboard</h2><button id="ranksClose" aria-label="Close">Close</button></div>
     <div id="ranksWhich" role="group" aria-label="List">${Object.keys(PT.GAMES).concat(PT.TITLES.map(t => t.id).filter(id => !PT.GAMES[id])).map(id => ({ id })).map(t => `<button data-title="${t.id}">${LISTS[t.id].tab}</button>`).join('')}</div>
     <div id="ranksHolder"><span aria-hidden="true">${PT.art.courier}</span><p><small></small><b></b><small></small></p></div>
     <div id="ranksMine" hidden><div id="ranksRun"><p><b></b> <span></span></p><ul></ul><p id="ranksAnswer"></p><button id="ranksAsk">${PT.GAMES.order.ask}</button><small>How was it? The answer adds or takes up to 50 points. You can ask once, and it stays.</small></div><p id="ranksWorth"></p>
-      <form id="ranksForm"><label for="ranksNick">Nickname</label><input id="ranksNick" maxlength="16" autocomplete="off" spellcheck="false"><button id="ranksSubmit">Submit</button><small>Everybody can see your nickname and totals. After this, pull requests and donations go on the list by themselves.</small></form></div>
+      <form id="ranksForm"><label for="ranksNick">Nickname</label><input id="ranksNick" maxlength="16" autocomplete="off" spellcheck="false"><button id="ranksSubmit">Submit</button><small>Everybody can see your nickname and totals. After this, pull requests, donations and pinball scores go on the list by themselves.</small></form></div>
     <p id="ranksSay" role="status"></p>
     <div id="ranksLogin" class="sheet-part" hidden><small>Keep your nickname, scores and game when you change to another phone or browser. You can play without it too.</small><button>Sign in with Discord</button></div>
     <div id="ranksSpan" class="pick" role="group" aria-label="Period"><button data-all="0">This week</button><button data-all="1">All time</button></div>
@@ -237,13 +237,16 @@
     // Runs of games without a path of their own, one at a time.
     async function sendRuns(name) {
       let bad = 0, done = 0;
+      trouble = '';
       for (const r of me.read().runs) {
         const x = await ask('/run', { key: me.read().key, name, ...r });
-        if (x.error && x.error !== 'order') return problem(x);
+        if (x.error && x.error !== 'order') { trouble = problem(x); render(); return trouble; }
         if (x.error) bad++; else done++;
         const [, ...runs] = me.read().runs;
         me.write({ name, runs });
       }
+      if (bad) trouble = 'The leaderboard could not play this game again. Reload the page before the next one.';
+      render();
       return `${done ? `${several(done, 'run')} on the list.` : ''}${bad ? ` ${several(bad, 'run')} could not be checked.` : ''}`.trim();
     }
     async function sendAll(name) {
@@ -353,7 +356,7 @@
       // row: your line in this week's list, as far as this page knows it, and place: its number.
       status(id) {
         const x = me.read(), week = lists[id]?.week || [], at = week.findIndex(r => r.name === x.name);
-        return { name: x.name, busy, waits: (id === 'patron' ? x.gifts : x.prs).length, trouble: trouble.trim(), row: week[at], place: at + 1 };
+        return { name: x.name, busy, waits: (id === 'patron' ? x.gifts : PT.GAMES[id]?.play ? x.runs.filter(r => r.game === id) : x.prs).length, trouble: trouble.trim(), row: week[at], place: at + 1 };
       },
       unsent() { const now = PT.BOARD && waiting(); return !!now && PT.counts(now.score); }, // a finished order that is not on the list yet
       watch(fn) { changed = fn; },

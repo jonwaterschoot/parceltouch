@@ -1,0 +1,96 @@
+/* Plays the pinball table and its minigame without a browser. Run: npm test */
+const assert = require('node:assert');
+const path = require('node:path');
+for (const f of ['deal', 'hop', 'pinball']) require(path.join(__dirname, '..', 'js', f + '.js'));
+const { PT } = globalThis;
+const { createPinball, createHop, random, PINBALL: P, HOP } = globalThis.PT;
+const text = x => JSON.stringify(x), chance = seed => { const next = random(seed); return () => next() / 2 ** 32; };
+
+// The bot plays whole games. No ball ever leaves the table, and the counts lead to the run, multiball and extra balls.
+const seen = {}, GAMES = 10;
+for (let seed = 1; seed <= GAMES; seed++) {
+  const game = createPinball(seed), g = game.state;
+  let most = 0;
+  game.on(e => {
+    seen[e.type] = (seen[e.type] || 0) + 1;
+    if (e.type === 'ramp' || e.type === 'pocket') assert(!g.multi);
+    if (e.type === 'push' || e.type === 'bonus') assert(g.multi);
+    if (e.type === 'hopping') { assert.equal(g.row, 0); assert.equal(g.balls.length, 1, 'the catch holds the only ball'); assert(g.balls[0].rail); }
+    if (e.type === 'multi') assert.equal(g.balls.length + g.feed, 3);
+    if (e.type === 'single') assert.equal(g.balls.length + g.feed, 1);
+  });
+  game.send('start');
+  let had = 0;
+  while (g.phase !== 'over') {
+    assert(g.ticks < P.LONGEST, 'a game comes to an end');
+    game.think(); game.tick();
+    for (const b of g.balls) assert(b.x > 0 && b.x < P.W && b.y > 0 && b.y < P.H + 20, `a ball is at ${b.x}, ${b.y}`);
+    most = Math.max(most, g.balls.length);
+    assert(g.score >= had, 'points are never taken away');
+    had = g.score;
+  }
+  assert(most <= P.MOST && g.earned <= 3);
+  assert.equal(g.ball, P.BALLS);
+  // The leaderboard plays it again.
+  const again = PT.replayPinball(seed, game.log);
+  assert.equal(again.score, g.score);
+  assert.equal(PT.replayPinball(seed, game.log.slice(0, 5)), null, 'not a whole game');
+}
+for (const type of ['launch', 'wall', 'sling', 'bumper', 'target', 'ramp', 'hopping', 'goon', 'saved', 'drain', 'pocket', 'multi', 'push', 'extra', 'again', 'bonus', 'added', 'single', 'click']) assert(seen[type], `${type} happens`);
+assert.equal(seen.over, GAMES);
+assert.equal(seen.hopping, seen.goon, 'the ball comes back after every run');
+for (const bad of [null, 7, [], ['x'], [-1], [1e99], Array(30000).fill(1)]) assert.equal(PT.replayPinball(1, bad), null);
+assert.equal(PT.replayPinball(0, []), null);
+
+// The same seed and the same presses give the same game.
+const play = seed => { const game = createPinball(seed); game.send('start'); for (let i = 0; i < 6000; i++) { game.think(); game.tick(); } return text(game.state); };
+assert.equal(play(3), play(3));
+assert.notEqual(play(3), play(4));
+
+// Shaking: a few are fine, four quick ones tilt, and slow ones never do.
+function shaking(times, wait) {
+  const game = createPinball(5), g = game.state;
+  game.send('start');
+  game.send('plunger', true); for (let i = 0; i < 100; i++) game.tick();
+  game.send('plunger', false); for (let i = 0; i < 40; i++) game.tick();
+  for (let i = 0; i < times && g.phase === 'play'; i++) { game.send('shake', i % 2 ? 1 : -1); for (let n = 0; n < wait; n++) game.tick(); }
+  return game;
+}
+{ const game = shaking(0), g = game.state; g.multi = true; for (let i = 0; i < 6; i++) game.send('shake', 1); assert.equal(g.tilt, false, 'multiball is steadier'); game.send('shake', 1); assert.equal(g.tilt, true); }
+assert.equal(shaking(3, 6).state.tilt, false);
+const tilted = shaking(4, 6);
+assert.equal(tilted.state.tilt, true);
+tilted.send('left', true); tilted.tick(); tilted.tick();
+assert.equal(tilted.state.flips[0], P.REST, 'no flippers after a tilt');
+while (tilted.state.phase !== 'lane') tilted.tick();
+assert.equal(tilted.state.ball, 2, 'a tilt also ends the ball save');
+assert.equal(tilted.state.tilt, false);
+
+// The run: right hops and left crouches. A longer press is a higher hop, and crouching in the air comes down sooner.
+function jump(ticks, crouch) {
+  const hop = createHop(chance(1)), s = hop.state;
+  while (s.wait > 0) hop.tick();
+  hop.hop(true);
+  let top = 0, air = 0;
+  for (let i = 0; i < 90; i++) { if (i === ticks) hop.hop(false); if (i === crouch) hop.crouch(true); hop.tick(); top = Math.max(top, s.y); air += s.y > 0; }
+  return { top, air };
+}
+assert(jump(40).top > jump(4).top + 4);
+assert(jump(40, 45).air < jump(40).air - 5);
+// The bot always gets home. Whoever does nothing, only hops or only crouches does not.
+const kinds = new Set();
+for (let seed = 1; seed <= 60; seed++) for (const who of ['bot', 'none', 'hop', 'crouch']) {
+  const events = [], hop = createHop(chance(seed), e => events.push(e), seed % 5), s = hop.state;
+  s.things.forEach(t => kinds.add(t.kind));
+  assert(s.things.some(t => t.up) && s.things.some(t => !t.up));
+  for (let i = 0; i < 120 * 90 && s.phase === 'run'; i++) {
+    const [crouch, up] = hop.think();
+    if (who === 'bot' || who === 'crouch') hop.crouch(crouch);
+    if (who === 'bot' || who === 'hop') hop.hop(up);
+    hop.tick();
+  }
+  assert.equal(s.phase, who === 'bot' ? 'home' : 'crash', `run ${seed}, ${who}`);
+  if (who === 'bot') assert.equal(s.over, HOP.COUNT);
+}
+assert.equal(kinds.size, 8);
+console.log(`pinball ok: ${GAMES} games, ${seen.ramp} ramps, ${seen.hopping} runs, ${seen.multi} multiballs`);

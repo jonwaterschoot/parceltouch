@@ -4,11 +4,14 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
+**Flash again** for the drum machine on P09 without a game, and to hear the pinball table from the Simple Touch. With older firmware P09 does nothing in Room, and the drums sound from the computer. Everything else works as before with older firmware.
+
 ### Game
 
 - Added **Show Simple Touch** at the right edge of the game after you hide the drawn Simple Touch. Before, only the Menu brought it back.
 - Added a shop, with its own page in the header and the Menu. The scales moved there from the Menu, each with a picture of its notes. Hearing them is free, and the game plays in the one you trade for. The Menu still switches between the scales you own.
 - Added things for your studio to the shop: speakers, a subwoofer, a fridge, soundproofing and three colours of paint, for 5 to 10 cones. The pictures show them in your own room. Once yours, they go away and come back for free.
+- Added a **Pinball table** to the shop, for 40 cones. It stands in your studio, and a tap on it asks before it opens the game. Your friend already has one. The playground keeps its table, for free.
 - Added four carpets to the shop, for 6 cones each: moss, brain, piano and checkered. One lies in front of the workbench at a time.
 - Added a world outside the studio windows, also at your friend's: day and night in 4 minutes, cars and vans, an owl with a parcel, and creatures that stop to look in. With reduced motion set on the device it stands still.
 - Fixed the moon that hung in every window of the studio. There is one now, and it moves from window to window.
@@ -19,6 +22,9 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added why there is only one scale at first: next to the Simple Touch when you turn the Scale knob, in the Menu and in the shop.
 - Changed the name of **Game** in the header to **Parcels**, now that it is not the only game.
 - Changed the order of the pages in the header and the Menu: the games first, then the shop and Standalone, a little apart.
+- Added the **Drum machine**, the seventh instrument: kick, snare, rimshot, clap, two hi-hats and a cowbell. It is in the seventh parcel, at your friend's and on P09 of a Simple Touch without a game.
+- Changed the instruments after the sixth parcel: the drum machine comes first, and everything after it moves one place. A studio with seven or more shows the drum machine as the seventh.
+- Changed the names of the instruments on the OLED in Room to two letters, so that seven fit. Below them is the full name of the last one you tapped.
 - Changed the line that there is nothing to buy, now that there is a shop: nothing costs real money.
 
 ### Playground
@@ -30,12 +36,20 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the outer walls in the duel: a duck drops down along them, and no longer bounces onto somebody.
 - Changed the bot in the duel: its hand is steadier.
 - Added the **Day and night shift** to the duel, a first version, for two who are not there at the same time. You stack your own warehouse and leave three cardboard copies of yourself behind. The other throws five ducks at them, stacks theirs, and sends a link back. Their throws are on a video tape, which you can play, pause and wind before your own turn. It can also be played on one screen, or against the bot.
+- Added **Parcel pinball**: two flippers, a ramp, three heads that bounce and three labels to hit. Arrow keys, a tap on a half of the table, or P08 and P09.
+- Added the parcel run on the LED panel above the table: three ramps start it, also with other shots in between. A catch over the ramp holds the ball, the right flipper makes the owl jump, and the left one makes it crouch. Sixteen things stand or hang in the way, and it gets faster. After every parcel you deliver, the next run is a bit faster too.
+- Added the LED panel of the pinball table to the OLED of a Simple Touch: score, messages, the owl with the package and the parcel run. With firmware 0.6.0 or older it says Bug hunt.
+- Added a pocket at the end of a small ramp: three balls in it start multiball, with three balls on the table until one is left. In multiball every ball in the pocket is a bonus, and the fourth sends one more onto the table.
+- Added extra balls: in multiball the owl pushes a package one stage further for every ramp, and at the fourth it bursts into an extra ball. At most three per game.
+- Added a ball save: a ball you lose in its first 10 seconds comes back by itself, while the green light between the flippers is on.
+- Added shaking the table, with every other pad except P01, or `A`, `W` and `D`. Each shake crushes the sound for a moment. Four quick ones tilt the table until the next ball, and in multiball it takes seven.
 - Added **Shifts online** to the duel: sign in with Discord and challenge another player by nickname, or anyone with a link. Play your visit when you have time. If you tick the box, a message in the Discord channel tags you when it is your turn.
 
 ### Leaderboard
 
 - Added points for an order, at most 1000: 500 for being on time, 300 for few moves and 200 for clean loads. Time does not count.
 - Added the lists **Best order** and **Best round**, for the parcel game and the bug hunt, with a title of the week each. Only your best one counts. Orders and rounds from before this version are not on them.
+- Added the list **Pinball**, for the highest score on the pinball table, with a title of the week. It needs a new deploy of the server.
 - Added **Ask the customer**: a survey after the order that adds or takes up to 50 points. Once per order, and there is no way back.
 - Added an offer to submit your score, by itself after you open the parcel. Nothing is sent until you press **Submit**.
 - Added a scoreboard to your studio: a display with the three best orders of the week, which opens the leaderboard.

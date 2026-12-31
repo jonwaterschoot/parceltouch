@@ -5,7 +5,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "node tools/dev.js",
-    "test": "node test/levels.test.js && node test/sound.test.js && node test/oled.test.js && node test/bugs.test.js && node test/throw.test.js && node test/duel.test.js && node test/shifts.test.js && node test/server.test.mjs",
+    "test": "node test/levels.test.js && node test/sound.test.js && node test/oled.test.js && node test/bugs.test.js && node test/throw.test.js && node test/duel.test.js && node test/shifts.test.js && node test/pinball.test.js && node test/server.test.mjs",
     "engine": "node tools/build-engine.js",
     "icon": "node tools/build-icon.js",
     "panel": "node tools/build-panel.js",

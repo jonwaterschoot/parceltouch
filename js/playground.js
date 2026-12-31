@@ -1,6 +1,6 @@
 /* The playground: a cabinet for every small level. Its screen shows the level being played, and a tap opens it.
    LEVELS is the only list. A level opens a page with ?play= and its number, see PT.trial in js/places.js.
-   The warehouse duel is only here, and has a page of its own: duel.html.
+   The warehouse duel and the pinball table are only here, and have pages of their own: duel.html and pinball.html.
    The screens play by the real rules: the parcels follow the solver, the bug hunt and the duck throw are real rounds. */
 {
   const PT = globalThis.PT, R = PT.rules, A = PT.art, C = A.colours, B = PT.board;
@@ -29,6 +29,9 @@
       { ...ducks(4, 'Duck throw', false), tint: 'o', text: 'Aim, and throw a rubber duck at the bug.' },
       { ...ducks(5, 'In the wind', true), tint: 'l', text: 'The same, but the wind takes the duck along.' },
       { url: 'duel.html', name: 'Warehouse duel', size: 'two players, or a bot', screen: dueling, tint: 'g', text: 'Take turns, or play the day and night shift over your own racks.' },
+    ] },
+    { title: 'Arcade', all: [
+      { url: 'pinball.html', name: 'Parcel pinball', size: 'three balls', screen: rolling, tint: 'h', text: 'Ramps, a pocket, multiball, and an owl that runs.' },
     ] },
   ];
 
@@ -198,6 +201,37 @@
         for (const e of flight.events) if (e.stacks && e.t <= at) stacks = e.stacks;
         if (at >= flight.path.length) { clearInterval(timer); flight = null; duel.send('settle'); calm(); }
         draw();
+      }, 50);
+    } };
+  }
+
+  // The pinball table: the bot plays, and the picture follows the ball. The LED panel is above it.
+  function rolling(canvas) {
+    const { W, H, HZ } = PT.PINBALL, WIDE = W + 40, HIGH = WIDE / 1.6, PANEL = 40, SHOWS = Math.round(HIGH - PANEL - 6);
+    Object.assign(canvas, { width: WIDE, height: HIGH });
+    const make = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const field = make(W, SHOWS), lamps = make(1, 1), table = PT.createTable(field, { still }), dots = PT.createDots(lamps);
+    let ball, g, top = H - SHOWS;
+    function begin() { ball = PT.createPinball(Math.random() * 2 ** 32 >>> 0); g = ball.state; ball.on(e => table.event(e)); ball.send('start'); }
+    function draw(ms = 0) {
+      const x = canvas.getContext('2d'), to = Math.max(0, Math.min(H - SHOWS, Math.max(0, ...g.balls.map(b => b.y)) - SHOWS / 2));
+      top = ms ? top + (to - top) * 0.12 : to;
+      table.draw(g, ms, top); dots.draw(g, ms);
+      x.fillStyle = C.d; x.fillRect(0, 0, WIDE, HIGH);
+      x.drawImage(lamps, (WIDE - PANEL * 4) / 2, 3, PANEL * 4, PANEL);
+      x.drawImage(field, 20, PANEL + 6);
+    }
+    begin();
+    let busy = false;
+    return { draw, step() { // plays on in slow motion until the next step
+      if (busy) return;
+      busy = true;
+      let n = 0;
+      const timer = setInterval(() => {
+        for (let i = 0; i < HZ / 40; i++) { ball.think(); ball.tick(); }
+        if (g.phase === 'over') begin();
+        draw(50);
+        if (++n >= 31) { clearInterval(timer); busy = false; }
       }, 50);
     } };
   }

@@ -32,6 +32,8 @@ At startup the owl pulls a parcel across, and the name appears behind it. This t
 | Inverted | A packed rack |
 | Rows that slip | That parcel does not go there |
 
+At the pinball table the OLED is the LED panel of the game. The game sends the picture itself, one column of 8 dots per message, as polyphonic key pressure on channels 2 to 9 (`kPictureChannel` in `config.h`).
+
 Without a game: the instrument and mode on top, the pads as boxes, and a bar for how hard the last tap was. In Arp, a line under a note means it is in the set, and a square at the top right means Hold is on.
 
 ### The screen on a phone or computer
@@ -42,7 +44,7 @@ The [standalone page](../README.md#your-phone-as-the-screen) shows the same pict
 |---|---|---|
 | Request | Page to board, every second | `F0 7D 50 54 01 7E F7` |
 | Screen | Board to page, on change | `F0 7D 53 4F 01 <page> <column> <data> F7`, 64 columns of 8 rows. The format of [simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web#live-link) |
-| Instrument | Board to page, on change | CC 31, 0 to 5: the one that Play and Arp use |
+| Instrument | Board to page, on change | CC 31, 0 to 6: the one that Play and Arp use |
 
 A request also brings back all pads, knobs and switches, as the usual notes and CCs. Ten seconds after the last request, the board stops sending its screen. A request does not end play without a game.
 
@@ -60,7 +62,7 @@ make release
 
 ## Limits
 
-- **Flash:** 128 KB, 92 % used. The voices are calculated at startup, so they take no flash. `stubs.cpp` keeps out libDaisy's code for SPI, UART and USB host, which saves 24 KB.
+- **Flash:** 128 KB, 94 % used. The voices are calculated at startup, so they take no flash. `stubs.cpp` keeps out libDaisy's code for SPI, UART and USB host, which saves 24 KB.
 - **SDRAM:** 5.1 MB for the voices, the echo and the audio input.
 - **Startup:** the voices are calculated first, and only then does the board show up over USB.
 - **USB audio:** not included. It needs no other bootloader, but libDaisy runs one USB function at a time. Audio next to MIDI needs its own USB descriptors and code that keeps both clocks together.

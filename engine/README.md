@@ -130,6 +130,20 @@ What one key plays is in `_key_down()`. The phrases are in `_phrase()` (studio i
 | DIY kit | Drop (1.5), again after 70 ms (0.7) |
 | Guitar | Pad, then trees 2, 4 and 7 scale steps up, in the tree's own octave, 22 ms apart (0.4 each) |
 | Rhythm box | Pad 7 semitones below the root (0.7), pad on the root (0.65), glitch, brain an octave up, drops at 0, 7 and 14 semitones |
+| Drum machine | One drum per key, see below. The scale does not change it |
+
+### Drums
+
+`RenderDrums()` renders seven drums once, 0.4 seconds each. Noise is low-passed twice, for what the snare and the clap need. A closed hi-hat stops an open one. `_drum()` plays them, and message 58 does from the game: the drum times 16, plus how hard from 1 to 15.
+
+| Drum | Number | Made of |
+|---|---|---|
+| Kick | 0 | A sine that falls from 238 to 48 Hz, with a click |
+| Snare | 1 | A sine from 270 to 180 Hz, and noise |
+| Rimshot | 2 | Sines at 1720 and 486 Hz, 12 ms |
+| Clap | 3 | Three bursts of noise, and a tail |
+| Hi-hat, closed and open | 4, 5 | Six square waves without a common scale, and thin noise |
+| Cowbell | 6 | Two square waves |
 
 ### After the voices
 

@@ -34,7 +34,7 @@
   D.forEach((d, i) => $(d.group === 'carpet' ? 'carpets' : 'decor').insertAdjacentHTML('beforeend', card(d, i)));
   const cards = D.map((_, i) => document.querySelector(`[data-decor="${i}"]`).closest('li')); // in the order of D
   // Which part of the room shows it: the middle, and the width. Half as high.
-  const LOOK = { speakers: [0, 110, 280], sub: [160, 150, 96], fridge: [234, 100, 120], panels: [0, 66, 132], 'paint-moss': [180, 64, 128], 'paint-brick': [180, 64, 128], 'paint-ochre': [180, 64, 128] };
+  const LOOK = { speakers: [0, 110, 280], sub: [160, 150, 96], fridge: [234, 100, 120], pinball: [-194, 134, 144], panels: [0, 66, 132], 'paint-moss': [180, 64, 128], 'paint-brick': [180, 64, 128], 'paint-ochre': [180, 64, 128] };
   const stage = document.createElement('canvas');
   let shown = '';
   // Your own room with that thing in it. The bigger room is there as a whole, one step ahead.

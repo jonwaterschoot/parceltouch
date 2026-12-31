@@ -11,8 +11,9 @@
     { id: 'kit', name: 'DIY kit', w: 28, h: 19, out: 'A DIY kit! It may take a weekend, and that is fine.' },
     { id: 'guitar', name: 'guitar', w: 20, h: 56, out: 'A guitar! Nobody remembers ordering it.' },
     { id: 'rhythm', name: 'rhythm box', w: 34, h: 16, out: 'A rhythm box! It taps its feet already.' },
+    { id: 'drums', name: 'drum machine', w: 44, h: 18, out: 'A drum machine! It fell out of the pinball table.' },
   ];
-  const AFTER = [2, 5, 0, 1, 3, 4]; // the order once every kind is there
+  const AFTER = [2, 5, 0, 1, 6, 3, 4]; // the order once every kind is there
   // Hooks on the wall for guitars, and columns where the rest stands or stacks up. top is how high a column may get.
   const HOOKS = [222, 243, -152].map(x => [x, 72]);
   const ROOM = [
@@ -71,6 +72,7 @@
     { id: 'speakers', name: 'Speakers', prices: [10], text: 'Two towers beside the rug. They move with what you play.' },
     { id: 'sub', name: 'Subwoofer', prices: [8], text: 'Mostly for the floor. Drops feel at home near it.' },
     { id: 'fridge', name: 'Fridge', prices: [8], text: 'Tap it for a look inside. The light really goes out.' },
+    { id: 'pinball', name: 'Pinball table', prices: [40], text: 'Three balls and an owl that runs. Your friend already has one.' },
     { id: 'panels', name: 'Soundproofing', prices: [6], text: 'Foam panels for the wall. The neighbours sent a card.' },
     { id: 'paint-moss', name: 'Moss paint', prices: [5], group: 'paint', tint: 'g', text: 'Green walls, as if the garden came in.' },
     { id: 'paint-brick', name: 'Brick paint', prices: [5], group: 'paint', tint: 'h', text: 'A warm dark red. It took two coats.' },

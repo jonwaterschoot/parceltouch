@@ -29,8 +29,11 @@ static const char* const kFaderNames[] = { "Volume", "Input", "Exciter" };
 static const char* const kOctaveNames[] = { "Octave: low", "Octave: middle", "Octave: high" };
 static const char* const kModeNames[] = { "Room", "Play", "Arp" };
 // The same order as js/collection.js.
-static const char* const kInstrumentNames[] = { "Audrey III", "Simple Touch", "Spotykach", "DIY kit", "Guitar", "Rhythm box" };
-static const char* const kShortNames[] = { "Aud", "Tch", "Spo", "Kit", "Gtr", "Rhy" };
+static const char* const kInstrumentNames[] = { "Audrey III", "Simple Touch", "Spotykach", "DIY kit", "Guitar", "Rhythm box", "Drum machine" };
+// Two letters: three would leave no room between seven boxes. The whole name is in the top row after a tap.
+static const char* const kShortNames[] = { "Au", "ST", "Sp", "Ki", "Gu", "Rh", "Dr" };
+// Of the drum machine, as on old ones: bass drum, snare, rimshot, clap, closed and open hi-hat, cowbell.
+static const char* const kDrumNames[] = { "BD", "SD", "RS", "CP", "CH", "OH", "CB" };
 static const char* const kNoteNames[] = { "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "C", "C#" }; // from the root, D
 
 // Writes a number and returns the end. No printf: it would take more flash than the whole screen.
@@ -119,7 +122,7 @@ void Screen::_top(Oled& o, uint32_t now) {
         return;
     }
     if (_state == kStudio || _state == kFriend) { o.Text(0, 0, "Studio: tap a pad"); return; }
-    if (_state == kHunt || _state == kThrow) { o.Text(0, 0, _state == kHunt ? "Bug hunt" : "Duck throw"); return; }
+    if (_state >= kHunt) { if (_state != kPinball) o.Text(0, 0, _state == kHunt ? "Bug hunt" : "Duck throw"); return; }
     if (_state == kBankrupt) { o.Text(0, 0, "Bankrupt. P11: again"); return; }
     if (_state == kAtDoor) { o.Text(0, 0, "Knock knock. P11"); return; }
     // The stage on the left, cones and days on the right. The sign is a small version of CONE in js/art.js.
@@ -164,9 +167,9 @@ void Screen::_slot(Oled& o, const Slot& s, int x, bool lifted) {
 // The pads as boxes: instruments in the room, else the notes of the scale. Below them how hard the last tap
 // was, which is how long it plays.
 void Screen::_keys(Oled& o) {
-    const int count = keys.room ? 6 : 7, w = 126 / count;
+    static constexpr int count = 7, w = 126 / count;
     for (int i = 0; i < count; i++) {
-        const char* name = keys.room ? kShortNames[i] : kNoteNames[(Engine::Semitone(_scale, i) + 120) % 12];
+        const char* name = keys.room ? kShortNames[i] : keys.instrument == 6 ? kDrumNames[i] : kNoteNames[(Engine::Semitone(_scale, i) + 120) % 12];
         const int x = 1 + i * w;
         if (!keys.room && keys.instrument == 5) { // the rhythm box has sounds, not notes
             const char number[2] = { static_cast<char>('1' + i), 0 };
@@ -183,7 +186,10 @@ void Screen::Draw(Oled& o, uint32_t now) {
     if (_new_hint) { _new_hint = false; _hint_until = now + 4000; }
     if (_moved != kNothing && static_cast<int32_t>(_until - now) <= 0) _moved = kNothing;
     if (!_game) _keys(o);
-    else if (_state == kStudio || _state == kFriend) {
+    else if (_state == kPinball) { // the whole screen, and a control that moves covers the top
+        o.Picture(_picture);
+        if (_moved != kNothing && _moved != kLeft) o.ClearTop();
+    } else if (_state == kStudio || _state == kFriend) {
         for (int i = 0; i < _count; i++) { // one box per note
             const int x = i * 16;
             const char number[2] = { static_cast<char>('1' + i), 0 };

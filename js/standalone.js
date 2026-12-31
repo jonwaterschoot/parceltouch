@@ -7,7 +7,7 @@
   const KEYS = [3, 4, 5, 6, 7, 8, 9], HOLD = 0, ORDER = 2, INPUT = 10, EXCITER = 11; // as in firmware/standalone.cpp
   const ROOM = 0, PLAY = 1, ARP = 2;
   const MODES = [
-    ['Room', 'Six instruments, a phrase each. The last one you tap is the one that Play and Arp use.'],
+    ['Room', 'Seven instruments, a phrase each. The last one you tap is the one that Play and Arp use.'],
     ['Play', 'Seven notes of the scale on one instrument. The Audrey III and the Spotykach go on for as long as you hold a pad.'],
     ['Arp', 'Hold pads and they play in turn. Hold goes on after you let go, Order changes the direction.'],
   ];
