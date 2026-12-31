@@ -51,6 +51,8 @@
     function fit() {
       const box = $('racks'), n = box.children.length, w = box.clientWidth - 16, h = box.clientHeight - 8;
       if (!n || w < 50) return;
+      // The vehicles and houses grow too. By the floor, because the room for the racks depends on them.
+      $('goals').style.setProperty('--big', Math.min(1.8, Math.max(1, $('floor').clientHeight / 780)));
       const tall = level().height * (g.level < 2 ? 1.2 : 0.8) + 0.5;
       const most = Math.max(104, h * 0.15);
       let best = [0, n];
