@@ -7,6 +7,7 @@
   PT.createShifts = function (page) {
     let match = null, bot = false, part = '', d = null; // part: show (the last visit again), throw, stack or card
     let stack = null, pick = 0, base = null, throws = [], held = null;
+    let at = 0, running = false; // the place on the tape
     const n = () => match.visits.length, me = () => S.who(n());
     const name = who => who && bot ? 'The bot' : NAMES[who];
     const live = () => part === 'show' || part === 'throw' || part === 'stack';
@@ -19,21 +20,56 @@
       mine();
     }
     const upTo = k => S.result({ seed: match.seed, visits: match.visits.slice(0, k) });
-    // Visit k again, as whoever was hit sees it.
+    // Visit k again on tape, as whoever was hit finds it. It waits for the play button.
     function show(k) {
       part = 'show';
-      const visit = match.visits[k];
-      d = S.play(match, k, match.visits[k - 1].stack, { ...upTo(k), bot, script: visit.throws });
-      page.look(d, `Last ${SHIFT[S.who(k)]} shift: this is what ${name(S.who(k)).replace('The', 'the')} did to your side.`);
-      next();
+      const shift = SHIFT[S.who(k)];
+      d = S.tape(match, k, { ...upTo(k), bot });
+      d.state.phase = 'tape';
+      page.look(d, `${name(S.who(k))} left a tape of the ${shift} shift. Play it, or go straight to your turn.`);
+      const last = d.frames.length - 1;
+      id('osdWho').textContent = `${name(S.who(k))}, ${shift} shift ${k + 1 >> 1}`;
+      id('scrub').max = last;
+      id('marks').innerHTML = d.ducks.map(u => `<i class="${u.hit ? 'in' : ''}" style="left:${u.at / last * 100}%"></i>`).join('');
+      deck(true);
+      run(false);
+      wind(0);
+      id('play').focus({ preventScroll: true });
     }
-    // The next throw of the visit that is shown.
-    function next() {
-      const t = match.visits[d.state.round].throws[d.log.length], now = page.now();
-      while (d.state.waited < t[0] - 50) d.send('pass'); // not all of a long wait
-      setTimeout(() => { if (page.now() === now && part === 'show') page.aims(t[1], t[2]); }, 700);
+    const id = x => document.getElementById(x), clock = f => `${Math.floor(f / 3600)}:${String(Math.floor(f / 60) % 60).padStart(2, '0')}`;
+    const deck = on => { id('osd').hidden = id('deck').hidden = !on; };
+    // To one picture. heard: it got there by playing.
+    function wind(to, heard) {
+      const last = d.frames.length - 1, was = at;
+      at = Math.max(0, Math.min(last, to));
+      const now = Math.floor(at), f = d.frames[now], g = d.state;
+      if (g.points !== f.points || !heard) { g.points = f.points; page.tally(); }
+      page.timers(f.delay, !heard);
+      if (heard) for (const e of d.events) if (e.at > was && e.at <= now) page.heard(e);
+      page.hall.film(d, now, running);
+      id('scrub').value = now;
+      id('scrub').setAttribute('aria-valuetext', `Duck ${Math.max(1, f.n)}, ${clock(now)} of ${clock(last)}`);
+      id('marks').style.setProperty('--at', `${now / last * 100}%`);
+      id('osdDuck').textContent = `Duck ${Math.max(1, f.n)} of ${d.ducks.length}`;
+      id('osdTime').textContent = `${clock(now)} / ${clock(last)}`;
+      if (at >= last && running) { run(false); page.say('End of the tape.'); }
     }
+    const ended = () => at >= d.frames.length - 1;
+    function run(on) {
+      if (on && ended()) at = 0;
+      running = on;
+      id('osdMode').textContent = on ? 'Replay' : 'Replay, paused';
+      id('play').textContent = on ? 'Pause' : ended() ? 'Again' : 'Play';
+      document.body.classList.toggle('paused', !on);
+      page.hall.film(d, Math.floor(at), on);
+      if (on) page.say('');
+      page.tally();
+    }
+    const pull = to => { run(false); wind(to); id('play').textContent = ended() ? 'Again' : 'Play'; };
+    for (const x of ['play', 'bigPlay']) id(x).addEventListener('click', () => { if (part === 'show') run(!running); });
+    id('scrub').addEventListener('input', e => { if (part === 'show') pull(+e.target.value); });
     function mine() {
+      deck(false);
       part = 'throw';
       base = upTo(n());
       d = S.play(match, n(), match.visits[n() - 1].stack, { ...base, bot });
@@ -70,6 +106,7 @@
       slip(`${NAMES[done]}'s ${SHIFT[done]} shift is over`, `<p>Send ${NAMES[who]} this link, or hand over the screen.</p>${link()}`, [['go', `I am ${NAMES[who]}`]]);
     }
     function end() {
+      deck(false);
       part = 'card';
       const r = S.result(match), row = (what, a, b) => `<tr><th>${what}</th><td>${a}</td><td>${b}</td></tr>`;
       page.play('arrived');
@@ -137,8 +174,10 @@
     });
     for (const x of ['pointerup', 'pointercancel']) page.field.addEventListener(x, e => { if (held?.id === e.pointerId) held = null; });
     addEventListener('keydown', e => {
-      if (part !== 'stack' || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
       const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (part === 'show' && way) { e.preventDefault(); pull(at + way * (e.shiftKey ? 60 : 10)); }
+      if (part !== 'stack') return;
       if (way) { e.preventDefault(); nudge(way * (flip() ? -1 : 1)); }
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); choose(pick + (e.key === 'ArrowUp' ? 1 : -1)); }
       if (e.key.toLowerCase() === 's') mix();
@@ -148,20 +187,19 @@
 
     return {
       start, open,
-      stop() { part = ''; held = null; page.hall.mark(null); },
-      button: () => !live() ? '' : part === 'show' ? 'Skip' : part === 'stack' ? 'Done' : '',
+      stop() { part = ''; held = null; running = false; deck(false); page.hall.mark(null); },
+      button: () => !live() ? '' : part === 'show' ? n() === S.VISITS ? 'Result' : 'My turn' : part === 'stack' ? 'Done' : '',
       // The big button. Returns true when it was not for throwing.
       press() {
         if (part === 'show') { shown(); return true; }
         if (part === 'stack') { finish(); return true; }
         return part === 'card';
       },
-      // The hand is where the throw that is shown again went.
-      fire(a, f) { const t = match.visits[d.state.round].throws[d.log.length]; while (d.state.waited < t[0]) d.send('pass'); d.send('throw', a, f); },
+      frame(dt) { if (part === 'show' && running) wind(at + dt * 0.06, true); }, // 60 pictures a second
+      space() { if (part !== 'show') return false; run(!running); return true; },
       react(e) {
-        if (e.type === 'turn') { page.tally(); if (part === 'show') { page.hall.show(d); next(); } else { page.look(d, `${d.state.left} ${d.state.left > 1 ? 'ducks' : 'duck'} left.`); } }
+        if (e.type === 'turn') page.look(d, `${d.state.left} ${d.state.left > 1 ? 'ducks' : 'duck'} left.`);
         if (e.type === 'done') {
-          if (part === 'show') return shown();
           throws = d.log;
           const now = page.now();
           page.tally();
@@ -171,11 +209,13 @@
         }
       },
       pad(k) {
+        if (part === 'show') { if (k === 8 || k === 9) run(!running); if (k === 11) shown(); return true; }
         if (part === 'stack' && k === 10) { mix(); return true; }
         if (part === 'card' && k === 11) { $('.two button')?.click(); return true; }
         return part === 'card' || (part === 'stack' && k !== 8 && k !== 9);
       },
       pot(i, v) {
+        if (part === 'show') { pull(Math.round(v * (d.frames.length - 1))); return true; }
         if (part !== 'stack') return false;
         if (i === 6) { const k = Math.min(PART - 1, Math.floor(v * PART)); if (k !== pick) choose(k); } else shift(pick, Math.round(v * (S.ZONE - (S.PIECES[pick]?.w || 1))));
         return true;

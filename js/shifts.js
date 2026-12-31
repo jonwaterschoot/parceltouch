@@ -74,13 +74,13 @@
   }
 
   // One visit's ducks, with the same commands and events as PT.createDuel. o.points and o.delay: from the visits before.
-  // o.script: throws to show again. o.look: only to look at, while somebody stacks.
+  // o.look: only to look at, while somebody stacks.
   function play(match, n, stack, o = {}) {
     const ears = [], me = who(n), log = [];
-    const g = { ...board(match.seed, n, stack), shift: true, bot: !!o.bot, replay: !!o.script, phase: o.look ? 'stack' : 'aim', round: n, turn: me, points: [...o.points || [0, 0]], delay: [...o.delay || [0, 0]], left: DUCKS, waited: 0, aims: [[72, 70], [72, 70]] };
+    const g = { ...board(match.seed, n, stack), shift: true, bot: !!o.bot, phase: o.look ? 'stack' : 'aim', round: n, turn: me, points: [...o.points || [0, 0]], delay: [...o.delay || [0, 0]], left: DUCKS, waited: 0, aims: [[72, 70], [72, 70]] };
     const emit = e => ears.forEach(fn => fn(e));
     function send(type, a, b) {
-      if (type === 'pass') { if (g.phase === 'aim' && g.waited < (o.script ? o.script[log.length]?.[0] ?? 0 : WAIT)) { g.waited++; rules.pass(g); } }
+      if (type === 'pass') { if (g.phase === 'aim' && g.waited < WAIT) { g.waited++; rules.pass(g); } }
       else if (type === 'throw') {
         if (g.phase !== 'aim' || !whole(a, 127) || !whole(b, 127)) return;
         const f = rules.fly(g, me, a, b), hours = f.events.reduce((n, e) => n + (e.hours || 0), 0);
@@ -103,6 +103,47 @@
   }
   // Plays one throw of a list, without a picture.
   function again(p, [wait, a, f]) { while (p.state.waited < wait) p.send('pass'); p.send('throw', a, f); p.send('settle'); }
+
+  // Visit k on tape: a picture for every step, so that it can be shown from any moment. o: as in play().
+  // frames: what stands and hangs where, with duck [x, y, angle] or null. events: what to hear and what falls, at frame at.
+  // ducks: the frame at which each throw begins, and if it hit.
+  const LEAD = 45, TAIL = 40, TAIL_HIT = 80; // pictures before a throw, and after it
+  function tape(match, k, o = {}) {
+    const p = play(match, k, match.visits[k - 1].stack, o), g = p.state, frames = [], events = [], ducks = [];
+    let flown = null, stacks = g.stacks, stuck = g.stuck, down = g.down, points = [...g.points], delay = [...g.delay], feet = g.at.map((_, i) => p.feet(i)), falls = feet.map(() => 0);
+    p.on(e => { if (e.type === 'throw') flown = e; });
+    const shot = (look, duck, more) => {
+      g.at.forEach((x, i) => { const to = rules.feet(stacks, x); if (feet[i] < to) { falls[i] += 0.12; feet[i] = Math.min(to, feet[i] + falls[i]); } else falls[i] = 0; });
+      frames.push({ look, stacks, stuck, down, points, delay, duck, feet: [...feet], n: ducks.length, ...more });
+    };
+    match.visits[k].throws.forEach(([wait, a, f]) => {
+      ducks.push({ at: frames.length, hit: false });
+      while (g.waited < wait - LEAD) p.send('pass'); // not all of a long wait
+      for (let i = 0; i < LEAD; i++) { if (g.waited < wait) p.send('pass'); stacks = g.stacks; shot(p.look(), null, { aim: [a, f] }); }
+      while (g.waited < wait) p.send('pass');
+      p.send('throw', a, f);
+      const start = frames.length, { path, scene, clear, hit } = flown, todo = [...flown.events].sort((a, b) => a.t - b.t);
+      const end = Math.max(path.length, ...todo.map(e => e.t + 30)) + (hit >= 0 ? TAIL_HIT : TAIL);
+      let angle = 0;
+      for (let t = 0; t < end; t++) {
+        const i = Math.min(t, path.length - 1);
+        while (todo.length && todo[0].t <= t) {
+          const e = todo.shift();
+          events.push({ ...e, at: frames.length });
+          if (e.stacks) stacks = e.stacks;
+          if (e.type === 'stuck') stuck = [...stuck, e.x];
+          if (e.hours) { delay = [...delay]; delay[g.turn] += e.hours; }
+          if (e.type === 'hit') { down = g.down; points = [...g.points]; ducks.at(-1).hit = hit !== g.turn; }
+        }
+        const dx = i && t < path.length ? path[i][0] - path[i - 1][0] : 0;
+        angle += i < clear ? dx * 0.02 : dx / 5;
+        shot(scene[i], t >= path.length && (hit >= 0 || flown.stuck) ? null : [...path[i], angle], { start, path });
+      }
+      p.send('settle');
+    });
+    shot(p.look(), null);
+    return { ...p, frames, events, ducks };
+  }
 
   // The points and delay of the visits so far, or null when something in the match can not be.
   function result(match) {
@@ -164,5 +205,5 @@
     const x = place(stack.at[i - PIECES.length], 1), y = rules.feet(p.state.stacks, x + 1);
     return [x, y - PT.DUEL.TALL, CELL, PT.DUEL.TALL];
   }
-  PT.SHIFTS = { TURNS, VISITS, DUCKS, COPIES, ZONE, WAIT, PIECES, who, goodStack, move, shuffle, play, again, result, visit, pack, unpack, frame };
+  PT.SHIFTS = { TURNS, VISITS, DUCKS, COPIES, ZONE, WAIT, PIECES, who, goodStack, move, shuffle, play, again, tape, result, visit, pack, unpack, frame };
 })(globalThis);

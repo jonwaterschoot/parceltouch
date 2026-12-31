@@ -110,7 +110,7 @@
   PT.createWarehouse = function (canvas, o) {
     Object.assign(canvas, { width: W, height: H });
     const c = canvas.getContext('2d'), still = o.still, back = PT.hall.hall(false), bright = PT.hall.hall(true), front = sheet(W, H, () => {});
-    let duel = null, g = null, stacks = [], at = [0, 0], stuck = [], belt = 0, feet = [0, 0], falls = [0, 0], flight = null, guide = null, mark = null, trails = [[], []];
+    let duel = null, g = null, stacks = [], at = [0, 0], stuck = [], belt = 0, feet = [0, 0], falls = [0, 0], flight = null, guide = null, mark = null, film = null, trails = [[], []];
     let time = 0, last = 0, ticks = 0, due = 0, bits = [], racks = [], dizzy = [-1e9, -1e9], hop = [-1e9, -1e9], shake = 0, blow = 0, run = 0;
 
     function paint() { const x = front.getContext('2d'); x.clearRect(0, 0, W, H); stacks.forEach(s => stack(x, s)); }
@@ -138,6 +138,7 @@
     }
     const end = f => Math.max(f.path.length, ...f.events.map(e => e.t + (e.type === 'fall' ? 30 : 0)));
     function step() { // one tick of 1/60 second
+      if (film) return;
       for (const b of bits) { b.x += b.vx; b.y += b.vy; b.vy += 0.09; b.a += b.turn; if (b.y > FLOOR - 4) { b.y = FLOOR - 4; b.vy *= -0.35; b.vx *= 0.6; b.turn *= 0.4; } }
       if (shake) shake--;
       for (const who of at.keys()) { // somebody whose parcels are gone comes down
@@ -162,7 +163,55 @@
         setTimeout(() => { if (flight !== f) return; flight = null; o.landed(); }, f.hit >= 0 ? AFTER_HIT : AFTER);
       }
     }
+    // A visit on tape, from js/shifts.js: every picture comes only from its place on the tape, so it can run both ways.
+    const poor = sheet(W / 2, H, () => {}), half = poor.getContext('2d');
+    function play() {
+      const { tape, at: now } = film, f = tape.frames[now], me = g.turn, since = e => now - e.at, some = (n, salt) => Math.abs(Math.sin(n * 91.7 + salt * 47.3) * 43758.5) % 1;
+      if (stacks !== f.stacks) { stacks = f.stacks; paint(); }
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.drawImage(back, 0, 0);
+      light(c, f.look, bright);
+      r(c, 171, 36, 18, 18, 'b'); r(c, 173, 38, 14, 14, 'd'); r(c, 179, 39, 2, 12, g.wind ? 'l' : 'b'); r(c, 174, 44, 12, 2, g.wind ? 'l' : 'b');
+      c.drawImage(front, 0, 0);
+      roof(c, f.look, f.stuck, now * 110 / 256);
+      const seen = tape.events.filter(e => e.at <= now);
+      for (const e of seen) if (e.type === 'fall' && since(e) < 31) topple(e.rack, e.way, since(e) / 31);
+      at.forEach((x, who) => {
+        const y = f.feet[who], hit = seen.find(e => e.type === 'hit' && e.who === who);
+        if (who === me) return person(c, me, x, y - (f.path && now - f.start < 15 ? Math.sin((now - f.start) / 15 * Math.PI) * 5 : 0));
+        board(who, y, f.down[who] ? Math.min(1, hit ? since(hit) / 25 : 1) : 0);
+      });
+      for (const e of seen) if (since(e) < 80) (e.type === 'fall' ? e.loose : e.type === 'knock' ? e.gone : []).forEach(([col, row, kind], i) => { // parcels that fly around
+        const t = since(e), x = (col + 0.5) * CELL + (e.way * (0.3 + some(i, e.at) * 1.6) - 0.3) * t, y = FLOOR - (row + 0.5) * ROW - (0.6 + some(i, 7) * 1.8) * t + 0.045 * t * t;
+        c.save(); c.globalAlpha = Math.min(1, (80 - t) / 20); c.translate(x, Math.min(FLOOR - 4, y)); c.rotate((some(i, 3) - 0.5) * 0.3 * t); parcel(c, -6, -5, kind); c.restore();
+      });
+      if (f.path) for (let i = 0; i < Math.min(now - f.start, f.path.length); i += 5) r(c, ...f.path[i], 1, 1, 'o');
+      if (f.duck) duck(c, f.duck[0], f.duck[1], me === 0, f.duck[2]);
+      else if (f.aim) duck(c, at[me], f.feet[me] - TALL - 3, me === 0);
+      worn(film.on && !still);
+    }
+    // The picture of an old video tape: half as sharp from left to right, colours that slip, dark lines, and a band of noise.
+    function worn(runs) {
+      const t = runs ? time : 0;
+      half.globalCompositeOperation = 'source-over'; half.imageSmoothingEnabled = true; half.drawImage(c.canvas, 0, 0, W / 2, H);
+      c.imageSmoothingEnabled = true;
+      c.drawImage(poor, 0, 0, W, H);
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.28; c.drawImage(poor, 3, 0, W, H); c.drawImage(poor, -2, 1, W, H);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.16; r(c, 0, 0, W, H, 'p');
+      c.globalAlpha = 0.3; for (let y = 0; y < H; y += 3) r(c, 0, y, W, 1, 'd');
+      const y = Math.floor(runs ? H - time / 28 % (H + 60) : H - 22); // the band goes up slowly
+      for (let j = 0; j < 9; j++) if (y + j >= 0 && y + j < H) { c.globalAlpha = 1; c.drawImage(poor, 0, y + j, W / 2, 1, Math.sin(j * 2.3 + (t / 70 | 0)) * 7, y + j, W, 1); }
+      for (let i = 0; i < 26; i++) { const q = Math.sin(i * 77.7 + (t / 60 | 0) * 31.1) * 999, x = Math.abs(q) % 1 * W; c.globalAlpha = 0.5; r(c, x, y + i % 9, 3 + i % 11, 1, 'l'); }
+      c.globalAlpha = 1; c.imageSmoothingEnabled = false;
+    }
+    function topple(s, way, t) { // a rack falls over its foot
+      const foot = (way > 0 ? s.x + s.w : s.x) * CELL;
+      c.save(); c.translate(foot, FLOOR); c.rotate(way * t * t * 1.45); c.translate(-foot, -FLOOR); c.globalAlpha = t > 0.8 ? (1 - t) * 5 : 1; stack(c, s); c.restore();
+    }
+    // A cardboard copy. t: from 0, standing, to 1, down.
+    function board(who, y, t) { c.save(); c.translate(at[who], Math.round(y)); c.rotate((g.turn ? -1 : 1) * t * t * 1.5); c.globalAlpha = t === 1 ? 0.6 : 1; c.drawImage(BOARD[g.crew[who]], -9, -TALL - 1); c.restore(); }
     function draw() {
+      if (film) return play();
       const [a, b] = shake ? [Math.sin(time) * shake * 0.3, Math.cos(time * 1.7) * shake * 0.2] : [0, 0];
       c.setTransform(1, 0, 0, 1, 0, 0);
       const look = flight && !flight.done ? flight.scene[Math.min(ticks, flight.scene.length - 1)] : duel.look();
@@ -180,17 +229,14 @@
       c.drawImage(front, 0, 0);
       roof(c, look, stuck, belt);
       racks = racks.filter(k => time - k.at < 520);
-      for (const k of racks) { // it falls over its foot
-        const t = (time - k.at) / 520, foot = (k.way > 0 ? k.s.x + k.s.w : k.s.x) * CELL;
-        c.save(); c.translate(foot, FLOOR); c.rotate(k.way * t * t * 1.45); c.translate(-foot, -FLOOR); c.globalAlpha = t > 0.8 ? (1 - t) * 5 : 1; stack(c, k.s); c.restore();
-      }
+      for (const k of racks) topple(k.s, k.way, (time - k.at) / 520);
       const ready = duel && g.phase === 'aim';
       for (const who of at.keys()) {
-        const crew = g.crew ? g.crew[who] : who, cut = g.shift && who !== g.turn;
+        const cut = g.shift && who !== g.turn;
         const y = feet[who], since = time - dizzy[who], jump = still ? 0 : Math.max(0, Math.sin(Math.min(1, (time - hop[who]) / 260) * Math.PI)) * 5;
         if (cut) { // a hit one tips over and stays down
           const t = flight?.hit === who && ticks < flight.path.length ? 0 : g.down[who] ? still ? 1 : Math.min(1, since / 420) : 0;
-          c.save(); c.translate(at[who], Math.round(y)); c.rotate((g.turn ? -1 : 1) * t * t * 1.5); c.globalAlpha = t === 1 ? 0.6 : 1; c.drawImage(BOARD[crew], -9, -TALL - 1); c.restore();
+          board(who, y, t);
         } else if (since < DIZZY && !still) { // the glitch: slices that jump sideways
           for (let j = 0; j < TALL; j += 3) {
             const q = Math.sin((j + 1) * 91.7 + (time / 60 | 0) * 47.3), dx = Math.round(q * 9 * (1 - since / DIZZY));
@@ -236,8 +282,9 @@
     }
     return {
       // A new round, or another one's turn.
-      show(d) { const other = duel !== d || g.round !== this.round; duel = d; g = d.state; this.round = g.round; flight = null; if (other) { trails = [[], []]; bits = []; racks = []; dizzy = d.state.at.map(() => -1e9); } mark = null; fresh(); if (!run) run = requestAnimationFrame(frame); },
+      show(d) { const other = duel !== d || g.round !== this.round; duel = d; g = d.state; this.round = g.round; flight = null; if (other) { trails = [[], []]; bits = []; racks = []; dizzy = d.state.at.map(() => -1e9); } mark = film = null; fresh(); if (!run) run = requestAnimationFrame(frame); },
       aim(a, f) { guide = duel.fly(a, f); guide = guide.path.slice(0, Math.min(LINE, guide.clear)); },
+      film(tape, at, on) { film = { tape, at, on }; }, // shows one picture of a tape. on: it is running
       mark(box) { mark = box; }, // a dashed line around something: [x, y, width, height]
       toss(e) {
         flight = { ...e, angles: angles(e), order: [...e.events].sort((a, b) => a.t - b.t), next: 0, done: false };

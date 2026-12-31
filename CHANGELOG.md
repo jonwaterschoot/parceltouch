@@ -21,7 +21,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed where the two stand in the duel: somewhere else after every hit, so the same aim does not hit twice in a row. This also works with the faders of a Simple Touch, which stay where they are.
 - Changed the outer walls in the duel: a duck drops down along them, and no longer bounces onto somebody.
 - Changed the bot in the duel: its hand is steadier.
-- Added the **Day and night shift** to the duel, a first version, for two who are not there at the same time. You stack your own warehouse and leave three cardboard copies of yourself behind. The other throws five ducks at them, stacks theirs, and sends a link back. You see their throws again before your own turn. It can also be played on one screen, or against the bot.
+- Added the **Day and night shift** to the duel, a first version, for two who are not there at the same time. You stack your own warehouse and leave three cardboard copies of yourself behind. The other throws five ducks at them, stacks theirs, and sends a link back. Their throws are on a video tape, which you can play, pause and wind before your own turn. It can also be played on one screen, or against the bot.
 
 ### Leaderboard
 

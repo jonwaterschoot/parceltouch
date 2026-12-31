@@ -34,7 +34,7 @@
   const pots = [0.5, 0.5, 0.5, 0, 0, 0], KNOBS = ['echo', 'tone', 'length', 'drift', 'grit'];
   function effects() {
     const mine = on && g.phase === 'aim', way = g ? WAY[g.turn] : 1, up = (LOW + aim * (HIGH - LOW) / 127) * Math.PI / 180;
-    for (const [k, v] of Object.entries(mine ? PT.throwSound(way * Math.cos(up), force / 127, pots[0]) : { filter: 0.5, echo: pots[0], dirt: 0 })) if (music.state.knobs[k] !== v) { music.state.knobs[k] = v; play('knob', { name: k }); }
+    for (const [k, v] of Object.entries(mine ? PT.throwSound(way * Math.cos(up), force / 127, pots[0]) : { filter: g?.phase === 'tape' ? 0.3 : 0.5, echo: pots[0], dirt: 0 })) if (music.state.knobs[k] !== v) { music.state.knobs[k] = v; play('knob', { name: k }); }
   }
 
   // The delay timers. They run to the new time, an hour at a time.
@@ -57,7 +57,7 @@
     const other = shifts?.button(); // during a night shift, Throw does more
     $('throw').firstChild.data = `${other || 'Throw'} `;
     $('throw').setAttribute('aria-disabled', !mine() && !other);
-    $('at').textContent = on && g.phase !== 'stack' ? `${Math.round(LOW + aim * (HIGH - LOW) / 127)}°, force ${Math.round(force / 1.27)}` : '';
+    $('at').textContent = on && (g.phase === 'aim' || g.phase === 'fly') ? `${Math.round(LOW + aim * (HIGH - LOW) / 127)}°, force ${Math.round(force / 1.27)}` : '';
   }
   const target = [0, 0];
   let wait = 0;
@@ -75,7 +75,7 @@
   }
 
   const say = text => { $('status').textContent = text; };
-  const mine = () => on && g.phase === 'aim' && !g.replay && !(g.bot && g.turn === 1);
+  const mine = () => on && g.phase === 'aim' && !(g.bot && g.turn === 1);
   function set(a, f) {
     const clamp = v => Math.max(0, Math.min(127, v));
     aim = clamp(a); force = clamp(f);
@@ -87,32 +87,34 @@
   // The hand of the bot goes to where it throws, and waits a moment.
   function hand(dt) {
     timers(dt);
+    shifts.frame(dt);
     if (!goal || !on) return;
     if (goal.wait > 0) { goal.wait -= dt; return; }
     const step = dt / 14, near = (a, b) => Math.abs(b - a) <= step ? b : a + Math.sign(b - a) * step;
     if (aim !== goal.a || force !== goal.f) { set(near(aim, goal.a), near(force, goal.f)); if (aim === goal.a && force === goal.f) goal.wait = 350; return; }
     const { a, f } = goal;
     goal = null;
-    if (g.shift) shifts.fire(a, f); else duel.send('throw', a, f);
+    duel.send('throw', a, f);
   }
   const hall = PT.createWarehouse($('hall'), {
     still, frame: hand,
-    touch(e) {
-      if (e.hours) target[g.turn] += e.hours;
-      if (e.type === 'knock') play('move', { parcel: e.gone[0][2] - 1 });
-      if (e.type === 'lamp') play('pick', { parcel: 1 });
-      if (e.type === 'claw') { play('move', { parcel: e.kind ? e.kind - 1 : 2 }); if (e.kind) say('That one was on its way out. Back to the pile.'); }
-      if (e.type === 'stuck') { play('nothing'); say('The duck is stuck in the roof. Somebody will find it in spring.'); }
-      if (e.type === 'fall') { play('push'); say('A whole rack goes over. That will take days to sort out.'); }
-      if (e.type === 'hit' && g.shift) { play(e.who === g.turn ? 'wrong' : 'packed'); say(e.who === g.turn ? 'The duck came back. That is a hit for nobody.' : 'Quack. Down goes the cardboard.'); tally(); }
-      else if (e.type === 'hit') {
-        play(e.who === g.turn ? 'wrong' : 'packed');
-        say(e.who === g.turn ? `The duck came back to ${lower(e.who)}. That is a hit for ${lower(1 - e.who)}.` : `Quack. ${name(g.turn)} hit ${lower(e.who)}.`);
-        tally();
-      }
-    },
+    touch(e) { if (e.hours) target[g.turn] += e.hours; heard(e); },
     landed: () => duel.send('settle'),
   });
+  // What a flight sounds like, and what there is to say about it.
+  function heard(e) {
+    if (e.type === 'knock') play('move', { parcel: e.gone[0][2] - 1 });
+    if (e.type === 'lamp') play('pick', { parcel: 1 });
+    if (e.type === 'claw') { play('move', { parcel: e.kind ? e.kind - 1 : 2 }); if (e.kind) say('That one was on its way out. Back to the pile.'); }
+    if (e.type === 'stuck') { play('nothing'); say('The duck is stuck in the roof. Somebody will find it in spring.'); }
+    if (e.type === 'fall') { play('push'); say('A whole rack goes over. That will take days to sort out.'); }
+    if (e.type === 'hit' && g.shift) { play(e.who === g.turn ? 'wrong' : 'packed'); say(e.who === g.turn ? 'The duck came back. That is a hit for nobody.' : 'Quack. Down goes the cardboard.'); tally(); }
+    else if (e.type === 'hit') {
+      play(e.who === g.turn ? 'wrong' : 'packed');
+      say(e.who === g.turn ? `The duck came back to ${lower(e.who)}. That is a hit for ${lower(1 - e.who)}.` : `Quack. ${name(g.turn)} hit ${lower(e.who)}.`);
+      tally();
+    }
+  }
   const meet = PT.createMeet(), { felt } = meet; // the faders are shared, so they take over only when they reach the aim of who is up
 
   function turn(text) {
@@ -184,7 +186,7 @@
     if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
     const way = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowRight: [0, 1], ArrowLeft: [0, -1] }[e.key], step = e.shiftKey ? 5 : 1;
     if (way && mine()) { e.preventDefault(); return set(Math.round(aim) + way[0] * step, Math.round(force) + way[1] * step * WAY[g.turn]); }
-    if (e.key === ' ' && on && !e.target.closest?.('button:not(#throw), a, input')) { e.preventDefault(); if (!e.repeat) fire(); }
+    if (e.key === ' ' && on && !e.target.closest?.('button:not(#throw), a, input:not(#scrub)')) { e.preventDefault(); if (!e.repeat && !shifts.space()) fire(); }
   });
   $('throw').addEventListener('keyup', e => { if (e.key === ' ') e.preventDefault(); }); // or the button would throw once more
 
@@ -216,7 +218,7 @@
   function demo() { hall.show(PT.createDuel(fresh())); }
   // The day and night shift uses this page. look: shows another warehouse, with or without somebody throwing.
   shifts = PT.createShifts({
-    hall, say, play, tally, fresh, late, leave, canvas: $('hall'), field, card: $('card'), still,
+    hall, say, play, tally, fresh, heard, late, leave, canvas: $('hall'), field, card: $('card'), still,
     look(d, text) {
       bot++; goal = null; duel = d; g = d.state; on = true;
       d.on(react);
@@ -227,7 +229,7 @@
       if (g.phase === 'aim') set(...g.aims[g.turn]); else { effects(); tally(); }
       say(text);
     },
-    aims: (a, f) => { goal = { a, f, wait: 0 }; },
+    timers: (hours, now) => hours.forEach((h, i) => { target[i] = h; if (now) shown[i] = h; }),
     now: () => bot,
   });
   mute(parcels.muted === true);

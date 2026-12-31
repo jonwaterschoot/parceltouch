@@ -21,6 +21,12 @@ for (let k = 0; k < matches; k++) {
     assert(now && now.over === (match.visits.length === S.VISITS));
     assert.equal(text(S.unpack(link)), text(match), 'the link has the whole match');
   }
+  // The tape shows the same as the rules.
+  const k = 1 + r() % 6, film = S.tape(match, k, S.result({ ...match, visits: match.visits.slice(0, k) })), end = film.frames.at(-1), after = S.result({ ...match, visits: match.visits.slice(0, k + 1) });
+  assert.equal(text([end.points, end.delay]), text([after.points, after.delay]));
+  assert.equal(film.ducks.length, match.visits[k].throws.length);
+  assert.equal(text(film.log), text(match.visits[k].throws));
+  assert(film.frames.every(f => f.look && f.feet.length === 4) && film.events.every(e => film.frames[e.at]));
   const { points, delay, winner } = S.result(match);
   hits += points[0] + points[1];
   assert(points.every(p => p <= S.TURNS * S.COPIES));
