@@ -53,7 +53,8 @@
   const problem = x => why[x.error] || 'The server does not answer. Check your connection and try again.';
 
   // close: stops the page from storing anything, because another game comes in its place.
-  PT.createLogin = function (close) {
+  // quiet: a page without the game on it, which only signs in and never starts again by itself.
+  PT.createLogin = function (close, quiet) {
     const button = $('openLogin'), on = !!(PT.DISCORD && PT.BOARD);
     if (!on) return { open() {} };
     document.body.insertAdjacentHTML('beforeend', HTML);
@@ -188,17 +189,17 @@
 
     let asked = 0;
     const back = () => { if (Date.now() - asked > 2e4) { asked = Date.now(); pull(); } };
-    document.addEventListener('visibilitychange', () => { if (document.hidden) push(true); else back(); });
-    setInterval(() => { if (!document.hidden) push(); }, EVERY);
+    if (!quiet) document.addEventListener('visibilitychange', () => { if (document.hidden) push(true); else back(); });
+    if (!quiet) setInterval(() => { if (!document.hidden) push(); }, EVERY);
     // Another tab put the online game in this browser: this page would write its old one over it.
-    addEventListener('storage', e => { if (e.key === KEY && e.newValue && JSON.parse(e.newValue).put !== JSON.parse(e.oldValue || '{}').put) { close(); location.reload(); } else if (e.key === KEY) render(); });
+    addEventListener('storage', e => { if (!quiet && e.key === KEY && e.newValue && JSON.parse(e.newValue).put !== JSON.parse(e.oldValue || '{}').put) { close(); location.reload(); } else if (e.key === KEY) render(); });
 
     render();
     const hello = greeting();
     if (hello) { show(); say(hello); }
     const query = new URLSearchParams(location.search);
     const arrives = !!button && query.has('state') && (query.has('code') || query.has('error'));
-    if (arrives) arrive(query); else back();
+    if (arrives) arrive(query); else if (!quiet) back();
     const open = () => { say(''); show(); };
     PT.openLogin = open; // for the intro and the leaderboard. Without a login on this page it is not there
     return { open, arrives };

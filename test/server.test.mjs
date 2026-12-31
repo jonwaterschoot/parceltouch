@@ -276,6 +276,61 @@ assert.equal((await ask('/order', { ...bob, ...order(play(5)) })).status, 429);
   await ask('/leave', { key: key('2') }); assert.equal((await ask('/open', { key: key('2'), was: 0 })).error, 'out');
   await ask('/forget', { key: key('3') }); assert.deepEqual(await names(), [['Eve', 2]]);
   assert.deepEqual(['accounts', 'devices', 'players'].map(t => sql.prepare(`SELECT count(*) n FROM ${t}`).get().n), [1, 3, 1], 'nothing is left of who left');
+  // The day and night shift between two who signed in.
+  {
+    const S = PT.SHIFTS, luck = random(77), tags = [], shift = (c, what, more) => ask('/duel', { key: key(c), what, ...more });
+    Object.assign(people, { gus: '700000001', hal: '700000002', ida: '700000003' });
+    sql.exec('DROP TABLE duels; DROP TABLE tags'); // the database from before the duels
+    for (const [c, who] of [['6', 'gus'], ['7', 'hal'], ['8', 'ida']]) await sign(c, who);
+    const login = globalThis.fetch;
+    let down = false;
+    globalThis.fetch = async (url, init) => { if (url !== env.DISCORD_WEBHOOK) return login(url, init); tags.push(JSON.parse(init.body)); return { ok: !down, status: down ? 500 : 204 }; };
+    assert.equal((await shift('9', 'list')).error, 'out', 'only with Discord');
+    assert.equal((await shift('6', 'tag', { on: true })).error, 'name'); assert.equal((await shift('6', 'start')).error, 'name');
+    await shift('6', 'name', { name: 'Gus' }); await shift('7', 'name', { name: 'Hal_9' }); await shift('8', 'name', { name: 'Ida' });
+    assert.equal((await shift('8', 'name', { name: 'g.u.s' })).error, 'taken'); assert.equal((await shift('8', 'name', { name: 'synthux' })).error, 'name');
+    assert.equal((await shift('6', 'start', { with: 'Hal_9' })).error, 'who', 'nobody is challenged who did not ask for it');
+    await shift('7', 'tag', { on: true });
+    r = await shift('6', 'list'); assert.deepEqual([r.name, r.tag, r.others, r.games], ['Gus', false, ['Hal_9'], []]);
+    r = await shift('6', 'start', { with: 'Hal_9' }); const { id, seed } = r.game; assert(r.game.side === 0 && r.game.names.join() === 'Gus,Hal_9');
+    assert.equal((await shift('6', 'start', { with: 'Hal_9' })).error, 'already'); assert.equal((await shift('8', 'look', { id })).error, 'full'); assert.equal((await shift('8', 'stop', { id })).error, 'full');
+    const match = { seed, visits: [] };
+    assert.equal((await shift('7', 'stack', { id, n: 0, stack: S.shuffle(luck) })).error, 'newer', 'not the turn of Hal');
+    while (match.visits.length < S.VISITS) {
+      const n = match.visits.length, c = S.who(n) ? '7' : '6', visit = S.visit(match, luck);
+      if (n) assert.equal((await shift(c, 'stack', { id, n, stack: S.shuffle(luck) })).error, 'newer', 'first the ducks');
+      for (const [i, t] of visit.throws.entries()) {
+        if (!i) for (const bad of [[0, 128, 1], [901, 1, 1], [0, 1], 'x', null]) assert.equal((await shift(c, 'throw', { id, n, i, t: bad })).error, 'order');
+        assert.equal((await shift(S.who(n) ? '6' : '7', 'throw', { id, n, i, t })).error, 'newer');
+        r = await shift(c, 'throw', { id, n, i, t }); assert.equal(r.status, 200, r.error);
+        assert.equal((await shift(c, 'throw', { id, n, i, t })).status, 200, 'the same one twice counts once');
+        assert.equal((await shift(c, 'throw', { id, n, i, t: [t[0], t[1], (t[2] + 1) % 128] })).error, 'newer', 'no second try');
+      }
+      match.visits.push(visit);
+      if (n === 2) down = true; // Discord is away: the turn still counts
+      if (visit.stack) { assert.equal((await shift(c, 'stack', { id, n, stack: { x: [0, 0, 0, 0, 0, 0], at: [1, 2, 3] } })).error, 'order'); const y = await shift(c, 'stack', { id, n, stack: visit.stack }); assert.deepEqual([y.status, y.tagged], [200, n === 0 || n === 4]); }
+      down = false;
+    }
+    assert(r.over && r.tagged);
+    const end = S.result(match);
+    r = await shift('7', 'list'); assert(r.games[0].over && r.games[0].side === 1); assert.equal(JSON.stringify(r.games[0].visits), JSON.stringify(match.visits.map(v => v.stack ? v : { throws: v.throws })));
+    assert.equal(tags.length, 4, 'Gus did not ask for tags');
+    assert(tags.every(t => t.content.startsWith('<@700000002> ') && JSON.stringify(t.allowed_mentions) === '{"users":["700000002"]}'));
+    assert(tags[0].content.includes('**Gus** challenges you')); assert(tags[3].content.includes(`**Gus** ${end.points[0]}, **Hal\\_9** ${end.points[1]}`), tags[3].content);
+    // By a link, for whoever is first.
+    r = await shift('6', 'start'); const open = r.game.id;
+    assert.equal((await shift('8', 'join', { id: open })).error, 'full', 'not before it is stacked');
+    r = await shift('6', 'stack', { id: open, n: 0, stack: S.shuffle(luck) }); assert.equal(r.tagged, false);
+    assert.equal((await shift('8', 'look', { id: open })).from, 'Gus'); r = await shift('8', 'join', { id: open }); assert.equal(r.game.side, 1); assert.equal((await shift('7', 'join', { id: open })).error, 'full');
+    await shift('8', 'stop', { id: open }); assert.equal((await shift('6', 'look', { id: open })).error, 'gone');
+    for (let i = 0; i < 8; i++) assert.equal((await shift('6', 'start')).status, 200); assert.equal((await shift('6', 'start')).error, 'many');
+    // Untick, delete, and what nobody plays.
+    await shift('7', 'tag', { on: false }); assert.deepEqual((await shift('8', 'list')).others, []);
+    await shift('8', 'start'); env.NOW += 31 * 864e5; assert.equal((await shift('6', 'list')).games.length, 0);
+    await shift('8', 'start'); await shift('8', 'tag', { on: true }); for (const c of '678') await ask('/forget', { key: key(c) });
+    assert.deepEqual(['duels', 'tags'].map(t => sql.prepare(`SELECT count(*) n FROM ${t}`).get().n), [0, 0]);
+    console.log('ok  two players take turns by the visit, and only who asked is tagged');
+  }
   globalThis.fetch = real; PT.DISCORD = app;
   console.log('ok  Discord joins browsers into one player, and keeps one copy of the game');
 }

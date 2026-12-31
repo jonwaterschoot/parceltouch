@@ -8,7 +8,7 @@ I'm Jon, aka **jonwtr** on socials and on Discord. ParcelTouch is my own communi
 
 Play it at https://jonwaterschoot.github.io/parceltouch/, or open `index.html` in a browser. There is nothing to install or build. On an Android phone, the button with four corners at the top hides the browser's bars. **Standalone** at the top swaps the game for a [playable Simple Touch](#standalone-in-the-browser). The pixel fonts load from Google Fonts and fall back to a monospace font offline.
 
-Curious about one level? The [playground](https://jonwaterschoot.github.io/parceltouch/playground.html) has every parcel stage, every part of the bug hunt and the ducks to play by itself. It also has a first version of the [warehouse duel](https://jonwaterschoot.github.io/parceltouch/duel.html): two players on one screen, or one against a bot, throw ducks at each other over racks that can fall. In its day and night shift you stack your own warehouse, and the other plays when they have time, by a link. Nothing there counts, and your own game stays as it is.
+Curious about one level? The [playground](https://jonwaterschoot.github.io/parceltouch/playground.html) has every parcel stage, every part of the bug hunt and the ducks to play by itself. It also has a first version of the [warehouse duel](https://jonwaterschoot.github.io/parceltouch/duel.html): two players on one screen, or one against a bot, throw ducks at each other over racks that can fall. In its day and night shift you stack your own warehouse, and the other plays when they have time: by a link, or online when both sign in with Discord. Nothing there counts, and your own game stays as it is.
 
 Only here for the instruments? Go straight to [your friend's studio](https://jonwaterschoot.github.io/parceltouch/#friend). It has them all.
 
@@ -400,7 +400,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `playground.html`, `playground.css`, `js/playground.js` | The playground: a room with every small level, to play one without the rest |
 | `bugs.html`, `bugs.css`, `js/bugs.js`, `js/hunt.js` | The bug hunt: page, rules of a round, and its drawing and controls |
 | `js/throw.js`, `js/yard.js`, `yard.css` | The rubber ducks: how they fly, and their drawing. For the bug hunt and between two stages |
-| `js/shifts.js`, `js/play-shifts.js` | The day and night shift of the warehouse duel: rules, link and bot, and its part of the page |
+| `js/shifts.js`, `js/play-shifts.js`, `js/online.js` | The day and night shift of the warehouse duel: rules, link and bot, its part of the page, and matches with other players |
 | `duel.html`, `duel.css`, `js/duel.js`, `js/warehouse.js`, `js/play-duel.js` | The warehouse duel, a level of the playground: page, rules and bot, drawing, and controls |
 | `js/ducks.js` | The ducks between two stages of the parcel game: texts, sounds and keys |
 | `js/critters.js` | Draws the creatures of the bug hunt |
