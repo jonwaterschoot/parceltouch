@@ -170,10 +170,10 @@
 
   // The warehouse duel: two bots.
   function dueling(canvas) {
-    const { W, H, X, TALL } = PT.DUEL, UP = W / 1.6 - H, P = PT.hall, back = P.hall(); // UP: the rows above the roof
+    const { W, H, TALL } = PT.DUEL, UP = W / 1.6 - H, P = PT.hall, back = P.hall(); // UP: the rows above the roof
     Object.assign(canvas, { width: W, height: H + UP });
-    let duel, g, stacks, feet, flight = null, at = 0;
-    const calm = () => { stacks = g.stacks; feet = [duel.feet(0), duel.feet(1)]; };
+    let duel, g, stacks, feet, spots, stuck, flight = null, at = 0;
+    const calm = () => { stacks = g.stacks; spots = g.at; stuck = g.stuck; feet = [duel.feet(0), duel.feet(1)]; };
     function begin() { duel = PT.createDuel(Math.random() * 1e9 | 0); g = duel.state; duel.on(e => { if (e.type === 'throw') { flight = e; at = 0; } }); calm(); }
     function draw() {
       const x = canvas.getContext('2d');
@@ -182,8 +182,9 @@
       x.translate(0, UP);
       x.drawImage(back, 0, 0);
       stacks.forEach(s => P.stack(x, s));
-      for (const who of [0, 1]) P.person(x, who, feet[who]);
-      if (flight) P.duck(x, ...flight.path[Math.min(at, flight.path.length - 1)], flight.who === 0, at * 0.05); else P.duck(x, X[g.turn], feet[g.turn] - TALL - 3, g.turn === 0);
+      P.roof(x, flight ? flight.scene[Math.min(at, flight.scene.length - 1)] : duel.look(), stuck);
+      for (const who of [0, 1]) P.person(x, who, spots[who], feet[who]);
+      if (flight) P.duck(x, ...flight.path[Math.min(at, flight.path.length - 1)], flight.who === 0, at * 0.05); else P.duck(x, spots[g.turn], feet[g.turn] - TALL - 3, g.turn === 0);
     }
     begin();
     return { draw, step() {

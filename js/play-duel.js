@@ -95,6 +95,9 @@
     touch(e) {
       if (e.hours) target[g.turn] += e.hours;
       if (e.type === 'knock') play('move', { parcel: e.gone[0][2] - 1 });
+      if (e.type === 'lamp') play('pick', { parcel: 1 });
+      if (e.type === 'claw') { play('move', { parcel: e.kind ? e.kind - 1 : 2 }); if (e.kind) say('That one was on its way out. Back to the pile.'); }
+      if (e.type === 'stuck') { play('nothing'); say('The duck is stuck in the roof. Somebody will find it in spring.'); }
       if (e.type === 'fall') { play('push'); say('A whole rack goes over. That will take days to sort out.'); }
       if (e.type === 'hit') {
         play(e.who === g.turn ? 'wrong' : 'packed');
@@ -141,9 +144,9 @@
     el.hidden = false;
     const you = over && g.bot && !g.winner;
     el.innerHTML = `<div class="slip"><h2>${over ? you ? 'You win' : `${name(g.winner)} wins` : 'Warehouse duel'}</h2>${over
-      ? `<p>${g.why === 'delay' ? `${name(1 - g.winner)} caused two weeks of delay, and the owl sent them home.` : 'Three hits. Now somebody has to sort all this out.'}</p>
+      ? `<p>${g.why === 'delay' ? `${name(1 - g.winner)} caused three weeks of delay, and the owl sent them home.` : 'Three hits. Now somebody has to sort all this out.'}</p>
         <table><tr><td></td><th>${name(0)}</th><th>${name(1)}</th></tr>${row('Hits', ...g.points)}${row('Ducks thrown', ...g.ducks)}${row('Delay', ...g.delay.map(late))}</table>`
-      : `<p>Two employees, a quiet night and a box of rubber ducks. Take turns, and hit the other three times.</p><p>Racks and parcels in the way can go, but every one you knock over adds to your delay. At two weeks the owl sends you home.</p>`}
+      : `<p>Two employees, a quiet night and a box of rubber ducks. Take turns, and hit the other three times.</p><p>Racks and parcels in the way can go, but every one you knock over adds to your delay. At three weeks the owl sends you home.</p>`}
       <div class="two"><button data-bot="0">Two players</button><button data-bot="1">Against the bot</button></div><a class="install" href="playground.html">Back to the playground</a></div>`;
     el.querySelector(`[data-bot="${+(over && g.bot)}"]`).focus({ preventScroll: true });
   }

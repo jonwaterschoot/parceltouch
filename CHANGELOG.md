@@ -16,7 +16,11 @@ Newest first. The game and the controller firmware share one version number, exp
 ### Playground
 
 - Added the **Warehouse duel**, a first version: two employees take turns throwing a rubber duck at each other, on one wide screen. For two players, or against a bot. Three hits win.
-- Added racks and pallets that break in the duel: parcels fall, gaps open up to throw through, and a rack that has lost too much goes over. Every parcel adds to the delay of who threw, and at 14 days the owl sends them home. The faders of a Simple Touch aim, and P08 or P09 throws.
+- Added racks and pallets that break in the duel: parcels fall, gaps open up to throw through, and a rack that has lost too much goes over. Every parcel adds to the delay of who threw, and at 21 days the owl sends them home. The faders of a Simple Touch aim, and P08 or P09 throws.
+- Added more in the way in the duel: a roof where a duck can get stuck, lamps that swing when you hit them, and a sky crane that rides around and takes parcels away.
+- Changed where the two stand in the duel: somewhere else after every hit, so the same aim does not hit twice in a row. This also works with the faders of a Simple Touch, which stay where they are.
+- Changed the outer walls in the duel: a duck drops down along them, and no longer bounces onto somebody.
+- Changed the bot in the duel: its hand is steadier.
 
 ### Leaderboard
 

@@ -2,7 +2,7 @@
    It shows a throw at the speed it flies. Knows no points, texts or sounds: js/play-duel.js does those.
    PT.hall has the parts that stand still, also for the screen in the playground. */
 (function (root) {
-  const PT = root.PT = root.PT || {}, C = PT.art.colours, { W, H, FLOOR, CELL, ROW, X, TALL } = PT.DUEL;
+  const PT = root.PT = root.PT || {}, C = PT.art.colours, { W, H, FLOOR, CELL, ROW, ROOF, LAMPS, LAMP, TALL } = PT.DUEL;
   const COLOURS = ['g', 'p']; // of the left and the right employee, as in PT.art.crew
   const r = (c, x, y, w, h, k) => { c.fillStyle = C[k]; c.fillRect(Math.round(x), Math.round(y), w, h); };
   const sheet = (w, h, fn) => { const s = Object.assign(document.createElement('canvas'), { width: w, height: h }); fn(s.getContext('2d')); return s; };
@@ -39,7 +39,6 @@
       for (const a of [x - 1, x + s.w * CELL - 1]) { r(c, a, FLOOR - high * ROW - 3, 2, high * ROW + 3, 'o'); for (let y = FLOOR - high * ROW; y < FLOOR; y += 4) r(c, a, y, 1, 1, 'd'); }
     } else { r(c, x, FLOOR, s.w * CELL, 1, 'l'); for (let i = 0; i <= s.w; i++) r(c, x + i * CELL - (i ? 3 : 0), FLOOR + 1, 3, 2, 'b'); } // the pallet
   }
-  const LAMPS = [72, 180, 288];
   function hall(c, wide = W, up = 0) { // up: extra rows above
     r(c, 0, -up, wide, H + up, 'd');
     for (let y = 26; y < FLOOR; y++) for (let x = 0; x < wide; x++) { // the light of the lamps, as dots
@@ -56,12 +55,29 @@
     for (let y = FLOOR - 66; y < FLOOR; y += 6) r(c, 138, y, 84, 1, 'd');
     for (const [y, w] of [[0, wide], [9, wide]]) r(c, 0, y, w, 1, 'm'); // the roof
     for (let x = 0; x < wide; x += 9) for (let i = 0; i < 9; i++) r(c, x + i, x / 9 % 2 ? i : 9 - i, 1, 1, 'm');
-    for (const x of LAMPS) { r(c, x, 10, 1, 10, 'b'); r(c, x - 6, 20, 13, 2, 'b'); r(c, x - 8, 22, 17, 2, 'b'); r(c, x - 6, 24, 13, 1, 'l'); }
     r(c, 0, FLOOR, wide, H - FLOOR, 'm'); r(c, 0, FLOOR, wide, 1, 'b');
     for (let x = 0; x < wide; x += 12) for (let i = 0; i < 4; i++) r(c, x + i, FLOOR + 5 + i, 6, 1, 'o');
   }
-  const person = (c, who, y) => c.drawImage(CREW[who], X[who] - 7, Math.round(y) - TALL);
-  PT.hall = { hall: () => sheet(W, H, c => hall(c)), stack, person, duck };
+  // What moves under the roof: the lamps, the sky crane on its belt, and ducks that got stuck. look: from js/duel.js.
+  function roof(c, look, stuck, belt = 0) {
+    r(c, 0, ROOF, W, 2, 'n');
+    for (let x = belt % 6 - 6; x < W; x += 6) r(c, x, ROOF, 3, 1, 'b');
+    look.lamps.forEach((d, i) => {
+      const x = Math.round(LAMPS[i] + d), y = LAMP.y - LAMP.high;
+      for (let j = 0; j < y - ROOF; j++) r(c, LAMPS[i] + d * j / (y - ROOF), ROOF + j, 1, 1, 'b');
+      r(c, x - 4, y, 9, 2, 'b'); r(c, x - 8, y + 2, 17, 3, 'b'); r(c, x - 6, y + 5, 13, 2, 'l');
+    });
+    for (const [x, y, kind] of look.cranes) {
+      if (x < -12 || x > W + 12) continue;
+      r(c, x - 5, ROOF - 2, 10, 4, 'o'); r(c, x - 4, ROOF + 2, 2, 2, 'l'); r(c, x + 2, ROOF + 2, 2, 2, 'l');
+      r(c, x, ROOF + 2, 1, Math.max(1, Math.round(y) - ROOF - 7), 'l');
+      r(c, x - 3, y - 5, 6, 3, 'o'); r(c, x - 7, y - 3, 14, 2, 'o'); r(c, x - 7, y - 1, 2, 4, 'o'); r(c, x + 5, y - 1, 2, 4, 'o');
+      if (kind) parcel(c, Math.round(x) - 6, Math.round(y), kind);
+    }
+    for (const x of stuck) { duck(c, x, ROOF - 3, x < W / 2, Math.PI * 0.85); r(c, x - 4, ROOF, 9, 1, 'm'); }
+  }
+  const person = (c, who, x, y) => c.drawImage(CREW[who], x - 7, Math.round(y) - TALL);
+  PT.hall = { hall: () => sheet(W, H, c => hall(c)), stack, person, duck, roof };
 
   const LINE = 18, DIZZY = 900; // ticks of the guide line, and milliseconds of the glitch
   const AFTER = 550, AFTER_HIT = 2300; // milliseconds after a miss and after a hit
@@ -69,7 +85,7 @@
   PT.createWarehouse = function (canvas, o) {
     Object.assign(canvas, { width: W, height: H });
     const c = canvas.getContext('2d'), still = o.still, back = PT.hall.hall(), front = sheet(W, H, () => {});
-    let duel = null, g = null, stacks = [], feet = [0, 0], falls = [0, 0], flight = null, guide = null, trails = [[], []];
+    let duel = null, g = null, stacks = [], at = [0, 0], stuck = [], belt = 0, feet = [0, 0], falls = [0, 0], flight = null, guide = null, trails = [[], []];
     let time = 0, last = 0, ticks = 0, due = 0, bits = [], racks = [], dizzy = [-1e9, -1e9], hop = [-1e9, -1e9], shake = 0, blow = 0, run = 0;
 
     function paint() { const x = front.getContext('2d'); x.clearRect(0, 0, W, H); stacks.forEach(s => stack(x, s)); }
@@ -77,7 +93,7 @@
       if (still || bits.length > 160) return;
       bits.push({ x: (col + 0.5) * CELL, y: FLOOR - (row + 0.5) * ROW, vx: way * (0.3 + Math.random() * far) - 0.3, vy: -0.6 - Math.random() * 1.8, a: 0, turn: (Math.random() - 0.5) * 0.3, kind, born: time, life: 900 + Math.random() * 700 });
     }
-    function fresh() { stacks = g.stacks; feet = [duel.feet(0), duel.feet(1)]; falls = [0, 0]; paint(); }
+    function fresh() { stacks = g.stacks; at = g.at; stuck = g.stuck; feet = [duel.feet(0), duel.feet(1)]; falls = [0, 0]; paint(); }
     // The drawing follows the events of the flight, one by one.
     function touch(e) {
       if (e.type === 'knock' || e.type === 'fall') {
@@ -89,6 +105,9 @@
         } else if (!still) shake = Math.max(shake, 3);
         paint();
       }
+      if (e.type === 'take') { stacks = e.stacks; paint(); }
+      if (e.type === 'claw' && e.kind) bit(e.x / CELL - 0.5, (FLOOR - e.y) / ROW - 0.5, e.kind, 0, 0.5);
+      if (e.type === 'stuck') stuck = [...stuck, e.x];
       if (e.type === 'hit') dizzy[e.who] = time;
       o.touch(e);
     }
@@ -97,13 +116,18 @@
       for (const b of bits) { b.x += b.vx; b.y += b.vy; b.vy += 0.09; b.a += b.turn; if (b.y > FLOOR - 4) { b.y = FLOOR - 4; b.vy *= -0.35; b.vx *= 0.6; b.turn *= 0.4; } }
       if (shake) shake--;
       for (const who of [0, 1]) { // somebody whose parcels are gone comes down
-        const s = stacks.find(s => X[who] >= s.x * CELL && X[who] < (s.x + s.w) * CELL);
+        const s = stacks.find(s => at[who] >= s.x * CELL && at[who] < (s.x + s.w) * CELL);
         let n = s.rows.length;
-        while (n && !s.rows[n - 1][(X[who] / CELL | 0) - s.x]) n--;
+        while (n && !s.rows[n - 1][(at[who] / CELL | 0) - s.x]) n--;
         const to = FLOOR - n * ROW;
         if (feet[who] < to) { falls[who] += 0.12; feet[who] = Math.min(to, feet[who] + falls[who]); } else falls[who] = 0;
       }
-      if (!flight) return;
+      if (!still) belt += 110 / 256;
+      if (!flight || flight.done) { // nothing flies: the crane goes on, and may take a parcel
+        if (duel && !still) duel.send('pass');
+        if (stacks !== g.stacks) { stacks = g.stacks; paint(); }
+        return;
+      }
       ticks++;
       if (still) ticks = 1e4;
       while (flight.next < flight.order.length && flight.order[flight.next].t <= ticks) touch(flight.order[flight.next++]);
@@ -127,6 +151,7 @@
       }
       c.translate(Math.round(a), Math.round(b));
       c.drawImage(front, 0, 0);
+      roof(c, flight && !flight.done ? flight.scene[Math.min(ticks, flight.scene.length - 1)] : duel.look(), stuck, belt);
       racks = racks.filter(k => time - k.at < 520);
       for (const k of racks) { // it falls over its foot
         const t = (time - k.at) / 520, foot = (k.way > 0 ? k.s.x + k.s.w : k.s.x) * CELL;
@@ -138,16 +163,16 @@
         if (since < DIZZY && !still) { // the glitch: slices that jump sideways
           for (let j = 0; j < TALL; j += 3) {
             const q = Math.sin((j + 1) * 91.7 + (time / 60 | 0) * 47.3), dx = Math.round(q * 9 * (1 - since / DIZZY));
-            if (Math.abs(q) > 0.35) GHOSTS[who].forEach((s, i) => c.drawImage(s, 0, j, 14, 3, X[who] - 7 + dx + (i ? 3 : -3), y - TALL + j, 14, 3));
-            c.drawImage(CREW[who], 0, j, 14, 3, X[who] - 7 + dx, y - TALL + j, 14, 3);
+            if (Math.abs(q) > 0.35) GHOSTS[who].forEach((s, i) => c.drawImage(s, 0, j, 14, 3, at[who] - 7 + dx + (i ? 3 : -3), y - TALL + j, 14, 3));
+            c.drawImage(CREW[who], 0, j, 14, 3, at[who] - 7 + dx, y - TALL + j, 14, 3);
           }
-        } else person(c, who, y - jump);
+        } else person(c, who, at[who], y - jump);
         if (flight?.hit === who && since < 1e8 && since > 0) for (let i = 0; i < 3; i++) { // three small ducks go around the head
-          const u = (still ? 0 : time / 260) + i * 2.1; c.save(); c.translate(X[who] + Math.cos(u) * 13, y - TALL - 3 + Math.sin(u) * 3); c.scale(0.6, 0.6); c.drawImage(DUCK, -6, -6); c.restore();
+          const u = (still ? 0 : time / 260) + i * 2.1; c.save(); c.translate(at[who] + Math.cos(u) * 13, y - TALL - 3 + Math.sin(u) * 3); c.scale(0.6, 0.6); c.drawImage(DUCK, -6, -6); c.restore();
         }
         if (ready && g.turn === who) { // whose turn it is
           const top = y - TALL - 19 + (still ? 0 : time / 400 & 1);
-          for (let i = 0; i < 4; i++) r(c, X[who] - 4 + i, top + i, 8 - i * 2, 1, COLOURS[who]);
+          for (let i = 0; i < 4; i++) r(c, at[who] - 4 + i, top + i, 8 - i * 2, 1, COLOURS[who]);
         }
       }
       for (const b of bits) { c.save(); c.globalAlpha = Math.min(1, (b.life - time + b.born) / 300); c.translate(b.x, b.y); c.rotate(b.a); parcel(c, -6, -5, b.kind); c.restore(); }
@@ -160,11 +185,10 @@
           for (let i = 2; i < n; i += 2) { c.globalAlpha = 1 - i / (n + 4); r(c, guide[i][0] - 1, guide[i][1] - 1, 2, 2, 'l'); }
           c.globalAlpha = 1;
         }
-        duck(c, X[g.turn], feet[g.turn] - TALL - 3, way);
-      } else if (flight && !(flight.hit >= 0 && ticks >= flight.path.length)) {
+        duck(c, at[g.turn], feet[g.turn] - TALL - 3, way);
+      } else if (flight && !(flight.hit >= 0 && ticks >= flight.path.length) && !(flight.stuck && flight.done)) {
         const i = Math.min(Math.max(ticks, 0), flight.path.length - 1), [x, y] = flight.path[i];
-        if (y > -4) duck(c, x, y, flight.who === 0, flight.angles[i]);
-        else { const w = Math.min(7, 2 + -y / 24 | 0); for (let j = 0; j < 4; j++) r(c, x - j, 2 + j, 1 + j * 2, 1, 'o'); r(c, x - w / 2, 8, w, 1, 'l'); } // above the picture: an arrow, and a line that gets longer
+        if (!(flight.stuck && ticks >= flight.path.length)) duck(c, x, y, flight.who === 0, flight.angles[i]);
       }
     }
     // It turns slowly in the air, and by the distance once it rolls.
