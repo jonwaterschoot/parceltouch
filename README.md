@@ -321,6 +321,7 @@ A few seconds after you open the parcel, the game shows the points of your order
 - **What counts:** orders that end with a profit. Loads by the creatures and mixed loads do not count. Donated cones count up to the profit of the orders you submitted.
 - **Scoreboard:** the display on the wall of your studio shows the three best orders of the week, yours in green. Tap it to open the leaderboard. It stays empty until your first score is in.
 - **Bug hunt:** pull requests and donations wait until you submit them. Once you have a nickname, they go on the lists by themselves when you press **Submit PR**, and the card after the round says so.
+- **Everybody together:** below the list, how much all players did this week or in all time. It adds up submitted scores, without names. Visitors are not counted.
 - **Share card:** a pixel picture of your title or your parcels.
 - **Your data:** your nickname and totals are public. **Remove me from the leaderboard** deletes them. The nickname belongs to the browser you made it in, or to your Discord account when you [sign in](#take-your-game-with-you). The [privacy page](https://jonwaterschoot.github.io/parceltouch/privacy.html) says what is kept.
 

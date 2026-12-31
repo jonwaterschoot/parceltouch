@@ -47,6 +47,7 @@
     <ol id="ranksRows"></ol>
     <p id="ranksNone" hidden></p>
     <small id="ranksRule"></small>
+    <div id="ranksTogether" class="sheet-part" hidden><h3>Everybody together</h3><dl></dl><small>Added up from submitted scores, without names. Visitors are not counted.</small></div>
     <button id="ranksCard" hidden>Share card</button>
     <button id="ranksLeave" hidden>Remove me from the leaderboard</button>
     <div id="ranksLeaving" role="group" aria-label="Remove me from the leaderboard" hidden><p></p><button id="ranksGone">Remove</button><button id="ranksStay">Keep them</button></div>
@@ -80,11 +81,30 @@
       try {
         const res = await fetch(PT.BOARD + path, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), signal: AbortSignal.timeout(10000) });
         const x = await res.json();
-        if (x.employee) { lists = x; came = true; light(); }
+        if (x.employee) { lists = x; came = true; light(); if (box.open) count(); }
         return x;
       } catch { return { error: 'away' }; } finally { busy = false; render(); }
     }
 
+    // How much everybody played. Without an answer the block stays away: the lists do not need it.
+    let sums = null;
+    async function count() {
+      try {
+        const x = await (await fetch(PT.BOARD + '/numbers', { signal: AbortSignal.timeout(10000) })).json();
+        if (x.all && Array.isArray(x.weeks)) { sums = x; render(); }
+      } catch {}
+    }
+    function together() {
+      $('ranksTogether').hidden = !sums;
+      if (!sums) return;
+      const DAY = 864e5, monday = new Date((Math.floor((Date.now() / DAY + 3) / 7) * 7 - 3) * DAY).toISOString().slice(0, 10); // weekOf() of the server
+      const n = all ? sums.all : sums.weeks.find(w => w.from === monday) || {};
+      $('ranksTogether').querySelector('dl').replaceChildren(...[['Players', n.players], ['Orders', n.orders], ['Parcels sorted', n.parcels], ['Pull requests', n.prs], ['Rounds donated', n.donated]].map(([name, v]) => {
+        const row = document.createElement('div');
+        for (const [tag, text] of [['dt', name], ['dd', (v || 0).toLocaleString('en')]]) row.append(Object.assign(document.createElement(tag), { textContent: text }));
+        return row;
+      }));
+    }
     // The LED display in the studio: this week, or all time while the week is empty.
     function light(look) {
       if (!own) return;
@@ -122,6 +142,7 @@
       $('ranksHolder').hidden = $('ranksSpan').hidden = !came;
       $('ranksNone').hidden = !came || rows.length > 0;
       $('ranksNone').textContent = about.none;
+      together();
       $('ranksRule').textContent = about.rule + ' A new week starts on Monday.';
 
       const counts = now && PT.counts(now.score);

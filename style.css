@@ -179,6 +179,7 @@ dialog::backdrop{background:#000a}
 #ranksSay:empty{display:none}#ranksSay{color:var(--o)}
 #ranksRows{list-style:none;margin:0;padding:0}#ranksRows li,#ranksHead{display:grid;grid-template-columns:2ch minmax(0,1fr) 7ch 6ch;gap:6px;padding:5px 8px}#ranksRows li:nth-child(odd){background:var(--n)}#ranksRows b{font-weight:500;color:var(--o)}
 #ranksRows span:nth-child(n+3),#ranksHead span+span{text-align:right}#ranksHead{font-size:14px;color:var(--p);padding-block:0}#ranksHead span:first-child{grid-column:1/3}#ranksRows .me{outline:2px solid var(--g);outline-offset:-2px}
+#ranksTogether dl{display:grid;gap:4px;margin:8px 0}#ranksTogether div{display:flex;justify-content:space-between;gap:8px}#ranksTogether dd{margin:0;color:var(--o)}#ranksTogether small{font-size:14px;line-height:1.3;color:var(--p)}
 #ranksLeaving{display:grid;grid-template-columns:1fr 1fr;gap:8px}#ranksLeaving p{grid-column:1/-1}#ranksGone{background:var(--h)!important;border-color:var(--h)!important;color:#fff}
 #progress h3{margin:6px 0 0;padding-top:12px;border-top:2px solid var(--m);font:500 18px "Pixelify Sans",monospace}#progress .bar+h3{margin:0;padding:0;border:0}
 #progress small{font-size:14px;line-height:1.3;color:var(--p)}#farBest:empty{display:none}.sheet-part{display:grid;gap:12px}
