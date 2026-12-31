@@ -8,6 +8,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 - Added a shop, with its own page in the header and the Menu. The scales moved there from the Menu, each with a picture of its notes. Hearing them is free, and the game plays in the one you trade for. The Menu still switches between the scales you own.
 - Added why there is only one scale at first: next to the Simple Touch when you turn the Scale knob, in the Menu and in the shop.
+- Changed the order of the pages in the header and the Menu: the games first, then the shop and Standalone, a little apart.
 - Changed the line that there is nothing to buy, now that there is a shop: nothing costs real money.
 
 ### Leaderboard
