@@ -16,6 +16,11 @@ jobs:
       - uses: actions/checkout@v7
       - run: npm test
       - run: mkdir _site && cp -r index.html standalone.html bugs.html playground.html duel.html pinball.html shop.html privacy.html style.css standalone.css bugs.css yard.css desk.css playground.css duel.css pinball.css shop.css favicon.ico js simple-touch-labels.json _site/
+      # Browsers keep files from GitHub Pages for 10 minutes. With the commit in the address of every script and style,
+      # a new page never runs with old scripts.
+      - run: |
+          sed -i -E "s#(src|href)=\"(js/[a-z0-9-]+\.js|[a-z]+\.css)\"#\1=\"\2?v=${GITHUB_SHA::8}\"#g" _site/*.html
+          ! grep -nE '(src|href)="[^":]+\.(js|css)"' _site/*.html
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:

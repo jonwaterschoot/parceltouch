@@ -22,6 +22,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Removed **Play bug hunt** above the studio. The computer in the room, the header and the Menu open the bug hunt.
 - Added why there is only one scale at first: next to the Simple Touch when you turn the Scale knob, in the Menu and in the shop.
 - Changed **Menu**: it is now the same on every page. **My studio**, **Friend's studio**, **How far you are**, **Leaderboard**, **Sign in with Discord** and **About this game** were only in the Menu of the parcel game. **Scales, saved game and reset** on the other pages opens that part of the Menu there.
+- Fixed new versions that arrived in parts: for 10 minutes after an update, a reload could show the new page with old scripts, with an empty box above the studio and buttons that did nothing. A reload now brings all of it.
 - Changed the name of **Game** in the header to **Parcels**, now that it is not the only game.
 - Changed the order of the pages in the header and the Menu: the games first, then the shop and Standalone, a little apart.
 - Added the **Drum machine**, the seventh instrument: kick, snare, rimshot, clap, two hi-hats and a cowbell. It is in the seventh parcel, at your friend's and on P09 of a Simple Touch without a game.

@@ -25,6 +25,7 @@ Parcel sorting puzzle for the browser, without a build step or dependencies. Con
 ## Code
 
 - Every page has the same header from `js/places.js`: the switch between the pages and Menu, always at the right end. It is as wide as the page, outside `.desk`, and its buttons are at the same place on every page: check that after a change. A new page goes in `PLACES` there, and its files in `.github/workflows/pages.yml`.
+- The publish step in `.github/workflows/pages.yml` adds the commit to the address of every script and style in the pages, because browsers keep those for 10 minutes. Load a script or style only with a plain `src` or `href` in the HTML, or it stays behind after an update.
 - The Menu is the same on every page, and is made in `js/places.js`. A window that a page has itself registers in `PT.go`, and otherwise its link opens it in the parcel game, such as `index.html#far`. Only the scales, the save file and the reset are in the parcel game alone: `#menuPart` in `index.html`. Something new in the Menu goes in `js/places.js`.
 - All input goes through `game.send()`: pointer, keyboard, MIDI and autoplay.
 - `rules.js`, `solver.js`, `deal.js`, `levels.js`, `score.js`, `best.js`, `card.js`, `scales.js`, `collection.js`, `progress.js`, `band.js`, `bugs.js`, `throw.js`, `duel.js`, `shifts.js`, `pinball.js`, `hop.js` and `game.js` make no browser calls, so they can be ported to C++.
