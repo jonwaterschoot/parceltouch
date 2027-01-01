@@ -157,14 +157,15 @@
       ? `<p>${g.why === 'delay' ? `${name(1 - g.winner)} caused three weeks of delay, and the owl sent them home.` : 'Three hits. Now somebody has to sort all this out.'}</p>
         <table><tr><td></td><th>${name(0)}</th><th>${name(1)}</th></tr>${row('Hits', ...g.points)}${row('Ducks thrown', ...g.ducks)}${row('Delay', ...g.delay.map(late))}</table>`
       : `<p>Two employees, a quiet night and a box of rubber ducks. Take turns, and hit the other three times.</p><p class="more">Racks and parcels in the way can go, but every one you knock over adds to your delay. At three weeks the owl sends you home.</p>`}
-      <div class="two"><button data-bot="0">Two players</button><button data-bot="1">Against the bot</button></div>
-      ${over ? '' : '<p><b>Day and night shift:</b> stack your own warehouse, and take turns when you have time.</p>'}
-      <div class="two"><button data-shift="0">Shifts for two</button><button data-shift="1">Shifts with the bot</button></div>${PT.BOARD && PT.DISCORD ? '<button data-online>Shifts online, with Discord</button>' : ''}<a class="install" href="playground.html">Back to the playground</a></div>`;
-    el.querySelector(`[data-bot="${+(over && g.bot)}"]`).focus({ preventScroll: true });
+      <button data-bot="1">Against the bot</button><button data-bot="0">Two players <small>on this screen</small></button>${PT.BOARD && PT.DISCORD ? `<button data-online>Challenge a player <small>${PT.signedIn() ? 'online, each when you have time' : 'online, sign in with Discord'}</small></button>` : ''}<a class="install" href="playground.html">Back to the playground</a></div>`;
+    el.querySelector(`[data-bot="${+!(over && !g.bot)}"]`).focus({ preventScroll: true });
   }
-  $('card').addEventListener('click', e => { const b = e.target.closest('[data-bot]'); if (b) start(b.dataset.bot === '1'); const s = e.target.closest('[data-shift]'); if (s) shifts.start(s.dataset.shift === '1'); if (e.target.closest('[data-online]')) shifts.online(); });
+  $('card').addEventListener('click', e => { const b = e.target.closest('[data-bot]'); if (b) start(b.dataset.bot === '1'); if (e.target.closest('[data-online]')) shifts.online(); });
   function leave() { bot++; goal = null; on = false; g = duel = null; shifts.stop(); target.fill(0); play('level', {}); effects(); tally(); demo(); card(); say(''); }
   $('again').addEventListener('click', leave);
+  PT.go.duels = () => { leave(); shifts.online(); };
+  // On a phone the card is a part of the page, which can be scrolled down when it goes.
+  new MutationObserver(() => scrollTo(0, 0)).observe($('card'), { attributeFilter: ['hidden'] });
 
   // Dragging moves the point that the duck flies towards, from where it was: further away is harder.
   const FAR = 120, field = document.querySelector('.arena'); // also beside the picture, so a finger never has to cover it

@@ -48,11 +48,12 @@
     ['friend', "Friend's studio", 'M2 1h3v3H2zM1 5h5v6H1zM8 3h2v3H8zM7 7h4v4H7z', ''],
   ];
   const part = document.getElementById('menuPart');
-  const go = (name, text, style = 'install') => `<a class="${style}" data-go="${name}" href="index.html#${name}">${text}</a>`;
+  const go = (name, text, style = 'install', href = `index.html#${name}`) => `<a class="${style}" data-go="${name}" href="${href}">${text}</a>`;
   document.body.insertAdjacentHTML('beforeend', `<dialog id="menu" aria-labelledby="menuTitle"><div class="sheet">
     <div class="bar"><h2 id="menuTitle">Menu</h2>${part ? '<span id="purse"></span>' : ''}<button id="close" aria-label="Close">Close</button></div>
+    <div id="signed"><p></p>${go('login', '')}</div>
     <nav class="places" aria-label="Pages">${links('play')}${ROOMS.map(([name, text, icon, cut]) => go(name, `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${icon}"/><path class="in" d="${cut}"/></svg><span>${text}</span>`, 'more-of')).join('')}</nav>
-    <div class="links">${go('far', 'How far you are')}${go('ranks', 'Leaderboard')}${go('login', '')}${go('about', 'About this game')}</div>
+    <div class="links">${go('far', 'How far you are')}${go('ranks', 'Leaderboard')}${go('duels', 'Challenge a player', 'install', 'duel.html#online')}${go('about', 'About this game')}</div>
     ${part ? part.innerHTML : `<button data-press="sound"></button>${go('settings', 'Scales, saved game and reset')}<button data-press="connect"></button>`}
     <a class="install" href="https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch" target="_blank" rel="noopener">Install firmware ↗</a>
     <small>Press <b>Upload to device</b> in the library that opens, in Chrome or Edge on a computer.</small>
@@ -62,8 +63,12 @@
   function refresh() {
     let who;
     try { who = JSON.parse(localStorage.getItem('parceltouch-login'))?.who; } catch {}
+    const signed = document.getElementById('signed');
+    signed.hidden = !PT.BOARD || PT.DISCORD === ''; // not every page knows PT.DISCORD
+    signed.classList.toggle('in', !!who);
+    signed.firstElementChild.textContent = who ? `Signed in as ${who}` : 'Not signed in. Your game is only in this browser.';
     find('login').textContent = who ? 'Your game online' : 'Sign in with Discord';
-    find('login').hidden = !PT.BOARD || PT.DISCORD === ''; // not every page knows PT.DISCORD
+    find('duels').hidden = signed.hidden;
     find('ranks').hidden = !PT.BOARD;
     for (const b of menu.querySelectorAll('[data-press]')) {
       const real = document.getElementById(b.dataset.press);
