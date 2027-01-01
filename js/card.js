@@ -17,30 +17,51 @@
   const flat = text => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').replace(/ø/gi, 'o').replace(/ł/gi, 'l').replace(/æ/gi, 'ae').toUpperCase();
   const widthOf = (text, s) => text.length * 6 * s - s;
 
-  // title, name and line are drawn below each other. A name with letters the font has not is left out: the text beside the card has it.
-  PT.card = function ({ title, name, line }) {
-    const px = new Uint8Array(W * H);
-    const r = (x, y, w, h, k) => { const c = KEYS.indexOf(k); for (let j = Math.max(0, y); j < Math.min(H, y + h); j++) px.fill(c, j * W + Math.max(0, x), j * W + Math.min(W, x + w)); };
-    const write = (text, y, s, k) => {
+  // A picture of w by h with the night garden and the owl on top. r draws a block, write a text around the middle x.
+  function scene(w, h) {
+    const px = new Uint8Array(w * h);
+    const r = (x, y, wide, high, k) => { const c = KEYS.indexOf(k); for (let j = Math.max(0, y); j < Math.min(h, y + high); j++) px.fill(c, j * w + Math.max(0, x), j * w + Math.min(w, x + wide)); };
+    const write = (text, middle, y, s, k) => {
       const all = flat(text);
-      let x = Math.round((W - widthOf(all, s)) / 2);
+      let x = Math.round(middle - widthOf(all, s) / 2);
       for (const c of all) { const f = FONT[c]; for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) if (parseInt(f.substr(i * 2, 2), 16) >> j & 1) r(x + i * s, y + j * s, s, s, k); x += 6 * s; }
     };
-    const pine = (x, y, h, k) => { for (let j = 0; j < h; j++) { const w = 1 + Math.floor(j * 0.36); r(x - w, y - h + j, w * 2, 1, j % 4 === 3 ? 'n' : k); } r(x - 1, y, 2, 3, 'b'); };
-    r(0, 0, W, H, 'd');
-    for (let i = 0; i < 26; i++) r((i * 53) % W, (i * 37) % 60 + 4, 1, 1, i % 3 ? 'o' : 'l');
-    for (let x = 0; x < W; x++) { const h = Math.round(16 + 7 * Math.sin(x / 23) + 4 * Math.sin(x / 9)); r(x, 62 - h, 1, h, 'n'); }
-    for (let i = 0; i < 11; i++) if (i < 4 || i > 6) pine(10 + i * 22, 58, 20 + i * 11 % 15, i % 3 ? 'g' : 'm');
-    r(0, 60, W, 4, 'm'); r(0, 64, W, H - 64, 'd');
+    const pine = (x, y, high, k) => { for (let j = 0; j < high; j++) { const wide = 1 + Math.floor(j * 0.36); r(x - wide, y - high + j, wide * 2, 1, j % 4 === 3 ? 'n' : k); } r(x - 1, y, 2, 3, 'b'); };
+    const pines = Math.floor(w / 22) + 1, ox = Math.round((w - 44) / 2), oy = 4;
+    r(0, 0, w, h, 'd');
+    for (let i = 0; i < 26 * w / W; i++) r((i * 53) % w, (i * 37) % 60 + 4, 1, 1, i % 3 ? 'o' : 'l');
+    for (let x = 0; x < w; x++) { const high = Math.round(16 + 7 * Math.sin(x / 23) + 4 * Math.sin(x / 9)); r(x, 62 - high, 1, high, 'n'); }
+    for (let i = 0; i < pines; i++) if (Math.abs(10 + i * 22 - w / 2) > 30) pine(10 + i * 22, 58, 20 + i * 11 % 15, i % 3 ? 'g' : 'm');
+    r(0, 60, w, 4, 'm'); r(0, 64, w, h - 64, 'd');
     // The owl on its parcel, with the badge.
-    const ox = Math.round((W - 44) / 2), oy = 4;
     OWL.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') r(ox + x * 4, oy + y * 4, 4, 4, c); }));
     r(ox + 17, oy + 32, 10, 8, 'o'); r(ox + 18, oy + 33, 8, 6, 'h'); r(ox + 20, oy + 35, 4, 1, 'l');
-    write(title, 72, 1, 'p');
-    if ([...flat(name)].every(c => FONT[c])) write(name, 85, 2, 'l');
-    write(line, 108, 1, 'g');
-    for (const [x, y, w, h] of [[0, 0, W, 2], [0, H - 2, W, 2], [0, 0, 2, H], [W - 2, 0, 2, H]]) r(x, y, w, h, 'l');
-    return { w: W, h: H, px };
+    for (const [x, y, wide, high] of [[0, 0, w, 2], [0, h - 2, w, 2], [0, 0, 2, h], [w - 2, 0, 2, h]]) r(x, y, wide, high, 'l');
+    return { r, write, card: { w, h, px } };
+  }
+  const drawn = name => [...flat(name)].every(c => FONT[c]);
+
+  // title, name and line are drawn below each other. A name with letters the font has not is left out: the text beside the card has it.
+  PT.card = function ({ title, name, line }) {
+    const { write, card } = scene(W, H);
+    write(title, W / 2, 72, 1, 'p');
+    if (drawn(name)) write(name, W / 2, 85, 2, 'l');
+    write(line, W / 2, 108, 1, 'g');
+    return card;
+  };
+
+  // One card for several titles: two beside each other, and the last one in the middle when it is alone.
+  // There is room for 28 letters, so a title goes without "of the week".
+  PT.cardOfAll = function (heading, titles) {
+    const w = 360, { write, card } = scene(w, 92 + Math.ceil(titles.length / 2) * 42);
+    write(heading, w / 2, 71, 2, 'l');
+    titles.forEach(({ title, name, line }, i) => {
+      const x = i % 2 ? 268 : i === titles.length - 1 ? w / 2 : 92, y = 96 + (i >> 1) * 42;
+      write(title, x, y, 1, 'p');
+      if (drawn(name)) write(name, x, y + 11, 1, 'l');
+      write(line, x, y + 22, 1, 'g');
+    });
+    return card;
   };
 
   const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? n >>> 1 ^ 0xedb88320 : n >>> 1; return n >>> 0; });

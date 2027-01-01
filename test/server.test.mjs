@@ -138,17 +138,18 @@ r = await ask('/board'); assert(!r.employee.week.length && r.employee.last.name 
 sql.exec("UPDATE players SET hidden = 1 WHERE name = 'Bobby'"); r = await ask('/board'); assert(r.employee.last.name === 'Ann' && r.employee.all.length === 1, 'a hidden name is nowhere');
 // Monday's post.
 const posts = [], real = globalThis.fetch;
-globalThis.fetch = async (url, init) => { posts.push([url, JSON.parse(init.body.get('payload_json')), new Uint8Array(await init.body.get('files[0]').arrayBuffer())]); return { ok: posts.length < 2, status: 404 }; };
+globalThis.fetch = async (url, init) => { posts.push([url, JSON.parse(init.body.get('payload_json')), new Uint8Array(await init.body.get('files[0]').arrayBuffer())]); return { ok: posts.length < 2, status: 404, json: async () => ({ id: '77' }) }; };
 await worker.scheduled({ scheduledTime: env.NOW + 5 * 6e4 }, env); assert.equal(posts.length, 0, 'no webhook, no post');
 env.DISCORD_WEBHOOK = 'https://discord.example/secret';
 await worker.scheduled({ scheduledTime: env.NOW + 5 * WEEK + 5 * 6e4 }, env); assert.equal(posts.length, 0, 'no winner, no post');
 await worker.scheduled({ scheduledTime: env.NOW + 5 * 6e4 }, env);
 assert(posts[0][1].content.startsWith(`**Ann** is Employee of the week: ${most} parcels sorted. A new week`)); assert(posts[0][1].content.endsWith('\n-# A community game by jonwtr, not an official Synthux product.')); assert.deepEqual(posts[0][1].allowed_mentions, { parse: [] });
-assert.deepEqual([...posts[0][2].slice(1, 4)], [80, 78, 71]);
+assert.deepEqual([...posts[0][2].slice(1, 4)], [80, 78, 71]); assert.equal(posts[0][0], 'https://discord.example/secret?wait=true');
 await assert.rejects(worker.scheduled({ scheduledTime: env.NOW + 5 * 6e4 }, env), e => /404/.test(e.message) && !e.message.includes('example'));
 posts.length = 0;
 assert.equal((await ask('/test', { webhook: 'https://discord.example/other' })).error, 'webhook'); assert.equal((await ask('/test', {})).status, 403); assert.equal(posts.length, 0, 'only for who knows the address');
-assert.equal((await ask('/test', { webhook: env.DISCORD_WEBHOOK })).status, 200); assert(posts[0][1].content.startsWith('Test, not a real result. **Ann**'));
+r = await ask('/test', { webhook: env.DISCORD_WEBHOOK }); assert.deepEqual([r.status, r.message, posts.length], [200, '77', 1], 'one post, and its id'); assert(posts[0][1].content.startsWith(`Test, not a real result.\n**Titles of the week**\nEmployee: **Ann**, ${most} parcels sorted\nNerd: **Moss Owl**, `));
+for (const t of PT.TITLES) assert(t.name.replace(' of the week', '').length <= 28 && t.line({ parcels: 1095, points: 1050, prs: 40, cones: 1050, score: 1000, note: 99 }).length <= 28, `${t.id} fits on the picture`);
 globalThis.fetch = async () => ({ ok: false, status: 401 }); r = await ask('/test', { webhook: env.DISCORD_WEBHOOK }); assert(r.status === 502 && r.error.includes('401') && !r.error.includes('example'));
 globalThis.fetch = real;
 // Pull requests of the bug hunt.
@@ -233,11 +234,10 @@ for (const x of [{}, { first: true }, { visitor: 1 }, { stage: 'x' }, { round: 9
 assert.equal((await ask('/count', { stage: true }, 'https://elsewhere.example')).status, 403);
 { const { all, weeks } = await ask('/numbers'), pick = ({ players, visitors, stages, rounds }) => [players, visitors, stages, rounds]; assert.deepEqual(pick(all), [2, 2, 2, 1]); assert.deepEqual(pick(weeks[0]), [1, 3, 2, 1]); }
 assert.deepEqual(sql.prepare('SELECT * FROM visits WHERE week = 0').all().map(x => ({ ...x })), [{ week: 0, visitors: 2, stages: 2, rounds: 1 }]);
-// The other titles have their own minute.
-posts.length = 0; globalThis.fetch = async (url, init) => { posts.push(JSON.parse(init.body.get('payload_json')).content); return { ok: true }; };
-for (const minute of [4, 5, 6, 7, 8, 9]) await worker.scheduled({ scheduledTime: env.NOW + WEEK + minute * 6e4 }, env);
-assert.deepEqual(posts.map(t => t.split('. ')[0]), ['**Ann** is Nerd of the week: 26 points for 4 PRs', '**Ann** is Patron of the week: 24 cones to open source', '**Ann** is Best round of the week: 1000 points, 0 features hit']);
-assert.equal((await ask('/test', { webhook: env.DISCORD_WEBHOOK, title: 'nerd' })).status, 200); assert.equal((await ask('/test', { webhook: env.DISCORD_WEBHOOK, title: 'king' })).status, 400);
+// All titles in one post.
+posts.length = 0; globalThis.fetch = async (url, init) => { posts.push(JSON.parse(init.body.get('payload_json')).content); return { ok: true, json: async () => ({}) }; };
+await worker.scheduled({ scheduledTime: env.NOW + WEEK + 5 * 6e4 }, env);
+assert.equal(posts.length, 1); assert.deepEqual(posts[0].split('\n').slice(0, 4), ['**Titles of the week**', 'Nerd: **Ann**, 26 points for 4 PRs', 'Patron: **Ann**, 24 cones to open source', 'Best round: **Ann**, 1000 points, 0 features hit']);
 globalThis.fetch = real;
 r = await ask('/forget', { key: ann.key }); assert(PT.TITLES.every(t => !r[t.id].all.length && !r[t.id].last));
 assert.equal(sql.prepare('SELECT count(*) n FROM orders').get().n, 2, 'only the orders of the other one are left');

@@ -13,8 +13,8 @@
    POST /forget  { key }: removes a player, everything they sent, the online copy and the link with Discord
    POST /duel    { key, what }: the day and night shift between two players who signed in, see duels.mjs
    GET  /duels   the duels that anyone may join, see duels.mjs
-   POST /test    { webhook, title }: posts a test card now, for whoever knows the address in DISCORD_WEBHOOK
-   On Monday it posts the titles of the week to Discord, when the secret DISCORD_WEBHOOK is set.
+   POST /test    { webhook }: posts a test of the titles now, and answers the id of the message, for whoever knows the address in DISCORD_WEBHOOK
+   On Monday it posts the titles of the week to Discord, in one message, when the secret DISCORD_WEBHOOK is set.
    key is a random text that the game makes. Whoever has it owns the nickname. Only its hash is stored.
    With Discord, several browsers with a key of their own are one player. PT.DISCORD in js/score.js is the application, the secret DISCORD_SECRET its password. */
 import '../js/rules.js';
@@ -306,7 +306,7 @@ async function answer(req, env, now) {
   if (limit && !(await limit.limit({ key: req.headers.get('CF-Connecting-IP') || '' })).success) throw new Refused(429, 'busy');
   const x = await body(req, path === '/save' ? 3 * MOST_SAVE : MOST_BYTES);
   if (path === '/count') return addVisit(db, now, x);
-  if (path === '/test') { await test(env, now, x); return {}; }
+  if (path === '/test') return test(env, now, x);
   if (path === '/login') return login(db, env, x, HOMES[origin]);
   if (path === '/open') return openCopy(db, x);
   if (path === '/save') return saveCopy(db, now, x);
@@ -317,39 +317,41 @@ async function answer(req, env, now) {
   return { ...done, ...await board(db, now) };
 }
 
-// The one with the title, as a message with the share card. note: text in front, for a test.
-async function post(env, title, last, note = '') {
-  const png = await PT.cardPng(PT.card({ title: title.name, name: last.name, line: title.line(last) }));
+// The titles of the week, as one message with one picture. won: [title, row] for each title that somebody has.
+// note: text in front, for a test. Gives the id of the message.
+async function post(env, won, note = '') {
+  const short = title => title.name.replace(' of the week', ''), one = won.length === 1 && won[0];
+  const png = await PT.cardPng(one ? PT.card({ title: one[0].name, name: one[1].name, line: one[0].line(one[1]) })
+    : PT.cardOfAll('Titles of the week', won.map(([t, r]) => ({ title: short(t), name: r.name, line: t.line(r) }))));
+  const bold = r => `**${r.name.replace(/_/g, '\\_')}**`;
   const form = new FormData();
   form.append('payload_json', JSON.stringify({
     username: 'ParcelTouch depot', allowed_mentions: { parse: [] },
-    content: `${note}**${last.name.replace(/_/g, '\\_')}** is ${title.name}: ${title.line(last)}. A new week starts today: <https://jonwaterschoot.github.io/parceltouch/>\n-# A community game by jonwtr, not an official Synthux product.`, // -# is small text in Discord
-    attachments: [{ id: 0, description: `Share card. ${title.name}: ${last.name}, ${title.line(last)}` }],
+    content: `${note}${one ? `${bold(one[1])} is ${one[0].name}: ${one[0].line(one[1])}.` : `**Titles of the week**\n${won.map(([t, r]) => `${short(t)}: ${bold(r)}, ${t.line(r)}`).join('\n')}\n`}${one ? ' ' : ''}A new week starts today: <https://jonwaterschoot.github.io/parceltouch/>\n-# A community game by jonwtr, not an official Synthux product.`, // -# is small text in Discord
+    attachments: [{ id: 0, description: `Share card. ${won.map(([t, r]) => `${t.name}: ${r.name}, ${t.line(r)}`).join('. ')}`.slice(0, 1000) }],
   }));
-  form.append('files[0]', new Blob([png], { type: 'image/png' }), `${title.id}-of-the-week.png`);
-  const res = await fetch(env.DISCORD_WEBHOOK.trim(), { method: 'POST', body: form });
+  form.append('files[0]', new Blob([png], { type: 'image/png' }), 'titles-of-the-week.png');
+  const url = new URL(env.DISCORD_WEBHOOK.trim());
+  url.searchParams.set('wait', 'true'); // or Discord does not answer with the message
+  const res = await fetch(url.href, { method: 'POST', body: form });
   // Without the address: it is a secret, and logs are not.
   if (!res.ok) throw new Error(`Discord answered ${res.status}. Check the DISCORD_WEBHOOK secret.`);
+  return (await res.json()).id;
 }
 
-// One title per run, because the free plan has little time for drawing: the cron in wrangler.toml runs from 00:05 to 00:20, more often than there are titles.
 async function announce(env, now) {
-  const title = PT.TITLES[new Date(now).getUTCMinutes() - 5];
-  if (!title) return;
   if (!env.DISCORD_WEBHOOK) return console.log('No DISCORD_WEBHOOK, nothing posted.');
-  const { last } = (await board(env.DB, now))[title.id];
-  if (!last) return console.log(`Nobody is ${title.name}, nothing posted.`);
-  await post(env, title, last);
+  const lists = await board(env.DB, now), won = PT.TITLES.map(t => [t, lists[t.id].last]).filter(x => x[1]);
+  if (!won.length) return console.log('Nobody has a title, nothing posted.');
+  await post(env, won);
 }
-// The same post right away: the last winner, or else who leads this week, or else an example.
+// The same post right away, with every title: the last winner, or else who leads this week, or else an example.
 const EXAMPLE = { name: 'Moss Owl', score: 925, note: 2, parcels: 95, points: 12, prs: 3, cones: 8 };
-async function test(env, now, { webhook, title = 'employee' }) {
+async function test(env, now, { webhook }) {
   if (!env.DISCORD_WEBHOOK) throw new Refused(400, 'no secret');
   if (typeof webhook !== 'string' || await hash(webhook) !== await hash(env.DISCORD_WEBHOOK.trim())) throw new Refused(403, 'webhook');
-  const t = PT.TITLES.find(t => t.id === title);
-  if (!t) throw new Refused(400, 'title');
-  const { last, week } = (await board(env.DB, now))[t.id];
-  try { await post(env, t, last || week[0] || EXAMPLE, 'Test, not a real result. '); }
+  const lists = await board(env.DB, now);
+  try { return { message: await post(env, PT.TITLES.map(t => [t, lists[t.id].last || lists[t.id].week[0] || EXAMPLE]), 'Test, not a real result.\n') }; }
   catch (e) { throw new Refused(502, e.message); }
 }
 
