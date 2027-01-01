@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: npm test
-      - run: mkdir _site && cp -r index.html standalone.html bugs.html playground.html duel.html pinball.html shop.html privacy.html style.css standalone.css bugs.css yard.css desk.css playground.css duel.css pinball.css shop.css favicon.ico js simple-touch-labels.json _site/
+      - run: mkdir _site && cp -r index.html standalone.html bugs.html playground.html duel.html pinball.html shop.html privacy.html style.css standalone.css bugs.css yard.css desk.css playground.css duel.css pinball.css shop.css favicon.ico js simple-touch-labels.json img/pinball.png _site/
       # Browsers keep files from GitHub Pages for 10 minutes. With the commit in the address of every script and style,
       # a new page never runs with old scripts.
       - run: |

@@ -53,6 +53,8 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added a pocket at the end of a small ramp: three balls in it start multiball, with three balls on the table until one is left. In multiball every ball in the pocket is a bonus, and the fourth sends one more onto the table.
 - Added extra balls: in multiball the owl pushes a package one stage further for every ramp, and at the fourth it bursts into an extra ball. At most three per game.
 - Added a ball save: a ball you lose in its first 10 seconds comes back by itself, while the green light between the flippers is on.
+- Added a choice of sounds to pinball, also during a game: **Music**, **Minimal** with only the table and its drums, or **Off**. The page remembers it.
+- Added **Beat my score** after a game of pinball: a link and a picture with your best score, ramps, parcels, multiballs and extra balls. Whoever opens the link sees the score to beat, and the LED panel tells when it is beaten.
 - Added shaking the table, with every other pad except P01, or `A`, `W` and `D`. Each shake crushes the sound for a moment. Four quick ones tilt the table until the next ball, and in multiball it takes seven.
 - Added **Shifts online** to the duel: sign in with Discord and challenge another player by nickname, or anyone with a link. Play your visit when you have time. If you tick the box, a message in the Discord channel tags you when it is your turn.
 

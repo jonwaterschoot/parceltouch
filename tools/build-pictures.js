@@ -4,7 +4,7 @@
 const { spawn, spawnSync } = require('node:child_process'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const ROOT = path.join(__dirname, '..'), PORT = 8099; // not the port of npm run dev, so that can stay open
 // Width, height, and screen pixels per pixel.
-const SIZES = { game: [1360, 860, 2], studio: [1056, 360, 1], friend: [1056, 360, 1], standalone: [1360, 830, 2], 'guide-game': [1040, 880, 2], 'guide-standalone': [1040, 880, 2], social: [1280, 640, 1] };
+const SIZES = { game: [1360, 860, 2], studio: [1056, 360, 1], friend: [1056, 360, 1], standalone: [1360, 830, 2], 'guide-game': [1040, 880, 2], 'guide-standalone': [1040, 880, 2], social: [1280, 640, 1], pinball: [928, 592, 1] };
 const PLACES = [process.env.CHROME, 'google-chrome', 'chromium', 'chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'];
 
 const stop = text => { console.error(text); process.exit(1); };

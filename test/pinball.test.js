@@ -1,7 +1,7 @@
 /* Plays the pinball table and its minigame without a browser. Run: npm test */
 const assert = require('node:assert');
 const path = require('node:path');
-for (const f of ['deal', 'hop', 'pinball']) require(path.join(__dirname, '..', 'js', f + '.js'));
+for (const f of ['deal', 'hop', 'pinball', 'levels', 'score', 'beat']) require(path.join(__dirname, '..', 'js', f + '.js'));
 const { PT } = globalThis;
 const { createPinball, createHop, random, PINBALL: P, HOP } = globalThis.PT;
 const text = x => JSON.stringify(x), chance = seed => { const next = random(seed); return () => next() / 2 ** 32; };
@@ -93,4 +93,14 @@ for (let seed = 1; seed <= 60; seed++) for (const who of ['bot', 'none', 'hop', 
   if (who === 'bot') assert.equal(s.over, HOP.COUNT);
 }
 assert.equal(kinds.size, 8);
+// A score in a link. It comes from a stranger, so nothing but numbers and a nickname gets through.
+{
+  const { pack, unpack } = globalThis.PT.BEAT, run = { score: 123450, ramps: 12, hops: 2, multi: 1, extra: 0, name: 'Zoë - b.' };
+  const fair = { ...run, name: 'Zoë-Lee' };
+  assert.deepEqual(unpack(pack(fair)), fair);
+  assert.deepEqual(unpack(pack({ ...fair, name: '' })), { ...fair, name: '' });
+  assert.equal(unpack(pack(run)).name, '', 'not a nickname');
+  for (const bad of ['', '#shift=1', '0-1-1-1-1', '5-1-1-1', '-5-1-1-1-1', '999999999-1-1-1-1', '1e5-1-1-1-1', '5-1-1-1-1-']) assert.equal(unpack(bad), null, bad);
+  for (const name of ['%3Cimg%20src=x%3E', '%', 'a'.repeat(40), '<b>']) assert.equal(unpack(`5-1-1-1-1-${name}`).name, '');
+}
 console.log(`pinball ok: ${GAMES} games, ${seen.ramp} ramps, ${seen.hopping} runs, ${seen.multi} multiballs`);

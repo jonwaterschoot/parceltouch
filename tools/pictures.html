@@ -32,6 +32,13 @@ iframe{border:0;width:100vw;height:100vh;display:block}
 <script src="../js/art.js"></script>
 <script src="../js/studio.js"></script>
 <script src="../js/board.js"></script>
+<script src="../js/deal.js"></script>
+<script src="../js/hop.js"></script>
+<script src="../js/pinball.js"></script>
+<script src="../js/score.js"></script>
+<script src="../js/dots.js"></script>
+<script src="../js/cabinet.js"></script>
+<script src="../js/beat.js"></script>
 <script>
 const { art: A, board: B, studio: S, collection } = PT, name = location.hash.slice(1), later = ms => new Promise(r => setTimeout(r, ms));
 for (const [k, v] of Object.entries(A.colours)) document.documentElement.style.setProperty('--' + k, v);
@@ -117,6 +124,8 @@ const PICTURES = {
     await later(500);
     key('keydown'); await later(150); key('keyup'); await later(900);
   },
+  // What Discord and others show beside a link to the pinball table. The website has it as pinball.png.
+  async pinball() { await PT.BEAT.draw(add('<canvas></canvas>')); },
   social() {
     const page = add('<main class="social"><canvas id="scene" width="240" height="140"></canvas><h1>ParcelTouch</h1><p>A calm parcel sorting puzzle, for while you wait</p><div class="row"></div></main>');
     A.scene(page.querySelector('canvas'), 12, 0);

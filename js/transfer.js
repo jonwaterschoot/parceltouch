@@ -3,7 +3,7 @@
 (function (root) {
   const PT = root.PT = root.PT || {};
   const $ = id => document.getElementById(id);
-  const KEYS = ['parceltouch', 'parceltouch-bugs', 'parceltouch-rank']; // the browser's entries: the game, the bug hunt, and who you are on the leaderboard
+  const KEYS = ['parceltouch', 'parceltouch-bugs', 'parceltouch-rank', 'parceltouch-pinball']; // the browser's entries: the game, the bug hunt, who you are on the leaderboard, and the sounds of pinball
   const MOST = 2e6; // characters
   const plain = x => !!x && typeof x === 'object' && !Array.isArray(x);
 
