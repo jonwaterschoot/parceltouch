@@ -30,4 +30,4 @@ Try the points on simulated players before you choose them: a careful one, a qui
 
 ## Discord
 
-The cron in `wrangler.toml` posts one title per minute and has room for 16. A title that nobody earned is left out.
+On Monday the server posts all titles to Discord in one message with one picture. A title that nobody earned is left out. The name without "of the week" and the line have room for 28 letters each.

@@ -12,14 +12,16 @@ Needs Node.js and a Cloudflare account. Run these in the main folder of the repo
 
 Deploy again after a change in `server/`, `js/rules.js`, `js/deal.js`, `js/levels.js`, `js/score.js`, `js/best.js`, `js/card.js`, `js/bugs.js`, `js/throw.js`, `js/duel.js`, `js/shifts.js` or `wrangler.toml`. Until then the server plays orders by the old rules and refuses new ones.
 
-## Post the title to Discord
+## Post the titles to Discord
 
 1. In Discord, open the settings of the channel, then **Integrations** › **Webhooks** › **New Webhook** › **Copy Webhook URL**.
 2. Run `npx wrangler@4 secret put DISCORD_WEBHOOK` and paste the address when it asks.
 
-3. Run `npm run board:test` and paste the address again. The server posts a test card of each title right away, marked as a test. It only does that when both addresses are the same.
+3. Run `npm run board:test` and paste the address again. The server posts the titles right away, marked as a test, with an example for a title that nobody has. It only does that when both addresses are the same. After that the command can delete the test post.
 
-Every Monday from 00:05 UTC the titles appear there, each with a share card. A title that nobody earned that week is left out. They come one per minute because drawing a card takes much of the time that the free plan gives a run. Anyone with the address can post in the channel, so never put it in a file here. To stop: `npx wrangler@4 secret delete DISCORD_WEBHOOK`.
+Every Monday at 00:05 UTC the titles appear there, in one message with one picture. A title that nobody earned that week is left out. Anyone with the address can post in the channel, so never put it in a file here. To stop: `npx wrangler@4 secret delete DISCORD_WEBHOOK`.
+
+To delete posts, such as old tests, run `npm run board:clean`. It asks for the address and for the links of the posts, shows what they say, and deletes them after you confirm. It can only delete posts of this webhook, and it needs no rights in the channel.
 
 ## Sign in with Discord
 

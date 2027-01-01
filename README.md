@@ -488,7 +488,8 @@ Needs [Node.js](https://nodejs.org/), and nothing from npm except for the leader
 | `npm test` | Runs the tests below |
 | `npm run board` | Runs the leaderboard server on this computer. Downloads Wrangler, needs internet |
 | `npm run board:deploy` | Puts it online, see [server/README.md](server/README.md) |
-| `npm run board:test` | Posts a test card to Discord. Asks for the webhook address |
+| `npm run board:test` | Posts a test of the titles to Discord. Asks for the webhook address |
+| `npm run board:clean` | Deletes posts of the webhook from Discord, such as old tests. Asks for the webhook address and the links of the posts |
 | `npm run engine` | Builds the sound engine for the browser. Needs clang, see [engine/README.md](engine/README.md) |
 | `npm run panel` | Draws `img/drawing.svg` |
 | `npm run icon` | Draws `favicon.ico` |

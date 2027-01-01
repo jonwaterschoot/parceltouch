@@ -148,7 +148,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 - Added a leaderboard, with lists for this week and all time in the Menu. **Submit score** after you open the parcel adds your order. Whoever sorts the most parcels in clean loads, in orders with a profit, is Employee of the week. An order that began before this version cannot be submitted.
 - Added two lists for the bug hunt: Nerd of the week for the most points, and Patron of the week for the most cones donated to open source. Donated cones count up to the profit of the orders you submitted.
-- Added a share card: a pixel picture of your title or your parcels, to save or share. The three titles of the week can also be posted to Discord every Monday.
+- Added a share card: a pixel picture of your title or your parcels, to save or share. The titles of the week can also be posted to Discord every Monday, in one message with one picture.
 - Added **Save my game** and **Open my game** to the Menu: one file with your runs and nickname, to go on in another browser. Opening it replaces the game there.
 - Added **Sign in with Discord** to the Menu: your game, nickname and scores are kept online, so you can go on in another browser. Without it everything works as before. **Delete my online data** removes all of it. What is kept is on the new [privacy page](https://jonwaterschoot.github.io/parceltouch/privacy.html).
 
