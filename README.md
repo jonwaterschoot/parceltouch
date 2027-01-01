@@ -56,6 +56,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | Play one small level | Playground, in the header or Menu | |
 | Pinball: flippers. In the parcel run, crouch and jump | Left and right half of the table | `←`, `→` |
 | Pinball: launch the ball | Launch: hold, let go | `Space`: hold, let go |
+| Pinball: sounds | Music, Minimal or Off | |
 | Pinball: shake the table | Shake ←, ↑, → | `A`, `W`, `D` |
 | Open the bug hunt | Header or Menu. In the studio, the computer, which asks first | |
 | Go from the studio to the parcels | Steel door in the room, which asks first. Or the red door | `D` |
@@ -412,6 +413,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `duel.html`, `duel.css`, `js/duel.js`, `js/warehouse.js`, `js/play-duel.js` | The warehouse duel, a level of the playground: page, rules and bot, drawing, and controls |
 | `pinball.html`, `pinball.css`, `js/pinball.js`, `js/hop.js` | The pinball table, a level of the playground: page, rules, and rules of the run on the LED panel |
 | `js/cabinet.js`, `js/dots.js`, `js/play-pinball.js` | Drawing of the table and of the LED panel, and the controls |
+| `js/beat.js` | Beat my score: a pinball score as a link and as a picture |
 | `js/ducks.js` | The ducks between two stages of the parcel game: texts, sounds and keys |
 | `js/critters.js` | Draws the creatures of the bug hunt |
 | `js/oled.js` | Tells the optional OLED of a Simple Touch what to show, and reads its screen for the standalone page |

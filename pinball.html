@@ -4,6 +4,12 @@
 <title>ParcelTouch parcel pinball</title>
 <meta name="claude:search" content="ParcelTouch parcel pinball, a pinball table in dark pixel art. Two flippers, a ramp, three labels and a tilt when you shake too hard. Ramps start a hop over the obstacles game on the LED panel. Also: arcade, flipper, endless runner, drum sounds.">
 <meta name="description" content="A pinball table in the parcel depot. With multiball, extra balls and a hopping run on the LED panel.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Beat the score at Parcel pinball">
+<meta property="og:description" content="A pinball table in the parcel depot. With multiball, extra balls and an owl that runs.">
+<meta property="og:image" content="https://jonwaterschoot.github.io/parceltouch/pinball.png">
+<meta property="og:image:width" content="928"><meta property="og:image:height" content="592">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Pixelify+Sans:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -25,9 +31,9 @@
     <p id="status" role="status"></p>
     <p id="turnPhone">Turn your phone upright for a bigger table.</p>
     <div id="shakes"><button id="toLeft">Shake ←</button><button id="up">Shake ↑</button><button id="toRight">Shake →</button></div>
+    <div class="sounds"><span id="soundName">Sound</span><div class="pick" id="sounds" role="group" aria-labelledby="soundName"></div></div>
     <div class="tools">
       <button id="again">New game</button>
-      <button id="sound">Sound on</button>
       <button id="openRanks" hidden>Leaderboard</button>
       <button id="connect">Connect Simple Touch</button>
       <a class="install" href="playground.html">Back to the playground</a>
@@ -42,9 +48,11 @@
 <p><b>Multiball:</b> three balls in the pink pocket at the left send two more onto the table. It lasts until one is left. The parcel run waits, and the table tilts less easily.</p>
 <p><b>In multiball:</b> four ramps push a package to an extra ball, at most three per game. Every ball in the pocket is a bonus, and the fourth sends one more onto the table.</p>
 <p><b>Ball save:</b> while the green light between the flippers is on, a ball you lose comes back. That is the first 10 seconds of a ball, and 15 seconds after you hit all three labels at the left wall.</p>
+<p><b>Sound:</b> Music has loops and notes that follow the game. Minimal has only the table and its drums.</p>
 <p><b>Shake:</b> A, W and D, by their place on the keyboard, or the Shake buttons. Four quick shakes tilt the table, and the flippers stop until the next ball.</p>
 <p><b>Simple Touch:</b> P08 and P09 are the flippers. Hold P11 and let go to launch. All other pads except P01 shake the table and crush the sound for a moment.</p>
 <p class="withRanks" hidden><b>Leaderboard:</b> only your highest score counts. Choose a nickname once, and a better game goes on the list by itself.</p>
+<p><b>Beat my score:</b> after a game, a link with your best score for somebody else. It holds the numbers and your nickname, if you have one. Nothing is sent to the server.</p>
 <p>Nothing here gives cones, and your own game stays as it is. ParcelTouch is a community project, not an official Synthux product. <a href="https://github.com/jonwaterschoot/parceltouch">Source on GitHub</a>.</p>
 </footer>
 <script src="js/places.js"></script>
@@ -71,5 +79,6 @@
 <script src="js/midi.js"></script>
 <script src="js/dots.js"></script>
 <script src="js/cabinet.js"></script>
+<script src="js/beat.js"></script>
 <script src="js/play-pinball.js"></script>
 </body></html>
