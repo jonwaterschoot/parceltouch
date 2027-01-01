@@ -10,7 +10,7 @@
     who: 'They no longer take challenges.', already: 'You two already have a match. Finish that one first.', gone: 'That match is not there any more.',
     full: 'Two others already play that match.', newer: 'This match went on in another window. It is up to date now.', path: 'Playing online is not switched on yet.',
   };
-  // o.card: the card on the page. o.play(game): plays a match. o.back(): to the first card.
+  // o.card: the card on the page. o.play(game): plays a match. o.practise(): the same against the bot. o.back(): to the first card.
   PT.createOnline = function (o) {
     let info = null, busy = false, note = '', sure = '', want = '';
     const problem = x => why[x.error] || 'The server does not answer. Check your connection and try again.';
@@ -23,6 +23,7 @@
       } catch { return { error: 'away' }; }
     }
     const address = id => `${location.href.split('#')[0]}#duel=${id}`;
+    const TRY = '<button data-net="practise" class="plain">Try it against the bot</button>';
     const turn = g => !g.over && g.visits.length % 2 === g.side;
     function row(g) {
       const them = safe(g.names[1 - g.side]), text = g.over ? `Played against ${them}` : !them ? g.visits.length ? 'Waits for whoever opens the link' : 'Stack your side first' : turn(g) ? `Your turn against ${them}` : `Waiting for ${them}`;
@@ -31,12 +32,12 @@
     function draw() {
       const signed = PT.signedIn();
       o.card.hidden = false;
-      o.card.innerHTML = `<div class="slip net"><h2>Online shifts</h2><p role="status">${note}</p>${!signed
-        ? `<p>${want ? 'Somebody challenges you. ' : ''}Play against somebody else, each when you have time. For that you both sign in with Discord.</p><button data-net="sign">Sign in with Discord</button>`
+      o.card.innerHTML = `<div class="slip net"><h2>${want ? 'You are challenged' : 'Challenge a player'}</h2>${signed ? `<p class="as">Signed in as ${safe(PT.online().who)}${info?.name ? `. Others see ${safe(info.name)}` : ''}</p>` : ''}<p role="status">${note}</p>${!signed
+        ? `<p>Stack your own warehouse and throw five ducks at theirs, each when you have time. The server keeps the match, so you both sign in with Discord.</p><p>You are not signed in.</p><button data-net="sign">Sign in with Discord</button>${TRY}`
         : !info ? '<p>Looking for your matches.</p>'
         : !info.name ? `<p>Choose a nickname. Other players see it, here and on the leaderboard.</p><div class="link"><input id="netName" maxlength="16" autocomplete="off" aria-label="Nickname"><button data-net="name">Save</button></div>`
         : want ? `<p><b>${safe(want.from)}</b> challenges you. You are Pink, on the night shift, and start with five ducks.</p><button data-net="join">Play</button>`
-        : `${info.games.length ? `<ul>${info.games.map(row).join('')}</ul>` : '<p>No matches yet.</p>'}
+        : `${info.games.length ? `<ul>${info.games.map(row).join('')}</ul>` : `<p>No matches yet. Stack your own warehouse and throw five ducks at theirs, each when you have time.</p>${TRY}`}
           <div class="link"><select id="netWho" aria-label="Who to challenge"><option value="">Anyone with the link</option>${info.others.map(n => `<option>${safe(n)}</option>`).join('')}</select><button data-net="start">Challenge</button></div>
           <label><input type="checkbox" id="netTag" ${info.tag ? 'checked' : ''}><span>Others may challenge me, and a message in the Discord channel tags me when it is my turn. <a href="privacy.html">What is kept</a></span></label>`}
         <button data-net="back" class="plain">Back</button></div>`;
@@ -51,8 +52,10 @@
       if (o.card.hidden || !o.card.querySelector('.net')) return; // something else is on the card by now
       if (x.error) { if (x.error !== 'out') note = problem(x); info = null; draw(); if (x.error !== 'out') o.card.querySelector('.net p + p')?.remove(); return; }
       info = x;
+      PT.turns.keep(x.games);
       if (typeof want === 'string' && want) {
         const y = await ask('look', { id: want });
+        if (y.game && turn(y.game)) { want = ''; return o.play(y.game); } // your own match, from the playground
         if (y.from) want = { id: want, from: y.from };
         else { if (y.error) note = problem(y); want = ''; }
       }
@@ -74,6 +77,7 @@
       if (what !== 'stop') sure = '';
       if (what === 'back') { want = ''; note = ''; o.back(); }
       if (what === 'sign') { try { sessionStorage.setItem(WANT, want.id || want || 'list'); } catch {} PT.openLogin?.(); }
+      if (what === 'practise') o.practise();
       if (what === 'name') act('name', { name: document.getElementById('netName').value }, x => { PT.rank.write({ name: x.name }); refresh(); });
       if (what === 'join') { const { id } = want; want = ''; act('join', { id }, x => o.play(x.game)); }
       if (what === 'start') act('start', { with: document.getElementById('netWho').value }, x => o.play(x.game));

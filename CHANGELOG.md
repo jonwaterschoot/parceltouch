@@ -21,6 +21,8 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the place of the modular synth in the studio. It is smaller now, with the keyboard on top, to make room for the door.
 - Removed **Play bug hunt** above the studio. The computer in the room, the header and the Menu open the bug hunt.
 - Added why there is only one scale at first: next to the Simple Touch when you turn the Scale knob, in the Menu and in the shop.
+- Added who is signed in with Discord, at the top of the Menu on every page. Without signing in it says that your game is only in this browser.
+- Added **Challenge a player** to the Menu. When it is your turn in an online duel, the Menu button shows a number on every page.
 - Changed **Menu**: it is now the same on every page. **My studio**, **Friend's studio**, **How far you are**, **Leaderboard**, **Sign in with Discord** and **About this game** were only in the Menu of the parcel game. **Scales, saved game and reset** on the other pages opens that part of the Menu there.
 - Fixed high scores on the leaderboard: a pinball score above 99,999 ran out of its row.
 - Fixed the score after a pinball game and the points of an order: they are in clearer digits, because a 5 looked like an 8.
@@ -42,6 +44,9 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the outer walls in the duel: a duck drops down along them, and no longer bounces onto somebody.
 - Changed the bot in the duel: its hand is steadier.
 - Added the **Day and night shift** to the duel, a first version, for two who are not there at the same time. You stack your own warehouse and leave three cardboard copies of yourself behind. The other throws five ducks at them, stacks theirs, and sends a link back. Their throws are on a video tape, which you can play, pause and wind before your own turn. It can also be played on one screen, or against the bot.
+- Changed the start of the duel to three choices: **Against the bot**, **Two players** on this screen, and **Challenge a player** online. The day and night shift is how you play a challenge, and you can try it against the bot there. New matches by link without Discord are gone. Links that were already sent still work.
+- Added your online duels at the top of the playground: one tap opens the one where it is your turn.
+- Changed the cards of the duel on a phone: they get the whole page, below the picture, and Throw stays away until there is something to throw.
 - Added **Parcel pinball**: two flippers, a ramp, three heads that bounce and three labels to hit. Arrow keys, a tap on a half of the table, or P08 and P09.
 - Added the parcel run on the LED panel above the table: three ramps start it, also with other shots in between. A catch over the ramp holds the ball, the right flipper makes the owl jump, and the left one makes it crouch. Sixteen things stand or hang in the way, and it gets faster. After every parcel you deliver, the next run is a bit faster too.
 - Added the LED panel of the pinball table to the OLED of a Simple Touch: score, messages, the owl with the package and the parcel run. With firmware 0.6.0 or older it says Bug hunt.

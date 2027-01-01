@@ -133,6 +133,7 @@
         const them = net.names[1 - net.side], open = !them && online.address(net.id), shift = SHIFT[net.side];
         page.play('packed');
         leaveNet(); part = 'card'; page.say('');
+        PT.turns.ask(); // this one no longer waits for you
         return slip(`Your ${shift} shift is over`, open ? `<p>Send this link to somebody. Whoever opens it first plays against you.</p>${link()}` : `<p>${x.tagged ? `${safe(them)} got a tag in the Discord channel.` : `${safe(them)} finds the match in their list. They get no tag, so tell them it is their turn.`}</p>`, [['online', 'My matches']], open);
       }
       const last = n() === S.VISITS - 1;
@@ -147,6 +148,7 @@
       slip(`${NAMES[done]}'s ${SHIFT[done]} shift is over`, `<p>Send ${NAMES[who]} this link, or hand over the screen.</p>${link()}`, [['go', `I am ${NAMES[who]}`]]);
     }
     function end() {
+      if (net) PT.turns.ask();
       deck(false);
       part = 'card';
       const r = S.result(match), row = (what, a, b) => `<tr><th>${what}</th><td>${a}</td><td>${b}</td></tr>`;
@@ -180,7 +182,7 @@
 
     function start(against) { net = null; bot = against; match = { seed: page.fresh(), visits: [] }; base = null; begin(); }
     const online = PT.createOnline({
-      card: page.card, play: game => { if (game) join(game); else online.show(); }, back: () => page.leave(),
+      card: page.card, play: game => { if (game) join(game); else online.show(); }, back: () => page.leave(), practise: () => start(true),
       drawn: () => { part = 'card'; page.card.querySelector('button')?.focus({ preventScroll: true }); page.tally(); },
     });
     function open() { // from a link
