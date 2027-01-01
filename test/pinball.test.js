@@ -85,7 +85,7 @@ function holding(tilt) {
   if (tilt) { for (let i = 0; i < 4; i++) game.send('shake', 0); assert(g.tilt && !g.balls[0].held); return; }
   Object.assign(g.balls[1], { x: 83, y: P.H, vx: 0, vy: 100, rail: null, pocket: 0 });
   for (let i = 0; i < 60 && g.lock; i++) game.tick();
-  assert.equal(single.length, 1); assert(single[0].held && !g.balls[0].held && !g.shut);
+  assert.equal(single.length, 1); assert(single[0].held && !g.balls[0].held && g.shut);
 }
 holding(false); holding(true);
 
@@ -102,6 +102,7 @@ function breaks(chores) {
   put({}, () => !g.balls[0].rail);
   for (let n = 1; n <= P.BREAKS; n++) { put({ x: P.BACK.x, y: 62, vy: -150 }, () => had('break') === n); put({}, () => !g.balls[0].pocket); }
   assert.deepEqual([had('chores'), g.breaks, g.pot], [1, 0, P.POINTS.late + P.POINTS.extra]);
+  assert(!g.shut, 'the side exits are open during the chores');
   if (chores) {
     put({ x: 129, y: 125, vy: -400 }, () => had('chore') === 1);
     put({ x: P.POCKET.x, y: 118, vy: -200 }, () => had('chore') === 2);

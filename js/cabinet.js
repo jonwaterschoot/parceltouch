@@ -4,6 +4,7 @@
   const PT = root.PT = root.PT || {}, C = PT.art.colours, P = PT.PINBALL, { W, H, R } = P;
   const KINDS = ['t', 'b', 'd'], LABELS = ['h', 'o', 'l']; // the heads on the bumpers, and the colours of the three labels
   const GOLD = '#ffc233'; // only for the magnet
+  const LIGHT = '#f2a566'; // the upper flippers
   const TILTED = 900, SHAKEN = 320; // milliseconds
   const r = (c, x, y, w, h, k) => { c.fillStyle = C[k] || k; c.fillRect(Math.round(x), Math.round(y), w, h); };
   function disc(c, x, y, R, k) { for (let j = -R; j <= R; j++) { const w = Math.round(Math.sqrt(Math.max(0, R * R + R * 0.7 - j * j))); r(c, x - w, y + j, w * 2 + 1, 1, k); } }
@@ -105,7 +106,8 @@
       if (gold) for (let k = pulls ? 0 : 3; k < 3; k++) { const d = still ? 14 + k * 12 : 42 - (time / 45 + k * 14) % 42, n = Math.ceil(d * 1.6); for (let i = 0; i < n; i++) if (d < 13 || i % 6 < 4) { const a = i / n * 6.283 + k; r(c, mx + Math.cos(a) * d, my + Math.sin(a) * d, d < 13 ? 2 : 1, d < 13 ? 2 : 1, GOLD); } }
       if (gold) disc(c, mx, my, 2, GOLD);
       if (gold) { path(c, PIPE, 1, 'o'); const at = still ? 1 : (time / 90 | 0) % 3; PIPE.slice(1).forEach(([x, y], i) => { if (i === at) r(c, x - 1, y - 1, 3, 3, GOLD); }); }
-      if (live && g.shut) for (const s of [p => p, mirror]) line(c, ...P.SHUT.map(s), 3, GOLD);
+      // The gates of the side exits. Open, they hang down and a red arrow warns.
+      for (const s of [p => p, mirror]) if (!live || g.shut) line(c, ...P.SHUT.map(s), 3, gold ? GOLD : 'b'); else { line(c, ...[[17, 198], [15, 210]].map(s), 3, 'h'); if (blink) for (let j = 0; j < 4; j++) { const [x] = s([10, 0]); r(c, x - 3 + j, 206 + j, 7 - j * 2, 1, 'h'); } }
       // What still has to be hit to free the ball, and the two places for the jackpot.
       const wanted = n => live && g.lock === 1 && !g.free[n];
       // The counts of the ramp and the pocket, and the arrow that asks for the next.
@@ -129,7 +131,7 @@
         c.save();
         if (i > 1) { c.beginPath(); for (const [x, y] of [[43, 84], [43, 112], [48, 129], [48, 160], [110, 160], [111, 146], [120, 108], [120, 84]]) c.lineTo(x, y); c.clip(); } // it turns under the walls
         for (let d = 0; d <= n; d++) { const q = Math.round(3.6 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, 'd'); }
-        for (let d = 0; d <= n; d++) { const q = Math.round(2.8 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, live ? 'o' : 'm'); }
+        for (let d = 0; d <= n; d++) { const q = Math.round(2.8 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, live ? i > 1 ? LIGHT : 'o' : 'm'); }
         if (i < 2) disc(c, f.x, f.y, 1, 'l');
         c.restore();
       });
