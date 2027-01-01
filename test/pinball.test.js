@@ -85,7 +85,7 @@ function holding(tilt) {
   if (tilt) { for (let i = 0; i < 4; i++) game.send('shake', 0); assert(g.tilt && !g.balls[0].held); return; }
   Object.assign(g.balls[1], { x: 83, y: P.H, vx: 0, vy: 100, rail: null, pocket: 0 });
   for (let i = 0; i < 60 && g.lock; i++) game.tick();
-  assert.equal(single.length, 1); assert(single[0].held && !g.balls[0].held && !g.shut);
+  assert.equal(single.length, 1); assert(single[0].held && !g.balls[0].held && g.shut);
 }
 holding(false); holding(true);
 
@@ -102,6 +102,7 @@ function breaks(chores) {
   put({}, () => !g.balls[0].rail);
   for (let n = 1; n <= P.BREAKS; n++) { put({ x: P.BACK.x, y: 62, vy: -150 }, () => had('break') === n); put({}, () => !g.balls[0].pocket); }
   assert.deepEqual([had('chores'), g.breaks, g.pot], [1, 0, P.POINTS.late + P.POINTS.extra]);
+  assert(!g.shut, 'the side exits are open during the chores');
   if (chores) {
     put({ x: 129, y: 125, vy: -400 }, () => had('chore') === 1);
     put({ x: P.POCKET.x, y: 118, vy: -200 }, () => had('chore') === 2);
@@ -113,6 +114,48 @@ function breaks(chores) {
   assert.deepEqual([had('doctor'), had('paid'), g.pot, g.chores], [chores ? 0 : 1, 0, 0, null]);
 }
 breaks(true); breaks(false);
+
+// An upper flipper holds a ball for two seconds. Quick taps on the other side make it six, and letting go drops it at once.
+function lifting(side, taps) { // taps: per second
+  const game = createPinball(13), g = game.state, seen = [], i = ['left', 'right'].indexOf(side), f = P.FLIPPERS[i + 2], other = i ? 'left' : 'right';
+  game.on(e => seen.push(e.type + (e.n || '')));
+  game.send('start'); game.send('plunger', true); for (let n = 0; n < 90; n++) game.tick();
+  game.send('plunger', false); for (let n = 0; n < 60; n++) game.tick();
+  game.send(side, true); for (let n = 0; n < 12; n++) game.tick();
+  Object.assign(g.balls[0], { x: f.x + f.way * 12, y: 86, vx: 0, vy: 0, gate: true, up: null, rail: null });
+  let held = 0;
+  for (let n = 0; n < 1200 && g.flips[i + 2] < 0; n++) { if (taps && n % Math.round(120 / taps) === 0) { game.send(other, true); } else if (taps) game.send(other, false); game.tick(); held++; }
+  return { game, g, seen, held: held / 120, rest: f.rest, i };
+}
+for (const side of ['left', 'right']) {
+  const alone = lifting(side, 0), slow = lifting(side, 2), fast = lifting(side, 4);
+  assert(alone.seen.includes('lift') && alone.seen.includes('weak'), `${side} holds a ball`);
+  assert(alone.held > 1.7 && alone.held < 2.1, `${side} for ${alone.held} s`);
+  assert(slow.held > alone.held && !slow.seen.includes('lifted3'));
+  assert(fast.seen.includes('lifted3') && fast.held > 6);
+  const game = createPinball(1); game.send('start'); game.send('plunger', true); game.tick(); game.send('plunger', false); game.send(side, true);
+  for (let n = 0; n < 30; n++) game.tick();
+  assert(game.state.flips[fast.i + 2] < 0);
+  game.send(side, false); for (let n = 0; n < 8; n++) game.tick();
+  assert.equal(game.state.flips[fast.i + 2], fast.rest, 'down at once');
+}
+
+// The catch holds a ball for the jackpot. A second one on the ramp bumps into it and comes back, and when that one is lost the first goes on.
+{
+  const game = createPinball(3), g = game.state, seen = [];
+  game.on(e => seen.push(e.type));
+  game.send('start'); game.send('plunger', true); game.tick(); game.send('plunger', false); game.tick();
+  const ball = at => ({ x: 129, y: 110, vx: 0, vy: 0, gate: true, rail: { at, v: 300, done: false, way: 0 }, pocket: 0, back: false, pipe: false, slow: 0, held: false, wait: false, up: null });
+  const [one, two] = [ball(60), ball(1)];
+  Object.assign(g, { lock: 2, save: 0, balls: [one, two] });
+  for (let n = 0; n < 600 && two.rail; n++) game.tick();
+  assert(one.wait && one.rail && !two.rail && two.y > P.RAMP.y && seen.includes('full'), 'it stays, and the other comes back');
+  Object.assign(two, { x: 83, y: P.H + 20 });
+  game.tick();
+  assert(!one.wait && g.lock === 0);
+  for (let n = 0; n < 400 && one.rail; n++) game.tick();
+  assert(!one.rail, 'and it rolls on');
+}
 
 // With a gold magnet the stock sends its ball to the toilet, and without one it does not.
 for (const gold of [true, false]) {

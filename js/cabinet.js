@@ -4,6 +4,7 @@
   const PT = root.PT = root.PT || {}, C = PT.art.colours, P = PT.PINBALL, { W, H, R } = P;
   const KINDS = ['t', 'b', 'd'], LABELS = ['h', 'o', 'l']; // the heads on the bumpers, and the colours of the three labels
   const GOLD = '#ffc233'; // only for the magnet
+  const LIGHT = [242, 165, 102], RED = [229, 55, 46], tense = t => `rgb(${LIGHT.map((v, i) => Math.round(v + (RED[i] - v) * t))})`; // the upper flippers, and while they hold
   const TILTED = 900, SHAKEN = 320; // milliseconds
   const r = (c, x, y, w, h, k) => { c.fillStyle = C[k] || k; c.fillRect(Math.round(x), Math.round(y), w, h); };
   function disc(c, x, y, R, k) { for (let j = -R; j <= R; j++) { const w = Math.round(Math.sqrt(Math.max(0, R * R + R * 0.7 - j * j))); r(c, x - w, y + j, w * 2 + 1, 1, k); } }
@@ -15,6 +16,7 @@
   const mirror = ([x, y]) => [167 - x, y];
   const { RAIL, POCKET, BACK, LATE, TOP } = P, side = (rail, i, d) => { const [a, b] = [rail[Math.max(0, i - 3)], rail[Math.min(rail.length - 1, i + 3)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [rail[i][0] - (b[1] - a[1]) / l * d, rail[i][1] + (b[0] - a[0]) / l * d]; };
   const STOCK = ['###.###.###.###.#.#', '#....#..#.#.#...#.#', '###..#..#.#.#...##.', '..#..#..#.#.#...#.#', '###..#..###.###.#.#'], PIPE = [[34, 88], [34, 73], [48, 73], [48, 67]];
+  const HOLD = ['#.#.###.#...##.', '#.#.#.#.#...#.#', '###.#.#.#...#.#', '#.#.#.#.#...#.#', '#.#.###.###.##.'];
   const WC = ['#...#.###', '#...#.#..', '#.#.#.#..', '#.#.#.#..', '.#.#..###'];
 
   function floor(c) {
@@ -105,7 +107,8 @@
       if (gold) for (let k = pulls ? 0 : 3; k < 3; k++) { const d = still ? 14 + k * 12 : 42 - (time / 45 + k * 14) % 42, n = Math.ceil(d * 1.6); for (let i = 0; i < n; i++) if (d < 13 || i % 6 < 4) { const a = i / n * 6.283 + k; r(c, mx + Math.cos(a) * d, my + Math.sin(a) * d, d < 13 ? 2 : 1, d < 13 ? 2 : 1, GOLD); } }
       if (gold) disc(c, mx, my, 2, GOLD);
       if (gold) { path(c, PIPE, 1, 'o'); const at = still ? 1 : (time / 90 | 0) % 3; PIPE.slice(1).forEach(([x, y], i) => { if (i === at) r(c, x - 1, y - 1, 3, 3, GOLD); }); }
-      if (live && g.shut) for (const s of [p => p, mirror]) line(c, ...P.SHUT.map(s), 3, GOLD);
+      // The gates of the side exits. Open, they hang down and a red arrow warns.
+      for (const s of [p => p, mirror]) if (!live || g.shut) line(c, ...P.SHUT.map(s), 3, gold ? GOLD : 'b'); else { line(c, ...[[17, 198], [15, 210]].map(s), 3, 'h'); if (blink) for (let j = 0; j < 4; j++) { const [x] = s([10, 0]); r(c, x - 3 + j, 206 + j, 7 - j * 2, 1, 'h'); } }
       // What still has to be hit to free the ball, and the two places for the jackpot.
       const wanted = n => live && g.lock === 1 && !g.free[n];
       // The counts of the ramp and the pocket, and the arrow that asks for the next.
@@ -125,11 +128,11 @@
       const y = P.LANE.y + R + 2 + g.plunger * 8 * (g.pulled ? 1 : 0);
       r(c, 165, y, 9, 2, 'l'); for (let i = 0; i < 4; i++) r(c, 167, y + 3 + i * 3, 5, 1, 'b');
       P.FLIPPERS.forEach((f, i) => {
-        const a = g.flips[i], n = f.long;
+        const t = i > 1 ? Math.min(1, g.tired[i - 2]) : 0, a = g.flips[i] + (t > 0.6 && !still ? Math.sin(time / 18) * 0.05 * t : 0), n = f.long; // it trembles
         c.save();
         if (i > 1) { c.beginPath(); for (const [x, y] of [[43, 84], [43, 112], [48, 129], [48, 160], [110, 160], [111, 146], [120, 108], [120, 84]]) c.lineTo(x, y); c.clip(); } // it turns under the walls
         for (let d = 0; d <= n; d++) { const q = Math.round(3.6 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, 'd'); }
-        for (let d = 0; d <= n; d++) { const q = Math.round(2.8 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, live ? 'o' : 'm'); }
+        for (let d = 0; d <= n; d++) { const q = Math.round(2.8 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, live ? i > 1 ? tense(t) : 'o' : 'm'); }
         if (i < 2) disc(c, f.x, f.y, 1, 'l');
         c.restore();
       });
@@ -149,9 +152,12 @@
       if (g.tilt || held) { c.fillStyle = '#12130f99'; c.fillRect(-9, -9, W + 18, H + 18); }
       for (const b of g.balls) if (b.rail) ball(b.x, b.y);
       // The catch over the ramp: open while the run waits, shut around the ball while the owl runs.
-      const [u, v] = RAIL[TOP], next = live && (g.lock === 2 || !g.lock && !g.multi && g.row === P.RUN - 1);
-      r(c, u - 9, v - 9, 2, 18, 'o'); r(c, u + 8, v - 9, 2, 18, 'o');
-      if (held || g.balls.some(b => b.wait && b.rail)) { r(c, u - 9, v - 9, 19, 2, 'l'); r(c, u - 9, v + 8, 19, 2, 'l'); } else { r(c, u - 9, v - 10, 6, 2, next && blink ? 'l' : 'o'); r(c, u + 4, v - 10, 6, 2, next && blink ? 'l' : 'o'); r(c, u - 9, v + 9, 6, 2, 'o'); r(c, u + 4, v + 9, 6, 2, 'o'); }
+      const [u, v] = RAIL[TOP], kept = g.balls.some(b => b.wait && b.rail), next = live && (g.lock === 2 || !g.lock && !g.multi && g.row === P.RUN - 1);
+      const bars = kept ? GOLD : 'o', lid = kept ? GOLD : 'l';
+      r(c, u - 9, v - 9, 2, 18, bars); r(c, u + 8, v - 9, 2, 18, bars);
+      // It holds a ball for the jackpot: a sign says so, and the stock blinks for the other one.
+      if (kept) { HOLD.forEach((row, j) => [...row].forEach((q, i) => { if (q === '#') r(c, 61 + i, 43 + j, 1, 1, GOLD); })); if (blink) path(c, POCKET.walls, 2, GOLD); }
+      if (held || kept) { r(c, u - 9, v - 9, 19, 2, lid); r(c, u - 9, v + 8, 19, 2, lid); } else { r(c, u - 9, v - 10, 6, 2, next && blink ? 'l' : 'o'); r(c, u + 4, v - 10, 6, 2, next && blink ? 'l' : 'o'); r(c, u - 9, v + 9, 6, 2, 'o'); r(c, u + 4, v + 9, 6, 2, 'o'); }
       if (dizzy && !still) { // the glitch: slices that jump sideways
         c.setTransform(1, 0, 0, 1, 0, 0);
         for (let i = 0; i < 9; i++) { const y = (i * 47 + (time / 70 | 0) * 31) % canvas.height, h = 3 + i % 4 * 3; c.drawImage(canvas, 0, y, W, h, Math.round(Math.sin(i * 9 + time / 60) * 14 * dizzy / TILTED), y, W, h); r(c, (i * 37) % W, y, 22, 1, i % 2 ? 'h' : 'l'); }

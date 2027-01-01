@@ -56,8 +56,11 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added extra balls: in multiball the owl pushes a package one stage further for every ramp, and at the fourth it bursts into an extra ball. At most three per game.
 - Added a ball save: a ball you lose in its first 10 seconds comes back by itself, while the green light between the flippers is on.
 - Added a **precision launch** to pinball: one of five pads along the top is lit, and a ball that drops right there gets 2,500 points. The arrows in the lane show how hard you shoot.
-- Added a **magnet** in the middle of the pinball table: turn the three pads at the right wall gold to switch it on. It bends the way of a ball, holds one that rolls over its centre, and shuts the side exits until it lets go.
-- Added a goal for two balls: while the magnet holds one, launch the second and hit the three heads and the three labels to free it. Then one ball on the ramp and one in the stock is the jackpot, 15,000 points each time. It needs a new deploy of the server.
+- Added a **magnet** in the middle of the pinball table: turn the three pads at the right wall gold to switch it on. It bends the way of a ball and holds one that rolls over its centre.
+- Added a **Heavy parcel** to pinball: catch a ball with one upper flipper, keep holding, and tap the other side fast to hold it longer. At 6 seconds it is lifted, for 10,000 points. The owl on the LED panel lifts along.
+- Added tired arms to the upper flippers: they stay up for 2 seconds at most, and turn red before they let go.
+- Added gates to the side exits of the pinball table. They are shut, and open only in multiball, while two balls roll for the jackpot, and during the chores.
+- Added a goal for two balls: while the magnet holds one, launch the second and hit the three heads and the three labels to free it. Then one ball on the ramp and one in the stock is the jackpot, 15,000 points each time. The ramp keeps its ball, marked **HOLD**, and a second one bumps into it and rolls back. It needs a new deploy of the server.
 - Added a second pair of flippers, a back pocket and a second ramp to the upper half of the pinball table. The pair moves with the lower flippers. The heads moved up. A ball can also pass at the left of the pink pocket and come down over the heads.
 - Added **Overtime**: every trip over the green ramp adds 2,500 points to a pot, paid when you lose the ball. The ramp lands on the orange one.
 - Added **Toilet break**, the back pocket. The third break brings management with three chores: both ramps and the stock. Done, the pot pays double and 12,000 points on top. Lose the ball first, and it is the doctor and no overtime pay.
