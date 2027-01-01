@@ -58,7 +58,10 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added a **precision launch** to pinball: one of five pads along the top is lit, and a ball that drops right there gets 2,500 points. The arrows in the lane show how hard you shoot.
 - Added a **magnet** in the middle of the pinball table: turn the three pads at the right wall gold to switch it on. It bends the way of a ball, holds one that rolls over its centre, and shuts the side exits until it lets go.
 - Added a goal for two balls: while the magnet holds one, launch the second and hit the three heads and the three labels to free it. Then one ball on the ramp and one in the pocket is the jackpot, 15,000 points each time. It needs a new deploy of the server.
-- Changed the pinball pocket: it is narrower, so harder to hit.
+- Added a second pair of flippers, a back pocket and a second ramp to the upper half of the pinball table. The pair moves with the lower flippers. The heads moved up.
+- Added **Overtime**: every trip over the green ramp adds 2,500 points to a pot, paid when you lose the ball. The ramp lands on the orange one.
+- Added **Toilet break**, the back pocket. The third break brings management with three chores: both ramps and the pink pocket. Done, the pot pays double and 12,000 points on top. Lose the ball first, and it is the doctor and no overtime pay.
+- Changed the pinball pocket and the orange ramp: both are narrower, so harder to hit.
 - Added a choice of sounds to pinball, also during a game: **Music**, **Minimal** with only the table and its drums, or **Off**. The page remembers it.
 - Added **Beat my score** after a game of pinball: a link and a picture with your best score, ramps, parcels, multiballs and extra balls. Whoever opens the link sees the score to beat, and the LED panel tells when it is beaten.
 - Added shaking the table, with every other pad except P01, or `A`, `W` and `D`. Each shake crushes the sound for a moment. Four quick ones tilt the table until the next ball, and in multiball it takes seven.

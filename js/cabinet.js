@@ -13,7 +13,8 @@
   const along = P.PADS.map(x => Array.from({ length: P.PAD * 2 - 3 }, (_, i) => { const u = (x + i - P.PAD + 2 - 90) / 82; return [x + i - P.PAD + 2, 60 - 52 * Math.sqrt(1 - u * u)]; }).filter(p => p[0] < 171));
   const sheet = fn => { const s = Object.assign(document.createElement('canvas'), { width: W, height: H }); fn(s.getContext('2d')); return s; };
   const mirror = ([x, y]) => [167 - x, y];
-  const { RAIL, POCKET, TOP } = P, side = (i, d) => { const [a, b] = [RAIL[Math.max(0, i - 3)], RAIL[Math.min(RAIL.length - 1, i + 3)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [RAIL[i][0] - (b[1] - a[1]) / l * d, RAIL[i][1] + (b[0] - a[0]) / l * d]; };
+  const { RAIL, POCKET, BACK, LATE, TOP } = P, side = (rail, i, d) => { const [a, b] = [rail[Math.max(0, i - 3)], rail[Math.min(rail.length - 1, i + 3)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [rail[i][0] - (b[1] - a[1]) / l * d, rail[i][1] + (b[0] - a[0]) / l * d]; };
+  const WC = ['#...#.###', '#...#.#..', '#.#.#.#..', '#.#.#.#..', '.#.#..###'];
 
   function floor(c) {
     r(c, 0, 0, W, H, 'd');
@@ -34,16 +35,25 @@
     path(c, [[4, H], [4, 60], ...P.arch, [176, 60], [176, H]], 3, 'b');
     path(c, [[P.LANE.left, 84], [P.LANE.left, H]], 3, 'b');
     // The mouth of the ramp.
-    for (let y = 98; y < 134; y++) { const w = 10 + Math.max(0, y - 108) * 0.35; r(c, 129 - w, y, w * 2, 1, y % 6 < 2 ? 'm' : 'n'); }
+    for (let y = 98; y < 134; y++) { const w = 8 + Math.max(0, y - 108) * 0.24; r(c, 129 - w, y, w * 2, 1, y % 6 < 2 ? 'm' : 'n'); }
     // The small ramp, and the pocket with its little roof at the end.
     for (let y = 112; y < 130; y++) { const w = 7 + (y - 112) * 0.3; r(c, POCKET.x - w, y, w * 2, 1, y % 6 < 2 ? 'm' : 'n'); }
     disc(c, POCKET.x, POCKET.hole, 6, 'd');
     path(c, POCKET.walls, 2, 'p');
-    path(c, [[104, 146], [118, 108], [118, 98]], 2, 'o'); path(c, [[140, 98], [140, 108], [151, 146]], 2, 'o');
+    path(c, P.RAMP.walls.slice(0, 3), 2, 'o'); path(c, P.RAMP.walls.slice(3), 2, 'o');
+    // The toilet, and the way in to the overtime ramp.
+    disc(c, BACK.x, BACK.hole, 6, 'd'); path(c, BACK.walls, 2, 'l');
+    WC.forEach((row, j) => [...row].forEach((q, i) => { if (q === '#') r(c, 44 + i, 60 + j, 1, 1, 'b'); }));
+    for (let x = 113; x < 124; x++) r(c, x, 79, 1, 15, x % 4 < 2 ? 'm' : 'n');
+    path(c, LATE.walls.slice(0, 2), 2, 'g'); path(c, LATE.walls.slice(2), 2, 'g');
+    path(c, [[45, 97], [49, 101]], 2, 'b'); path(c, [[114, 101], [121, 98]], 2, 'b');
   }
   function rails(c) {
-    for (let i = 12; i < RAIL.length - 4; i += 11) line(c, side(i, -5), side(i, 5), 1, 'm');
-    for (const d of [-6, 6]) for (let i = 2; i < RAIL.length; i++) { const [x, y] = side(i, d); r(c, x, y, 2, 2, i % 11 < 2 ? 'l' : 'b'); }
+    for (const [{ points: p }, k] of P.RAILS.map((x, i) => [x, i ? 'g' : 'b'])) {
+      const d = k === 'g' ? 5 : 6, last = p.length - (k === 'g' ? 8 : 0);
+      for (let i = 12; i < last - 4; i += 11) line(c, side(p, i, 1 - d), side(p, i, d - 1), 1, 'm');
+      for (const way of [-d, d]) for (let i = 2; i < last; i++) { const [x, y] = side(p, i, way); r(c, x, y, k === 'g' ? 1 : 2, k === 'g' ? 1 : 2, i % 11 < 2 ? 'l' : k); }
+    }
   }
   let back = null, over = null, heads = null; // drawn once, for every table on the page
   function ready() {
@@ -82,14 +92,14 @@
       c.drawImage(back, 0, 0);
       const live = !g.tilt;
       P.TARGETS.forEach((t, i) => { const down = g.targets[i], [x, y] = t.a; r(c, 5, y, down ? 2 : 5, 13, down ? 'm' : LABELS[i]); if (!down) { r(c, 5, y + 12, 5, 1, 'd'); r(c, 9, y, 1, 13, 'b'); } disc(c, 16, y + 6, 1, live && g.lock === 1 && !down ? blink ? GOLD : 'm' : down && live ? LABELS[i] : 'm'); });
-      // The launch: one pad is lit, and the one where the ball is or came down.
-      const going = g.balls.find(b => b.up?.hand);
-      along.forEach((p, i) => { const on = live && (i === g.goal || hit && i === aim && blink), at = live && (going ? going.up.last === i : drop && aim === i); for (const [x, y] of p) r(c, x, y, 1, 4, on ? 'g' : at ? 'b' : 'm'); if (on) for (const [x, y] of p.slice(3, -3)) r(c, x, y + 1, 1, 2, 'l'); });
+      // The three chores.
+      if (live && g.chores) [[129, 150], [108, 90], [POCKET.x, 149]].forEach(([x, y], i) => { if (!g.chores[i]) { disc(c, x, y, 4, blink ? 'h' : 'm'); r(c, x, y - 2, 1, 3, 'l'); r(c, x, y + 2, 1, 1, 'l'); } });
       if (g.pulled) for (let i = 0; i < g.plunger * 21; i++) { const y = 250 - i * 8; if (y > 86) for (let j = 0; j < 4; j++) { r(c, P.LANE.x - j, y + j, 1, 1, 'o'); r(c, P.LANE.x + j, y + j, 1, 1, 'o'); } }
       // The magnet, its three pads and the side exits that it shuts.
       const { x: mx, y: my } = P.MAGNET, gold = live && (g.magnet && !g.multi || g.lock === 1);
       P.SIDE.forEach((s, i) => { const [x, y] = s.a, on = live && (g.pads[i] || g.lock === 1); r(c, x - 2, y, 3, 13, on ? GOLD : 'b'); r(c, x - 2, y, 1, 13, on ? 'l' : 'm'); });
-      if (gold) for (let k = 0; k < 3; k++) { const d = still ? 14 + k * 12 : 42 - (time / 45 + k * 14) % 42, n = Math.ceil(d * 1.6); for (let i = 0; i < n; i++) if (d < 13 || i % 6 < 4) { const a = i / n * 6.283 + k; r(c, mx + Math.cos(a) * d, my + Math.sin(a) * d, d < 13 ? 2 : 1, d < 13 ? 2 : 1, GOLD); } }
+      const pulls = !g.lock || g.ticks % P.MAGNET.wave <= P.MAGNET.on; // it lets go for a moment
+      if (gold) for (let k = pulls ? 0 : 3; k < 3; k++) { const d = still ? 14 + k * 12 : 42 - (time / 45 + k * 14) % 42, n = Math.ceil(d * 1.6); for (let i = 0; i < n; i++) if (d < 13 || i % 6 < 4) { const a = i / n * 6.283 + k; r(c, mx + Math.cos(a) * d, my + Math.sin(a) * d, d < 13 ? 2 : 1, d < 13 ? 2 : 1, GOLD); } }
       if (gold) disc(c, mx, my, 2, GOLD);
       if (live && g.shut) for (const s of [p => p, mirror]) line(c, ...P.SHUT.map(s), 3, GOLD);
       // What still has to be hit to free the ball, and the two places for the jackpot.
@@ -111,7 +121,7 @@
       const y = P.LANE.y + R + 2 + g.plunger * 8 * (g.pulled ? 1 : 0);
       r(c, 165, y, 9, 2, 'l'); for (let i = 0; i < 4; i++) r(c, 167, y + 3 + i * 3, 5, 1, 'b');
       P.FLIPPERS.forEach((f, i) => {
-        const a = g.flips[i], n = P.LONG;
+        const a = g.flips[i], n = f.long;
         for (let d = 0; d <= n; d++) { const q = Math.round(3.6 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, 'd'); }
         for (let d = 0; d <= n; d++) { const q = Math.round(2.8 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, live ? 'o' : 'm'); }
         disc(c, f.x, f.y, 1, 'l');
@@ -125,6 +135,10 @@
       }
       for (const b of g.balls) if (!b.rail) ball(b.x, b.y + (g.pulled && !b.gate ? g.plunger * 8 : 0));
       c.drawImage(over, 0, 0);
+      // On top of the overtime ramp. The launch: one pad is lit, and the one where the ball is or came down.
+      const going = g.balls.find(b => b.up?.hand);
+      along.forEach((p, i) => { const on = live && (i === g.goal || hit && i === aim && blink), at = live && (going ? going.up.last === i : drop && aim === i); for (const [x, y] of p) r(c, x, y, 1, 4, on ? 'g' : at ? 'b' : 'm'); if (on) for (const [x, y] of p.slice(3, -3)) r(c, x, y + 1, 1, 2, 'l'); });
+      for (const b of g.balls) if (b.up) ball(b.x, b.y);
       if (g.tilt || held) { c.fillStyle = '#12130f99'; c.fillRect(-9, -9, W + 18, H + 18); }
       for (const b of g.balls) if (b.rail) ball(b.x, b.y);
       // The catch over the ramp: open while the run waits, shut around the ball while the owl runs.

@@ -1,7 +1,7 @@
 /* The page of the pinball table: runs js/pinball.js in time, and wires pointer, keyboard, sound and Simple Touch.
    js/cabinet.js draws the table and js/dots.js the LED panel. It is a level of the playground, so it pays nothing and keeps only the choice of sounds. Only a high score goes to the leaderboard, js/ranks.js. */
 {
-  const PT = globalThis.PT, { HZ, BALLS, RUN, FEED, MULTI, POINTS, LONGEST } = PT.PINBALL;
+  const PT = globalThis.PT, { HZ, BALLS, BREAKS, RUN, FEED, MULTI, POINTS, LONGEST } = PT.PINBALL;
   const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (const [k, v] of Object.entries(PT.art.colours)) document.documentElement.style.setProperty('--' + k, v);
   let parcels = {};
@@ -51,6 +51,13 @@
     start() { multis = 0; beaten = false; say(''); },
     lane(e) { if (e.lock) return; dots.clear(); play('pick', { parcel: 0 }); say(`${extra ? 'Extra ball' : `Ball ${g.ball} of ${BALLS}`}. Hold Launch, and let go.${rival && !beaten ? ` To beat: ${number(rival.score)}.` : ''}`); if (extra) dots.say(['SHOOT AGAIN', 'EXTRA BALL'], 2500); extra = false; },
     launch(e) { sound.drum(KICK, 0.5 + e.hard / 2); sound.drum(OPEN, 0.5); if (!e.auto) say(''); },
+    break(e) { sound.drum(KICK); sound.drum(OPEN, 0.6); note(1, 0); if (!e.n) { dots.say(['ANOTHER ONE?', 'CHORES FIRST'], 1200); return; } if (e.n < BREAKS) { dots.say(['TOILET BREAK', e.n === 1 ? 'TAKE YOUR TIME' : 'THEY ARE COUNTING'], 1400); say(`Toilet break ${e.n}. ${e.n === 1 ? 'Nobody minds.' : 'One more, and management hears about it.'}`); } },
+    chores() { play('wrong'); sound.drum(CLAP); dots.say(['BREAK 3', 'MANAGEMENT IS HERE'], 2400); say('Management is not pleased. Keep your job: both ramps and the pink pocket, before you lose the ball.'); },
+    chore(e) { cheer(e.n); dots.say([['VAN LOADED', 'WORKED LATE', 'BINS EMPTIED'][e.n], `${e.left} MORE CHORE${e.left > 1 ? 'S' : ''}`]); },
+    job(e) { play('arrived'); sound.drum(CLAP); dots.say(['JOB SAVED', number(e.points)], 2400); say('All chores done. You keep your job, and the overtime pays double.'); },
+    late(e) { cheer(2); dots.say(['OVERTIME', `POT ${number(e.pot)}`]); say(`Working late. ${number(e.pot)} points of overtime, paid at the end of this ball.`); },
+    paid(e) { play('packed'); dots.say([number(e.pot), 'OVERTIME PAID'], 2400); say(`Overtime paid: ${number(e.pot)} points.`); },
+    doctor(e) { play('wrong'); dots.say(['DOCTOR', 'NO OVERTIME PAY'], 2400); say(`The chores were not done. Management sends you to the doctor, and ${number(e.pot)} points of overtime are gone.`); },
     landed(e) { if (!e.hit) return sound.drum(RIM, 0.4); sound.drum(BELL); sound.drum(CLAP, 0.7); play('packed'); dots.say([number(POINTS.aim), 'PERFECT LAUNCH'], 1300); },
     pad(e) { sound.drum(BELL, 0.8); note(2, e.n); if (e.left) say(`Gold. ${e.left} more at the right wall for the magnet.`); },
     magnet() { play('scale'); sound.drum(CLAP); dots.say(['MAGNET', 'SIDE EXITS SHUT']); say('The magnet is on, and the side exits are shut. Roll a ball over the middle.'); },
@@ -117,7 +124,7 @@
     el.hidden = false;
     el.innerHTML = `<div class="slip"><h2${over ? ' class="points"' : ''}>${over ? number(g.score) : dare ? `${rival.name || 'Somebody'} dares you` : 'Parcel pinball'}</h2>${over
       ? `<table><tr><th>Best on this visit</th><td>${number(best)}</td></tr><tr><th>Ramps</th><td>${g.ramps}</td></tr><tr><th>Parcels delivered</th><td>${g.hops}</td></tr></table>${rival ? '<p id="versus"></p>' : ''}<p id="listed"></p>`
-      : dare ? '<canvas id="dare" role="img"></canvas>' : `<p><b>Orange ramp:</b> three times starts the parcel run on the LED panel.</p><p><b>Pink pocket:</b> three balls start multiball.</p><p><b>Right wall:</b> three gold pads switch on the magnet.</p><p>Shake the table to save a ball. Too much, and it tilts.</p>`}
+      : dare ? '<canvas id="dare" role="img"></canvas>' : `<p><b>Orange ramp:</b> three for the parcel run.</p><p><b>Pink pocket:</b> three for multiball.</p><p><b>Right wall:</b> three gold for the magnet.</p><p><b>WC:</b> take breaks, but not three.</p><p>Shake to save a ball. Too much, and it tilts.</p>`}
       <button id="play">${over ? 'Play again' : 'Play'}</button>${over ? '<button id="submit" class="second"></button>' : ''}${over && top ? '<button id="beat" class="second">Beat my score</button>' : ''}<a class="install" href="playground.html">Back to the playground</a></div>`;
     $('play').addEventListener('click', start);
     $('submit')?.addEventListener('click', () => ranks.open('pinball', !ranks.status('pinball').name));

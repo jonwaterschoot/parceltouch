@@ -9,6 +9,9 @@
    Magnet: the three pads at the right wall switch it on, and the side exits are shut until it lets go. It holds a ball (g.lock 1) until the next one has hit
    the three heads and the three labels.
    Then both roll (g.lock 2), and one in the catch over the ramp plus one in the pocket is the jackpot, again and again until one ball is left.
+   Upper flippers go with the lower ones. They reach the back pocket, a toilet break, and the overtime ramp, which lands on the other one.
+   Overtime is a pot that is paid when the ball is lost. The third break starts the chores: both ramps and the front pocket. Done, the pot pays double.
+   A ball lost before that is a visit to the doctor, and the pot is gone.
    Places are pixels of the table, y down. js/cabinet.js draws it. */
 (function (root) {
   const PT = root.PT = root.PT || {};
@@ -17,7 +20,8 @@
   const BALLS = 3, RUN = 3, FEED = 3, MULTI = 4, MOST = 5, EXTRAS = 3, LONGEST = 20 * 60 * HZ, WARN = 2, TILT = 3; // shakes. They wear off, see CALM
   const CALM = 0.45 / HZ, SHOVE = 75, STEADY = 0.5; // STEADY: how much a shake counts during multiball
   const GRACE = 2 * HZ, SAVE = 10 * HZ + GRACE, SAVE_MORE = 15 * HZ + GRACE; // the light goes out two seconds before a ball is really lost
-  const POINTS = { bumper: 100, sling: 10, target: 250, bank: 2500, ramp: 1000, over: 500, home: 10000, pocket: 750, bonus: 3000, aim: 2500, pad: 300, head: 500, jackpot: 15000 };
+  const POINTS = { bumper: 100, sling: 10, target: 250, bank: 2500, ramp: 1000, over: 500, home: 10000, pocket: 750, bonus: 3000, aim: 2500, pad: 300, head: 500, jackpot: 15000, rest: 1000, late: 2500, extra: 5000, job: 12000 };
+  const BREAKS = 3;
   const MIDDLE = 83.5, mirror = ([x, y]) => [MIDDLE * 2 - x, y];
   const LANE = { x: 169.5, y: 258, left: 163, top: 84 };
 
@@ -27,7 +31,7 @@
 
   const walls = [];
   const PADS = [162, 139, 116, 94, 71], PAD = 9, GRIP = 600; // the launch pads along the arch, half their width, and how fast a launched ball slows down there
-  const MAGNET = { x: MIDDLE, y: 176, r: 42, core: 10, pull: 1500, most: 300 }; // most: a faster ball is only bent
+  const MAGNET = { x: MIDDLE, y: 176, r: 42, core: 10, pull: 1500, most: 300, wave: 2 * HZ, on: 1.2 * HZ }; // most: a faster ball is only bent. While it holds one it pulls in waves, so that no second ball stays
   const wall = (points, more = {}) => { for (let i = 1; i < points.length; i++) walls.push({ a: points[i - 1], b: points[i], type: 'wall', ...more }); };
   const arch = Array.from({ length: 21 }, (_, i) => { const u = Math.PI * (1 - i / 20); return [90 + 86 * cos(u), 60 - 56 * sin(u)]; });
   wall([[4, H + 20], [4, 60]]); wall(arch, { arch: true }); wall([[176, 60], [176, H + 20]]);
@@ -38,20 +42,28 @@
     wall(GUIDE.map(side)); wall(SLING.map(side));
     wall([SLING[0], SLING[2]].map(side), { type: 'sling', side: side === mirror ? 1 : 0 });
   }
-  const RAMP = { left: 109, right: 147, y: 134 };
-  wall([[104, 146], [118, 108], [118, 98], [140, 98], [140, 108], [151, 146]], { back: 0.05 }); // no bounce, so a shot that is a little off slides in
+  const RAMP = { left: 120, right: 138, y: 118, walls: [[112, 146], [121, 108], [121, 91], [137, 98], [137, 108], [146, 146]] };
+  wall(RAMP.walls, { back: 0.05 }); // no bounce, so a shot that is a little off slides in
   // The pocket, at the end of a small ramp. It holds a ball for a moment and shoots it out to the right flipper.
   const POCKET = { x: 36.5, hole: 105, walls: [[19, 143], [28, 112], [28, 95], [36.5, 89], [45, 95], [45, 112], [56, 143]] };
   wall(POCKET.walls, { back: 0.05 });
+  // The back pocket, and the way in to the overtime ramp, which goes up at its end.
+  const BACK = { x: 48.5, hole: 50, walls: [[34, 67], [40.5, 54], [40.5, 46], [48.5, 40], [56.5, 46], [56.5, 54], [63, 67]] };
+  wall(BACK.walls, { back: 0.05 });
+  const LATE = { x: 115, top: 77, low: 97, walls: [[111, 78], [124, 74], [124, 94], [114, 98]] };
+  wall(LATE.walls, { back: 0.05 });
   const TARGETS = [146, 162, 178].map((y, i) => ({ a: [8, y], b: [8, y + 13], type: 'target', n: i }));
   walls.push(...TARGETS);
   const SIDE = [146, 162, 178].map((y, i) => ({ a: [161, y], b: [161, y + 13], type: 'pad', n: i }));
   walls.push(...SIDE);
   const SHUT = [[4, 189], [17, 198]]; // over a side exit
   for (const side of [p => p, mirror]) wall(SHUT.map(side), { shut: true });
-  const BUMPERS = [{ x: 56, y: 72 }, { x: 97, y: 68 }, { x: 76, y: 108 }].map((b, n) => ({ ...b, r: 10, n }));
-  const FLIPPERS = [{ x: 51.5, y: 246, way: 1 }, { x: MIDDLE * 2 - 51.5, y: 246, way: -1 }];
-  const LONG = 28, THICK = 2.5, REST = 0.44, UP = -0.55, SWING = [17, 11], DRAG = 2; // flippers: size, angles and how fast they go up and down
+  const BUMPERS = [{ x: 84, y: 72 }, { x: 106, y: 64 }, { x: 91, y: 46 }].map((b, n) => ({ ...b, r: 10, n }));
+  const THICK = 2.5, REST = 0.44, UP = -0.55, HIGH = { long: 22, rest: 0.95, up: -0.3 }; // the angles of a flipper, and the upper pair
+  const FLIPPERS = [{ x: 51.5, y: 246, way: 1, long: 28, rest: REST, up: UP }, { x: MIDDLE * 2 - 51.5, y: 246, way: -1, long: 28, rest: REST, up: UP }, { x: 49, y: 102, way: 1, ...HIGH }, { x: 114, y: 102, way: -1, ...HIGH }];
+  wall([[45, 97], [49, 101]]); wall([[114, 101], [121, 98]]);
+  const nearHigh = (x, y) => y > 88 && y < 134 && x > 40 && x < 123;
+  const SWING = [17, 11], DRAG = 2; // flippers: size, angles and how fast they go up and down
 
   // Which walls a ball can touch from a square of the table, so that most steps look at none.
   const CELL = 5, WIDE = W / CELL, grid = [], open = []; // open: nothing within reach of a whole tick
@@ -62,37 +74,46 @@
       return length(x - a[0] - dx * t, y - a[1] - dy * t);
     }, away = R + 1 + CELL + 2;
     grid.push(walls.filter(w => far(w) < away));
-    open.push(y < 215 && walls.every(w => far(w) > away + 4) && BUMPERS.every(o => length(x - o.x, y - o.y) > o.r + away + 4));
+    open.push(y < 215 && !nearHigh(x, y) && walls.every(w => far(w) > away + 4) && BUMPERS.every(o => length(x - o.x, y - o.y) > o.r + away + 4));
   }
   const cell = (x, y) => x > 0 && x < W && y > 0 && y < H ? Math.floor(y / CELL) * WIDE + Math.floor(x / CELL) : -1;
 
   // The ramp goes up from its mouth, over the top and down to the left lane.
-  const curve = [[129, 132], [129, 96], [127, 66], [118, 42], [101, 28], [80, 24], [54, 28], [34, 42], [22, 66], [18, 96], [20, 130], [24, 160], [24, 194]];
-  const RAIL = []; // a point for every pixel of the way
-  for (let i = 1; i < curve.length; i++) {
-    const p = [curve[i - 2] || curve[i - 1], curve[i - 1], curve[i], curve[i + 1] || curve[i]];
-    for (let k = 0; k < 200; k++) { // Catmull-Rom
-      const t = k / 200, q = [0, 1].map(j => 0.5 * (2 * p[1][j] + (p[2][j] - p[0][j]) * t + (2 * p[0][j] - 5 * p[1][j] + 4 * p[2][j] - p[3][j]) * t * t + (3 * p[1][j] - p[0][j] - 3 * p[2][j] + p[3][j]) * t * t * t)), last = RAIL.at(-1);
-      if (!last || length(q[0] - last[0], q[1] - last[1]) >= 1) RAIL.push(q);
+  const curve = [[129, 118], [129, 96], [127, 66], [118, 42], [101, 28], [80, 24], [54, 28], [34, 42], [22, 66], [18, 96], [20, 130], [24, 160], [24, 194]];
+  function track(curve) { // a point for every pixel of the way
+    const rail = [];
+    for (let i = 1; i < curve.length; i++) {
+      const p = [curve[i - 2] || curve[i - 1], curve[i - 1], curve[i], curve[i + 1] || curve[i]];
+      for (let k = 0; k < 200; k++) { // Catmull-Rom
+        const t = k / 200, q = [0, 1].map(j => 0.5 * (2 * p[1][j] + (p[2][j] - p[0][j]) * t + (2 * p[0][j] - 5 * p[1][j] + 4 * p[2][j] - p[3][j]) * t * t + (3 * p[1][j] - p[0][j] - 3 * p[2][j] + p[3][j]) * t * t * t)), last = rail.at(-1);
+        if (!last || length(q[0] - last[0], q[1] - last[1]) >= 1) rail.push(q);
+      }
     }
+    return rail;
   }
+  const RAIL = track(curve);
   const TOP = RAIL.findIndex(p => p[0] < 86); // here it counts, and the catch holds the ball during the run
+
+  // Overtime goes under the other ramp, over the top of it, and lands on it behind the catch.
+  const JOIN = RAIL.findIndex(p => p[0] < 30), OVER = track([[118, 87], [131, 84], [140, 70], [142, 52], [136, 32], [122, 17], [104, 9], [84, 8], [62, 14], [42, 30], RAIL[JOIN]]);
+  const RAILS = [{ points: RAIL, top: TOP }, { points: OVER, top: OVER.findIndex(p => p[0] < 86) }];
 
   const SIDES = ['left', 'right'], CODES = [['left', false], ['left', true], ['right', false], ['right', true], ['plunger', false], ['plunger', true], ['shake', -1], ['shake', 0], ['shake', 1]];
 
   PT.createPinball = function (seed = 1) {
     const dice = PT.random(seed), random = () => dice() / 2 ** 32, listeners = [];
     // balls: those on the table. feed: how many still come out of the lane by themselves. row, fed, push, more: the counts for the run, multiball, the extra ball and one more ball.
-    const g = { phase: 'ready', ball: 0, score: 0, balls: [], feed: 0, flips: [REST, REST], down: [false, false], plunger: 0, pulled: false, targets: [false, false, false],
+    const g = { phase: 'ready', ball: 0, score: 0, balls: [], feed: 0, flips: FLIPPERS.map(f => f.rest), down: [false, false], plunger: 0, pulled: false, targets: [false, false, false],
       multi: false, row: 0, fed: 0, push: 0, more: 0, extra: 0, earned: 0, ramps: 0, hops: 0, save: 0, shaken: 0, tilt: false, hop: null, ticks: 0,
-      goal: -1, pads: [false, false, false], magnet: false, lock: 0, shut: false, free: Array(6).fill(false), jackpots: 0 }; // goal: the lit pad while a ball is launched. free: the heads and labels that were hit while the magnet holds a ball
+      goal: -1, pads: [false, false, false], magnet: false, lock: 0, shut: false, free: Array(6).fill(false), jackpots: 0,
+      breaks: 0, pot: 0, chores: null }; // chores: done or not, for the ramp, overtime and the front pocket // goal: the lit pad while a ball is launched. free: the heads and labels that were hit while the magnet holds a ball
     const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
     let b = null; // the ball being worked out
     let quiet = 0, rest = 0, next = 0, first = false; // ticks: until a wall sounds again, until the next ball, and until the next one comes by itself. first: this ball still gets its save
     const score = n => { g.score += n; };
-    // gate: it has left the lane. pocket: ticks until it comes out. slow: ticks that it lies still. held: by the magnet.
+    // gate: it has left the lane. pocket: ticks until it comes out, and back: of the back one. slow: ticks that it lies still. held: by the magnet.
     // wait: the pocket or the catch keeps it for the jackpot. up: on its way from the lane along the arch, with the last pad it touched.
-    const fresh = () => ({ x: LANE.x, y: LANE.y, vx: 0, vy: 0, gate: false, rail: null, pocket: 0, slow: 0, held: false, wait: false, up: null });
+    const fresh = () => ({ x: LANE.x, y: LANE.y, vx: 0, vy: 0, gate: false, rail: null, pocket: 0, back: false, slow: 0, held: false, wait: false, up: null });
     const still = o => o.pocket || o.held;
 
     function toLane() {
@@ -126,7 +147,12 @@
       }
       g.phase = 'gone';
       rest = HZ * 1.6;
+      const { pot, chores } = g;
+      g.pot = 0; g.chores = null;
       emit('drain');
+      if (g.tilt) return;
+      if (chores) { rest = HZ * 2.6; return emit('doctor', { pot }); }
+      if (pot) { rest = HZ * 2.6; score(pot); emit('paid', { pot }); }
     }
     // Everything that the magnet, the catch or the pocket keeps comes loose. From the magnet it drops to one of the flippers.
     function letGo() {
@@ -143,11 +169,32 @@
       emit('pad', { n, left });
       if (!left) { g.magnet = g.shut = true; emit('magnet'); }
     }
+    function chore(n) {
+      if (!g.chores || g.chores[n] || g.tilt) return;
+      g.chores[n] = true;
+      const left = g.chores.filter(x => !x).length;
+      if (left) return emit('chore', { n, left });
+      const pot = g.pot * 2;
+      g.chores = null; g.pot = 0;
+      score(POINTS.job + pot);
+      emit('job', { points: POINTS.job + pot });
+    }
+    function rested() {
+      b.pocket = HZ * 1.1; b.back = true;
+      if (g.tilt) return;
+      score(POINTS.rest);
+      if (g.chores) return emit('break', { n: 0 });
+      emit('break', { n: ++g.breaks });
+      if (g.breaks < BREAKS) return;
+      Object.assign(g, { breaks: 0, chores: [false, false, false], pot: g.pot + POINTS.extra });
+      b.pocket = HZ * 2.4;
+      emit('chores');
+    }
     // It bends the way of a ball, and only the middle holds one. True when it has the ball.
     function magnet(dt) {
       const x = MAGNET.x - b.x, y = MAGNET.y - b.y, d = length(x, y);
-      if (d > MAGNET.r || d === 0) return false;
-      if (d < MAGNET.core && length(b.vx, b.vy) < MAGNET.most) {
+      if (d > MAGNET.r || d === 0 || g.lock && g.ticks % MAGNET.wave > MAGNET.on) return false;
+      if (!g.lock && d < MAGNET.core && length(b.vx, b.vy) < MAGNET.most) {
         Object.assign(b, { held: true, x: MAGNET.x, y: MAGNET.y, vx: 0, vy: 0 });
         Object.assign(g, { magnet: false, lock: 1, save: 0 });
         g.pads.fill(false); g.free.fill(false); g.targets.fill(false);
@@ -162,6 +209,7 @@
     }
     // One ball in the catch or the pocket, while two are loose. With both it is the jackpot.
     function keep(where) {
+      if (where === 'ramp') for (const o of g.balls) if (o.rail && o.wait) o.wait = false; // the one that was there goes on
       b.wait = true;
       score(POINTS.ramp);
       emit('caught', { where });
@@ -184,8 +232,9 @@
     }
     // The pocket has a ball. What it is worth depends on how many are on the table.
     function pocketed() {
-      b.pocket = HZ * 0.9;
+      b.pocket = HZ * 0.9; b.back = false;
       if (g.tilt) return;
+      chore(2);
       if (g.lock === 2) return keep('pocket');
       if (g.lock) { score(POINTS.pocket); return emit('later'); }
       if (!g.multi) {
@@ -266,14 +315,14 @@
       emit('bumper', { n: o.n });
       freed(o.n);
     }
-    const tip = (f, a) => [f.x + cos(a) * LONG * f.way, f.y + sin(a) * LONG];
+    const tip = (f, a) => [f.x + cos(a) * f.long * f.way, f.y + sin(a) * f.long];
     // The flippers move first. ways: where each is after every part of this tick, ends: its tip there.
-    const ways = [0, 1].map(() => Array(PARTS + 1).fill(REST)), ends = ways.map((w, i) => w.map(a => tip(FLIPPERS[i], a)));
+    const ways = FLIPPERS.map(f => Array(PARTS + 1).fill(f.rest)), ends = ways.map((w, i) => w.map(a => tip(FLIPPERS[i], a)));
     function swing(i, dt) {
-      const way = ways[i], up = g.down[i] && !g.tilt;
+      const way = ways[i], f = FLIPPERS[i], up = g.down[i % 2] && !g.tilt;
       for (let k = 0; k <= PARTS; k++) {
         const was = way[k];
-        way[k] = k ? up ? Math.max(UP, way[k - 1] - SWING[0] * dt) : Math.min(REST, way[k - 1] + SWING[1] * dt) : g.flips[i];
+        way[k] = k ? up ? Math.max(f.up, way[k - 1] - SWING[0] * dt) : Math.min(f.rest, way[k - 1] + SWING[1] * dt) : g.flips[i];
         if (way[k] !== was) ends[i][k] = tip(FLIPPERS[i], way[k]);
       }
       g.flips[i] = way[PARTS];
@@ -288,15 +337,18 @@
     }
     function onRail(dt) {
       if (b.wait) return;
-      const r = b.rail;
-      if (r.at < TOP) r.v -= PULL * 0.5 * dt; else r.v = Math.min(210, Math.max(110, r.v + 90 * dt));
+      const r = b.rail, { points, top } = RAILS[r.way];
+      if (r.at < top) r.v -= PULL * 0.5 * dt; else r.v = Math.min(210, Math.max(110, r.v + 90 * dt));
       r.at += r.v * dt;
-      if (r.at <= 0) { [b.x, b.y] = RAIL[0]; b.y += 1; b.vx = 0; b.vy = Math.max(20, -r.v); b.rail = null; return emit('back'); } // too slow: it rolls out again
-      if (r.at >= RAIL.length - 1) { [b.x, b.y] = RAIL.at(-1); b.vx = 0; b.vy = 20; b.rail = null; return; }
-      [b.x, b.y] = RAIL[r.at | 0];
-      if (r.at < TOP || r.done) return;
+      if (r.at <= 0) { [b.x, b.y] = points[0]; b.y += 1; b.vx = r.way ? -Math.max(40, -r.v) : 0; b.vy = r.way ? 20 : Math.max(20, -r.v); if (r.way) b.x = LATE.x - 1; b.rail = null; return emit('back'); } // too slow: it rolls out again
+      if (r.way && r.at >= points.length - 1) { Object.assign(r, { at: JOIN, way: 0 }); [b.x, b.y] = RAIL[JOIN]; return; }
+      if (r.at >= points.length - 1) { [b.x, b.y] = RAIL.at(-1); b.vx = 0; b.vy = 20; b.rail = null; return; }
+      [b.x, b.y] = points[r.at | 0];
+      if (r.at < top || r.done) return;
       r.done = true;
       if (g.tilt) return;
+      if (r.way) { g.pot += POINTS.late; score(POINTS.ramp); emit('late', { pot: g.pot }); return chore(1); }
+      chore(0);
       g.ramps++;
       if (g.lock === 2) return keep('ramp');
       if (g.lock) { score(POINTS.ramp); return emit('later'); }
@@ -324,8 +376,8 @@
     }
     // k: which part of the tick, or 0 for a whole one far from everything.
     function roll(dt, k) {
-      const y = b.y;
-      if (g.magnet && !g.multi && !g.tilt && b.gate && !b.up && magnet(dt)) return;
+      const { x, y } = b;
+      if ((g.magnet || g.lock === 1) && !g.multi && !g.tilt && b.gate && !b.up && magnet(dt)) return;
       // A ball that was launched by hand holds on to the arch until it is too slow, so the strength of the shot decides where it drops.
       if (b.up?.hand && b.y < 62 && b.vy < 300) {
         const v = length(b.vx, b.vy), to = v - GRIP * dt;
@@ -335,14 +387,18 @@
       const v = length(b.vx, b.vy);
       if (v > FAST) { b.vx *= FAST / v; b.vy *= FAST / v; }
       b.x += b.vx * dt; b.y += b.vy * dt;
-      if (b.y <= RAMP.y && y > RAMP.y && b.x > RAMP.left && b.x < RAMP.right) { b.rail = { at: 1, v: -b.vy, done: false }; return emit('up'); }
-      if (b.y <= POCKET.hole + 4 && Math.abs(b.x - POCKET.x) < 9 && b.y > POCKET.hole - 6 && !g.balls.some(o => o.pocket)) { Object.assign(b, { x: POCKET.x, y: POCKET.hole, vx: 0, vy: 0 }); return pocketed(); }
+      if (b.y <= RAMP.y && y > RAMP.y && b.x > RAMP.left && b.x < RAMP.right) { b.rail = { at: 1, v: -b.vy, done: false, way: 0 }; return emit('up'); }
+      if (b.x >= LATE.x && x < LATE.x && b.y > LATE.top && b.y < LATE.low && b.vx > 60) { b.rail = { at: 1, v: length(b.vx, b.vy), done: false, way: 1 }; return emit('up'); }
+      if (b.y < BACK.hole + 5 && b.y > BACK.hole - 9 && Math.abs(b.x - BACK.x) < 7 && !g.balls.some(o => o.pocket && o.back)) { Object.assign(b, { x: BACK.x, y: BACK.hole, vx: 0, vy: 0 }); return rested(); }
+      if (b.y <= POCKET.hole + 4 && Math.abs(b.x - POCKET.x) < 9 && b.y > POCKET.hole - 13 && !g.balls.some(o => o.pocket && !o.back)) { Object.assign(b, { x: POCKET.x, y: POCKET.hole, vx: 0, vy: 0 }); return pocketed(); }
+      // A pocket that is taken sends the next ball back.
+      for (const [h, back] of [[POCKET, false], [BACK, true]]) if (b.y < h.hole + 13 && b.y > h.hole - 12 && Math.abs(b.x - h.x) < 9 && g.balls.some(o => o.pocket && o.back === back)) b.vy = Math.max(b.vy, 130);
       if (!b.gate && b.x < LANE.left - R) { b.gate = true; if (first) { first = false; if (!g.tilt) g.save = SAVE; } }
       if (!k) return;
       const at = cell(b.x, b.y);
       for (const w of grid[at] || walls) hitWall(w);
       if (b.y < 124) for (const o of BUMPERS) hitBumper(o);
-      if (b.y > 224) { hitFlipper(0, dt, k); hitFlipper(1, dt, k); }
+      if (b.y > 224) { hitFlipper(0, dt, k); hitFlipper(1, dt, k); } else if (nearHigh(b.x, b.y)) { hitFlipper(2, dt, k); hitFlipper(3, dt, k); }
       if (!b.gate && b.y >= LANE.y) { // the shot was too soft
         if (first) toLane(); else shoot();
         return;
@@ -352,8 +408,8 @@
     function meet(p, q) {
       if (p.rail || q.rail) return;
       const x = q.x - p.x, y = q.y - p.y, d = length(x, y);
-      if (d >= R * 2 || d === 0) return;
-      const nx = x / d, ny = y / d, part = (R * 2 - d) / 2, into = (p.vx - q.vx) * nx + (p.vy - q.vy) * ny;
+      if (d >= R * 2) return;
+      const nx = d ? x / d : 1, ny = d ? y / d : 0, part = (R * 2 - d) / 2, into = (p.vx - q.vx) * nx + (p.vy - q.vy) * ny;
       for (const [o, way] of [[p, -1], [q, 1]]) if (!still(o)) {
         o.x += nx * part * way; o.y += ny * part * way;
         if (into > 0) { o.vx += nx * into * 0.95 * way; o.vy += ny * into * 0.95 * way; }
@@ -363,14 +419,14 @@
     function shoot() { Object.assign(b, { x: LANE.x, y: LANE.y, vx: 0, vy: -(560 + random() * 30), up: { last: -1, hand: false } }); emit('launch', { hard: 0.9, auto: true }); }
     function step() {
       const dt = 1 / HZ / PARTS;
-      swing(0, dt); swing(1, dt);
+      FLIPPERS.forEach((f, i) => swing(i, dt));
       if (g.phase !== 'play') return;
       for (const o of g.balls.length > 1 ? [...g.balls] : g.balls) {
         b = o;
         if (still(b)) continue;
         if (b.rail) onRail(1 / HZ);
         else if (open[cell(b.x, b.y)]) roll(1 / HZ, 0);
-        else for (let k = 1; k <= PARTS && !b.rail && !b.pocket && b.y < H + 8 && g.phase === 'play'; k++) if (b.y < 215 && b.vx * b.vx + b.vy * b.vy < EASY) roll(dt * 2, k++); else roll(dt, k);
+        else for (let k = 1; k <= PARTS && !b.rail && !b.pocket && b.y < H + 8 && g.phase === 'play'; k++) if (b.y < 215 && !nearHigh(b.x, b.y) && b.vx * b.vx + b.vy * b.vy < EASY) roll(dt * 2, k++); else roll(dt, k);
         if (b.y > H + 8) drain();
         if (g.phase !== 'play') return;
       }
@@ -384,7 +440,7 @@
       for (b of g.balls) {
         if (b.pocket && !b.wait) {
           b.pocket = Math.max(0, Math.ceil(b.pocket) - 1);
-          if (!b.pocket) { Object.assign(b, { y: POCKET.hole + 6, vx: 105 + random() * 20, vy: 190, pocket: 0 }); emit('out'); }
+          if (!b.pocket && b.back) { Object.assign(b, { y: BACK.hole + 7, vx: 12 + random() * 14, vy: 60, pocket: 0, back: false }); emit('out'); } else if (!b.pocket) { Object.assign(b, { y: POCKET.hole + 6, vx: 105 + random() * 20, vy: 190, pocket: 0 }); emit('out'); }
         }
         // It gets a push. Not while a flipper holds it.
         b.slow = !b.rail && !still(b) && length(b.vx, b.vy) < 12 && !(g.down[0] || g.down[1]) ? b.slow + 1 : 0;
@@ -394,7 +450,7 @@
     }
 
     const commands = {
-      start() { if (g.phase !== 'ready' && g.phase !== 'over') return; Object.assign(g, { ball: 0, score: 0, ramps: 0, hops: 0, row: 0, fed: 0, push: 0, more: 0, extra: 0, earned: 0, magnet: false, jackpots: 0 }); g.pads.fill(false); next = 0; emit('start'); nextBall(); },
+      start() { if (g.phase !== 'ready' && g.phase !== 'over') return; Object.assign(g, { ball: 0, score: 0, ramps: 0, hops: 0, row: 0, fed: 0, push: 0, more: 0, extra: 0, earned: 0, magnet: false, jackpots: 0, breaks: 0, pot: 0, chores: null }); g.pads.fill(false); next = 0; emit('start'); nextBall(); },
       left(on) { flip(0, on); }, right(on) { flip(1, on); },
       plunger(on) {
         if (g.phase !== 'lane' || !!on === g.pulled) return;
@@ -445,10 +501,11 @@
       },
       // A simple player: flips when the ball is on the outer part of a flipper. For the test and the cabinet in the playground.
       think() {
-        const late = 18 + (g.ticks >> 8) * 7 % 11, asleep = (g.ticks >> 7) * 5 % 7 === 0; // not always the same shot, and sometimes too late
+        const late = 18 + (g.ticks >> 8) * 7 % 11, asleep = (g.ticks >> 7) * 5 % 9 < 2; // not always the same shot, and sometimes too late
         if (g.phase === 'hop') { g.hop.think().forEach((on, i) => { if (on !== g.down[i]) send(SIDES[i], on); }); return; }
         if (g.phase === 'lane') { const on = !g.pulled || g.plunger < [0.33, 0.52, 0.69, 0.79, 0.93][g.goal]; if (on !== g.pulled) send('plunger', on); return; }
-        FLIPPERS.forEach((f, i) => { const on = g.phase === 'play' && !asleep && g.balls.some(o => { const along = (o.x - f.x) * f.way; return !o.rail && o.y > 236 && o.y < 268 && along > late && along < 32; }); if (on !== g.down[i]) send(SIDES[i], on); });
+        const ripe = (f, from, top) => g.balls.some(o => { const along = (o.x - f.x) * f.way; return !o.rail && o.y > top && o.y < top + 32 && along > from && along < Math.min(32, from + 14); });
+        SIDES.forEach((side, i) => { const on = g.phase === 'play' && !asleep && (ripe(FLIPPERS[i], late, 236) || ripe(FLIPPERS[i + 2], late / 2 - 4, 98)); if (on !== g.down[i]) send(side, on); });
       },
     };
   };
@@ -464,5 +521,5 @@
     while (g.phase !== 'over') { if (g.phase === 'lane' || g.ticks > LONGEST) return null; game.tick(); }
     return g;
   };
-  PT.PINBALL = { LONGEST, W, H, R, HZ, BALLS, RUN, FEED, MULTI, MOST, GRACE, TILT, POINTS, LANE, RAMP, POCKET, RAIL, TOP, walls, TARGETS, PADS, PAD, SIDE, MAGNET, SHUT, BUMPERS, FLIPPERS, LONG, THICK, REST, GUIDE, SLING, arch };
+  PT.PINBALL = { LONGEST, W, H, R, HZ, BALLS, RUN, FEED, MULTI, MOST, GRACE, TILT, POINTS, LANE, RAMP, POCKET, RAIL, TOP, walls, TARGETS, PADS, PAD, SIDE, MAGNET, SHUT, BACK, LATE, RAILS, BREAKS, BUMPERS, FLIPPERS, THICK, REST, GUIDE, SLING, arch };
 })(globalThis);
