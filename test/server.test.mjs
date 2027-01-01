@@ -293,7 +293,7 @@ assert.equal((await ask('/order', { ...bob, ...order(play(5)) })).status, 429);
   {
     const S = PT.SHIFTS, luck = random(77), tags = [], shift = (c, what, more) => ask('/duel', { key: key(c), what, ...more });
     Object.assign(people, { gus: '700000001', hal: '700000002', ida: '700000003' });
-    sql.exec('DROP TABLE duels; DROP TABLE tags'); // the database from before the duels
+    sql.exec('DROP TABLE duels; DROP TABLE tags; DROP TABLE opens'); // the database from before the duels
     for (const [c, who] of [['6', 'gus'], ['7', 'hal'], ['8', 'ida']]) await sign(c, who);
     const login = globalThis.fetch;
     let down = false;
@@ -336,12 +336,22 @@ assert.equal((await ask('/order', { ...bob, ...order(play(5)) })).status, 429);
     r = await shift('6', 'stack', { id: open, n: 0, stack: S.shuffle(luck) }); assert.equal(r.tagged, false);
     assert.equal((await shift('8', 'look', { id: open })).from, 'Gus'); r = await shift('8', 'join', { id: open }); assert.equal(r.game.side, 1); assert.equal((await shift('7', 'join', { id: open })).error, 'full');
     await shift('8', 'stop', { id: open }); assert.equal((await shift('6', 'look', { id: open })).error, 'gone');
-    for (let i = 0; i < 8; i++) assert.equal((await shift('6', 'start')).status, 200); assert.equal((await shift('6', 'start')).error, 'many');
+    // For anyone, and everybody can see it. Only from whoever chose that, once it is stacked, and until somebody joins.
+    const seen = async () => (await ask('/duels')).open;
+    await shift('8', 'start', { with: 'Hal_9', open: true }); assert.equal(sql.prepare('SELECT count(*) n FROM opens').get().n, 0, 'not with a nickname'); await shift('8', 'stop', { id: (await shift('8', 'list')).games[0].id });
+    r = await shift('8', 'start', { open: true }); const free = r.game.id; assert.equal(r.game.open, true); assert.deepEqual(await seen(), []);
+    await shift('8', 'stack', { id: free, n: 0, stack: S.shuffle(luck) }); assert.deepEqual(await seen(), [{ id: free, name: 'Ida' }]);
+    sql.exec("UPDATE players SET hidden = 1 WHERE name = 'Ida'"); assert.deepEqual(await seen(), []); sql.exec("UPDATE players SET hidden = 0 WHERE name = 'Ida'");
+    assert.equal((await shift('9', 'join', { id: free })).error, 'out', 'joining needs Discord');
+    r = await shift('7', 'join', { id: free }); assert.equal(r.game.open, false); assert.deepEqual(await seen(), []); await shift('7', 'stop', { id: free });
+    r = await shift('7', 'start', { open: true }); await shift('7', 'stack', { id: r.game.id, n: 0, stack: S.shuffle(luck) }); assert.equal((await seen()).length, 1);
+    await shift('7', 'stop', { id: r.game.id }); assert.deepEqual(await seen(), []); await shift('7', 'list'); assert.equal(sql.prepare('SELECT count(*) n FROM opens').get().n, 0);
+    for (let i = 0; i < 8; i++) assert.equal((await shift('6', 'start', { open: true })).status, 200); assert.equal((await shift('6', 'start')).error, 'many');
     // Untick, delete, and what nobody plays.
     await shift('7', 'tag', { on: false }); assert.deepEqual((await shift('8', 'list')).others, []);
     await shift('8', 'start'); env.NOW += 31 * 864e5; assert.equal((await shift('6', 'list')).games.length, 0);
     await shift('8', 'start'); await shift('8', 'tag', { on: true }); for (const c of '678') await ask('/forget', { key: key(c) });
-    assert.deepEqual(['duels', 'tags'].map(t => sql.prepare(`SELECT count(*) n FROM ${t}`).get().n), [0, 0]);
+    assert.deepEqual(['duels', 'tags', 'opens'].map(t => sql.prepare(`SELECT count(*) n FROM ${t}`).get().n), [0, 0, 0]);
     console.log('ok  two players take turns by the visit, and only who asked is tagged');
   }
   globalThis.fetch = real; PT.DISCORD = app;

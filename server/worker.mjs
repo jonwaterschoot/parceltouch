@@ -12,6 +12,7 @@
    POST /leave   { key }: signs this browser out
    POST /forget  { key }: removes a player, everything they sent, the online copy and the link with Discord
    POST /duel    { key, what }: the day and night shift between two players who signed in, see duels.mjs
+   GET  /duels   the duels that anyone may join, see duels.mjs
    POST /test    { webhook, title }: posts a test card now, for whoever knows the address in DISCORD_WEBHOOK
    On Monday it posts the titles of the week to Discord, when the secret DISCORD_WEBHOOK is set.
    key is a random text that the game makes. Whoever has it owns the nickname. Only its hash is stored.
@@ -26,7 +27,7 @@ import '../js/hop.js';
 import '../js/pinball.js';
 import '../js/best.js';
 import '../js/card.js';
-import { duel, DUEL_TABLES, forgetDuels, mergeDuels } from './duels.mjs';
+import { duel, DUEL_TABLES, forgetDuels, mergeDuels, openDuels } from './duels.mjs';
 
 const PT = globalThis.PT;
 // Where the game may be, and the page there that Discord sends players back to. Both are in the settings of the Discord application.
@@ -251,7 +252,7 @@ async function login(db, env, { key, code, verifier }, home) {
   if (!PT.DISCORD || !env.DISCORD_SECRET) throw new Refused(400, 'no login');
   if (typeof code !== 'string' || typeof verifier !== 'string') throw new Refused(400, 'discord');
   const mine = await owner(db, key); // before Discord: a code works once, and a new database starts this request again
-  await db.prepare('SELECT 1 FROM duels LIMIT 1').first(); // the newest table, for the same reason
+  await db.prepare('SELECT 1 FROM opens LIMIT 1').first(); // the newest table, for the same reason
   const who = await discordUser(env, code, verifier, home);
   const has = await db.prepare('SELECT player, save, at FROM accounts WHERE discord = ?').bind(who.id).first();
   // This key may be of somebody else's account, out of a file. Then nothing moves, and this browser changes player.
@@ -297,6 +298,7 @@ async function answer(req, env, now) {
   const path = new URL(req.url).pathname, db = env.DB, origin = req.headers.get('Origin');
   if (req.method === 'GET' && path === '/board') return board(db, now);
   if (req.method === 'GET' && path === '/numbers') return numbers(db);
+  if (req.method === 'GET' && path === '/duels') return openDuels(db, now);
   if (req.method !== 'POST' || !['/count', '/order', '/hunt', '/run', '/login', '/open', '/save', '/leave', '/forget', '/test', '/duel'].includes(path)) throw new Refused(404, 'path');
   if (!ORIGINS.includes(origin)) throw new Refused(403, 'origin');
   // The address is only used to count, for a minute. It is not stored.

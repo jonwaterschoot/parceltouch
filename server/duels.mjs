@@ -3,11 +3,12 @@
      list                     your nickname, if others may challenge you, who can be challenged, and your matches
      name   { name }          sets your nickname
      tag    { on }            on: others may challenge you, and Discord tags you when it is your turn
-     start  { with }          a new match against a nickname, or without one: then whoever opens the link first plays
+     start  { with, open }    a new match against a nickname, or without one: then whoever opens the link first plays. open: everybody can see it until then
      look, join { id }        what is behind such a link, and playing it
      throw  { id, n, i, t }   duck i of visit n. It counts at once, so nobody can try again after a reload
      stack  { id, n, stack }  your side for the other, which ends visit n
      stop   { id }            ends a match for both
+   GET /duels: the matches that were started with open and still wait for somebody, for everybody, also without signing in.
    Every throw is played again here. A tag goes out when a visit ends, and only to somebody who asked for it. */
 import '../js/deal.js';
 import '../js/duel.js';
@@ -23,16 +24,21 @@ export const DUEL_TABLES = [
   // sums: points and delay after the visits that are done. rules: the version of js/shifts.js. over: 0 going on, 1 played, 2 stopped.
   'CREATE TABLE IF NOT EXISTS tags (player TEXT PRIMARY KEY)',
   "CREATE TABLE IF NOT EXISTS duels (id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT, seed INTEGER NOT NULL, turn INTEGER NOT NULL DEFAULT 0, visits TEXT NOT NULL DEFAULT '[]', throws TEXT NOT NULL DEFAULT '[]', sums TEXT NOT NULL DEFAULT '{}', rules INTEGER NOT NULL, over INTEGER NOT NULL DEFAULT 0, made INTEGER NOT NULL, at INTEGER NOT NULL)",
+  // The matches that anyone may join, from the player who chose that. A table of its own, because a database that is there keeps its columns.
+  'CREATE TABLE IF NOT EXISTS opens (id TEXT PRIMARY KEY)',
 ];
-export const forgetDuels = (db, id) => [db.prepare('DELETE FROM duels WHERE a = ?1 OR b = ?1').bind(id), db.prepare('DELETE FROM tags WHERE player = ?').bind(id)];
+export const forgetDuels = (db, id) => [db.prepare('DELETE FROM opens WHERE id IN (SELECT id FROM duels WHERE a = ?)').bind(id), db.prepare('DELETE FROM duels WHERE a = ?1 OR b = ?1').bind(id), db.prepare('DELETE FROM tags WHERE player = ?').bind(id)];
 // When two browsers turn out to be one player. Nobody plays against themselves.
 export const mergeDuels = (db, from, to) => [
   db.prepare('UPDATE duels SET a = ? WHERE a = ?').bind(to, from), db.prepare('UPDATE duels SET b = ? WHERE b = ?').bind(to, from), db.prepare('DELETE FROM duels WHERE a = b'),
   db.prepare('INSERT OR IGNORE INTO tags (player) SELECT ? FROM tags WHERE player = ?').bind(to, from), db.prepare('DELETE FROM tags WHERE player = ?').bind(from),
 ];
 
-const GAME = 'SELECT d.*, p.name AS green, q.name AS pink FROM duels d JOIN players p ON p.id = d.a LEFT JOIN players q ON q.id = d.b';
-const view = (g, me) => ({ id: g.id, side: g.a === me ? 0 : 1, names: [g.green, g.pink || ''], seed: g.seed, visits: JSON.parse(g.visits), throws: JSON.parse(g.throws), over: g.over === 1, at: g.at });
+// Everybody may see these: only the nickname of who began, and the id, which is also in the link.
+export const openDuels = async (db, now) => ({ open: (await db.prepare('SELECT d.id, p.name FROM opens o JOIN duels d ON d.id = o.id JOIN players p ON p.id = d.a WHERE d.b IS NULL AND d.over = 0 AND d.turn = 1 AND d.rules = ? AND d.at > ? AND p.hidden = 0 ORDER BY d.at DESC LIMIT 20').bind(S.VERSION, now - OLD).all()).results });
+
+const GAME = 'SELECT d.*, EXISTS (SELECT 1 FROM opens o WHERE o.id = d.id) AS open, p.name AS green, q.name AS pink FROM duels d JOIN players p ON p.id = d.a LEFT JOIN players q ON q.id = d.b';
+const view = (g, me) => ({ id: g.id, side: g.a === me ? 0 : 1, names: [g.green, g.pink || ''], seed: g.seed, visits: JSON.parse(g.visits), throws: JSON.parse(g.throws), over: g.over === 1, open: !g.pink && g.open === 1, at: g.at });
 
 // tools: what worker.mjs lends: owner, player, saveName and Refused.
 export async function duel(db, env, now, x, { owner, player, saveName, Refused }) {
@@ -56,7 +62,7 @@ export async function duel(db, env, now, x, { owner, player, saveName, Refused }
     return { tag: x.on === true };
   }
   if (x.what === 'list') {
-    await db.prepare('DELETE FROM duels WHERE at < ?').bind(now - OLD).first();
+    await db.batch([db.prepare('DELETE FROM duels WHERE at < ?').bind(now - OLD), db.prepare('DELETE FROM opens WHERE id NOT IN (SELECT id FROM duels WHERE b IS NULL AND over = 0)')]);
     const games = (await db.prepare(`${GAME} WHERE (d.a = ?1 OR d.b = ?1) AND d.rules = ?2 AND d.over < 2 ORDER BY d.over, d.at DESC LIMIT 30`).bind(me, S.VERSION).all()).results;
     const others = (await db.prepare('SELECT p.name FROM tags t JOIN accounts a ON a.player = t.player JOIN players p ON p.id = t.player WHERE p.hidden = 0 AND p.id <> ? ORDER BY p.name LIMIT 200').bind(me).all()).results;
     return { name: (await mine()).name, tag: !!await db.prepare('SELECT 1 FROM tags WHERE player = ?').bind(me).first(), others: others.map(o => o.name), games: games.map(g => view(g, me)) };
@@ -70,7 +76,10 @@ export async function duel(db, env, now, x, { owner, player, saveName, Refused }
       if (await db.prepare('SELECT 1 FROM duels WHERE over = 0 AND rules = ?3 AND ((a = ?1 AND b = ?2) OR (a = ?2 AND b = ?1))').bind(me, b, S.VERSION).first()) throw new Refused(409, 'already');
     }
     x.id = crypto.randomUUID();
-    await db.prepare('INSERT INTO duels (id, a, b, seed, rules, made, at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(x.id, me, b, crypto.getRandomValues(new Uint32Array(1))[0], S.VERSION, now, now).first();
+    await db.batch([
+      db.prepare('INSERT INTO duels (id, a, b, seed, rules, made, at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(x.id, me, b, crypto.getRandomValues(new Uint32Array(1))[0], S.VERSION, now, now),
+      ...(!b && x.open === true ? [db.prepare('INSERT INTO opens (id) VALUES (?)').bind(x.id)] : []),
+    ]);
     return { game: view(await load(), me) };
   }
 

@@ -38,6 +38,7 @@ Discord sends the player back to the game with a code. The server trades the cod
 `duels.mjs` keeps the matches of players who signed in with Discord. It plays every duck again, and a duck counts as soon as it is thrown, so nobody can try again after a reload. A program could still work out the best throw: the rules cannot tell.
 
 - When a visit ends, the server posts in the channel of `DISCORD_WEBHOOK` and tags who is next. Only players who ticked **Others may challenge me** are tagged, and only they can be challenged by nickname. Without the secret there are no tags, and the matches work.
+- A match started with **Anyone may join** is in `GET /duels`, which everybody can read: its id and the nickname of who began, until somebody joins. Every other match only goes to its two players.
 - Discord only alerts players who can see that channel.
 - At most 10 matches at the same time and 10 new ones a day per player. A match that nobody plays for 30 days is deleted.
 - After a change to a flight in `js/duel.js` or to `js/shifts.js`, raise `VERSION` in `js/shifts.js`. Matches by the older rules then disappear from the lists.
@@ -56,7 +57,7 @@ Discord sends the player back to the game with a code. The server trades the cod
 
 ## What it keeps
 
-Totals of visits, without who. And from who submits a score: the nickname, the totals per week, the points of the best order, round and pinball game per week, the layout numbers and time of each of them, and a hash of a random key that the game made. With Discord: the number of the Discord account, a copy of the game without its key, the hash of the key of each browser that signed in, the matches of the day and night shift, and whether others may challenge and tag this player. The name on Discord only goes to the browser. No email address, and no IP address: Cloudflare sees it, and uses it for a minute to limit how often one address can post. **Remove me from the leaderboard** and **Delete my online data** in the game delete all of it. After a change here, update `privacy.html`.
+Totals of visits, without who. And from who submits a score: the nickname, the totals per week, the points of the best order, round and pinball game per week, the layout numbers and time of each of them, and a hash of a random key that the game made. With Discord: the number of the Discord account, a copy of the game without its key, the hash of the key of each browser that signed in, the matches of the day and night shift and which of them anyone may join, and whether others may challenge and tag this player. The name on Discord only goes to the browser. No email address, and no IP address: Cloudflare sees it, and uses it for a minute to limit how often one address can post. **Remove me from the leaderboard** and **Delete my online data** in the game delete all of it. After a change here, update `privacy.html`.
 
 The key also travels in the file of **Save my game**. Whoever has that file can submit under the nickname, or remove it. When the player signed in with Discord, the key also opens the online copy.
 

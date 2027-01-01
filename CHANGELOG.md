@@ -45,6 +45,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the bot in the duel: its hand is steadier.
 - Added the **Day and night shift** to the duel, a first version, for two who are not there at the same time. You stack your own warehouse and leave three cardboard copies of yourself behind. The other throws five ducks at them, stacks theirs, and sends a link back. Their throws are on a video tape, which you can play, pause and wind before your own turn. It can also be played on one screen, or against the bot.
 - Changed the start of the duel to three choices: **Against the bot**, **Two players** on this screen, and **Challenge a player** online. The day and night shift is how you play a challenge, and you can try it against the bot there. New matches by link without Discord are gone. Links that were already sent still work.
+- Added **Anyone may join** to **Challenge a player**: your duel is then at the top of the playground, with your nickname, until somebody joins. Everybody can see it there. Joining needs Discord. Duels that are going on stay between the two players.
 - Added your online duels at the top of the playground: one tap opens the one where it is your turn.
 - Changed the cards of the duel on a phone: they get the whole page, below the picture, and Throw stays away until there is something to throw.
 - Added **Parcel pinball**: two flippers, a ramp, three heads that bounce and three labels to hit. Arrow keys, a tap on a half of the table, or P08 and P09.
