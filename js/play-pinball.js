@@ -70,7 +70,8 @@
     head(e) { sound.drum(CLAP, 0.7); if (e.left) say(`${e.left} more to free the ball.`); },
     free() { play('scale'); sound.drum(OPEN); dots.say(['FREE', 'RAMP AND STOCK'], 2000); say('Both balls are loose. One on the ramp and one in the stock is the jackpot. The side exits are open.'); },
     later() { sound.drum(BELL, 0.5); dots.say([`${g.free.filter(x => !x).length} MORE`, 'HEADS AND LABELS'], 1000); },
-    caught(e) { sound.drum(BELL); sound.drum(KICK, 0.8); play('pick', { parcel: 1 }); dots.say(['ONE SAFE', e.where === 'ramp' ? 'NOW THE STOCK' : 'NOW THE RAMP']); },
+    caught(e) { sound.drum(BELL); sound.drum(KICK, 0.8); play('pick', { parcel: 1 }); dots.say(['ONE SAFE', e.where === 'ramp' ? 'NOW THE STOCK' : 'NOW THE RAMP']); say(e.where === 'ramp' ? 'The ramp holds this ball. Send the other one into the stock for the jackpot.' : 'The stock holds this ball. Send the other one up the ramp for the jackpot.'); },
+    full() { sound.drum(RIM); sound.drum(KICK, 0.6); dots.say(['RAMP IS TAKEN', 'NOW THE STOCK'], 1300); },
     jackpot() { play('arrived'); sound.drum(CLAP); sound.drum(OPEN); dots.say(['JACKPOT', number(POINTS.jackpot)], 2400); say(`Jackpot! ${number(POINTS.jackpot)} points. Again, while both balls are on the table.`); },
     wall: e => sound.drum(KICK, 0.15 + e.hard * 0.7),
     flip: () => sound.drum(HAT, 0.45),
@@ -204,6 +205,7 @@
   field.addEventListener('pointerdown', e => {
     if (e.button || !playing() || e.target.closest('#card')) return;
     const b = $('table').getBoundingClientRect(), side = e.clientX < b.left + b.width / 2 ? 'left' : 'right';
+    if ([...fingers.values()].includes(side)) control(side, false); // a second finger on the same half is a new tap
     fingers.set(e.pointerId, side);
     control(side, true);
   });

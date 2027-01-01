@@ -128,7 +128,7 @@ function lifting(side, taps) { // taps: per second
   return { game, g, seen, held: held / 120, rest: f.rest, i };
 }
 for (const side of ['left', 'right']) {
-  const alone = lifting(side, 0), slow = lifting(side, 3), fast = lifting(side, 8);
+  const alone = lifting(side, 0), slow = lifting(side, 2), fast = lifting(side, 4);
   assert(alone.seen.includes('lift') && alone.seen.includes('weak'), `${side} holds a ball`);
   assert(alone.held > 1.7 && alone.held < 2.1, `${side} for ${alone.held} s`);
   assert(slow.held > alone.held && !slow.seen.includes('lifted3'));
@@ -138,6 +138,23 @@ for (const side of ['left', 'right']) {
   assert(game.state.flips[fast.i + 2] < 0);
   game.send(side, false); for (let n = 0; n < 8; n++) game.tick();
   assert.equal(game.state.flips[fast.i + 2], fast.rest, 'down at once');
+}
+
+// The catch holds a ball for the jackpot. A second one on the ramp bumps into it and comes back, and when that one is lost the first goes on.
+{
+  const game = createPinball(3), g = game.state, seen = [];
+  game.on(e => seen.push(e.type));
+  game.send('start'); game.send('plunger', true); game.tick(); game.send('plunger', false); game.tick();
+  const ball = at => ({ x: 129, y: 110, vx: 0, vy: 0, gate: true, rail: { at, v: 300, done: false, way: 0 }, pocket: 0, back: false, pipe: false, slow: 0, held: false, wait: false, up: null });
+  const [one, two] = [ball(60), ball(1)];
+  Object.assign(g, { lock: 2, save: 0, balls: [one, two] });
+  for (let n = 0; n < 600 && two.rail; n++) game.tick();
+  assert(one.wait && one.rail && !two.rail && two.y > P.RAMP.y && seen.includes('full'), 'it stays, and the other comes back');
+  Object.assign(two, { x: 83, y: P.H + 20 });
+  game.tick();
+  assert(!one.wait && g.lock === 0);
+  for (let n = 0; n < 400 && one.rail; n++) game.tick();
+  assert(!one.rail, 'and it rolls on');
 }
 
 // With a gold magnet the stock sends its ball to the toilet, and without one it does not.

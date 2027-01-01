@@ -24,7 +24,7 @@
   const GRACE = 2 * HZ, SAVE = 10 * HZ + GRACE, SAVE_MORE = 15 * HZ + GRACE; // the light goes out two seconds before a ball is really lost
   const POINTS = { bumper: 100, sling: 10, target: 250, bank: 2500, ramp: 1000, over: 500, home: 10000, pocket: 750, bonus: 3000, aim: 2500, pad: 300, head: 500, jackpot: 15000, rest: 1000, late: 2500, extra: 5000, job: 12000, lift: [1000, 2500, 10000] };
   const BREAKS = 3;
-  const LIFT = { hold: 2, step: 2 * HZ, heavier: 0.06, tap: 0.09 }; // hold: seconds without help. heavier: how much faster it tires with every second. tap: what one tap gives back
+  const LIFT = { hold: 2, step: 2 * HZ, heavier: 0.03, tap: 0.14 }; // hold: seconds without help. heavier: how much faster it tires with every second. tap: what one tap gives back
   const MIDDLE = 83.5, mirror = ([x, y]) => [MIDDLE * 2 - x, y];
   const LANE = { x: 169.5, y: 258, left: 163, top: 84 };
 
@@ -213,7 +213,6 @@
     }
     // One ball in the catch or the pocket, while two are loose. With both it is the jackpot.
     function keep(where) {
-      if (where === 'ramp') for (const o of g.balls) if (o.rail && o.wait) o.wait = false; // the one that was there goes on
       b.wait = true;
       score(POINTS.ramp);
       emit('caught', { where });
@@ -373,6 +372,13 @@
       const r = b.rail, { points, top } = RAILS[r.way];
       if (r.at < top) r.v -= PULL * 0.5 * dt; else r.v = Math.min(210, Math.max(110, r.v + 90 * dt));
       r.at += r.v * dt;
+      if (!r.way && r.v > 0 && r.at > top - R * 2 && r.at < top + R && g.balls.some(o => o !== b && o.rail && o.wait)) { // the catch is taken: it bumps into that ball and rolls back
+        Object.assign(r, { at: top - R * 2, v: -Math.max(60, r.v * 0.4) });
+        [b.x, b.y] = points[r.at];
+        score(POINTS.ramp);
+        emit('full');
+        return chore(0);
+      }
       if (r.at <= 0) { [b.x, b.y] = points[0]; b.y += 1; b.vx = r.way ? -Math.max(40, -r.v) : 0; b.vy = r.way ? 20 : Math.max(20, -r.v); if (r.way) b.x = LATE.x - 1; b.rail = null; return emit('back'); } // too slow: it rolls out again
       if (r.way && r.at >= points.length - 1) { Object.assign(r, { at: JOIN, way: 0 }); [b.x, b.y] = RAIL[JOIN]; return; }
       if (r.at >= points.length - 1) { [b.x, b.y] = RAIL.at(-1); b.vx = 0; b.vy = 20; b.rail = null; return; }

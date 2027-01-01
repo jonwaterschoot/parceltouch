@@ -16,6 +16,7 @@
   const mirror = ([x, y]) => [167 - x, y];
   const { RAIL, POCKET, BACK, LATE, TOP } = P, side = (rail, i, d) => { const [a, b] = [rail[Math.max(0, i - 3)], rail[Math.min(rail.length - 1, i + 3)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [rail[i][0] - (b[1] - a[1]) / l * d, rail[i][1] + (b[0] - a[0]) / l * d]; };
   const STOCK = ['###.###.###.###.#.#', '#....#..#.#.#...#.#', '###..#..#.#.#...##.', '..#..#..#.#.#...#.#', '###..#..###.###.#.#'], PIPE = [[34, 88], [34, 73], [48, 73], [48, 67]];
+  const HOLD = ['#.#.###.#...##.', '#.#.#.#.#...#.#', '###.#.#.#...#.#', '#.#.#.#.#...#.#', '#.#.###.###.##.'];
   const WC = ['#...#.###', '#...#.#..', '#.#.#.#..', '#.#.#.#..', '.#.#..###'];
 
   function floor(c) {
@@ -151,9 +152,12 @@
       if (g.tilt || held) { c.fillStyle = '#12130f99'; c.fillRect(-9, -9, W + 18, H + 18); }
       for (const b of g.balls) if (b.rail) ball(b.x, b.y);
       // The catch over the ramp: open while the run waits, shut around the ball while the owl runs.
-      const [u, v] = RAIL[TOP], next = live && (g.lock === 2 || !g.lock && !g.multi && g.row === P.RUN - 1);
-      r(c, u - 9, v - 9, 2, 18, 'o'); r(c, u + 8, v - 9, 2, 18, 'o');
-      if (held || g.balls.some(b => b.wait && b.rail)) { r(c, u - 9, v - 9, 19, 2, 'l'); r(c, u - 9, v + 8, 19, 2, 'l'); } else { r(c, u - 9, v - 10, 6, 2, next && blink ? 'l' : 'o'); r(c, u + 4, v - 10, 6, 2, next && blink ? 'l' : 'o'); r(c, u - 9, v + 9, 6, 2, 'o'); r(c, u + 4, v + 9, 6, 2, 'o'); }
+      const [u, v] = RAIL[TOP], kept = g.balls.some(b => b.wait && b.rail), next = live && (g.lock === 2 || !g.lock && !g.multi && g.row === P.RUN - 1);
+      const bars = kept ? GOLD : 'o', lid = kept ? GOLD : 'l';
+      r(c, u - 9, v - 9, 2, 18, bars); r(c, u + 8, v - 9, 2, 18, bars);
+      // It holds a ball for the jackpot: a sign says so, and the stock blinks for the other one.
+      if (kept) { HOLD.forEach((row, j) => [...row].forEach((q, i) => { if (q === '#') r(c, 61 + i, 43 + j, 1, 1, GOLD); })); if (blink) path(c, POCKET.walls, 2, GOLD); }
+      if (held || kept) { r(c, u - 9, v - 9, 19, 2, lid); r(c, u - 9, v + 8, 19, 2, lid); } else { r(c, u - 9, v - 10, 6, 2, next && blink ? 'l' : 'o'); r(c, u + 4, v - 10, 6, 2, next && blink ? 'l' : 'o'); r(c, u - 9, v + 9, 6, 2, 'o'); r(c, u + 4, v + 9, 6, 2, 'o'); }
       if (dizzy && !still) { // the glitch: slices that jump sideways
         c.setTransform(1, 0, 0, 1, 0, 0);
         for (let i = 0; i < 9; i++) { const y = (i * 47 + (time / 70 | 0) * 31) % canvas.height, h = 3 + i % 4 * 3; c.drawImage(canvas, 0, y, W, h, Math.round(Math.sin(i * 9 + time / 60) * 14 * dizzy / TILTED), y, W, h); r(c, (i * 37) % W, y, 22, 1, i % 2 ? 'h' : 'l'); }
