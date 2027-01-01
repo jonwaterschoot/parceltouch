@@ -22,8 +22,9 @@ Newest first. The game and the controller firmware share one version number, exp
 - Removed **Play bug hunt** above the studio. The computer in the room, the header and the Menu open the bug hunt.
 - Added why there is only one scale at first: next to the Simple Touch when you turn the Scale knob, in the Menu and in the shop.
 - Added who is signed in with Discord, at the top of the Menu on every page. Without signing in it says that your game is only in this browser.
+- Changed **Your game online** to **Discord and online copy**, in the Menu and in its window.
 - Added **Challenge a player** to the Menu. When it is your turn in an online duel, the Menu button shows a number on every page.
-- Changed **Menu**: it is now the same on every page. **My studio**, **Friend's studio**, **How far you are**, **Leaderboard**, **Sign in with Discord** and **About this game** were only in the Menu of the parcel game. **Scales, saved game and reset** on the other pages opens that part of the Menu there.
+- Changed **Menu**: it is now the same on every page. **My studio**, **Friend's studio**, **How far you are**, **Leaderboard**, **Sign in with Discord** and **About this game** were only in the Menu of the parcel game. **Scales, game file and reset** on the other pages opens that part of the Menu there.
 - Fixed high scores on the leaderboard: a pinball score above 99,999 ran out of its row.
 - Fixed the score after a pinball game and the points of an order: they are in clearer digits, because a 5 looked like an 8.
 - Fixed new versions that arrived in parts: for 10 minutes after an update, a reload could show the new page with old scripts, with an empty box above the studio and buttons that did nothing. A reload now brings all of it.
