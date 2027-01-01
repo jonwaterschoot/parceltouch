@@ -130,11 +130,11 @@
       if (net && n() < S.VISITS - 1) {
         const x = !wait && await tell('stack', { stack });
         if (!x) return;
-        const them = net.names[1 - net.side], open = !them && online.address(net.id), shift = SHIFT[net.side];
+        const them = net.names[1 - net.side], anyone = net.open, open = !them && online.address(net.id), shift = SHIFT[net.side];
         page.play('packed');
         leaveNet(); part = 'card'; page.say('');
         PT.turns.ask(); // this one no longer waits for you
-        return slip(`Your ${shift} shift is over`, open ? `<p>Send this link to somebody. Whoever opens it first plays against you.</p>${link()}` : `<p>${x.tagged ? `${safe(them)} got a tag in the Discord channel.` : `${safe(them)} finds the match in their list. They get no tag, so tell them it is their turn.`}</p>`, [['online', 'My matches']], open);
+        return slip(`Your ${shift} shift is over`, open ? `<p>${anyone ? 'Your duel is in the playground now, and anyone may join. You can also send this link.' : 'Send this link to somebody.'} Whoever opens it first plays against you.</p>${link()}` : `<p>${x.tagged ? `${safe(them)} got a tag in the Discord channel.` : `${safe(them)} finds the match in their list. They get no tag, so tell them it is their turn.`}</p>`, [['online', 'My matches']], open);
       }
       const last = n() === S.VISITS - 1;
       match.visits.push({ throws, stack: last ? undefined : stack });

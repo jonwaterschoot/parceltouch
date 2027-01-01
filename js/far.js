@@ -46,7 +46,7 @@
         : on ? `In this browser after every move, and online with your Discord account, ${on.who}.${on.at ? ` Last saved online on ${on.at}.` : ''}`
         : 'In this browser, on this device, after every move. Close the page when you like and go on later.';
       $('farLogin').hidden = !login || !PT.DISCORD || !PT.BOARD;
-      $('farLogin').textContent = on ? 'Your game online' : 'Sign in with Discord';
+      $('farLogin').textContent = on ? 'Discord and online copy' : 'Sign in with Discord';
       $('farRisk').textContent = on ? 'Sign in on another device to go on there.' : `Clearing the data of this browser erases it, and some browsers do that when you stay away for a week or more. ${$('farLogin').hidden ? '' : 'Signed in, it is also online, for your other devices. '}Save my game in the Menu makes a file.`;
     }
     $('farLogin').addEventListener('click', () => { box.close(); login.open(); });

@@ -32,7 +32,7 @@
   }
 
   const HTML = `<dialog id="login" aria-labelledby="loginTitle"><div class="sheet">
-    <div class="bar"><h2 id="loginTitle">Your game online</h2><button id="loginClose" aria-label="Close">Close</button></div>
+    <div class="bar"><h2 id="loginTitle">Discord and online copy</h2><button id="loginClose" aria-label="Close">Close</button></div>
     <p id="loginSay" role="status"></p>
     <div id="loginOut" class="sheet-part"><p>Sign in to keep your game, nickname and scores online, and go on in another browser. You can play without it too.</p>
       <button id="loginGo">Sign in with Discord</button>

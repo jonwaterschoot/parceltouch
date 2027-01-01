@@ -54,7 +54,7 @@
     <div id="signed"><p></p>${go('login', '')}</div>
     <nav class="places" aria-label="Pages">${links('play')}${ROOMS.map(([name, text, icon, cut]) => go(name, `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${icon}"/><path class="in" d="${cut}"/></svg><span>${text}</span>`, 'more-of')).join('')}</nav>
     <div class="links">${go('far', 'How far you are')}${go('ranks', 'Leaderboard')}${go('duels', 'Challenge a player', 'install', 'duel.html#online')}${go('about', 'About this game')}</div>
-    ${part ? part.innerHTML : `<button data-press="sound"></button>${go('settings', 'Scales, saved game and reset')}<button data-press="connect"></button>`}
+    ${part ? part.innerHTML : `<button data-press="sound"></button>${go('settings', 'Scales, game file and reset')}<button data-press="connect"></button>`}
     <a class="install" href="https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch" target="_blank" rel="noopener">Install firmware ↗</a>
     <small>Press <b>Upload to device</b> in the library that opens, in Chrome or Edge on a computer.</small>
     <a class="install" href="https://github.com/jonwaterschoot/parceltouch" target="_blank" rel="noopener">Source on GitHub ↗</a>
@@ -67,7 +67,7 @@
     signed.hidden = !PT.BOARD || PT.DISCORD === ''; // not every page knows PT.DISCORD
     signed.classList.toggle('in', !!who);
     signed.firstElementChild.textContent = who ? `Signed in as ${who}` : 'Not signed in. Your game is only in this browser.';
-    find('login').textContent = who ? 'Your game online' : 'Sign in with Discord';
+    find('login').textContent = who ? 'Discord and online copy' : 'Sign in with Discord';
     find('duels').hidden = signed.hidden;
     find('ranks').hidden = !PT.BOARD;
     for (const b of menu.querySelectorAll('[data-press]')) {
