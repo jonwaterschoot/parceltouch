@@ -94,9 +94,12 @@
           if (g.phase === 'over') middle(blink ? 'GAME OVER' : `BEST ${best}`, 22, 2);
           else {
             const saved = g.save > PT.PINBALL.GRACE;
-            if (g.phase === 'lane') { text(`BALL${g.ball}`, 2, 23, 2); text('LAUNCH', 90, 23, 2); }
+            if (g.phase === 'lane') { text(g.lock ? 'SECOND' : `BALL${g.ball}`, 2, 23, 2); text('LAUNCH', 90, 23, 2); }
+            else if (g.lock === 1) count('FREE', 30, g.free.filter(Boolean).length, 6);
+            else if (g.lock) { count('RAMP', 14, +g.balls.some(b => b.wait && b.rail), 1); count('POCKET', 70, +g.balls.some(b => b.wait && b.pocket), 1); }
             else if (g.multi) { count('EXTRA', 2, g.push, 4); count('BALL', 75, g.more, 4); }
             else if (saved && g.ticks % 480 < 240) middle('BALL SAVE', 23, 2);
+            else if (g.magnet && g.ticks % 480 < 240) middle('MAGNET ON', 23, 2);
             else { text(`BALL${g.ball}`, 2, 23, 2); count('MULTI', 36, g.fed, 3); count('RUN', 89, g.row, 3); }
           }
         }

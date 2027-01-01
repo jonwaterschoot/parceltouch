@@ -55,7 +55,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | In the studio: the others play along or not | Band | `B` |
 | Play one small level | Playground, in the header or Menu | |
 | Pinball: flippers. In the parcel run, crouch and jump | Left and right half of the table | `←`, `→` |
-| Pinball: launch the ball | Launch: hold, let go | `Space`: hold, let go |
+| Pinball: launch the ball. Longer is further, to the lit pad | Launch: hold, let go | `Space`: hold, let go |
 | Pinball: sounds | Music, Minimal or Off | |
 | Pinball: shake the table | Shake ←, ↑, → | `A`, `W`, `D` |
 | Open the bug hunt | Header or Menu. In the studio, the computer, which asks first | |
