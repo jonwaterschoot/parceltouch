@@ -14,6 +14,7 @@
   const sheet = fn => { const s = Object.assign(document.createElement('canvas'), { width: W, height: H }); fn(s.getContext('2d')); return s; };
   const mirror = ([x, y]) => [167 - x, y];
   const { RAIL, POCKET, BACK, LATE, TOP } = P, side = (rail, i, d) => { const [a, b] = [rail[Math.max(0, i - 3)], rail[Math.min(rail.length - 1, i + 3)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [rail[i][0] - (b[1] - a[1]) / l * d, rail[i][1] + (b[0] - a[0]) / l * d]; };
+  const STOCK = ['###.###.###.###.#.#', '#....#..#.#.#...#.#', '###..#..#.#.#...##.', '..#..#..#.#.#...#.#', '###..#..###.###.#.#'], PIPE = [[34, 88], [34, 73], [48, 73], [48, 67]];
   const WC = ['#...#.###', '#...#.#..', '#.#.#.#..', '#.#.#.#..', '.#.#..###'];
 
   function floor(c) {
@@ -37,16 +38,18 @@
     // The mouth of the ramp.
     for (let y = 98; y < 134; y++) { const w = 8 + Math.max(0, y - 108) * 0.24; r(c, 129 - w, y, w * 2, 1, y % 6 < 2 ? 'm' : 'n'); }
     // The small ramp, and the pocket with its little roof at the end.
-    for (let y = 112; y < 130; y++) { const w = 7 + (y - 112) * 0.3; r(c, POCKET.x - w, y, w * 2, 1, y % 6 < 2 ? 'm' : 'n'); }
+    for (let y = 112; y < 121; y++) { const w = 7 + (y - 112) * 0.3; r(c, POCKET.x - w, y, w * 2, 1, y % 6 < 2 ? 'm' : 'n'); }
     disc(c, POCKET.x, POCKET.hole, 6, 'd');
     path(c, POCKET.walls, 2, 'p');
     path(c, P.RAMP.walls.slice(0, 3), 2, 'o'); path(c, P.RAMP.walls.slice(3), 2, 'o');
     // The toilet, and the way in to the overtime ramp.
     disc(c, BACK.x, BACK.hole, 6, 'd'); path(c, BACK.walls, 2, 'l');
     WC.forEach((row, j) => [...row].forEach((q, i) => { if (q === '#') r(c, 44 + i, 60 + j, 1, 1, 'b'); }));
+    STOCK.forEach((row, j) => [...row].forEach((q, i) => { if (q === '#') r(c, 27 + i, 132 + j, 1, 1, 'b'); }));
+    path(c, PIPE, 3, 'n'); path(c, PIPE, 1, 'm');
     for (let x = 113; x < 124; x++) r(c, x, 79, 1, 15, x % 4 < 2 ? 'm' : 'n');
     path(c, LATE.walls.slice(0, 2), 2, 'g'); path(c, LATE.walls.slice(2), 2, 'g');
-    path(c, [[45, 97], [49, 101]], 2, 'b'); path(c, [[114, 101], [121, 98]], 2, 'b');
+
   }
   function rails(c) {
     for (const [{ points: p }, k] of P.RAILS.map((x, i) => [x, i ? 'g' : 'b'])) {
@@ -101,6 +104,7 @@
       const pulls = !g.lock || g.ticks % P.MAGNET.wave <= P.MAGNET.on; // it lets go for a moment
       if (gold) for (let k = pulls ? 0 : 3; k < 3; k++) { const d = still ? 14 + k * 12 : 42 - (time / 45 + k * 14) % 42, n = Math.ceil(d * 1.6); for (let i = 0; i < n; i++) if (d < 13 || i % 6 < 4) { const a = i / n * 6.283 + k; r(c, mx + Math.cos(a) * d, my + Math.sin(a) * d, d < 13 ? 2 : 1, d < 13 ? 2 : 1, GOLD); } }
       if (gold) disc(c, mx, my, 2, GOLD);
+      if (gold) { path(c, PIPE, 1, 'o'); const at = still ? 1 : (time / 90 | 0) % 3; PIPE.slice(1).forEach(([x, y], i) => { if (i === at) r(c, x - 1, y - 1, 3, 3, GOLD); }); }
       if (live && g.shut) for (const s of [p => p, mirror]) line(c, ...P.SHUT.map(s), 3, GOLD);
       // What still has to be hit to free the ball, and the two places for the jackpot.
       const wanted = n => live && g.lock === 1 && !g.free[n];
@@ -122,9 +126,12 @@
       r(c, 165, y, 9, 2, 'l'); for (let i = 0; i < 4; i++) r(c, 167, y + 3 + i * 3, 5, 1, 'b');
       P.FLIPPERS.forEach((f, i) => {
         const a = g.flips[i], n = f.long;
+        c.save();
+        if (i > 1) { c.beginPath(); for (const [x, y] of [[43, 84], [43, 112], [48, 129], [48, 160], [110, 160], [111, 146], [120, 108], [120, 84]]) c.lineTo(x, y); c.clip(); } // it turns under the walls
         for (let d = 0; d <= n; d++) { const q = Math.round(3.6 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, 'd'); }
         for (let d = 0; d <= n; d++) { const q = Math.round(2.8 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, live ? 'o' : 'm'); }
-        disc(c, f.x, f.y, 1, 'l');
+        if (i < 2) disc(c, f.x, f.y, 1, 'l');
+        c.restore();
       });
       const held = g.phase === 'hop';
       if (!still) for (const b of g.balls) {

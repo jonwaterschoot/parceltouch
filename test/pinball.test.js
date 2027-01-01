@@ -41,7 +41,7 @@ for (let seed = 1; seed <= GAMES; seed++) {
   assert.equal(again.score, g.score);
   assert.equal(PT.replayPinball(seed, game.log.slice(0, 5)), null, 'not a whole game');
 }
-for (const type of ['launch', 'wall', 'sling', 'bumper', 'target', 'ramp', 'hopping', 'goon', 'saved', 'drain', 'pocket', 'multi', 'push', 'extra', 'again', 'bonus', 'added', 'single', 'click', 'landed', 'pad', 'magnet', 'held', 'head', 'free', 'caught', 'jackpot', 'break', 'late', 'paid']) assert(seen[type], `${type} happens`);
+for (const type of ['launch', 'wall', 'sling', 'bumper', 'target', 'ramp', 'hopping', 'goon', 'saved', 'drain', 'pocket', 'multi', 'push', 'extra', 'again', 'bonus', 'added', 'single', 'click', 'landed', 'pad', 'magnet', 'held', 'head', 'free', 'caught', 'jackpot', 'break', 'late', 'paid', 'pipe', 'chores', 'chore']) assert(seen[type], `${type} happens`);
 assert.equal(seen.over, GAMES);
 assert.equal(seen.hopping, seen.goon, 'the ball comes back after every run');
 for (const bad of [null, 7, [], ['x'], [-1], [1e99], Array(30000).fill(1)]) assert.equal(PT.replayPinball(1, bad), null);
@@ -113,6 +113,19 @@ function breaks(chores) {
   assert.deepEqual([had('doctor'), had('paid'), g.pot, g.chores], [chores ? 0 : 1, 0, 0, null]);
 }
 breaks(true); breaks(false);
+
+// With a gold magnet the stock sends its ball to the toilet, and without one it does not.
+for (const gold of [true, false]) {
+  const game = createPinball(12), g = game.state, seen = [];
+  game.on(e => seen.push(e.type));
+  game.send('start'); game.send('plunger', true); for (let i = 0; i < 90; i++) game.tick();
+  game.send('plunger', false); for (let i = 0; i < 60; i++) game.tick();
+  g.magnet = gold;
+  Object.assign(g.balls[0], { x: P.POCKET.x, y: 118, vx: 0, vy: -200, gate: true, up: null, rail: null });
+  for (let i = 0; i < 150; i++) game.tick();
+  assert(seen.includes('pocket'));
+  assert.equal(seen.includes('pipe') && g.balls[0].x === P.BACK.x && g.breaks === 1, gold);
+}
 
 // The same seed and the same presses give the same game.
 const play = seed => { const game = createPinball(seed); game.send('start'); for (let i = 0; i < 6000; i++) { game.think(); game.tick(); } return text(game.state); };

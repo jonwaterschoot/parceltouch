@@ -52,20 +52,21 @@
     lane(e) { if (e.lock) return; dots.clear(); play('pick', { parcel: 0 }); say(`${extra ? 'Extra ball' : `Ball ${g.ball} of ${BALLS}`}. Hold Launch, and let go.${rival && !beaten ? ` To beat: ${number(rival.score)}.` : ''}`); if (extra) dots.say(['SHOOT AGAIN', 'EXTRA BALL'], 2500); extra = false; },
     launch(e) { sound.drum(KICK, 0.5 + e.hard / 2); sound.drum(OPEN, 0.5); if (!e.auto) say(''); },
     break(e) { sound.drum(KICK); sound.drum(OPEN, 0.6); note(1, 0); if (!e.n) { dots.say(['ANOTHER ONE?', 'CHORES FIRST'], 1200); return; } if (e.n < BREAKS) { dots.say(['TOILET BREAK', e.n === 1 ? 'TAKE YOUR TIME' : 'THEY ARE COUNTING'], 1400); say(`Toilet break ${e.n}. ${e.n === 1 ? 'Nobody minds.' : 'One more, and management hears about it.'}`); } },
-    chores() { play('wrong'); sound.drum(CLAP); dots.say(['BREAK 3', 'MANAGEMENT IS HERE'], 2400); say('Management is not pleased. Keep your job: both ramps and the pink pocket, before you lose the ball.'); },
-    chore(e) { cheer(e.n); dots.say([['VAN LOADED', 'WORKED LATE', 'BINS EMPTIED'][e.n], `${e.left} MORE CHORE${e.left > 1 ? 'S' : ''}`]); },
+    pipe() { sound.drum(OPEN, 0.7); sound.drum(RIM, 0.6); },
+    chores() { play('wrong'); sound.drum(CLAP); dots.say(['BREAK 3', 'MANAGEMENT IS HERE'], 2400); say('Management is not pleased. Keep your job: both ramps and the stock, before you lose the ball.'); },
+    chore(e) { cheer(e.n); dots.say([['VAN LOADED', 'WORKED LATE', 'STOCK COUNTED'][e.n], `${e.left} MORE CHORE${e.left > 1 ? 'S' : ''}`]); },
     job(e) { play('arrived'); sound.drum(CLAP); dots.say(['JOB SAVED', number(e.points)], 2400); say('All chores done. You keep your job, and the overtime pays double.'); },
     late(e) { cheer(2); dots.say(['OVERTIME', `POT ${number(e.pot)}`]); say(`Working late. ${number(e.pot)} points of overtime, paid at the end of this ball.`); },
     paid(e) { play('packed'); dots.say([number(e.pot), 'OVERTIME PAID'], 2400); say(`Overtime paid: ${number(e.pot)} points.`); },
     doctor(e) { play('wrong'); dots.say(['DOCTOR', 'NO OVERTIME PAY'], 2400); say(`The chores were not done. Management sends you to the doctor, and ${number(e.pot)} points of overtime are gone.`); },
     landed(e) { if (!e.hit) return sound.drum(RIM, 0.4); sound.drum(BELL); sound.drum(CLAP, 0.7); play('packed'); dots.say([number(POINTS.aim), 'PERFECT LAUNCH'], 1300); },
     pad(e) { sound.drum(BELL, 0.8); note(2, e.n); if (e.left) say(`Gold. ${e.left} more at the right wall for the magnet.`); },
-    magnet() { play('scale'); sound.drum(CLAP); dots.say(['MAGNET', 'SIDE EXITS SHUT']); say('The magnet is on, and the side exits are shut. Roll a ball over the middle.'); },
+    magnet() { play('scale'); sound.drum(CLAP); dots.say(['MAGNET', 'SIDE EXITS SHUT']); say('The magnet is on, the side exits are shut, and the stock has a pipe to the WC. Roll a ball over the middle.'); },
     held() { play('packed'); sound.drum(KICK); dots.say(['HELD', 'LAUNCH THE SECOND'], 2000); say('The magnet has the ball. Launch the second one, then hit the three heads and the three labels.'); },
     head(e) { sound.drum(CLAP, 0.7); if (e.left) say(`${e.left} more to free the ball.`); },
-    free() { play('scale'); sound.drum(OPEN); dots.say(['FREE', 'RAMP AND POCKET'], 2000); say('Both balls are loose. One on the ramp and one in the pocket is the jackpot.'); },
+    free() { play('scale'); sound.drum(OPEN); dots.say(['FREE', 'RAMP AND STOCK'], 2000); say('Both balls are loose. One on the ramp and one in the stock is the jackpot.'); },
     later() { sound.drum(BELL, 0.5); dots.say([`${g.free.filter(x => !x).length} MORE`, 'HEADS AND LABELS'], 1000); },
-    caught(e) { sound.drum(BELL); sound.drum(KICK, 0.8); play('pick', { parcel: 1 }); dots.say(['ONE SAFE', e.where === 'ramp' ? 'NOW THE POCKET' : 'NOW THE RAMP']); },
+    caught(e) { sound.drum(BELL); sound.drum(KICK, 0.8); play('pick', { parcel: 1 }); dots.say(['ONE SAFE', e.where === 'ramp' ? 'NOW THE STOCK' : 'NOW THE RAMP']); },
     jackpot() { play('arrived'); sound.drum(CLAP); sound.drum(OPEN); dots.say(['JACKPOT', number(POINTS.jackpot)], 2400); say(`Jackpot! ${number(POINTS.jackpot)} points. Again, while both balls are on the table.`); },
     wall: e => sound.drum(KICK, 0.15 + e.hard * 0.7),
     flip: () => sound.drum(HAT, 0.45),
@@ -79,8 +80,8 @@
     push(e) { cheer(e.n - 1); dots.push(e.n, g.earned < 3 ? 'EXTRA BALL' : number(POINTS.home)); say(e.n < MULTI ? `The owl pushes the package. ${MULTI - e.n} more ramps for an extra ball.` : 'The package bursts open.'); },
     extra(e) { setTimeout(() => { sound.drum(CLAP); play('packed'); }, 1300); say(e.points ? `No more extra balls in this game. ${number(e.points)} points instead.` : 'An extra ball! You play it after this one.'); },
     again() { play('packed'); extra = true; },
-    pocket(e) { sound.drum(BELL); note(2, e.n - 1); if (e.n < FEED) { dots.say([`POCKET ${e.n}`, `${FEED - e.n} MORE FOR MULTI`]); say(`Pocket ${e.n}. ${FEED - e.n} more for multiball.`); } },
-    multi() { multis++; play('scale'); sound.drum(CLAP); dots.say(['MULTIBALL', 'THREE BALLS'], 2400); say('Multiball! Ramps push the package now, and the pocket gives a bonus.'); },
+    pocket(e) { sound.drum(BELL); note(2, e.n - 1); if (e.n < FEED) { dots.say([`STOCK ${e.n}`, `${FEED - e.n} MORE FOR MULTI`]); say(`Stock ${e.n}. ${FEED - e.n} more for multiball.`); } },
+    multi() { multis++; play('scale'); sound.drum(CLAP); dots.say(['MULTIBALL', 'THREE BALLS'], 2400); say('Multiball! Ramps push the package now, and the stock gives a bonus.'); },
     bonus(e) { sound.drum(BELL); sound.drum(CLAP, 0.6); note(2, e.n - 1); if (e.n < MULTI) dots.say([number(POINTS.bonus), `${MULTI - e.n} MORE FOR A BALL`]); },
     added() { play('packed'); dots.say(['ONE MORE', 'BALL'], 1500); say('One more ball on the table.'); },
     out() { sound.drum(KICK, 0.9); sound.drum(RIM, 0.6); },
@@ -124,7 +125,7 @@
     el.hidden = false;
     el.innerHTML = `<div class="slip"><h2${over ? ' class="points"' : ''}>${over ? number(g.score) : dare ? `${rival.name || 'Somebody'} dares you` : 'Parcel pinball'}</h2>${over
       ? `<table><tr><th>Best on this visit</th><td>${number(best)}</td></tr><tr><th>Ramps</th><td>${g.ramps}</td></tr><tr><th>Parcels delivered</th><td>${g.hops}</td></tr></table>${rival ? '<p id="versus"></p>' : ''}<p id="listed"></p>`
-      : dare ? '<canvas id="dare" role="img"></canvas>' : `<p><b>Orange ramp:</b> three for the parcel run.</p><p><b>Pink pocket:</b> three for multiball.</p><p><b>Right wall:</b> three gold for the magnet.</p><p><b>WC:</b> take breaks, but not three.</p><p>Shake to save a ball. Too much, and it tilts.</p>`}
+      : dare ? '<canvas id="dare" role="img"></canvas>' : `<p><b>Orange ramp:</b> three for the parcel run.</p><p><b>Stock:</b> three for multiball.</p><p><b>Right wall:</b> three gold for the magnet.</p><p><b>WC:</b> take breaks, but not three.</p><p>Shake to save a ball. Too much, and it tilts.</p>`}
       <button id="play">${over ? 'Play again' : 'Play'}</button>${over ? '<button id="submit" class="second"></button>' : ''}${over && top ? '<button id="beat" class="second">Beat my score</button>' : ''}<a class="install" href="playground.html">Back to the playground</a></div>`;
     $('play').addEventListener('click', start);
     $('submit')?.addEventListener('click', () => ranks.open('pinball', !ranks.status('pinball').name));
