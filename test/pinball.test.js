@@ -7,7 +7,7 @@ const { createPinball, createHop, random, PINBALL: P, HOP } = globalThis.PT;
 const text = x => JSON.stringify(x), chance = seed => { const next = random(seed); return () => next() / 2 ** 32; };
 
 // The bot plays whole games. No ball ever leaves the table, and the counts lead to the run, multiball and extra balls.
-const seen = {}, GAMES = 10;
+const seen = {}, GAMES = 30;
 for (let seed = 1; seed <= GAMES; seed++) {
   const game = createPinball(seed), g = game.state;
   let most = 0;
@@ -17,6 +17,11 @@ for (let seed = 1; seed <= GAMES; seed++) {
     if (e.type === 'push' || e.type === 'bonus') assert(g.multi);
     if (e.type === 'hopping') { assert.equal(g.row, 0); assert.equal(g.balls.length, 1, 'the catch holds the only ball'); assert(g.balls[0].rail); }
     if (e.type === 'multi') assert.equal(g.balls.length + g.feed, 3);
+    if (e.type === 'held') assert(g.balls.length === 1 && g.balls[0].held && !g.multi);
+    if (e.type === 'pad' || e.type === 'magnet') assert(!g.multi && !g.lock);
+    if (e.type === 'free') assert(!g.shut && !g.balls.some(b => b.held));
+    if (e.type === 'caught') assert(g.balls.filter(b => b.wait && b.rail).length < 2, 'one in the catch');
+    if (e.type === 'jackpot') assert(!g.balls.some(b => b.wait), 'both balls roll again');
     if (e.type === 'single') assert.equal(g.balls.length + g.feed, 1);
   });
   game.send('start');
@@ -36,11 +41,91 @@ for (let seed = 1; seed <= GAMES; seed++) {
   assert.equal(again.score, g.score);
   assert.equal(PT.replayPinball(seed, game.log.slice(0, 5)), null, 'not a whole game');
 }
-for (const type of ['launch', 'wall', 'sling', 'bumper', 'target', 'ramp', 'hopping', 'goon', 'saved', 'drain', 'pocket', 'multi', 'push', 'extra', 'again', 'bonus', 'added', 'single', 'click']) assert(seen[type], `${type} happens`);
+for (const type of ['launch', 'wall', 'sling', 'bumper', 'target', 'ramp', 'hopping', 'goon', 'saved', 'drain', 'pocket', 'multi', 'push', 'extra', 'again', 'bonus', 'added', 'single', 'click', 'landed', 'pad', 'magnet', 'held', 'head', 'free', 'caught', 'jackpot', 'break', 'late', 'paid', 'pipe', 'chores', 'chore']) assert(seen[type], `${type} happens`);
 assert.equal(seen.over, GAMES);
 assert.equal(seen.hopping, seen.goon, 'the ball comes back after every run');
 for (const bad of [null, 7, [], ['x'], [-1], [1e99], Array(30000).fill(1)]) assert.equal(PT.replayPinball(1, bad), null);
 assert.equal(PT.replayPinball(0, []), null);
+
+// The launch: longer is further along the arch, every pad can be reached, and only the lit one pays.
+{
+  const reached = [];
+  for (let hold = 20; hold <= 120; hold += 2) {
+    const game = createPinball(7), g = game.state;
+    let landed = null;
+    game.on(e => { if (e.type === 'landed') landed = { ...e, goal, got: g.score - before }; });
+    game.send('start');
+    const goal = g.goal;
+    game.send('plunger', true); for (let i = 0; i < hold; i++) game.tick();
+    const before = g.score;
+    game.send('plunger', false); for (let i = 0; i < 400 && !landed; i++) game.tick();
+    assert(landed);
+    assert.equal(landed.hit, landed.n === goal);
+    assert.equal(landed.got, landed.hit ? P.POINTS.aim : 0);
+    if (landed.n >= 0) reached.push(landed.n);
+  }
+  assert.deepEqual([...new Set(reached)], [0, 1, 2, 3, 4]);
+  assert.deepEqual(reached, [...reached].sort());
+}
+
+// The magnet: holds a ball in its middle, and lets go when the second one is lost or the table tilts.
+function holding(tilt) {
+  const game = createPinball(9), g = game.state, single = [];
+  game.on(e => { if (e.type === 'single') single.push(e); });
+  game.send('start'); game.send('plunger', true); for (let i = 0; i < 90; i++) game.tick();
+  game.send('plunger', false); for (let i = 0; i < 90; i++) game.tick();
+  g.magnet = true;
+  Object.assign(g.balls[0], { x: P.MAGNET.x, y: P.MAGNET.y - 30, vx: 0, vy: 0, gate: true, up: null, rail: null });
+  for (let i = 0; i < 120 && !g.lock; i++) game.tick();
+  assert.equal(g.lock, 1); assert.equal(g.phase, 'lane'); assert.equal(g.balls.length, 2);
+  game.send('plunger', true); for (let i = 0; i < 90; i++) game.tick();
+  game.send('plunger', false); for (let i = 0; i < 90; i++) game.tick();
+  assert(g.balls[0].held && g.balls[0].x === P.MAGNET.x);
+  g.save = 0;
+  if (tilt) { for (let i = 0; i < 4; i++) game.send('shake', 0); assert(g.tilt && !g.balls[0].held); return; }
+  Object.assign(g.balls[1], { x: 83, y: P.H, vx: 0, vy: 100, rail: null, pocket: 0 });
+  for (let i = 0; i < 60 && g.lock; i++) game.tick();
+  assert.equal(single.length, 1); assert(single[0].held && !g.balls[0].held && !g.shut);
+}
+holding(false); holding(true);
+
+// The upper half: three toilet breaks start the chores. Done, overtime pays double. Lost before that, it is gone.
+function breaks(chores) {
+  const game = createPinball(11), g = game.state, seen = [];
+  game.on(e => seen.push(e));
+  const put = (at, until) => { Object.assign(g.balls[0], { vx: 0, vy: 0, gate: true, up: null, rail: null, pocket: 0, ...at }); for (let i = 0; i < 600 && !until(); i++) game.tick(); assert(until()); };
+  const had = type => seen.filter(e => e.type === type).length;
+  game.send('start'); game.send('plunger', true); for (let i = 0; i < 90; i++) game.tick();
+  game.send('plunger', false); for (let i = 0; i < 60; i++) game.tick();
+  put({ x: 112, y: 87, vx: 300 }, () => had('late') === 1);
+  assert.equal(g.pot, P.POINTS.late);
+  put({}, () => !g.balls[0].rail);
+  for (let n = 1; n <= P.BREAKS; n++) { put({ x: P.BACK.x, y: 62, vy: -150 }, () => had('break') === n); put({}, () => !g.balls[0].pocket); }
+  assert.deepEqual([had('chores'), g.breaks, g.pot], [1, 0, P.POINTS.late + P.POINTS.extra]);
+  if (chores) {
+    put({ x: 129, y: 125, vy: -400 }, () => had('chore') === 1);
+    put({ x: P.POCKET.x, y: 118, vy: -200 }, () => had('chore') === 2);
+    put({ x: 112, y: 87, vx: 300 }, () => had('job') === 1);
+    assert.equal(seen.find(e => e.type === 'job').points, P.POINTS.job + 2 * (2 * P.POINTS.late + P.POINTS.extra));
+  }
+  g.save = 0; g.feed = 0;
+  put({ x: 83, y: P.H, vy: 100 }, () => g.phase === 'gone');
+  assert.deepEqual([had('doctor'), had('paid'), g.pot, g.chores], [chores ? 0 : 1, 0, 0, null]);
+}
+breaks(true); breaks(false);
+
+// With a gold magnet the stock sends its ball to the toilet, and without one it does not.
+for (const gold of [true, false]) {
+  const game = createPinball(12), g = game.state, seen = [];
+  game.on(e => seen.push(e.type));
+  game.send('start'); game.send('plunger', true); for (let i = 0; i < 90; i++) game.tick();
+  game.send('plunger', false); for (let i = 0; i < 60; i++) game.tick();
+  g.magnet = gold;
+  Object.assign(g.balls[0], { x: P.POCKET.x, y: 118, vx: 0, vy: -200, gate: true, up: null, rail: null });
+  for (let i = 0; i < 150; i++) game.tick();
+  assert(seen.includes('pocket'));
+  assert.equal(seen.includes('pipe') && g.balls[0].x === P.BACK.x && g.breaks === 1, gold);
+}
 
 // The same seed and the same presses give the same game.
 const play = seed => { const game = createPinball(seed); game.send('start'); for (let i = 0; i < 6000; i++) { game.think(); game.tick(); } return text(game.state); };

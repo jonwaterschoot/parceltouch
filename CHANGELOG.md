@@ -55,6 +55,15 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added a pocket at the end of a small ramp: three balls in it start multiball, with three balls on the table until one is left. In multiball every ball in the pocket is a bonus, and the fourth sends one more onto the table.
 - Added extra balls: in multiball the owl pushes a package one stage further for every ramp, and at the fourth it bursts into an extra ball. At most three per game.
 - Added a ball save: a ball you lose in its first 10 seconds comes back by itself, while the green light between the flippers is on.
+- Added a **precision launch** to pinball: one of five pads along the top is lit, and a ball that drops right there gets 2,500 points. The arrows in the lane show how hard you shoot.
+- Added a **magnet** in the middle of the pinball table: turn the three pads at the right wall gold to switch it on. It bends the way of a ball, holds one that rolls over its centre, and shuts the side exits until it lets go.
+- Added a goal for two balls: while the magnet holds one, launch the second and hit the three heads and the three labels to free it. Then one ball on the ramp and one in the stock is the jackpot, 15,000 points each time. It needs a new deploy of the server.
+- Added a second pair of flippers, a back pocket and a second ramp to the upper half of the pinball table. The pair moves with the lower flippers. The heads moved up. A ball can also pass at the left of the pink pocket and come down over the heads.
+- Added **Overtime**: every trip over the green ramp adds 2,500 points to a pot, paid when you lose the ball. The ramp lands on the orange one.
+- Added **Toilet break**, the back pocket. The third break brings management with three chores: both ramps and the stock. Done, the pot pays double and 12,000 points on top. Lose the ball first, and it is the doctor and no overtime pay.
+- Added a pipe from the pink pocket to the toilet, while the magnet is on. That also counts as a break.
+- Changed the name of the pink pocket to **Stock**.
+- Changed the pink pocket and the orange ramp: both are narrower, so harder to hit.
 - Added a choice of sounds to pinball, also during a game: **Music**, **Minimal** with only the table and its drums, or **Off**. The page remembers it.
 - Added **Beat my score** after a game of pinball: a link and a picture with your best score, ramps, parcels, multiballs and extra balls. Whoever opens the link sees the score to beat, and the LED panel tells when it is beaten.
 - Added shaking the table, with every other pad except P01, or `A`, `W` and `D`. Each shake crushes the sound for a moment. Four quick ones tilt the table until the next ball, and in multiball it takes seven.
