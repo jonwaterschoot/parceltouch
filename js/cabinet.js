@@ -4,7 +4,7 @@
   const PT = root.PT = root.PT || {}, C = PT.art.colours, P = PT.PINBALL, { W, H, R } = P;
   const KINDS = ['t', 'b', 'd'], LABELS = ['h', 'o', 'l']; // the heads on the bumpers, and the colours of the three labels
   const GOLD = '#ffc233'; // only for the magnet
-  const LIGHT = '#f2a566'; // the upper flippers
+  const LIGHT = [242, 165, 102], RED = [229, 55, 46], tense = t => `rgb(${LIGHT.map((v, i) => Math.round(v + (RED[i] - v) * t))})`; // the upper flippers, and while they hold
   const TILTED = 900, SHAKEN = 320; // milliseconds
   const r = (c, x, y, w, h, k) => { c.fillStyle = C[k] || k; c.fillRect(Math.round(x), Math.round(y), w, h); };
   function disc(c, x, y, R, k) { for (let j = -R; j <= R; j++) { const w = Math.round(Math.sqrt(Math.max(0, R * R + R * 0.7 - j * j))); r(c, x - w, y + j, w * 2 + 1, 1, k); } }
@@ -127,11 +127,11 @@
       const y = P.LANE.y + R + 2 + g.plunger * 8 * (g.pulled ? 1 : 0);
       r(c, 165, y, 9, 2, 'l'); for (let i = 0; i < 4; i++) r(c, 167, y + 3 + i * 3, 5, 1, 'b');
       P.FLIPPERS.forEach((f, i) => {
-        const a = g.flips[i], n = f.long;
+        const t = i > 1 ? Math.min(1, g.tired[i - 2]) : 0, a = g.flips[i] + (t > 0.6 && !still ? Math.sin(time / 18) * 0.05 * t : 0), n = f.long; // it trembles
         c.save();
         if (i > 1) { c.beginPath(); for (const [x, y] of [[43, 84], [43, 112], [48, 129], [48, 160], [110, 160], [111, 146], [120, 108], [120, 84]]) c.lineTo(x, y); c.clip(); } // it turns under the walls
         for (let d = 0; d <= n; d++) { const q = Math.round(3.6 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, 'd'); }
-        for (let d = 0; d <= n; d++) { const q = Math.round(2.8 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, live ? i > 1 ? LIGHT : 'o' : 'm'); }
+        for (let d = 0; d <= n; d++) { const q = Math.round(2.8 - d / n * 1.2); disc(c, f.x + Math.cos(a) * d * f.way, f.y + Math.sin(a) * d, q, live ? i > 1 ? tense(t) : 'o' : 'm'); }
         if (i < 2) disc(c, f.x, f.y, 1, 'l');
         c.restore();
       });

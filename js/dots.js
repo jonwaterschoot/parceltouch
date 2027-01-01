@@ -21,6 +21,25 @@
     duck: ['.....333.', '.....3033', '3....333.', '33333333.', '32222333.', '33333333.', '.333333..'],
     parcel: PARCEL, stack: [...SHORT, ...PARCEL], two: PARCEL.map(r => r + '.' + r),
   };
+  // The owl with its arms up, its eyes squeezed shut and its teeth clenched. Left and right are the same.
+  const LIFTER = [
+    '..333.......................333..',
+    '..333....22...........22....333..',
+    '..333....222.........222....333..',
+    '..333....222222222222222....333..',
+    '..333...22222222222222222...333..',
+    '..333...20022222222222002...333..',
+    '..3333..22200222222200222..3333..',
+    '.333333.22222002220022222.333333.',
+    '333333332220022232220022233333333',
+    '333333332002222333222200233333333',
+    '333333332222222333222222233333333',
+    '.333333.22222222322222222.333333.',
+    '..333...22020202020202022...333..',
+    '........22020202020202022........',
+    '.........222222222222222.........',
+    '..........2222222222222..........',
+  ];
   const DOOR = ['333333333333', '3..........3', '3.22222222.3', '3.22222222.3', ...Array(5).fill('3.21111112.3'), '3.21111132.3', ...Array(8).fill('3.21111112.3')];
 
   PT.createDots = function (canvas) {
@@ -61,6 +80,18 @@
       for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j < 12) put(x + 4 + i, y + j, i === -1 && j === -1 ? 1 : 3);
       if (Math.floor(burst / 160) % 3) middle(prize, 2, 3);
     }
+    // g.lift: a heavy parcel. It sinks while the owl gets tired, its muscles swell, and the bar shows how long it is up.
+    function lifting(g) {
+      const { side, ticks } = g.lift, t = Math.min(1, g.tired[side]), beat = Math.floor(g.ticks / 6) % 2, x = 6 + (t > 0.5 ? beat : 0), top = GROUND + 1 - LIFTER.length, y = top - 9 + Math.round(t * 4);
+      for (let i = 0; i < W; i++) put(i, GROUND + 1, 2);
+      picture(LIFTER, x, top);
+      if (beat) for (let j = 6; j < 12; j++) for (const i of [-1, 33]) put(x + i, top + j, 3);
+      for (let j = 0; j < 10; j++) for (let i = -3; i < 36; i++) { const edge = j === 0 || j === 9 || i === -3 || i === 35, tape = i > 12 && i < 20 && j < 5; put(x + i, y + j, edge ? 3 : tape && (i === 13 || i === 19 || j === 4) ? 2 : 0); }
+      if (t > 0.4) for (const [i, j] of [[-3, 1], [35, 3], [-4, 13], [36, 12]]) put(x + i, top + j + Math.floor(g.ticks / 12) % 3, 2); // sweat
+      if (Math.floor(g.ticks / 10) % 3) text(side ? 'TAP LEFT!' : 'TAP RIGHT!', 54, 4, 3);
+      const wide = 69, done = ticks / (PT.PINBALL.LIFT.step * 3) * wide;
+      for (let i = 0; i <= wide; i++) for (let j = 0; j < 6; j++) put(54 + i, 17 + j, i <= done ? 3 : j % 5 === 0 || i % 23 === 0 ? 1 : 0);
+    }
     function count(words, x, n, of) { // a word, and a box for each one that is done
       text(words, x, 23, 2);
       x += wide(words) + 2;
@@ -84,6 +115,7 @@
         if (message && (message.ms -= dt) <= 0) message = null; else if (message?.n) message.at += dt;
         const blink = Math.floor(g.ticks / 40) % 2;
         if (g.phase === 'hop') run(g.hop.state);
+        else if (g.lift && g.lift.ticks > 20) lifting(g);
         else if (message?.n) pushing(message);
         else if (message) {
           const [a, b] = message.lines, big = wide(a, 2) <= W ? 2 : 1;

@@ -12,6 +12,7 @@
    Then both roll (g.lock 2), and one in the catch over the ramp plus one in the pocket is the jackpot, again and again until one ball is left.
    Upper flippers go with the lower ones. They reach the back pocket, a toilet break, and the overtime ramp, which lands on the other one.
    Overtime is a pot that is paid when the ball is lost. The third break starts the chores: both ramps and the front pocket. Done, the pot pays double.
+   An upper flipper stays up for two seconds at most. While it holds a ball, quick taps on the other side make it last: six seconds is a heavy load lifted.
    A ball lost before that is a visit to the doctor, and the pot is gone.
    Places are pixels of the table, y down. js/cabinet.js draws it. */
 (function (root) {
@@ -21,8 +22,9 @@
   const BALLS = 3, RUN = 3, FEED = 3, MULTI = 4, MOST = 5, EXTRAS = 3, LONGEST = 20 * 60 * HZ, WARN = 2, TILT = 3; // shakes. They wear off, see CALM
   const CALM = 0.45 / HZ, SHOVE = 75, STEADY = 0.5; // STEADY: how much a shake counts during multiball
   const GRACE = 2 * HZ, SAVE = 10 * HZ + GRACE, SAVE_MORE = 15 * HZ + GRACE; // the light goes out two seconds before a ball is really lost
-  const POINTS = { bumper: 100, sling: 10, target: 250, bank: 2500, ramp: 1000, over: 500, home: 10000, pocket: 750, bonus: 3000, aim: 2500, pad: 300, head: 500, jackpot: 15000, rest: 1000, late: 2500, extra: 5000, job: 12000 };
+  const POINTS = { bumper: 100, sling: 10, target: 250, bank: 2500, ramp: 1000, over: 500, home: 10000, pocket: 750, bonus: 3000, aim: 2500, pad: 300, head: 500, jackpot: 15000, rest: 1000, late: 2500, extra: 5000, job: 12000, lift: [1000, 2500, 10000] };
   const BREAKS = 3;
+  const LIFT = { hold: 2, step: 2 * HZ, heavier: 0.06, tap: 0.09 }; // hold: seconds without help. heavier: how much faster it tires with every second. tap: what one tap gives back
   const MIDDLE = 83.5, mirror = ([x, y]) => [MIDDLE * 2 - x, y];
   const LANE = { x: 169.5, y: 258, left: 163, top: 84 };
 
@@ -60,11 +62,11 @@
   const SHUT = [[4, 189], [17, 198]]; // over a side exit
   for (const side of [p => p, mirror]) wall(SHUT.map(side), { shut: true });
   const BUMPERS = [{ x: 84, y: 72 }, { x: 105, y: 60 }, { x: 91, y: 46 }].map((b, n) => ({ ...b, r: 10, n }));
-  const THICK = 2.5, REST = 0.44, UP = -0.55, HIGH = { long: 27, rest: 1.2, up: -0.3, drop: 30, most: HZ * 0.25 }; // the angles of a flipper, and the upper pair
+  const THICK = 2.5, REST = 0.44, UP = -0.55, HIGH = { long: 27, rest: 1.2, up: -0.3, drop: 30 }; // the angles of a flipper, and the upper pair
   const FLIPPERS = [{ x: 51.5, y: 246, way: 1, long: 28, rest: REST, up: UP }, { x: MIDDLE * 2 - 51.5, y: 246, way: -1, long: 28, rest: REST, up: UP }, { x: 43, y: 103, way: 1, ...HIGH }, { x: 120.5, y: 103, way: -1, ...HIGH }];
   // The upper pair turns under the stock pocket and the ramp, and lies against their walls. A ball inside those never touches it.
   const nearHigh = (x, y) => y > 88 && y < 138 && x > 42 + Math.max(0, y - 112) * 0.29 && x < 121 - Math.max(0, y - 108) * 0.24;
-  const SWING = [17, 11], DRAG = 2; // how fast flippers go up and down. The upper ones drop faster, and by themselves after a quarter of a second, or balls bounce off their backs
+  const SWING = [17, 11], DRAG = 2; // how fast flippers go up and down. The upper ones drop faster, or balls bounce off their backs
 
   // Which walls a ball can touch from a square of the table, so that most steps look at none.
   const CELL = 5, WIDE = W / CELL, grid = [], open = []; // open: nothing within reach of a whole tick
@@ -107,7 +109,7 @@
     const g = { phase: 'ready', ball: 0, score: 0, balls: [], feed: 0, flips: FLIPPERS.map(f => f.rest), down: [false, false], plunger: 0, pulled: false, targets: [false, false, false],
       multi: false, row: 0, fed: 0, push: 0, more: 0, extra: 0, earned: 0, ramps: 0, hops: 0, save: 0, shaken: 0, tilt: false, hop: null, ticks: 0,
       goal: -1, pads: [false, false, false], magnet: false, lock: 0, free: Array(6).fill(false), jackpots: 0,
-      breaks: 0, pot: 0, chores: null,
+      breaks: 0, pot: 0, chores: null, tired: [0, 0], lift: null, // tired: each upper flipper, 1 lets go. lift: the side that holds a ball, for how many ticks, and the taps
       get shut() { return !(g.multi || g.lock === 2 || g.chores && !g.magnet && !g.lock); } }; // chores: done or not, for the ramp, overtime and the front pocket // goal: the lit pad while a ball is launched. free: the heads and labels that were hit while the magnet holds a ball
     const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
     let b = null; // the ball being worked out
@@ -327,11 +329,29 @@
       freed(o.n);
     }
     const tip = (f, a) => [f.x + cos(a) * f.long * f.way, f.y + sin(a) * f.long];
-    const lifted = [0, 0]; // ticks that each button is down
+    // Upper flippers. gone: it let go, until the button is up. felt: the last tick that a slow ball lay on it, since: the first one.
+    const gone = [false, false], felt = [-99, -99], since = [0, 0];
+    function strain() {
+      for (const i of [0, 1]) {
+        if (!g.down[i] || g.tilt) { g.tired[i] = 0; gone[i] = false; if (g.lift?.side === i) g.lift = null; continue; }
+        if (gone[i]) continue;
+        const lift = g.lift?.side === i ? g.lift : null, holds = g.ticks - felt[i] < 12;
+        g.tired[i] += (1 / LIFT.hold + (lift ? LIFT.heavier * lift.ticks / HZ : 0)) / HZ;
+        if (!lift && !g.lift && holds && g.ticks - since[i] > HZ * 0.3) { g.lift = { side: i, ticks: 0, taps: 0 }; emit('lift', { side: i }); }
+        else if (lift && !holds) g.lift = null;
+        else if (lift && ++lift.ticks % LIFT.step === 0) {
+          const n = lift.ticks / LIFT.step, points = POINTS.lift[n - 1];
+          score(points);
+          emit('lifted', { n, points });
+          if (n === POINTS.lift.length) { g.lift = null; gone[i] = true; continue; }
+        }
+        if (g.tired[i] >= 1) { gone[i] = true; if (g.lift === lift && lift) { g.lift = null; emit('weak', { taps: lift.taps }); } }
+      }
+    }
     // The flippers move first. ways: where each is after every part of this tick, ends: its tip there.
     const ways = FLIPPERS.map(f => Array(PARTS + 1).fill(f.rest)), ends = ways.map((w, i) => w.map(a => tip(FLIPPERS[i], a)));
     function swing(i, dt) {
-      const way = ways[i], f = FLIPPERS[i], up = g.down[i % 2] && !g.tilt && !(lifted[i % 2] > f.most);
+      const way = ways[i], f = FLIPPERS[i], up = g.down[i % 2] && !g.tilt && !(i > 1 && gone[i - 2]);
       for (let k = 0; k <= PARTS; k++) {
         const was = way[k];
         way[k] = k ? up ? Math.max(f.up, way[k - 1] - SWING[0] * dt) : Math.min(f.rest, way[k - 1] + (f.drop || SWING[1]) * dt) : g.flips[i];
@@ -342,6 +362,7 @@
     function hitFlipper(i, dt, k) {
       const f = FLIPPERS[i], was = ways[i][k - 1], to = ways[i][k], c = touch([f.x, f.y], ends[i][k], THICK);
       if (!c) return;
+      if (i > 1 && length(b.vx, b.vy) < 60) { if (g.ticks - felt[i - 2] > 12) since[i - 2] = g.ticks; felt[i - 2] = g.ticks; }
       b.vx *= 1 - DRAG * dt; b.vy *= 1 - DRAG * dt;
       const turn = (to - was) / dt * f.way; // the speed of the flipper where they touch
       const hard = bounce(c.nx, c.ny, to === was ? 0.3 : 0.15, -(c.py - f.y) * turn, (c.px - f.x) * turn);
@@ -431,7 +452,7 @@
     function shoot() { Object.assign(b, { x: LANE.x, y: LANE.y, vx: 0, vy: -(560 + random() * 30), up: { last: -1, hand: false } }); emit('launch', { hard: 0.9, auto: true }); }
     function step() {
       const dt = 1 / HZ / PARTS;
-      for (const i of [0, 1]) lifted[i] = g.down[i] ? lifted[i] + 1 : 0;
+      strain();
       FLIPPERS.forEach((f, i) => swing(i, dt));
       if (g.phase !== 'play') return;
       for (const o of g.balls.length > 1 ? [...g.balls] : g.balls) {
@@ -487,6 +508,7 @@
       if (g.phase === 'hop') { g.hop[i ? 'hop' : 'crouch'](on); g.down[i] = on; return; }
       if (g.down[i] === on) return;
       g.down[i] = on;
+      if (on && g.lift && g.lift.side !== i) { g.lift.taps++; g.tired[g.lift.side] = Math.max(0, g.tired[g.lift.side] - LIFT.tap); emit('tap', { n: g.lift.taps }); }
       if (on && !g.tilt && (g.phase === 'play' || g.phase === 'lane')) emit('flip', { side: i });
     }
     // log: what was sent, for the leaderboard. Each number is the ticks since the one before, times CODES.length, plus what it was.
@@ -535,5 +557,5 @@
     while (g.phase !== 'over') { if (g.phase === 'lane' || g.ticks > LONGEST) return null; game.tick(); }
     return g;
   };
-  PT.PINBALL = { LONGEST, W, H, R, HZ, BALLS, RUN, FEED, MULTI, MOST, GRACE, TILT, POINTS, LANE, RAMP, POCKET, RAIL, TOP, walls, TARGETS, PADS, PAD, SIDE, MAGNET, SHUT, BACK, LATE, RAILS, BREAKS, BUMPERS, FLIPPERS, THICK, REST, GUIDE, SLING, arch };
+  PT.PINBALL = { LONGEST, W, H, R, HZ, BALLS, RUN, FEED, MULTI, MOST, GRACE, TILT, POINTS, LANE, RAMP, POCKET, RAIL, TOP, walls, TARGETS, PADS, PAD, SIDE, MAGNET, SHUT, BACK, LATE, RAILS, BREAKS, LIFT, BUMPERS, FLIPPERS, THICK, REST, GUIDE, SLING, arch };
 })(globalThis);

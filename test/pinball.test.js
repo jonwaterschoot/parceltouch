@@ -115,6 +115,31 @@ function breaks(chores) {
 }
 breaks(true); breaks(false);
 
+// An upper flipper holds a ball for two seconds. Quick taps on the other side make it six, and letting go drops it at once.
+function lifting(side, taps) { // taps: per second
+  const game = createPinball(13), g = game.state, seen = [], i = ['left', 'right'].indexOf(side), f = P.FLIPPERS[i + 2], other = i ? 'left' : 'right';
+  game.on(e => seen.push(e.type + (e.n || '')));
+  game.send('start'); game.send('plunger', true); for (let n = 0; n < 90; n++) game.tick();
+  game.send('plunger', false); for (let n = 0; n < 60; n++) game.tick();
+  game.send(side, true); for (let n = 0; n < 12; n++) game.tick();
+  Object.assign(g.balls[0], { x: f.x + f.way * 12, y: 86, vx: 0, vy: 0, gate: true, up: null, rail: null });
+  let held = 0;
+  for (let n = 0; n < 1200 && g.flips[i + 2] < 0; n++) { if (taps && n % Math.round(120 / taps) === 0) { game.send(other, true); } else if (taps) game.send(other, false); game.tick(); held++; }
+  return { game, g, seen, held: held / 120, rest: f.rest, i };
+}
+for (const side of ['left', 'right']) {
+  const alone = lifting(side, 0), slow = lifting(side, 3), fast = lifting(side, 8);
+  assert(alone.seen.includes('lift') && alone.seen.includes('weak'), `${side} holds a ball`);
+  assert(alone.held > 1.7 && alone.held < 2.1, `${side} for ${alone.held} s`);
+  assert(slow.held > alone.held && !slow.seen.includes('lifted3'));
+  assert(fast.seen.includes('lifted3') && fast.held > 6);
+  const game = createPinball(1); game.send('start'); game.send('plunger', true); game.tick(); game.send('plunger', false); game.send(side, true);
+  for (let n = 0; n < 30; n++) game.tick();
+  assert(game.state.flips[fast.i + 2] < 0);
+  game.send(side, false); for (let n = 0; n < 8; n++) game.tick();
+  assert.equal(game.state.flips[fast.i + 2], fast.rest, 'down at once');
+}
+
 // With a gold magnet the stock sends its ball to the toilet, and without one it does not.
 for (const gold of [true, false]) {
   const game = createPinball(12), g = game.state, seen = [];
