@@ -108,7 +108,7 @@
   }
 
   PT.createSound = function (game) {
-    let ac = null, node = null, there = null, keys = false, drums = false, place = HERE, muted = false, beatAt = -1, bar = 0, onBand = () => {}, loud = null, source = null;
+    let ac = null, node = null, there = null, keys = false, drums = false, place = HERE, muted = false, beatAt = -1, bar = 0, onBand = () => {}, loud = null, source = null, heard = 0;
     let guest = false; // in the friend's studio, where the knobs are those of the standalone mode
     let parts = ['', '']; // what was sent last: sending it again would let go of held notes
     const state = new Map(); // the last message of everything that lasts, for an engine that joins later
@@ -170,9 +170,12 @@
     async function listen(from) {
       source?.stop();
       source = null;
+      const mine = ++heard;
       if (!from || !node) return;
       if (from instanceof ArrayBuffer) {
-        const x = new AudioBufferSourceNode(ac, { buffer: await ac.decodeAudioData(from), loop: true });
+        const buffer = await ac.decodeAudioData(from);
+        if (mine !== heard) return; // something else was chosen meanwhile
+        const x = new AudioBufferSourceNode(ac, { buffer, loop: true });
         x.connect(node);
         x.start();
         source = { stop() { x.stop(); x.disconnect(); } };

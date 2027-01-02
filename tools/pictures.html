@@ -121,6 +121,7 @@ const PICTURES = {
     await new Promise(r => { frame.onload = r; });
     const page = frame.contentWindow, key = type => page.dispatchEvent(new page.KeyboardEvent(type, { code: 'Digit3', key: '3', shiftKey: true }));
     for (let i = 0; page.document.getElementById('status').textContent; i++) { if (i > 150) throw new Error('The firmware did not start. Is there internet?'); await later(100); }
+    for (let i = 0; !page.document.querySelector('.loops')?.length && i < 50; i++) await later(100); // the list of loops
     await later(500);
     key('keydown'); await later(150); key('keyup'); await later(900);
   },

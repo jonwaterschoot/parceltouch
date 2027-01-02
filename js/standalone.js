@@ -93,7 +93,7 @@
   const keyPad = e => { const d = /^(?:Digit|Numpad)([1-7])$/.exec(e.code); return d ? KEYS[d[1] - 1] : { h: HOLD, o: ORDER, i: INPUT, e: EXCITER }[e.key.toLowerCase()] ?? -1; };
   const down = new Map();
   addEventListener('keydown', e => {
-    if (following || e.ctrlKey || e.metaKey || e.altKey || (/^Arrow/.test(e.key) && e.target.closest?.('[role=slider],[type=radio]'))) return;
+    if (following || e.ctrlKey || e.metaKey || e.altKey || (/^Arrow/.test(e.key) && e.target.closest?.('[role=slider],[type=radio],select'))) return;
     const m = 'rpa'.indexOf(e.key.toLowerCase()), n = keyPad(e), up = { ArrowUp: 1, ArrowDown: -1 }[e.key];
     if (n < 0 && m < 0 && !up) return;
     e.preventDefault();
@@ -115,15 +115,23 @@
     return el;
   });
   $('file').addEventListener('change', e => { const file = e.target.files[0]; e.target.value = ''; if (file) listen(2, () => file.arrayBuffer()); });
-  async function listen(at, get) {
-    const show = (on, text) => { sources.forEach((el, i) => el.setAttribute('aria-pressed', i === on)); $('heard').textContent = text; };
+  const loops = PT.createLoops($('source'), loop => loop ? listen(3, () => loops.bytes(loop), loop) : listen(0, () => null));
+  const show = (on, text, loop) => { sources.forEach((el, i) => el.setAttribute('aria-pressed', i === on)); loops.show(loop); $('heard').textContent = text; };
+  let chosen = 0;
+  async function listen(at, get, loop) {
+    const turn = ++chosen;
+    if (loop) show(at, 'Loading the loop', loop);
     try {
-      await firmware.input(await get());
-      show(at, at ? 'Hold Input or Exciter and move the left fader up. With a mouse, tap the pad first.' + (at === 1 ? ' Use headphones, or it feeds back.' : '') : '');
+      const from = await get();
+      if (turn !== chosen) return from?.getTracks?.().forEach(t => t.stop()); // another choice, or a real Simple Touch, came first
+      await firmware.input(from);
+      if (turn !== chosen) return;
+      show(at, at ? 'Hold Input or Exciter and move the left fader up. With a mouse, tap the pad first.' + (at === 1 ? ' Use headphones, or it feeds back.' : '') : '', loop);
     } catch (e) {
       console.warn(e);
+      if (turn !== chosen) return;
       await firmware.input(null);
-      show(0, at === 1 ? 'No microphone. Allow it for this page in the browser, then try again.' : 'This file does not play here. Try a WAV or MP3.');
+      show(0, at === 1 ? 'No microphone. Allow it for this page in the browser, then try again.' : loop ? 'The loop did not load. It needs an internet connection.' : 'This file does not play here. Try a WAV or MP3.');
     }
   }
 
@@ -155,7 +163,7 @@
       clearTimeout(late);
       if (on === following) return;
       release();
-      if (on) { firmware?.input(null); if (sources[1]) sources.forEach((el, i) => el.setAttribute('aria-pressed', !i)); $('heard').textContent = ''; }
+      if (on) { chosen++; firmware?.input(null); show(0, ''); }
       following = on;
       hit.fill(false);
       led = seen = false;
@@ -212,6 +220,7 @@
   }).then(f => {
     firmware = f;
     sources.forEach(el => { el.disabled = false; });
+    loops.load();
     pots.forEach((v, i) => f.pot(i, v)); // moved while it loaded
     switches.forEach((at, i) => f.flip(i, at));
     f.rest(following);

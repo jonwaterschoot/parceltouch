@@ -52,7 +52,7 @@
         if (m.type === 'error') { fail(new Error(m.message)); on.error(m.message); }
       };
     });
-    let playing = null;
+    let playing = null, turn = 0;
     node.connect(new GainNode(ac, { gain: LOUDER })).connect(new DynamicsCompressorNode(ac, { threshold: -3, knee: 0, ratio: 20, attack: 0.001, release: 0.1 })).connect(ac.destination);
     await ready;
     return {
@@ -64,9 +64,12 @@
       async input(from) {
         playing?.stop();
         playing = null;
+        const mine = ++turn;
         if (!from) return;
         if (from instanceof ArrayBuffer) {
-          const source = new AudioBufferSourceNode(ac, { buffer: await ac.decodeAudioData(from), loop: true });
+          const buffer = await ac.decodeAudioData(from);
+          if (mine !== turn) return; // something else was chosen meanwhile
+          const source = new AudioBufferSourceNode(ac, { buffer, loop: true });
           source.connect(node);
           source.start();
           playing = { stop() { source.stop(); source.disconnect(); } };
