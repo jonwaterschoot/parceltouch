@@ -50,7 +50,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ### Simple Touch
 
-- Added **P00** in Play without a game: the next instrument, without a sound. Before, only Room changed the instrument, always with a phrase. Notes you hold go on.
+- Added **P00** in Play without a game: the next instrument, without a sound. Before, only Room changed the instrument, always with a phrase. Notes you hold go on. The standalone page has it too, as **Next** or the key `N`.
 
 ### Playground
 
