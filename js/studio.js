@@ -409,6 +409,52 @@
     r(x + 1, y + 48, 2, 3, 'l'); r(x + 41, y + 48, 2, 3, 'l'); r(x + 16, y + 48, 12, 7, 'd'); r(x + 19, y + 50, 2, 3, 'o'); r(x + 23, y + 50, 2, 3, 'o'); r(x + 34, y + 49, 3, 3, 'b'); r(x + 35, y + 52, 1, 3, 'l');
     for (const a of [3, 37]) { r(x + a, y + 57, 4, 13, 'b'); r(x + a - 1, y + 70, 6, 2, 'd'); r(x + a, y + 57, 1, 13, 'l'); }
   }
+  /* The tape recorder, on a trolley beside the rug. s: { mode: 'record', 'play' or nothing, at: 0 to 1 of the tape, level, time, T }, or none when it stands still.
+     A reel has a brown pack of tape, and a light flange with three arms that turns. */
+  const TAPE = { x: -111, y: 116, w: 42, h: 54 };
+  const BROWN = '#7a4632';
+  function reel(r, x, y, R, full, turn) {
+    disc(r, x, y, R, 'm');
+    disc(r, x, y, Math.round(R * (0.42 + 0.45 * Math.sqrt(full))), BROWN);
+    const seen = new Set();
+    for (let arm = 0; arm < 3; arm++) for (let i = 1; i < R * 2; i++) {
+      const u = turn + arm * Math.PI * 2 / 3, a = Math.round(x + Math.cos(u) * i / 2), b = Math.round(y + Math.sin(u) * i / 2);
+      if (!seen.has(a + ',' + b)) { seen.add(a + ',' + b); r(a, b, R > 9 ? 2 : 1, R > 9 ? 2 : 1, 'l'); }
+    }
+    for (let i = 0; i < R * 8; i++) { const u = i / R / 4 * Math.PI; r(x + Math.cos(u) * R, y + Math.sin(u) * R, 1, 1, 'l'); }
+    disc(r, x, y, R > 9 ? 3 : 2, 'l'); r(x, y, 1, 1, 'd');
+  }
+  function recorder(r, m, s, friend) {
+    const x = m + TAPE.x, { y } = TAPE, at = s?.at || 0, turn = s?.mode ? s.T / 3 : 0.5, wood = friend ? 'o' : 'b', leg = friend ? 'l' : 'b';
+    r(x, y, 42, 35, wood); r(x + 1, y + 1, 40, 33, 'd');
+    reel(r, x + 11, y + 11, 8, 1 - at, turn); reel(r, x + 30, y + 11, 8, at, turn);
+    r(x + 4, y + 20, 1, 2, BROWN); r(x + 5, y + 22, 32, 1, BROWN); r(x + 37, y + 20, 1, 2, BROWN); // the tape runs past the heads
+    r(x + 16, y + 20, 10, 4, 'b'); r(x + 18, y + 21, 2, 1, 'l'); r(x + 22, y + 21, 2, 1, 'l');
+    for (const [i, a] of [[0, 3], [1, 13]]) { r(x + a, y + 26, 8, 6, 'l'); r(x + a + 1 + Math.min(5, Math.round((s?.level || 0) * (i ? 5 : 6))), y + 27, 1, 4, 'h'); }
+    r(x + 24, y + 26, 3, 3, s?.mode === 'record' ? s.T % 10 < 7 ? 'h' : 'n' : 'n');
+    for (let i = 0; i < 4; i++) r(x + 24 + i * 4, y + 30, 3, 2, i ? 'b' : 'h');
+    r(x, y + 35, 42, 3, wood); r(x, y + 38, 42, 1, 'd'); r(x + 3, y + 47, 36, 2, wood); // the trolley
+    for (const a of [2, 37]) { r(x + a, y + 39, 3, 12, leg); r(x + a, y + 51, 3, 3, 'd'); r(x + a + 1, y + 52, 1, 1, 'b'); }
+    r(x + 9, y + 43, 10, 4, 'h'); r(x + 20, y + 42, 9, 5, 'l'); r(x + 22, y + 44, 5, 1, 'd'); // boxes of tape
+  }
+  // The same recorder from close by, for its controls: 84 by 46.
+  function deck(c, s) {
+    const r = pen(c), turn = s.mode ? s.T / 4 : 0.5;
+    r(0, 0, 84, 46, 'b'); r(2, 1, 80, 44, 'd');
+    reel(r, 17, 16, 13, 1 - s.at, turn); reel(r, 66, 16, 13, s.at, turn);
+    r(6, 27, 1, 4, BROWN); r(7, 31, 70, 1, BROWN); r(77, 27, 1, 4, BROWN);
+    r(33, 27, 18, 7, 'b'); for (let i = 0; i < 3; i++) r(35 + i * 5, 29, 4, 3, i === 1 ? 'l' : 'm'); // erase, record and play heads
+    r(32, 3, 20, 9, 'l'); r(33, 4, 18, 7, 'd'); // the counter: minutes and seconds
+    const t = Math.floor(s.time), digit = (n, a) => DIGITS[n].forEach((row, j) => [...row].forEach((k, i) => { if (k === '#') r(a + i, 5 + j, 1, 1, 'l'); }));
+    digit(t / 60 % 10 | 0, 34); r(39, 6, 1, 1, 'o'); r(39, 8, 1, 1, 'o'); digit(t % 60 / 10 | 0, 42); digit(t % 10, 46);
+    for (const [i, a] of [[0, 6], [1, 21]]) { // two needles
+      r(a, 35, 13, 9, 'l'); r(a + 9, 36, 3, 1, 'h'); r(a + 1, 36, 7, 1, 'b');
+      const u = -2.5 + Math.min(1, s.level * (i ? 1.25 : 1.4)) * 1.9;
+      for (let k = 0; k < 7; k++) r(a + 6 + Math.cos(u) * k, 43 + Math.sin(u) * k, 1, 1, 'd');
+    }
+    r(40, 15, 4, 4, s.mode === 'record' ? s.T % 12 < 8 ? 'h' : 'n' : 'n'); r(40, 20, 4, 4, s.mode === 'play' ? 'g' : 'n');
+    for (let i = 0; i < 5; i++) { const down = (s.mode === 'record' && !i) || (s.mode === 'play' && i === 1); r(38 + i * 8, 37 + down, 7, 6 - down, i ? 'l' : 'h'); r(38 + i * 8, 42, 7, 1, 'b'); }
+  }
   // A computer on its own desk, with a bug on its screen. It opens the bug hunt.
   const COMPUTER = { x: 68, y: 116, w: 42, h: 54 };
   const BUG = ['g.g.....g', '.g.....g.', '..ggggg..', 'g.gdgdg.g', '.ggggggg.', '..ggggg..', '.g.ggg.g.', 'g.......g'];
@@ -468,6 +514,7 @@
      size, decor  what the shop built and delivered, as in js/game.js. fridge: true while it is open
      count  how many parcels were unwrapped before this one. js/collection.js knows where those instruments stand
      computer  true: the computer with the bug hunt stands beside the rug
+     tape   what the tape recorder does, see recorder()
      scores what the LED display shows, and false without a leaderboard
      sky    time outside, when it is not T
      on     the instruments that sound now, by their place. T: time in steps of 120 ms
@@ -489,6 +536,7 @@
     if (decor.fridge) fridge(r, m, s.fridge);
     if (decor.pinball || s.friend) pinball(r, m, T, on.length > 0);
     if (s.computer) computer(r, m, T, s.friend);
+    recorder(r, m, s.tape, s.friend);
     if (decor.speakers) speakers(r, m, T, on.length > 0);
     if (decor.sub) sub(r, m, T, on.length > 0);
     if (s.scores && !s.friend) scoreboard(r, m, s.scores);
@@ -579,5 +627,5 @@
     gift(pen(c), kind, (c.width - gifts[kind].w) / 2, c.height - (s.hop ? 3 : 0), s);
   }
 
-  PT.studio = { H, width: (size = 0) => (PT.collection.HALF + PT.collection.SIDE * size) * 2, COMPUTER, SCORES, FRIDGE, PINBALL, WORK, draw, door, portrait };
+  PT.studio = { H, width: (size = 0) => (PT.collection.HALF + PT.collection.SIDE * size) * 2, COMPUTER, SCORES, FRIDGE, PINBALL, WORK, TAPE, draw, deck, door, portrait };
 })(globalThis);

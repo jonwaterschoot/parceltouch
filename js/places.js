@@ -9,6 +9,7 @@
     { file: 'index.html', name: 'Parcels', play: 'Play parcel sorting', icon: ['M1 3h10v8H1zM3 1h6v1H3z', 'M5 3h2v3H5z'] },
     { file: 'bugs.html', name: 'Bug hunt', play: 'Play bug hunt', icon: ['M2 0h2v2H2zM8 0h2v2H8zM4 2h4v2H4zM3 4h6v7H3zM0 3h1v2h2v1H0zM12 3h-1v2H9v1h3zM0 8h3v1H1v2H0zM12 8H9v1h2v2h1z', 'M4 5h1v2H4zM7 5h1v2H7zM5 8h2v1H5z'] },
     { file: 'playground.html', name: 'Playground', play: 'Pick one level', icon: ['M0 1h12v2H0zM0 3h2v9H0zM10 3h2v9h-2zM4 3h1v6H4zM7 3h1v6H7zM3 9h6v2H3z', ''] },
+    { more: true, go: 'rooms', file: 'index.html#rooms', name: 'Studio', play: 'Play the instruments', icon: ['M0 2h12v8H0z', 'M2 3h2v4H2zM5 3h2v4H5zM8 3h2v4H8z'] }, // in index.html, where js/main.js gives it the whole page
     { more: true, file: 'shop.html', name: 'Shop', play: 'Visit the shop', icon: ['M1 1h10v4H1zM2 5h8v7H2z', 'M2 5h8v1H2zM3 4h1v1H3zM6 4h1v1H6zM9 4h1v1H9zM3 7h2v2H3zM7 7h2v5H7z'] },
     { more: true, file: 'standalone.html', name: 'Standalone', play: 'Play standalone', icon: ['M2 0h8v12H2z', 'M3 2h2v2H3zM7 2h2v2H7zM3 6h2v5H3zM6 6h3v2H6zM6 9h3v2H6z'] },
   ];
@@ -34,7 +35,8 @@
     const bugs = (parent.PT?.loop?.from || asked.get('from')) === 'bugs';
     document.querySelector('.over h2').insertAdjacentHTML('afterend', `<a class="back" href="${bugs ? 'bugs.html">Back to your bug hunt' : 'index.html">Back to your game'}</a>`);
   }
-  const links = text => PLACES.map(({ file, [text]: name, icon, more }) => `<a href="${file}"${more ? ' class="more-of"' : ''} title="${name}" aria-label="${name}"${file === swap.dataset.page ? ' aria-current="page"' : ''}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${icon[0]}"/><path class="in" d="${icon[1]}"/></svg><span>${name}</span></a>`).join('');
+  // The Menu has both studios by name instead of Studio.
+  const links = text => PLACES.filter(p => text === 'name' || !p.go).map(({ file, go, [text]: name, icon, more }) => `<a${go ? ` data-go="${go}"` : ''} href="${file}"${more ? ' class="more-of"' : ''} title="${name}" aria-label="${name}"${file === swap.dataset.page ? ' aria-current="page"' : ''}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${icon[0]}"/><path class="in" d="${icon[1]}"/></svg><span>${name}</span></a>`).join('');
   swap.innerHTML = links('name');
   if (!header.querySelector('.stats')) swap.insertAdjacentHTML('afterend', '<p class="stats"></p>'); // it keeps the buttons after it at the right
 
@@ -79,10 +81,12 @@
     }
   }
   PT.openMenu = () => { refresh(); menu.showModal(); menu.scrollTop = 0; };
+  const own = (e, link) => link && PT.go[link.dataset.go] && !e.ctrlKey && !e.metaKey && !e.shiftKey;
+  swap.addEventListener('click', e => { const link = e.target.closest('a'); if (own(e, link)) { e.preventDefault(); PT.go[link.dataset.go](); } });
   menu.addEventListener('click', e => {
     if (e.target === menu || e.target.closest('#close')) return menu.close(); // the backdrop too
     const link = e.target.closest('[data-go]'), press = e.target.closest('[data-press]')?.dataset.press;
-    if (link && PT.go[link.dataset.go] && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); menu.close(); PT.go[link.dataset.go](); }
+    if (own(e, link)) { e.preventDefault(); menu.close(); PT.go[link.dataset.go](); }
     if (press === 'connect') menu.close(); // what it says is on the page
     if (press) { document.getElementById(press).click(); refresh(); }
   });

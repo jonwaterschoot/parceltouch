@@ -109,6 +109,7 @@
 
   PT.createSound = function (game) {
     let ac = null, node = null, there = null, keys = false, drums = false, place = HERE, muted = false, beatAt = -1, bar = 0, onBand = () => {}, loud = null, source = null, heard = 0;
+    let taping = false; // the tape recorder hears only this page, so everything sounds here meanwhile
     let guest = false; // in the friend's studio, where the knobs are those of the standalone mode
     let parts = ['', '']; // what was sent last: sending it again would let go of held notes
     const state = new Map(); // the last message of everything that lasts, for an engine that joins later
@@ -135,7 +136,7 @@
     // Without a connected Simple Touch everything sounds here.
     function route() {
       const silent = muted || away();
-      let p = PLACES[there ? place : HERE];
+      let p = PLACES[there && !taping ? place : HERE];
       // Firmware up to 0.3.0 cannot play the keys, and up to 0.6.0 no drum machine, so that then sounds here.
       const mine = game.state.mine;
       if (there && mine >= 0 && !playsThere(PT.collection.kindAt(mine))) p = { here: PLACES[HERE].here, there: p.there & INPUT };
@@ -295,7 +296,8 @@
     }
 
     // Made at load and still silent: starting audio on the first tap is what makes that tap late.
-    open().catch(e => { node = null; console.warn('No sound here: this browser cannot run the sound engine.', e); });
+    const opening = open();
+    opening.catch(e => { node = null; console.warn('No sound here: this browser cannot run the sound engine.', e); });
     sync();
     // Any first touch wakes the audio, before the tap itself is handled.
     for (const x of ['pointerdown', 'keydown']) addEventListener(x, wake, { capture: true });
@@ -338,6 +340,9 @@
         route();
       },
       listen,
+      // For js/tape.js: where all sound of this page comes by, and whether it is being recorded.
+      async output() { await opening; return { ac, out: loud }; },
+      taping(on) { taping = on; route(); },
       // fn(kind, ms, key): an instrument of the band or the arp plays a note. key is -1 for the band.
       onBand(fn) { onBand = fn; },
       // Quiet while the other page of the endless autoplay sounds.

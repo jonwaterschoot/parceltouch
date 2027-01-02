@@ -32,7 +32,9 @@
     <div id="crew" aria-hidden="true"></div>
     <div id="ride" hidden><canvas width="120" height="120" aria-hidden="true"></canvas><p></p></div>
   </div>
-  <div class="say"><p><span id="status" role="status"></span><span id="noise" aria-hidden="true"></span></p><button id="send" data-cmd="send" hidden></button><button id="score" hidden></button><button id="next" data-cmd="next" hidden>Next stage</button></div>
+  <div class="say"><p><span id="status" role="status"></span><span id="noise" aria-hidden="true"></span></p><button id="tapeStop" hidden><i></i><span>Stop</span> <b></b></button><button id="send" data-cmd="send" hidden></button><button id="score" hidden></button><button id="next" data-cmd="next" hidden>Next stage</button></div>
+  <div id="recorder" role="group" aria-label="Tape recorder" hidden><canvas width="84" height="46" aria-hidden="true"></canvas>
+    <div><button data-tape="record">Record</button><button data-tape="play">Play</button><button data-tape="save">Save</button><button data-tape="share" id="tapeShare">Share</button><button data-tape="edit" aria-haspopup="dialog">Edit</button><button data-tape="fresh">New tape</button></div></div>
   <div id="how" hidden><div id="mode" class="pick" role="group" aria-label="What the pads do"></div><div id="arp" class="pick" role="group" aria-label="Arp"></div></div>
   <div id="keys" role="group" hidden><div id="notes"></div></div>
   <div id="owlDesk" role="group" aria-label="The owl's desk" hidden></div>
@@ -128,7 +130,7 @@
 <p><b>Endless autoplay:</b> the creatures go from stage to stage, on and on, as music. After an order, the cones they earned pay for a developer in the bug hunt, until too few are left. Then they sort again. It has its own cones, so your own order and cones wait as you left them. The owl plays along behind its desk. Drag one of its four knobs, or tap an instrument and the seven notes: the owl leaves that to you, and takes it back when you rest. While the creatures work, keys 1 to 7 are the notes and the arrow keys filter and grit. On a Simple Touch, P03 to P09 are the notes and P00 the other instrument, S31 to S34 are filter, length, drift and grit, and P10 takes over the sorting.</p>
 <p><b>Ducks:</b> between two stages, bugs get into the boxes. Drag in the picture to aim, sideways for direction and up for force, then press Throw. The arrow keys and the space bar work too. Three bugs, and a miss is free. It costs and earns no cones, and you can skip it.</p>
 <p><b>Keys:</b> numbers 1 to 8 pick racks and vehicles. Arrow keys and Enter work too. Listen, then a rack, plays it top to bottom.</p>
-<p><b>Studio:</b> the red door leads to your instruments. Tap one, then play the seven pads or keys 1 to 7. On a touch screen, zoom in with two fingers or the + button. Hold a note of the Audrey III or the Spotykach and it goes on. Band lets the others play along. The two buttons above the room, or F, switch between your studio and your friend's. The computer beside the rug opens the bug hunt. The steel door goes back to work: the stage that waits, or a new order.</p>
+<p><b>Studio:</b> the red door leads to your instruments. Tap one, then play the seven pads or keys 1 to 7. On a touch screen, zoom in with two fingers or the + button. Hold a note of the Audrey III or the Spotykach and it goes on. Band lets the others play along. The two buttons above the room, or F, switch between your studio and your friend's. The tape recorder records what you play, and saves it as a file. The computer beside the rug opens the bug hunt. The steel door goes back to work: the stage that waits, or a new order.</p>
 <p><b>Your friend's studio:</b> no instrument yet? A friend with an unlimited budget has them all, delivered before yours. You are always welcome there, also without playing the game. It has the controls of the standalone mode: Room, Play, Arp, the knobs and every scale.</p>
 <p class="withRanks" hidden><b>Leaderboard:</b> after you open the parcel, the game counts your points and offers to put them on the list. The best single order of the week is at the top, and time does not count. The display in your studio shows the three best, and opens the list. Whoever sorts the most parcels in clean loads, in orders with a profit, is Employee of the week. The bug hunt has three more titles: Best round of the week, Nerd of the week, and Patron of the week for cones donated to open source. It keeps your nickname and totals, and you can remove them there.</p>
 <p><b>Simple Touch:</b> pads P03 to P09 are racks and vehicles 1 to 7, and P00 is number 8. P02 undoes. The top pads are Hint and Next. Knobs set the tone of each creature, echo and scale. Faders set tempo and loop level. Between two stages they aim the duck, and P08 or P09 throws it. The right switch picks where the sound comes from. In the studio the pads are notes, P00 picks the next instrument, P02 is the band and the left switch the octave.</p>
@@ -159,6 +161,8 @@
 <script src="js/critters.js"></script>
 <script src="js/yard.js"></script>
 <script src="js/view.js"></script>
+<script src="js/tape.js"></script>
+<script src="js/trim.js"></script>
 <script src="js/input.js"></script>
 <script src="js/board.js"></script>
 <script src="js/panel.js"></script>

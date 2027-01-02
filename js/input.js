@@ -28,7 +28,7 @@
       if (app[cmd]) return app[cmd]();
       if (['next', 'press', 'home', 'band', 'friend', 'room'].includes(cmd) && view.skip()) return; // a tap during a scene only ends it
       game.send(cmd, n);
-      if (cmd === 'next' || cmd === 'home' || cmd === 'friend') $(game.state.ducks ? 'throw' : game.state.arrived || game.state.home ? 'next' : 'slot0').focus({ preventScroll: true });
+      if (cmd === 'next' || cmd === 'home' || cmd === 'friend') (game.state.home ? document.querySelector('#rooms [aria-pressed=true]') : $(game.state.ducks ? 'throw' : game.state.arrived ? 'next' : 'slot0')).focus({ preventScroll: true });
     }
     const slotAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-slot]:not([data-cmd])')?.dataset.slot;
     const slotOf = el => el.id === 'stock' ? stock() : +el.dataset.slot;
@@ -122,6 +122,7 @@
       const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code), n = stock();
       const closed = game.state.home || game.state.arrived || game.state.bankrupt;
       if (game.state.friend && friendKeys[k]) { e.preventDefault(); return game.send(...friendKeys[k]); }
+      if (closed && k === 't') { e.preventDefault(); return run('tape'); } // Throw out has nothing to do there
       if (digit) {
         const i = digit[1] - 1;
         if (closed) { if (i >= 0 && i < NOTES) noteOn(e.code, i, e.shiftKey ? 1 : 0.5); return; }
