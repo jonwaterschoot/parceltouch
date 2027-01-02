@@ -4,11 +4,11 @@
 {
   const PT = globalThis.PT, B = PT.board, S = PT.studio, $ = id => document.getElementById(id);
   const make = (tag, props) => Object.assign(document.createElement(tag), props);
-  const KEYS = [3, 4, 5, 6, 7, 8, 9], HOLD = 0, ORDER = 2, INPUT = 10, EXCITER = 11; // as in firmware/standalone.cpp
+  const KEYS = [3, 4, 5, 6, 7, 8, 9], NEXT = 0, HOLD = 0, ORDER = 2, INPUT = 10, EXCITER = 11; // as in firmware/standalone.cpp
   const ROOM = 0, PLAY = 1, ARP = 2;
   const MODES = [
     ['Room', 'Seven instruments, a phrase each. The last one you tap is the one that Play and Arp use.'],
-    ['Play', 'Seven notes of the scale on one instrument. The Audrey III and the Spotykach go on for as long as you hold a pad.'],
+    ['Play', 'Seven notes of the scale on one instrument. The Audrey III and the Spotykach go on for as long as you hold a pad. Next takes another instrument, without a sound.'],
     ['Arp', 'Hold pads and they play in turn. Hold goes on after you let go, Order changes the direction.'],
   ];
   const POTS = ['Echo', 'Tone', 'Length', 'Drift', 'Grit', 'Scale', 'Volume', 'Tempo'].map(name => ({ name }));
@@ -19,7 +19,7 @@
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const mode = () => switches[1];
-  const uses = n => n === INPUT || n === EXCITER || (mode() === ROOM ? KEYS.indexOf(n) >= 0 && KEYS.indexOf(n) < kinds.length : KEYS.includes(n) || (mode() === ARP && (n === HOLD || n === ORDER)));
+  const uses = n => n === INPUT || n === EXCITER || (mode() === ROOM ? KEYS.indexOf(n) >= 0 && KEYS.indexOf(n) < kinds.length : KEYS.includes(n) || n === (mode() === ARP ? HOLD : NEXT) || (mode() === ARP && n === ORDER));
 
   const panel = PT.createPanel($('controls'), $('board'), {
     pots: POTS, value: i => pots[i], said: i => `${Math.round(pots[i] * 100)}`, pot, pad,
@@ -41,6 +41,7 @@
     if (!following) firmware?.pad(n, on, force);
     // The firmware keeps the same choice, but only shows it on its screen. A real one also tells which it is.
     if (on && firmware && !following && mode() === ROOM && kinds[KEYS.indexOf(n)]) instrument = KEYS.indexOf(n);
+    if (on && firmware && !following && mode() === PLAY && n === NEXT) instrument = (instrument + 1) % kinds.length;
     draw();
   }
   function pot(i, v) {
@@ -64,7 +65,7 @@
       panel.labels.forEach((el, n) => {
         const key = KEYS.indexOf(n);
         if (mode() === ROOM && key >= 0) el.replaceChildren(...(uses(n) ? [pictures[key]] : []));
-        else el.textContent = !uses(n) ? '' : key >= 0 ? key + 1 : { [INPUT]: 'Input', [EXCITER]: 'Exciter', [HOLD]: 'Hold', [ORDER]: 'Order' }[n];
+        else el.textContent = !uses(n) ? '' : key >= 0 ? key + 1 : { [INPUT]: 'Input', [EXCITER]: 'Exciter', [HOLD]: mode() === PLAY ? 'Next' : 'Hold', [ORDER]: 'Order' }[n];
       });
       panel.show();
       picks.forEach((list, i) => list.forEach((el, at) => el.setAttribute('aria-pressed', switches[i] === at)));
@@ -90,7 +91,7 @@
   }
 
   // Keys by place, so that they also work on a French or Belgian keyboard.
-  const keyPad = e => { const d = /^(?:Digit|Numpad)([1-7])$/.exec(e.code); return d ? KEYS[d[1] - 1] : { h: HOLD, o: ORDER, i: INPUT, e: EXCITER }[e.key.toLowerCase()] ?? -1; };
+  const keyPad = e => { const d = /^(?:Digit|Numpad)([1-7])$/.exec(e.code); return d ? KEYS[d[1] - 1] : { h: mode() === ARP ? HOLD : -1, n: mode() === PLAY ? NEXT : -1, o: ORDER, i: INPUT, e: EXCITER }[e.key.toLowerCase()] ?? -1; };
   const down = new Map();
   addEventListener('keydown', e => {
     if (following || e.ctrlKey || e.metaKey || e.altKey || (/^Arrow/.test(e.key) && e.target.closest?.('[role=slider],[type=radio],select'))) return;

@@ -176,6 +176,7 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 | Octave | Buttons, or the left switch | `↑`, `↓` |
 | Input, exciter | Hold or tap Input or Exciter, then move the left fader | `I`, `E`, held |
 | Sound for the input | Microphone, File or one of the Loops, under Sound input | None |
+| Next instrument, in Play | Next | `N` |
 | Hold and order of the arp | Hold, Order | `H`, `O` |
 
 The page needs an internet connection. In the browser it plays the same build as the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch): the one under `emulator` in `simple-touch-labels.json`.
