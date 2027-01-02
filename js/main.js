@@ -11,6 +11,7 @@
   const sound = PT.createSound(game);
   PT.createFriend(game, sound); // before the view, which measures the space its controls leave
   const view = PT.createView(game);
+  PT.createTape(game, sound, view);
   const ducks = PT.createDucks(game, sound, view);
   sound.onBand(view.light);
   let seen = saved.intro === true; // the intro opens by itself only once
@@ -45,9 +46,24 @@
   addEventListener('pageshow', e => { if (e.persisted) hired(); });
   // index.html#friend skips the game, and #studio goes to your own room. The Menu of another page can also open a window here, such as #far: see PT.go.
   if (!trial && !login.arrives) {
-    const to = location.hash.slice(1), windows = !['studio', 'friend'].includes(to);
+    const to = location.hash.slice(1), windows = !['rooms', 'studio', 'friend'].includes(to);
     if (Object.hasOwn(PT.go, to)) { if (windows) history.replaceState(null, '', location.pathname); PT.go[to](); } // a reload does not open the window again
     else if (!seen) intro.open();
+  }
+  // The studio is a page of its own in the same file, so the tape and the sound go on: with its own address, and its own place in the header.
+  // Parcels in the header leads back to the stage, or to the own studio with an order that just came.
+  if (PT.home) {
+    const g = game.state, pages = document.querySelectorAll('[href="index.html"]'), studio = document.querySelector('.swap [data-go=rooms]');
+    const show = () => {
+      const to = location.pathname + location.search + (g.home ? g.friend ? '#friend' : '#studio' : '');
+      if (location.pathname + location.search + location.hash !== to) history.replaceState(history.state, '', to);
+      for (const el of pages) if (g.home) el.removeAttribute('aria-current'); else el.setAttribute('aria-current', 'page');
+      if (g.home) studio.setAttribute('aria-current', 'page'); else studio.removeAttribute('aria-current');
+    };
+    for (const el of pages) el.dataset.go = 'parcels';
+    PT.go.parcels = () => { if (g.home) game.send('home'); };
+    game.on(e => { if (['home', 'level', 'arrived', 'unwrap'].includes(e.type)) show(); });
+    show();
   }
   const loop = PT.music ? PT.createLoop(game, sound, midi, view.say, device.draw) : null;
   const autoplay = PT.createAutoplay(game, sound.untilBeat, loop?.open);

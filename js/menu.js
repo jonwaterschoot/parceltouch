@@ -39,7 +39,7 @@
     });
     const open = () => { ask(false); transfer.reset(); render(); PT.openMenu(); setTimeout(render, 600); };
     PT.go.about = intro.open;
-    if (PT.home) Object.assign(PT.go, { studio() { game.send('room', 0); }, friend() { game.send('room', 1); }, settings() { open(); $('sound').scrollIntoView(); } });
+    if (PT.home) Object.assign(PT.go, { rooms() { game.send('room', g.opened ? 0 : 1); }, studio() { game.send('room', 0); }, friend() { game.send('room', 1); }, settings() { open(); $('sound').scrollIntoView(); } });
     return { open };
   };
 })(globalThis);

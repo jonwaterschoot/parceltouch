@@ -356,6 +356,7 @@
         emit('decor', { item: i, fresh });
       },
       fridge() { if (inStudio() && !g.friend && g.decor.fridge) emit('fridge'); },
+      tape() { if (inStudio()) emit('tape'); },
       // Buys the scale the first time, then chooses it.
       scale(i) {
         const s = PT.SCALES[i];
@@ -370,7 +371,7 @@
         emit('scale', { slot: i });
       },
     };
-    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'room', 'mode', 'hold', 'order', 'knob', 'survey', 'decor', 'fridge', 'work'];
+    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'room', 'mode', 'hold', 'order', 'knob', 'survey', 'decor', 'fridge', 'tape', 'work'];
     const WITH_DUCKS = ['throw', 'settle', 'next', 'level', 'tempo', 'scale', 'reset'], AWAY = ['home', 'friend', 'room'];
     begin(0);
     return {
@@ -379,7 +380,7 @@
       on: fn => listeners.push(fn),
       send(command, slot, value) {
         if (free && (['home', 'friend', 'room', 'reset', 'decor'].includes(command) || (command === 'hire' && !tour))) return;
-        if (!['keyDown', 'keyUp', 'tempo', 'band', 'hold', 'order', 'knob'].includes(command)) letGo();
+        if (!['keyDown', 'keyUp', 'tempo', 'band', 'hold', 'order', 'knob', 'tape'].includes(command)) letGo();
         if (g.ducks && AWAY.includes(command)) g.ducks = null;
         if (g.ducks && !WITH_DUCKS.includes(command)) return;
         // Any other command takes the game back from the creatures. A tap on a rack does only that.
