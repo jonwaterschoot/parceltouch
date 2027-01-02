@@ -54,6 +54,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | In the studio: zoom in or out, on a touch screen | Two fingers, or + and − in the corner of the room | |
 | In the studio: octave | Low, Middle, High | `↑`, `↓` |
 | In the studio: the others play along or not | Band | `B` |
+| In the studio: open or close the tape recorder | The recorder on the trolley, left of the rug | `T` |
 | Play one small level | Playground, in the header or Menu | |
 | Pinball: both pairs of flippers. In the parcel run, crouch and jump | Left and right half of the table | `←`, `→` |
 | Pinball: launch the ball. Longer is further, to the lit pad | Launch: hold, let go | `Space`: hold, let go |
@@ -313,6 +314,17 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 - With reduced motion set on the device, the parcel opens without the scene.
 - The instruments are fan drawings. Their sounds are only loosely inspired by the real ones: [how they are made](#what-the-sounds-are).
 
+### The tape recorder
+
+- The reel-to-reel recorder beside the rug is in both studios, for free. Tap it, and its buttons appear above the pads. They work the same on a phone.
+- **Record** takes everything you hear: your notes, the band, the knobs and the sound input. Press it again to stop. The next recording goes on where the tape stopped, so nothing is lost. A tape holds 4 minutes.
+- Close the buttons for more room while you play. The reels go on turning in the room, and so does the recording.
+- **Play** lets you hear it. The band is quiet meanwhile, and you can play along.
+- **Save** makes a stereo WAV file. **Share** sends it to another app, on phones that can share sound files.
+- The tape stays in this page, and nothing is sent anywhere. It is gone once the page closes, so save what you want to keep. The browser asks first when a tape is not saved.
+- With a Simple Touch connected, the sound comes from the computer while you record, because the page cannot hear the device.
+- The recorder pauses while you look at another tab, as all sound does, and stops when you leave the studio.
+
 ### Your friend's studio
 
 ![Your friend's studio: tables full of instruments, a wall of speakers, opened parcels, and a drop with sunglasses](img/friend.png)
@@ -400,6 +412,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `server/`, `wrangler.toml` | The leaderboard server on Cloudflare, [how to put it online](server/README.md) |
 | `js/art.js` | Sprites, colours, background. Replace to change the look |
 | `js/studio.js` | The front door, the studio and the instruments in the parcel |
+| `js/tape.js` | The tape recorder in both studios |
 | `js/friend.js` | The controls of your friend's studio |
 | `js/collection.js` | Which instruments come, in what order, and where they stand |
 | `js/band.js` | What the other instruments play along in the studio |

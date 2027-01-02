@@ -11,6 +11,7 @@
   const sound = PT.createSound(game);
   PT.createFriend(game, sound); // before the view, which measures the space its controls leave
   const view = PT.createView(game);
+  PT.createTape(game, sound, view);
   const ducks = PT.createDucks(game, sound, view);
   sound.onBand(view.light);
   let seen = saved.intro === true; // the intro opens by itself only once

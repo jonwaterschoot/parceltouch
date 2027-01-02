@@ -159,6 +159,10 @@ h2{font-size:clamp(17px,2.4vw,22px);line-height:1.2;width:fit-content;background
 #notes .face canvas{max-width:82%;max-height:52px;image-rendering:pixelated;zoom:1.4}
 @media(max-height:700px){#notes .face canvas{max-height:40px}}
 .pick{display:flex}.pick button{flex:1;min-height:44px;padding:4px 10px;border:2px solid var(--l);background:var(--d)}.pick button+button{border-left:0}.pick [aria-pressed=true]{background:var(--p);color:var(--d)}
+#recorder{display:flex;gap:8px;padding:0 clamp(12px,3vw,28px) 8px;background:var(--d)}#recorder canvas{flex:none;width:168px;height:92px;image-rendering:pixelated}
+#recorder div{flex:0 1 420px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#recorder button{min-height:44px;padding:2px;border:2px solid var(--l);background:var(--d);line-height:1.1}
+#recorder .on{background:var(--p);border-color:var(--p);color:var(--d)}#recorder [data-tape=record]{border-color:var(--h)}#recorder [data-tape=record].on{background:var(--h);color:#fff}
+@media(max-width:359px){#recorder canvas{width:84px;height:46px}}
 #how{display:flex;flex-wrap:wrap;gap:8px;padding:0 clamp(12px,3vw,28px) 6px;background:var(--d)}#mode button{min-width:84px}#arp button:last-child{min-width:176px}
 #rig{padding:0 clamp(12px,3vw,28px) 16px;background:var(--d);font-size:15px}
 #knobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 20px}#knobs label{display:flex;align-items:center;gap:8px}#knobs span{width:7.5ch}#knobs input{flex:1;height:40px;margin:0;accent-color:var(--p);cursor:pointer}

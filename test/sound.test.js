@@ -1,6 +1,7 @@
 /* Runs the browser build of the sound engine without a browser: is it up to date, does every message sound,
    and is silence silent? Run: node test/sound.test.js */
 require('../js/scales.js');
+require('../js/tape.js');
 require('../js/engine-wasm.js');
 const { sources } = require('../tools/build-engine.js');
 const { PT } = globalThis;
@@ -29,6 +30,20 @@ function start(rate = RATE) {
   return { x, say, run };
 }
 
+// The tape recorder: a WAV file of the right length, and a start and stop without a click.
+{
+  const piece = new Int16Array(4000).fill(9000);
+  PT.fadeTape(piece);
+  PT.fadeTape(piece, true);
+  check(piece[0] === 0 && piece[3999] === 0 && piece[1999] === 9000, 'the tape fades in and out');
+  PT.wav([piece, piece], 44100).arrayBuffer().then(b => {
+    const v = new DataView(b), text = (at, n) => String.fromCharCode(...new Uint8Array(b, at, n));
+    check(text(0, 4) + text(8, 8) + text(36, 4) === 'RIFFWAVEfmt data' && v.getUint32(4, true) === b.byteLength - 8, 'a WAV file');
+    check(v.getUint32(24, true) === 44100 && v.getUint32(40, true) === 16000 && b.byteLength === 16044, 'its rate and length');
+    check(v.getInt16(44 + 3998, true) === 9000, 'its sound');
+    if (failed) process.exitCode = 1;
+  });
+}
 // The engine and js/scales.js hold the same scales.
 {
   const { x } = start();

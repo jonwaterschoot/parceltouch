@@ -294,6 +294,7 @@
       unwrap: e => !e.stays ? `Another ${kinds[e.kind].name}. No room left, so it goes to a friend.${g.size < PT.collection.holds.length - 1 ? ' The shop builds bigger rooms.' : ''}` : before() < kinds.length ? kinds[e.kind].out : `Another ${kinds[e.kind].name}. It finds a place.`,
       decor: e => `${PT.DECOR[e.item].name}: done.`,
       fridge: () => 'Cold drinks, cake and a rubber duck. The duck is chilling.',
+      tape: () => 'The tape recorder.',
       jam: e => g.friend ? `The ${kinds[e.kind].name}. ${g.mode === 2 ? 'Hold some pads.' : g.mode ? 'Play the pads below.' : ''}` : `The ${kinds[e.kind].name} is yours. Play the pads below.`,
       riff: e => `The ${kinds[e.kind].name}. Play and Arp use it too.`,
       mode: () => ['An instrument on every pad. Tap one.', 'Seven notes. Hold one on the Audrey III.', 'Hold some pads and they play in turn.'][g.mode],
@@ -326,6 +327,7 @@
     }
     // The studio behind the door. One picture that keeps moving, with a button on every instrument.
     let scores = false; // on the LED display. js/ranks.js fills it in
+    let reels = null, deckOpen = false; // the tape recorder, as js/tape.js tells it
     let opened = 0; // until when the fridge is open
     let act = { phase: 'shut', t0: 0, ms: 0 }, stands = '', follow = false, there = false;
     const until = [], held = new Set(); // when each instrument falls silent, and the notes that are down
@@ -340,7 +342,7 @@
       const now = performance.now(), t = act.ms ? Math.min(1, (now - act.t0) / act.ms) : 1;
       if (t === 1 && act.phase === 'enter') act = { phase: 'shut', ms: 0 };
       const on = places.map((_, i) => i).filter(i => until[i] > now || (i === g.mine && held.size));
-      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? game.kept() : before(), on, friend: g.friend, computer: !!hunt, scores, size: g.size, decor: g.decor, fridge: opened > now });
+      const look = S.draw(picture, { phase: act.phase, t, T: still.matches ? 5 : now / 120 | 0, count: act.phase === 'home' ? game.kept() : before(), on, friend: g.friend, computer: !!hunt, scores, size: g.size, decor: g.decor, fridge: opened > now, tape: reels });
       if (follow && look !== undefined) lookAt(look); // small screens show a part of the room
       if (t === 1) follow = false;
       return t < 1 || on.length > 0 || opened > now;
@@ -379,7 +381,8 @@
       const led = S.SCORES, display = scores && !g.friend && (g.home || g.unwrapped) ? at(led.x, led.y, led.w, led.h, 'class="toRanks" title="Leaderboard" aria-label="Scoreboard: open the leaderboard"') : '';
       const cold = S.FRIDGE, fridge = g.decor.fridge && !g.friend ? at(cold.x, cold.y, cold.w, cold.h, 'data-cmd="fridge" aria-label="Open the fridge"') : '';
       const tilt = S.PINBALL, table = (g.friend || g.decor.pinball) && (g.home || g.unwrapped) ? at(tilt.x, tilt.y, tilt.w, tilt.h, 'data-launch="pinball" aria-haspopup="dialog" title="Play pinball" aria-label="Pinball table: play"') : '';
-      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Take the ${kinds[p.kind].name}" aria-pressed="${i === g.mine}"`)).join('') + computer + work + display + fridge + table
+      const reel = S.TAPE, tape = at(reel.x, reel.y, reel.w, reel.h, `data-cmd="tape" title="Tape recorder" aria-label="Tape recorder" aria-expanded="${deckOpen}"`);
+      const html = g.home || g.unwrapped ? places.slice(0, game.kept()).map((p, i) => at(p.x, p.y - kinds[p.kind].h, kinds[p.kind].w, kinds[p.kind].h, `data-cmd="press" data-slot="${i}" aria-label="Take the ${kinds[p.kind].name}" aria-pressed="${i === g.mine}"`)).join('') + computer + work + display + fridge + table + tape
         : at(-22, 134, 44, 32, 'data-cmd="next" aria-label="Open the parcel"');
       if (stands !== html) { // only when it changed, and the focus stays
         const at = [...$('stands').children].indexOf(document.activeElement);
@@ -520,6 +523,9 @@
         furnish();
         if (look) lookAt(S.SCORES.x + S.SCORES.w / 2);
       },
+      // s: what the reels do, for S.draw. taped: its controls are open or not.
+      tape(s) { reels = s; if (inRoom() && !still.matches) paint(); },
+      taped(on) { deckOpen = on; if (inRoom()) furnish(); },
       say, glitch() { if (!still.matches) tearing = 5; }, remember, topParcel, slotEl, skip: stop,
       // The band and the arp: the first instrument of this kind in the room shows it, or the one in hand. key: the pad of an arp, or -1.
       light(kind, ms, key) {
