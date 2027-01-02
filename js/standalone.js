@@ -126,7 +126,7 @@
       if (turn !== chosen) return from?.getTracks?.().forEach(t => t.stop()); // another choice, or a real Simple Touch, came first
       await firmware.input(from);
       if (turn !== chosen) return;
-      show(at, at ? 'Hold Input or Exciter and move the left fader up. With a mouse, tap the pad first.' + (at === 1 ? ' Use headphones, or it feeds back.' : loop?.bpm ? ` This loop is ${loop.bpm} bpm.` : '') : '', loop);
+      show(at, at ? 'Hold Input or Exciter and move the left fader up. With a mouse, tap the pad first.' + (at === 1 ? ' Use headphones, or it feeds back.' : '') : '', loop);
     } catch (e) {
       console.warn(e);
       if (turn !== chosen) return;

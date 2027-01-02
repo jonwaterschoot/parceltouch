@@ -35,7 +35,7 @@
         if (turn !== asked || !g.friend) return from?.getTracks?.().forEach(t => t.stop()); // another choice or a closed door came first
         await sound.listen(from);
         if (turn !== asked) return;
-        show(at, at === 1 ? 'Use headphones, or it feeds back.' : loop?.bpm ? `This loop is ${loop.bpm} bpm.` : '', loop);
+        show(at, at === 1 ? 'Use headphones, or it feeds back.' : '', loop);
         if (at && !g.knobs.input && !g.knobs.exciter) game.send('knob', 'input', 0.6); // or nothing would be heard
       } catch (e) {
         console.warn(e);

@@ -320,7 +320,7 @@ No instruments yet? Visit your friend with the unlimited budget. Somehow all the
 - All 20 instruments are there from the start. While your own studio is empty, the red door leads here. The switch above the room goes to your own studio and back, also while yours is empty.
 - **Room** has an instrument on every pad, and a tap plays a phrase. **Play** has seven notes of the instrument in hand. **Arp** plays the pads you hold in turn, in your tempo.
 - The knobs are those of the Simple Touch [without a game](#without-the-game), and all scales are free. When you leave, the game gets its own scale and sound back.
-- **Sound input** takes the microphone, a sound file or one of the **Loops**: drums, chords, a melody or a texture. Input is its level. Exciter lets it shake strings tuned to your notes. Use headphones with the microphone.
+- **Sound input** takes the microphone, a sound file or one of the **Loops**: drums, chords, a melody, electro, techno or a texture, each with its tempo. Input is its level. Exciter lets it shake strings tuned to your notes. Use headphones with the microphone.
 - It runs on the sound engine of the game, so it also works offline, except for the loops. [The standalone page](#standalone-in-the-browser) runs the real firmware instead.
 
 ## Leaderboard
