@@ -32,9 +32,9 @@
     <div id="crew" aria-hidden="true"></div>
     <div id="ride" hidden><canvas width="120" height="120" aria-hidden="true"></canvas><p></p></div>
   </div>
-  <div class="say"><p><span id="status" role="status"></span><span id="noise" aria-hidden="true"></span></p><button id="send" data-cmd="send" hidden></button><button id="score" hidden></button><button id="next" data-cmd="next" hidden>Next stage</button></div>
+  <div class="say"><p><span id="status" role="status"></span><span id="noise" aria-hidden="true"></span></p><button id="tapeStop" hidden><i></i><span>Stop</span> <b></b></button><button id="send" data-cmd="send" hidden></button><button id="score" hidden></button><button id="next" data-cmd="next" hidden>Next stage</button></div>
   <div id="recorder" role="group" aria-label="Tape recorder" hidden><canvas width="84" height="46" aria-hidden="true"></canvas>
-    <div><button data-tape="record">Record</button><button data-tape="play">Play</button><button data-tape="save">Save</button><button data-tape="share" id="tapeShare">Share</button><button data-tape="fresh">New tape</button><button data-tape="close">Close</button></div></div>
+    <div><button data-tape="record">Record</button><button data-tape="play">Play</button><button data-tape="save">Save</button><button data-tape="share" id="tapeShare">Share</button><button data-tape="edit" aria-haspopup="dialog">Edit</button><button data-tape="fresh">New tape</button></div></div>
   <div id="how" hidden><div id="mode" class="pick" role="group" aria-label="What the pads do"></div><div id="arp" class="pick" role="group" aria-label="Arp"></div></div>
   <div id="keys" role="group" hidden><div id="notes"></div></div>
   <div id="owlDesk" role="group" aria-label="The owl's desk" hidden></div>
@@ -162,6 +162,7 @@
 <script src="js/yard.js"></script>
 <script src="js/view.js"></script>
 <script src="js/tape.js"></script>
+<script src="js/trim.js"></script>
 <script src="js/input.js"></script>
 <script src="js/board.js"></script>
 <script src="js/panel.js"></script>

@@ -36,6 +36,10 @@ function start(rate = RATE) {
   PT.fadeTape(piece);
   PT.fadeTape(piece, true);
   check(piece[0] === 0 && piece[3999] === 0 && piece[1999] === 9000, 'the tape fades in and out');
+  const tape = [0, 1, 2].map(() => new Int16Array(2000).fill(8000)), part = PT.cutTape(tape, 500, 2500, 100, 1000);
+  const all = part.flatMap(p => [...p]);
+  check(all.length === 4000 && all[0] === 0 && all[100] === 4000 && all[1000] === 8000 && all.at(-1) === 0, 'a part of the tape, with fades');
+  check(tape.every(p => p.every(v => v === 8000)), 'the tape stays whole');
   PT.wav([piece, piece], 44100).arrayBuffer().then(b => {
     const v = new DataView(b), text = (at, n) => String.fromCharCode(...new Uint8Array(b, at, n));
     check(text(0, 4) + text(8, 8) + text(36, 4) === 'RIFFWAVEfmt data' && v.getUint32(4, true) === b.byteLength - 8, 'a WAV file');

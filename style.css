@@ -27,7 +27,7 @@ h1{font-size:22px;background:var(--d);padding:0 8px;margin-left:-8px}
 #signed{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:8px 10px;border:2px dashed var(--b);font-size:15px;line-height:1.3}#signed p{flex:1 1 160px;overflow-wrap:anywhere}#signed.in{border:2px solid var(--g)}#signed.in p::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;background:var(--g)}
 #open-menu .waits{position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;padding:0 5px;background:var(--h);color:#fff;font:500 15px/24px "DM Mono",monospace;text-align:center}.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.install.go-now{background:var(--h);border-color:var(--h);color:#fff}
 /* A narrow header shows only the icons of the pages, and then leaves the switch to the Menu. The same on every page. */
-@container(max-width:1180px){.swap span{display:none}}
+@container(max-width:1290px){.swap span{display:none}}
 @container(max-width:760px){.swap{display:none}header h1{width:auto;margin-right:auto}}
 #full{flex:none;width:44px;height:44px;padding:0;border:2px solid var(--l);background:var(--d);display:grid;place-items:center}#full svg{width:20px;fill:currentColor;shape-rendering:crispEdges}
 .stats{flex:none;display:flex;gap:8px;font-weight:500;font-size:18px}
@@ -61,6 +61,8 @@ h2{font-size:clamp(17px,2.4vw,22px);line-height:1.2;width:fit-content;background
 .back{margin-bottom:6px;flex:none}
 .back{display:grid;place-items:center;min-height:44px;margin-left:8px;padding:4px 10px;border:2px solid var(--l);background:var(--d);color:var(--l);font:500 16px "Pixelify Sans",monospace;text-align:center;text-decoration:none;white-space:nowrap}
 #far{flex:none;min-height:44px;margin-bottom:6px;padding:4px 10px;border:2px solid var(--b);background:var(--d);font:500 15px/1.15 "DM Mono",monospace;text-align:right}#far span{display:block}#far span+span{font-size:14px;color:var(--p)}#intro small{font-size:14px;line-height:1.3;color:var(--p)}
+/* The studio has the page to itself. At the end of an order the days and cones stay. */
+.room .trip,.visit .stats>*{display:none}.room .over{padding-top:8px}
 #floor{position:relative;flex:1;display:flex;flex-direction:column;min-height:300px}
 .slot{--edge:var(--o);touch-action:none;user-select:none;-webkit-user-select:none}
 .slot>*,.pile{pointer-events:none}
@@ -162,7 +164,15 @@ h2{font-size:clamp(17px,2.4vw,22px);line-height:1.2;width:fit-content;background
 #recorder{display:flex;gap:8px;padding:0 clamp(12px,3vw,28px) 8px;background:var(--d)}#recorder canvas{flex:none;width:168px;height:92px;image-rendering:pixelated}
 #recorder div{flex:0 1 420px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#recorder button{min-height:44px;padding:2px;border:2px solid var(--l);background:var(--d);line-height:1.1}
 #recorder .on{background:var(--p);border-color:var(--p);color:var(--d)}#recorder [data-tape=record]{border-color:var(--h)}#recorder [data-tape=record].on{background:var(--h);color:#fff}
-@media(max-width:359px){#recorder canvas{width:84px;height:46px}}
+/* While the tape runs and the recorder is put away, this is all that is left of it. */
+#tapeStop{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px;border:2px solid var(--p);background:var(--d)}#tapeStop b{min-width:4ch;font:500 16px "DM Mono",monospace}#tapeStop i{width:12px;height:12px;background:var(--p)}
+#tapeStop.rec{border-color:var(--h)}.rec i{background:var(--h)!important;animation:lamp 1.2s steps(1) infinite}@keyframes lamp{60%{opacity:.25}}
+#trim{width:min(720px,calc(100vw - 24px))}#wave{position:relative;height:132px;margin:0 12px;touch-action:none;user-select:none;-webkit-user-select:none}#wave canvas{display:block;width:100%;height:100%;image-rendering:pixelated;background:var(--n)}
+#wave button{position:absolute;top:-4px;bottom:-4px;width:44px;min-height:0;margin-left:-22px;padding:0;border:0;background:linear-gradient(var(--o),var(--o)) center/4px 100% no-repeat;cursor:ew-resize;touch-action:none}#wave button::after{content:"";position:absolute;left:12px;width:20px;height:24px;background:var(--o)}#trimTo::after{bottom:0}#trimFrom::after{top:0}
+.ends,.fades{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}.ends>div{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center}.ends span{font-size:15px;line-height:1.25}.ends b{display:block;font-weight:500}.ends button{padding:0!important;font:500 22px/1 "DM Mono",monospace}
+.fades label{display:grid;font-size:15px}.fades output{color:var(--p)}.fades input{width:100%;height:40px;margin:0;accent-color:var(--p);cursor:pointer}
+#trimActs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}#trimActs button{padding:2px;line-height:1.1}#trim small{font-size:14px;line-height:1.35;color:var(--p)}#trimSay:empty{display:none}#trimSay{color:var(--o);overflow-wrap:anywhere}
+@media(max-width:359px){#recorder canvas{width:84px;height:46px}.ends{grid-template-columns:1fr}.ends b{display:inline;margin-left:8px}.fades label{font-size:14px}#tapeStop{gap:6px;padding-inline:8px;font-size:15px}}
 #how{display:flex;flex-wrap:wrap;gap:8px;padding:0 clamp(12px,3vw,28px) 6px;background:var(--d)}#mode button{min-width:84px}#arp button:last-child{min-width:176px}
 #rig{padding:0 clamp(12px,3vw,28px) 16px;background:var(--d);font-size:15px}
 #knobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 20px}#knobs label{display:flex;align-items:center;gap:8px}#knobs span{width:7.5ch}#knobs input{flex:1;height:40px;margin:0;accent-color:var(--p);cursor:pointer}

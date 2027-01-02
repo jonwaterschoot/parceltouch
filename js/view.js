@@ -135,8 +135,8 @@
       $('hint').disabled = $('listen').disabled = $('push').disabled = $('auto').disabled = over;
       $('send').hidden = over || ship < 0;
       if (ship >= 0) $('send').textContent = `Send ${slotName(ship)} mixed, +${plural(R.sendDelay(s, ship), 'day')}`;
-      $('next').hidden = !over && !g.home;
-      $('next').textContent = game.free ? !g.won ? 'Start over' : game.tour ? 'Next stage' : 'Play it again' : g.home ? g.arrived ? 'Back to your studio' : `Back to stage ${g.level + 1}` : g.bankrupt ? 'Start over' : g.unwrapped ? 'Order again' : g.arrived ? 'Open the parcel' : g.level === game.levels.length - 1 ? 'Open the door' : g.ducks && !caught() ? 'Skip the ducks' : 'Next stage';
+      $('next').hidden = !over || g.home; // a visit to the studio ends at the steel door, or in the header
+      $('next').textContent = game.free ? !g.won ? 'Start over' : game.tour ? 'Next stage' : 'Play it again' : g.bankrupt ? 'Start over' : g.unwrapped ? 'Order again' : g.arrived ? 'Open the parcel' : g.level === game.levels.length - 1 ? 'Open the door' : g.ducks && !caught() ? 'Skip the ducks' : 'Next stage';
       const end = g.arrived || g.bankrupt;
       if (g.ducks && caught()) $('next').hidden = true; // the button is on the card of js/ducks.js
       $('yard').hidden = !g.ducks;
@@ -160,6 +160,8 @@
         [...$('octaves').children].forEach((el, i) => el.setAttribute('aria-pressed', i === g.octave));
       }
       $('door').setAttribute('aria-pressed', inRoom());
+      document.body.classList.toggle('room', inRoom());
+      document.body.classList.toggle('visit', g.home);
       const entering = $('studio').hidden && inRoom(), moving = inRoom() && there !== g.friend;
       there = g.friend;
       $('studio').hidden = $('zoom').hidden = !inRoom();

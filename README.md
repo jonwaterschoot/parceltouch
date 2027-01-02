@@ -47,7 +47,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | Between two stages: throw it, or go on | Throw, Skip the ducks | `Space`, `N` |
 | Let the creatures play, or take over | Autoplay, or tap a rack to take over | `A` |
 | Tempo, 40 to 200 beats per minute | Tempo slider | `-`, `+` |
-| Visit the studio, or go back to the stage | Red door at the end of the line, or Menu | `D` |
+| Visit the studio | Studio in the header, the red door at the end of the line, or Menu | `D` |
 | Switch between your studio and your friend's | My studio, Friend's studio, above the room | `F` |
 | In the studio: pick an instrument | Tap it | `←`, `→` |
 | In the studio: play it | Tap or hold a pad. Higher on the pad is a harder tap | `1` to `7`, with `Shift` for a hard tap |
@@ -61,7 +61,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | Pinball: sounds | Music, Minimal or Off | |
 | Pinball: shake the table | Shake ←, ↑, → | `A`, `W`, `D` |
 | Open the bug hunt | Header or Menu. In the studio, the computer, which asks first | |
-| Go from the studio to the parcels | Steel door in the room, which asks first. Or the red door | `D` |
+| Go from the studio to the parcels | Steel door in the room, which asks first. Or Parcels in the header or Menu | `D` |
 | Play pinball | The playground. In the studio, the pinball table, which asks first | |
 | Visit your friend's studio from a stage | Skip the game in the intro, or Menu | `F` |
 | At your friend's: what the pads do | Room, Play, Arp | `R`, `P`, `A` |
@@ -301,7 +301,7 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 ![The studio: three tables with instruments, guitars on the wall and two creatures by a round rug](img/studio.png)
 
 - After stage 5 the owl knocks and the door opens on an artist's studio. Open the door, open the parcel, order again: all three are the Next button, `N` or P11.
-- The studio is open at any time, through the red door or `D`. The stage waits as you left it.
+- The studio is open at any time, through **Studio** in the header, the red door or `D`. It has the whole page, and the stage waits as you left it. Without instruments of your own, **Studio** leads to your friend's.
 - The steel door with the sign **Go to work** leads to the parcels, from your friend's studio too: to the stage that waits, or to a new order once the parcel is open. It asks first, and so do the computer with the bug hunt and the pinball table.
 - Each run brings one instrument: Audrey III, Simple Touch, Spotykach, DIY kit, guitar, rhythm box, drum machine, and then more of each. They fill three tables, stack up and hang on the wall. The studio holds 20. After that they walk on to a friend, until you build a bigger room.
 - The [shop](https://jonwaterschoot.github.io/parceltouch/shop.html) has things for the room: speakers, a subwoofer, a fridge, soundproofing, paint and carpets, for 5 to 10 cones, and a pinball table that you can play, for 40. You trade once, and put them away or back for free. They change the look, not the sound.
@@ -318,9 +318,10 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 
 - The reel-to-reel recorder beside the rug is in both studios. It costs nothing: it was a gift from our grandfather. Tap it, and its buttons appear above the pads. They work the same on a phone.
 - **Record** takes everything you hear: your notes, the band, the knobs and the sound input. Press it again to stop. The next recording goes on where the tape stopped, so nothing is lost. A tape holds 4 minutes.
-- Close the buttons for more room while you play. The reels go on turning in the room, and so does the recording.
+- While it records, the buttons make room for the pads, and only **Stop** with the time is left. Tap the recorder in the room to bring them back or put them away.
 - **Play** lets you hear it. The band is quiet meanwhile, and you can play along.
 - **Save** makes a stereo WAV file. **Share** sends it to another app, on phones that can share sound files.
+- **Edit** trims the tape: drag the two handles, or press − and + for a tenth of a second. Both sides can fade, up to 5 seconds. Play and Save then keep to that part. The tape itself stays whole, and recording more on it brings its end back. For more, save the file and open it in the [WAV Builder](https://jonwaterschoot.github.io/spotykach_WAV_builder/#/editor).
 - The tape stays in this page, and nothing is sent anywhere. It is gone once the page closes, so save what you want to keep. The browser asks first when a tape is not saved.
 - With a Simple Touch connected, the sound comes from the computer while you record, because the page cannot hear the device.
 - The recorder pauses while you look at another tab, as all sound does, and stops when you leave the studio.
@@ -413,6 +414,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/art.js` | Sprites, colours, background. Replace to change the look |
 | `js/studio.js` | The front door, the studio and the instruments in the parcel |
 | `js/tape.js` | The tape recorder in both studios |
+| `js/trim.js` | The window that trims and fades the tape |
 | `js/friend.js` | The controls of your friend's studio |
 | `js/collection.js` | Which instruments come, in what order, and where they stand |
 | `js/band.js` | What the other instruments play along in the studio |
