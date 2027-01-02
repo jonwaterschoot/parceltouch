@@ -34,6 +34,8 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the instruments after the sixth parcel: the drum machine comes first, and everything after it moves one place. A studio with seven or more shows the drum machine as the seventh.
 - Changed the names of the instruments on the OLED in Room to two letters, so that seven fit. Below them is the full name of the last one you tapped.
 - Changed the line that there is nothing to buy, now that there is a shop: nothing costs real money.
+- Added **Loops** to the sound input, in your friend's studio and on the standalone page: drums, chords, drums with chords, a melody and a texture to play through the instruments, without a file of your own. They need an internet connection.
+- Fixed the sound input when you quickly chose two things after each other: both could go on playing.
 - Fixed the racks on a big screen: they stand in one row where they fit, and the parcels, vehicles and houses grow with the window. Before, they stood in a small block in the middle.
 
 ### Playground

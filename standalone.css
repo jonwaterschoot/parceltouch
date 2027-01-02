@@ -15,6 +15,7 @@
 #side .keys{color:var(--b);line-height:1.8}#side kbd{display:inline-block;margin:0;padding:0 6px;border:1px solid var(--b);color:var(--l);opacity:1;line-height:1.4}
 .pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .pick button{min-height:44px;padding:4px;border:2px solid var(--l);background:var(--d)}
+.loops{width:100%;min-height:44px;padding:4px 8px;border:2px solid var(--l);background:var(--d);color:inherit;font:inherit}.loops.on{background:var(--g);color:var(--d)}.loops[hidden]{display:none}
 .pick.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* The screen of a real Simple Touch, across the page. */
 .follow .pick [aria-pressed=true]:disabled{opacity:1}

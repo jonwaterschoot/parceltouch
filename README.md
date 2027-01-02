@@ -172,7 +172,7 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 | Room, Play, Arp | Buttons, or the right switch | `R`, `P`, `A` |
 | Octave | Buttons, or the left switch | `↑`, `↓` |
 | Input, exciter | Hold or tap Input or Exciter, then move the left fader | `I`, `E`, held |
-| Sound for the input | Microphone or File, under Sound input | None |
+| Sound for the input | Microphone, File or one of the Loops, under Sound input | None |
 | Hold and order of the arp | Hold, Order | `H`, `O` |
 
 The page needs an internet connection. In the browser it plays the same build as the [Simple Touch library](https://jonwaterschoot.github.io/simple-touch-labels/player.html?repo=https://github.com/jonwaterschoot/parceltouch): the one under `emulator` in `simple-touch-labels.json`.
@@ -320,8 +320,8 @@ No instruments yet? Visit your friend with the unlimited budget. Somehow all the
 - All 20 instruments are there from the start. While your own studio is empty, the red door leads here. The switch above the room goes to your own studio and back, also while yours is empty.
 - **Room** has an instrument on every pad, and a tap plays a phrase. **Play** has seven notes of the instrument in hand. **Arp** plays the pads you hold in turn, in your tempo.
 - The knobs are those of the Simple Touch [without a game](#without-the-game), and all scales are free. When you leave, the game gets its own scale and sound back.
-- **Sound input** takes the microphone or a sound file. Input is its level. Exciter lets it shake strings tuned to your notes. Use headphones with the microphone.
-- It runs on the sound engine of the game, so it also works offline. [The standalone page](#standalone-in-the-browser) runs the real firmware instead.
+- **Sound input** takes the microphone, a sound file or one of the **Loops**: drums, chords, a melody or a texture. Input is its level. Exciter lets it shake strings tuned to your notes. Use headphones with the microphone.
+- It runs on the sound engine of the game, so it also works offline, except for the loops. [The standalone page](#standalone-in-the-browser) runs the real firmware instead.
 
 ## Leaderboard
 
@@ -467,6 +467,8 @@ PT.game.send('undo')
 MIT, see [LICENSE](LICENSE). The firmware reads the controls with code from [TouchMIDI](https://github.com/Synthux-Academy/TouchMIDI) by Synthux Academy (MIT). Its `.bin` also contains [libDaisy](https://github.com/Synthux-Academy/libDaisy) and [DaisySP](https://github.com/electro-smith/DaisySP) (MIT), and the STM32 libraries that come with libDaisy, under their own licences.
 
 Pad outlines and control places come from my [simple-touch-labels](https://github.com/jonwaterschoot/simple-touch-labels), traced there from the panel drawing by Roey Tsemah / Synthux Academy, adapted by Fabio Bartali. All rights to the original Simple Touch panel artwork and hardware design remain with Roey Tsemah / Synthux Academy.
+
+The loops for the sound input are my own, from [simple-touch-web](https://github.com/jonwaterschoot/simple-touch-web/tree/main/demo/loops).
 
 The fonts are [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) and [DM Mono](https://fonts.google.com/specimen/DM+Mono), both under the SIL Open Font License.
 

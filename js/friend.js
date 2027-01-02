@@ -22,27 +22,33 @@
     $('scale').addEventListener('change', e => game.send('scale', +e.target.value));
 
     // Sound for the input and the exciter.
-    let asked = 0;
+    let asked = 0, inside = false;
     const sources = ['Off', 'Mic', 'File'].map((name, i) => button('source', name, () => i === 2 ? $('file').click() : listen(i, i ? () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }) : () => null)));
-    const show = (on, text) => { sources.forEach((el, i) => el.setAttribute('aria-pressed', i === on)); $('heard').textContent = text; };
+    const loops = PT.createLoops($('source'), loop => loop ? listen(3, () => loops.bytes(loop), loop) : listen(0, () => null));
+    const show = (on, text, loop) => { sources.forEach((el, i) => el.setAttribute('aria-pressed', i === on)); loops.show(loop); $('heard').textContent = text; };
     $('file').addEventListener('change', e => { const file = e.target.files[0]; e.target.value = ''; if (file) listen(2, () => file.arrayBuffer()); });
-    async function listen(at, get) {
+    async function listen(at, get, loop) {
       const turn = ++asked;
+      if (loop) show(at, 'Loading the loop', loop);
       try {
         const from = await get();
         if (turn !== asked || !g.friend) return from?.getTracks?.().forEach(t => t.stop()); // another choice or a closed door came first
         await sound.listen(from);
-        show(at, at === 1 ? 'Use headphones, or it feeds back.' : '');
+        if (turn !== asked) return;
+        show(at, at === 1 ? 'Use headphones, or it feeds back.' : loop?.bpm ? `This loop is ${loop.bpm} bpm.` : '', loop);
         if (at && !g.knobs.input && !g.knobs.exciter) game.send('knob', 'input', 0.6); // or nothing would be heard
       } catch (e) {
         console.warn(e);
+        if (turn !== asked) return;
         sound.listen(null);
-        show(0, at === 1 ? 'No microphone. Allow it for this page in the browser, then try again.' : 'This file does not play here. Try a WAV or MP3.');
+        show(0, at === 1 ? 'No microphone. Allow it for this page in the browser, then try again.' : loop ? 'The loop did not load. It needs an internet connection.' : 'This file does not play here. Try a WAV or MP3.');
       }
     }
 
     function render() {
       $('how').hidden = $('rig').hidden = !g.friend;
+      if (g.friend && !inside) loops.load();
+      inside = g.friend;
       if (!g.friend) { asked++; return show(0, ''); } // js/sound.js lets go of the input
       modes.forEach((el, i) => el.setAttribute('aria-pressed', i === g.mode));
       $('arp').hidden = g.mode !== 2;
