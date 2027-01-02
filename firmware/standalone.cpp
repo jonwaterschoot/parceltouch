@@ -5,7 +5,7 @@
 using namespace parceltouch;
 
 // Pads P03 to P09 are keys 1 to 7, as the racks in the game. In the room they are the instruments.
-static constexpr uint8_t kFirstKey = 3, kLatchPad = 0, kPatternPad = 2, kFirstMod = 10, kFader = 6;
+static constexpr uint8_t kFirstKey = 3, kLatchPad = 0, kNextPad = 0, kPatternPad = 2, kFirstMod = 10, kFader = 6;
 static constexpr uint32_t kTap = 300, kStay = 4000, kBothMs = 2000; // ms: the longest tap, and how long a mod stays on after one,
                                                                        // and how long P10 and P11 are held for autoplay
 static constexpr uint8_t kMeasured = 5; // scans until the pad driver knows the velocity, 20 ms
@@ -106,6 +106,11 @@ void Standalone::_pots(const uint8_t* controls, uint32_t now) {
 void Standalone::_press(uint8_t pad) {
     const int key = pad - kFirstKey;
     if (_mode == kRoom) return; // a phrase waits for the velocity
+    if (_mode == kPlay && pad == kNextPad) { // without a sound, so also in the middle of a recording. Held notes go on
+        _instrument = (_instrument + 1) % kInstruments;
+        _screen->Name();
+        return;
+    }
     if (_mode == kArp && pad == kPatternPad) { _pattern = static_cast<Pattern>((_pattern + 1) % kPatterns); return; }
     if (_mode == kArp && pad == kLatchPad) {
         _latch = !_latch;
@@ -142,7 +147,7 @@ void Standalone::_measured(uint8_t pad, uint8_t length) {
     }
     _strength = length;
     _length[key] = length;
-    if (_mode == kPlay) _sound->Post(kLength, _instrument * 8 + key, length);
+    if (_mode == kPlay) _sound->Post(kLength, _held[key], length); // P00 may have changed the instrument since
 }
 
 uint8_t Standalone::_next_key() {
