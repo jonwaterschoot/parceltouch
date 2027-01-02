@@ -28,7 +28,7 @@
     <div id="yard" hidden></div>
     <div id="ending" hidden></div>
     <div id="studio" role="group" aria-label="Studio" hidden><div id="room"><canvas width="528" height="180" aria-hidden="true"></canvas><div id="stands"></div></div></div>
-    <div id="zoom" role="group" aria-label="Zoom" hidden><button aria-label="Zoom out">−</button><button aria-label="Zoom in">+</button></div>
+    <div id="zoom" role="group" aria-label="Zoom" hidden><button aria-label="Zoom out">−</button><button aria-label="Zoom in">+</button><button id="tall"><svg viewBox="0 0 12 12" aria-hidden="true"><path/></svg></button></div>
     <div id="crew" aria-hidden="true"></div>
     <div id="ride" hidden><canvas width="120" height="120" aria-hidden="true"></canvas><p></p></div>
   </div>
@@ -87,6 +87,7 @@
 </dialog>
 <template id="menuPart">
   <button id="sound" aria-pressed="true">Sound on</button>
+  <button id="hear" aria-pressed="false"></button>
   <p id="pretend">Cones <span class="sign"></span> are game money. Nothing here costs real money.</p>
   <ul id="scales"></ul>
   <div id="moreScales" class="sheet-part"><small id="whyOne"></small><a class="install" href="shop.html">Visit the shop</a></div>

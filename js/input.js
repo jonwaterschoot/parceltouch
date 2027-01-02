@@ -26,6 +26,8 @@
       if (cmd === 'listen' || cmd === 'push') { game.send('cancel'); return setMode(mode === cmd ? '' : cmd); }
       setMode('');
       if (app[cmd]) return app[cmd]();
+      if (cmd === 'cancel' && view.tall(false)) return;
+      if (cmd === 'tall') return view.tall();
       if (['next', 'press', 'home', 'band', 'friend', 'room'].includes(cmd) && view.skip()) return; // a tap during a scene only ends it
       game.send(cmd, n);
       if (cmd === 'next' || cmd === 'home' || cmd === 'friend') (game.state.home ? document.querySelector('#rooms [aria-pressed=true]') : $(game.state.ducks ? 'throw' : game.state.arrived ? 'next' : 'slot0')).focus({ preventScroll: true });
@@ -112,7 +114,7 @@
     $('tempo').addEventListener('input', e => game.send('tempo', +e.target.value));
     PT.createSteps($('slower'), $('faster'), by => game.send('tempo', game.state.tempo + by));
 
-    const keys = { z: 'undo', Backspace: 'undo', p: 'push', t: 'throwOut', s: 'send', k: 'stock', h: 'hint', a: 'auto', l: 'listen', r: 'restart', n: 'next', m: 'menu', d: 'home', b: 'band', f: 'friend', Escape: 'cancel' };
+    const keys = { z: 'undo', Backspace: 'undo', p: 'push', t: 'throwOut', s: 'send', k: 'stock', h: 'hint', a: 'auto', l: 'listen', r: 'restart', n: 'next', m: 'menu', d: 'home', b: 'band', f: 'friend', v: 'tall', Escape: 'cancel' };
     const friendKeys = { r: ['mode', 0], p: ['mode', 1], a: ['mode', 2], h: ['hold'], o: ['order'] }; // as on the standalone page
     addEventListener('keydown', e => {
       if (e.altKey || e.repeat || document.querySelector('dialog[open]')) return;

@@ -278,7 +278,7 @@
       if (['wrong', 'push', 'throwOut', 'send', 'packed', 'bankrupt', 'scale', 'arrived'].includes(e.type) && !(guest && e.type === 'scale')) cue(e.type);
       // An instrument that stays plays its phrase. 127 is none.
       if (e.type === 'unwrap') once(UNWRAP, e.stays ? e.kind : 127);
-      if (e.type === 'jam' && !game.state.arp.set.includes(true)) once(JAM, e.kind); // a running arp only changes instrument
+      if (e.type === 'jam' && e.heard) once(JAM, e.kind); // without it, choosing one for a recording leaves no sound on the tape
       if (e.type === 'riff') riff(e.kind, e.notes);
       if (e.type === 'home') cue(e.on ? 'visit' : 'leave');
       if (e.type === 'listen') s.slots[e.slot].items.slice().reverse().forEach((p, i) => { if (i < 10) once(LISTEN, parcel(p) + 12 * i); });

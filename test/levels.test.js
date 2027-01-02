@@ -247,11 +247,14 @@ home.send('reset'); assert.equal(o.opened, 0);
   const does = (want, ...cmd) => { log.length = 0; x.send(...cmd); assert.deepEqual(log, want, cmd.join()); };
   does([], 'keyDown', 0); does([], 'band'); does([], 'swap', 1);
   // Without an instrument the door leads to the friend, who has them all and lends every scale.
+  const loud = []; x.on(e => { if (e.type === 'jam') loud.push(e.heard); });
   x.send('home'); assert(p.friend && p.mine === 0 && x.kept() === globalThis.PT.collection.holds[0]);
   const money = p.state.money;
   does(['scale'], 'scale', 6); assert(x.scale() === 6 && p.scale === 0 && p.state.money === money && !p.owned[6]);
   does(['jam'], 'swap', -1); assert.equal(p.mine, 6); does(['jam'], 'swap', 1); assert.equal(p.mine, 0);
   does(['mode'], 'mode', 0); does([], 'mode', 0); does([], 'mode', 3); does(['riff'], 'keyDown', 4, 127); assert.equal(p.mine, 4); does(['riff'], 'keyDown', 6); does([], 'keyDown', 7); does([], 'hold');
+  x.send('press', 1); x.send('mode', 1); x.send('press', 0); x.send('hear'); x.send('press', 1); assert(x.save().hear); x.send('hear');
+  assert.deepEqual(loud, [false, false, true, false, true], 'choosing is silent, except in Room or when asked for');
   does(['mode'], 'mode', 2); const set = () => p.arp.set.flatMap((on, i) => on ? [i] : []);
   x.send('keyDown', 1); x.send('keyDown', 3); assert.deepEqual(set(), [1, 3]); x.send('keyUp', 1); assert.deepEqual(set(), [3]);
   x.send('hold'); x.send('keyUp', 3); assert.deepEqual(set(), [3], 'hold keeps the notes'); x.send('swap', 1); x.send('octave', 0); assert.deepEqual(set(), [3]);

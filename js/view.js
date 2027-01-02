@@ -165,6 +165,8 @@
       const entering = $('studio').hidden && inRoom(), moving = inRoom() && there !== g.friend;
       there = g.friend;
       $('studio').hidden = $('zoom').hidden = !inRoom();
+      $('tall').hidden = !g.home && !g.unwrapped;
+      if ($('tall').hidden) tall(false);
       if (inRoom()) furnish();
       if (entering || moving) { zoomTo(1); lookAt(0); if (g.mine >= 0) reveal(g.mine); }
       return gained;
@@ -296,6 +298,7 @@
       unwrap: e => !e.stays ? `Another ${kinds[e.kind].name}. No room left, so it goes to a friend.${g.size < PT.collection.holds.length - 1 ? ' The shop builds bigger rooms.' : ''}` : before() < kinds.length ? kinds[e.kind].out : `Another ${kinds[e.kind].name}. It finds a place.`,
       decor: e => `${PT.DECOR[e.item].name}: done.`,
       fridge: () => 'Cold drinks, cake and a rubber duck. The duck is chilling.',
+      hear: () => g.hear ? 'Choosing an instrument plays it.' : 'Choosing an instrument makes no sound.',
       tape: () => deckOpen ? '' : 'The tape recorder. It was a gift from our grandfather.',
       jam: e => g.friend ? `The ${kinds[e.kind].name}. ${g.mode === 2 ? 'Hold some pads.' : g.mode ? 'Play the pads below.' : ''}` : `The ${kinds[e.kind].name} is yours. Play the pads below.`,
       riff: e => `The ${kinds[e.kind].name}. Play and Arp use it too.`,
@@ -317,7 +320,7 @@
       box.querySelector('p').textContent = title;
       const b = box.getBoundingClientRect(), t0 = performance.now(), atDoor = leg === 4, ms = atDoor ? SCENES.door : SCENES.travel;
       c.height = atDoor ? S.H : 120;
-      c.width = atDoor ? viewWidth() : Math.max(80, Math.min(420, Math.round(120 * b.width / b.height)));
+      c.width = atDoor ? Math.max(136, viewWidth()) : Math.max(80, Math.min(420, Math.round(120 * b.width / b.height)));
       let last = -1;
       ride = { after, id: 0 };
       (function frame(now) {
@@ -338,7 +341,7 @@
     const nameOf = n => kinds[kindAt(n)].name, a = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
     const picture = document.querySelector('#studio canvas');
     const hunt = PT.pages.find(p => p.file === 'bugs.html'); // then the studio has a computer that opens it
-    const viewWidth = () => { const b = $('studio'); return b.clientHeight ? Math.max(136, Math.min(640, Math.round(S.H * b.clientWidth / b.clientHeight))) : 180; };
+    const viewWidth = () => { const b = $('studio'); return b.clientHeight ? Math.max(40, Math.min(640, Math.round(S.H * b.clientWidth / b.clientHeight))) : 180; };
     function paint() {
       if (!inRoom()) return;
       const now = performance.now(), t = act.ms ? Math.min(1, (now - act.t0) / act.ms) : 1;
@@ -411,6 +414,27 @@
     zoomOut.disabled = true;
     zoomOut.addEventListener('click', () => zoomTo(zoom / 1.5));
     zoomIn.addEventListener('click', () => zoomTo(zoom * 1.5));
+    // The room over the full height of the window, with everything else put away. Returns if it changed.
+    function tall(on = !document.body.classList.contains('tall')) {
+      if (on === document.body.classList.contains('tall') || (on && $('tall').hidden)) return false;
+      const b = $('studio'), middle = (b.scrollLeft + b.clientWidth / 2) / b.scrollWidth - 0.5;
+      document.body.classList.toggle('tall', on);
+      nameTall();
+      if (!inRoom()) return true;
+      zoomTo(1);
+      furnish();
+      lookAt(middle * picture.width);
+      scrollTo(0, 0);
+      return true;
+    }
+    function nameTall() {
+      const on = document.body.classList.contains('tall'), name = on ? 'Show the controls' : 'Room in full height';
+      $('tall').title = name;
+      $('tall').setAttribute('aria-label', name);
+      $('tall').querySelector('path').setAttribute('d', on ? 'M5 0h2v2h2v2H7v1H5V4H3V2h2zM5 7h2v1h2v2H7v2H5v-2H3V8h2z' : 'M5 0h2v1h1v1h1v2H7v4h2v2H8v1H7v1H5v-1H4v-1H3V8h2V4H3V2h1V1h1z');
+    }
+    nameTall();
+    $('tall').addEventListener('click', () => tall());
     let pinch = null;
     const fingers = e => {
       const [a, b] = e.touches, box = $('studio').getBoundingClientRect();
@@ -429,7 +453,7 @@
     picture.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && !e.button) grab = { x: e.clientX, at: $('studio').scrollLeft }; });
     addEventListener('pointermove', e => { if (grab) $('studio').scrollLeft = grab.at + grab.x - e.clientX; });
     addEventListener('pointerup', () => { grab = null; });
-    new ResizeObserver(() => { if (!inRoom()) return; furnish(); if (g.home && g.mine >= 0) reveal(g.mine); }).observe($('studio'));
+    new ResizeObserver(() => { if (!inRoom()) return; furnish(); if (g.home && g.mine >= 0 && !document.body.classList.contains('tall')) reveal(g.mine); }).observe($('studio'));
 
     function stop() {
       if (act.ms && inRoom() && performance.now() - act.t0 < act.ms) { act.ms = 0; paint(); return true; }
@@ -494,7 +518,7 @@
       if (e.type === 'arrived') play(4, 'Knock knock', () => perform('enter', SCENES.enter));
       if (e.type === 'unwrap') perform('open', SCENES.unwrap);
       if (e.type === 'fridge') { opened = performance.now() + 2500; animate(); }
-      if (e.type === 'jam') { sounds(e.slot, SCENES.jam); reveal(e.slot); }
+      if (e.type === 'jam') { if (e.heard) sounds(e.slot, SCENES.jam); reveal(e.slot); }
       if (e.type === 'riff') { sounds(e.slot, e.notes * 15000 / g.tempo * (e.kind % 5 ? 1 : 2)); reveal(e.slot); }
       if (e.type === 'won') pop([...document.querySelectorAll('.pack, .car, .houses')], 90, '-14%');
       const t = g.auto && ['pick', 'move'].includes(e.type) ? '' : text[e.type](e); // or the line would change on every beat
@@ -527,8 +551,9 @@
       },
       // s: what the reels do, for S.draw. taped: its controls are open or not.
       tape(s) { reels = s; if (inRoom() && !still.matches) paint(); },
-      taped(on) { deckOpen = on; if (inRoom()) furnish(); },
-      say, glitch() { if (!still.matches) tearing = 5; }, remember, topParcel, slotEl, skip: stop,
+      // The recorder's controls are not there in full height, so opening it ends that.
+      taped(on) { deckOpen = on; if (on) tall(false); if (inRoom()) furnish(); },
+      tall, say, glitch() { if (!still.matches) tearing = 5; }, remember, topParcel, slotEl, skip: stop,
       // The band and the arp: the first instrument of this kind in the room shows it, or the one in hand. key: the pad of an arp, or -1.
       light(kind, ms, key) {
         if (g.mine < 0) return;
