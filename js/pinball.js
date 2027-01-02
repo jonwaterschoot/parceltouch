@@ -2,7 +2,7 @@
    Commands, through send(): start, left(down), right(down) for the flippers, plunger(down) which shoots when it is let go,
    and shake(-1, 0 or 1), which pushes the table to the left, up or to the right.
    tick() is 1/120 of a second. The same seed and commands at the same ticks give the same game.
-   One ball on the table: the third ramp starts js/hop.js on the LED panel, and the third ball in the pocket starts multiball.
+   One ball on the table: the third ramp starts a minigame of js/hop.js on the LED panel, the owl or the van, and the third ball in the pocket starts multiball.
    In multiball the fourth ramp is an extra ball to play later, and the fourth ball in the pocket sends one more onto the table.
    All of these keep their count when a ball is lost.
    Launch: one of five pads along the arch is lit, and a ball that comes off the arch right there gets a bonus. Harder shots go further.
@@ -109,7 +109,7 @@
     const dice = PT.random(seed), random = () => dice() / 2 ** 32, listeners = [];
     // balls: those on the table. feed: how many still come out of the lane by themselves. row, fed, push, more: the counts for the run, multiball, the extra ball and one more ball.
     const g = { phase: 'ready', ball: 0, score: 0, balls: [], feed: 0, flips: FLIPPERS.map(f => f.rest), down: [false, false], plunger: 0, pulled: false, targets: [false, false, false],
-      multi: false, row: 0, fed: 0, push: 0, more: 0, extra: 0, earned: 0, ramps: 0, hops: 0, save: 0, shaken: 0, tilt: false, hop: null, ticks: 0,
+      multi: false, row: 0, fed: 0, push: 0, more: 0, extra: 0, earned: 0, ramps: 0, hops: 0, street: false, homes: [0, 0], save: 0, shaken: 0, tilt: false, hop: null, ticks: 0,
       goal: -1, pads: [false, false, false], magnet: false, lock: 0, free: Array(BUMPERS.length + 3).fill(false), rescues: 0, jackpots: 0,
       breaks: 0, pot: 0, chores: null, tired: [0, 0], lift: null, // tired: each upper flipper, 1 lets go. lift: the side that holds a ball, for how many ticks, and the taps
       get shut() { return g.magnet && !g.multi || g.lock === 1; } }; // chores: done or not, for the ramp, overtime and the front pocket // goal: the lit pad while a ball is launched. free: the heads and labels that were hit while the magnet holds a ball. rescues: how many more balls the light brings back
@@ -417,14 +417,16 @@
       if (g.row < RUN) return;
       g.row = 0;
       g.phase = 'hop';
-      g.hop = PT.createHop(random, type => {
+      const which = +g.street; // the owl and the van take turns
+      g.hop = (which ? PT.createVan : PT.createHop)(random, type => {
         if (type === 'over') score(POINTS.over);
-        if (type === 'home') { score(POINTS.home); g.hops++; }
+        if (type === 'home') { score(POINTS.home); g.hops++; g.homes[which]++; }
         if (type === 'home' || type === 'crash') rest = HZ * 2;
         emit('hop', { what: type });
-      }, g.hops);
+      }, g.homes[which]);
+      g.street = !g.street;
       g.down.fill(false);
-      emit('hopping');
+      emit('hopping', { van: !!which });
     }
     // k: which part of the tick, or 0 for a whole one far from everything.
     function roll(dt, k) {
@@ -504,7 +506,7 @@
     }
 
     const commands = {
-      start() { if (g.phase !== 'ready' && g.phase !== 'over') return; Object.assign(g, { ball: 0, score: 0, ramps: 0, hops: 0, row: 0, fed: 0, push: 0, more: 0, extra: 0, earned: 0, magnet: false, jackpots: 0, breaks: 0, pot: 0, chores: null }); g.pads.fill(false); next = 0; emit('start'); nextBall(); },
+      start() { if (g.phase !== 'ready' && g.phase !== 'over') return; Object.assign(g, { ball: 0, score: 0, ramps: 0, hops: 0, street: random() < 0.5, homes: [0, 0], row: 0, fed: 0, push: 0, more: 0, extra: 0, earned: 0, magnet: false, jackpots: 0, breaks: 0, pot: 0, chores: null }); g.pads.fill(false); next = 0; emit('start'); nextBall(); },
       left(on) { flip(0, on); }, right(on) { flip(1, on); },
       plunger(on) {
         if (g.phase !== 'lane' || !!on === g.pulled) return;
@@ -524,7 +526,7 @@
     };
     function flip(i, on) {
       on = !!on;
-      if (g.phase === 'hop') { g.hop[i ? 'hop' : 'crouch'](on); g.down[i] = on; return; }
+      if (g.phase === 'hop') { g.hop.press(i, on); g.down[i] = on; return; }
       if (g.down[i] === on) return;
       g.down[i] = on;
       if (on && g.lift && g.lift.side !== i) { g.lift.taps++; g.tired[g.lift.side] = Math.max(0, g.tired[g.lift.side] - LIFT.tap); emit('tap', { n: g.lift.taps }); }

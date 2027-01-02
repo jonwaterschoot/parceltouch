@@ -411,7 +411,7 @@ Every run starts 1 day late. Reset full game in the Menu erases stages, cones, s
 | `js/throw.js`, `js/yard.js`, `yard.css` | The rubber ducks: how they fly, and their drawing. For the bug hunt and between two stages |
 | `js/shifts.js`, `js/play-shifts.js`, `js/online.js` | The day and night shift of the warehouse duel: rules, link and bot, its part of the page, and matches with other players |
 | `duel.html`, `duel.css`, `js/duel.js`, `js/warehouse.js`, `js/play-duel.js` | The warehouse duel, a level of the playground: page, rules and bot, drawing, and controls |
-| `pinball.html`, `pinball.css`, `js/pinball.js`, `js/hop.js` | The pinball table, a level of the playground: page, rules, and rules of the run on the LED panel |
+| `pinball.html`, `pinball.css`, `js/pinball.js`, `js/hop.js` | The pinball table, a level of the playground: page, rules, and rules of the two minigames on the LED panel |
 | `js/cabinet.js`, `js/dots.js`, `js/play-pinball.js` | Drawing of the table and of the LED panel, and the controls |
 | `js/beat.js` | Beat my score: a pinball score as a link and as a picture |
 | `js/ducks.js` | The ducks between two stages of the parcel game: texts, sounds and keys |

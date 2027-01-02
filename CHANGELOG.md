@@ -51,6 +51,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the cards of the duel on a phone: they get the whole page, below the picture, and Throw stays away until there is something to throw.
 - Added **Parcel pinball**: two flippers, a ramp, three heads that bounce and three labels to hit. Arrow keys, a tap on a half of the table, or P08 and P09.
 - Added the parcel run on the LED panel above the table: three ramps start it, also with other shots in between. A catch over the ramp holds the ball, the right flipper makes the owl jump, and the left one makes it crouch. Sixteen things stand or hang in the way, and it gets faster. After every parcel you deliver, the next run is a bit faster too.
+- Added the **Delivery round**, a second minigame on the LED panel that takes turns with the parcel run: steer a van through a street with three lanes, seen from above. Left is up, right is down, and it stays in its lane.
 - Added the LED panel of the pinball table to the OLED of a Simple Touch: score, messages, the owl with the package and the parcel run. With firmware 0.6.0 or older it says Bug hunt.
 - Added a pocket at the end of a small ramp: three balls in it start multiball, with three balls on the table until one is left. In multiball every ball in the pocket is a bonus, and the fourth sends one more onto the table.
 - Added extra balls: in multiball the owl pushes a package one stage further for every ramp, and at the fourth it bursts into an extra ball. At most three per game.

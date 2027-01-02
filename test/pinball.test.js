@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const path = require('node:path');
 for (const f of ['deal', 'hop', 'pinball', 'levels', 'score', 'beat']) require(path.join(__dirname, '..', 'js', f + '.js'));
 const { PT } = globalThis;
-const { createPinball, createHop, random, PINBALL: P, HOP } = globalThis.PT;
+const { createPinball, createHop, createVan, VAN, random, PINBALL: P, HOP } = globalThis.PT;
 const text = x => JSON.stringify(x), chance = seed => { const next = random(seed); return () => next() / 2 ** 32; };
 
 // The bot plays whole games. No ball ever leaves the table, and the counts lead to the run, multiball and extra balls.
@@ -11,11 +11,12 @@ const seen = {}, GAMES = 30;
 for (let seed = 1; seed <= GAMES; seed++) {
   const game = createPinball(seed), g = game.state;
   let most = 0;
+  const vans = [];
   game.on(e => {
     seen[e.type] = (seen[e.type] || 0) + 1;
     if (e.type === 'ramp' || e.type === 'pocket') assert(!g.multi);
     if (e.type === 'push' || e.type === 'bonus') assert(g.multi);
-    if (e.type === 'hopping') { assert.equal(g.row, 0); assert.equal(g.balls.length, 1, 'the catch holds the only ball'); assert(g.balls[0].rail); }
+    if (e.type === 'hopping') { vans.push(e.van); assert.equal(g.row, 0); assert.equal(g.balls.length, 1, 'the catch holds the only ball'); assert(g.balls[0].rail); }
     if (e.type === 'multi') assert.equal(g.balls.length + g.feed, 3);
     if (e.type === 'held') assert(g.shut && g.balls.length === 1 && g.balls[0].held && !g.multi);
     if (e.type === 'pad' || e.type === 'magnet') assert(!g.multi && !g.lock);
@@ -36,12 +37,14 @@ for (let seed = 1; seed <= GAMES; seed++) {
   }
   assert(most <= P.MOST && g.earned <= 3);
   assert.equal(g.ball, P.BALLS);
+  assert(vans.every((v, i) => !i || v !== vans[i - 1]), 'the owl and the van take turns');
+  for (const v of vans) seen[v ? 'van' : 'owl'] = 1;
   // The leaderboard plays it again.
   const again = PT.replayPinball(seed, game.log);
   assert.equal(again.score, g.score);
   assert.equal(PT.replayPinball(seed, game.log.slice(0, 5)), null, 'not a whole game');
 }
-for (const type of ['launch', 'wall', 'sling', 'bumper', 'target', 'ramp', 'hopping', 'goon', 'saved', 'drain', 'pocket', 'multi', 'push', 'extra', 'again', 'bonus', 'single', 'click', 'landed', 'pad', 'magnet', 'held', 'head', 'free', 'caught', 'jackpot', 'break', 'late', 'paid', 'pipe', 'chores', 'chore', 'post']) assert(seen[type], `${type} happens`);
+for (const type of ['launch', 'wall', 'sling', 'bumper', 'target', 'ramp', 'hopping', 'goon', 'saved', 'drain', 'pocket', 'multi', 'push', 'extra', 'again', 'bonus', 'single', 'click', 'landed', 'pad', 'magnet', 'held', 'head', 'free', 'caught', 'jackpot', 'break', 'late', 'paid', 'pipe', 'chores', 'chore', 'post', 'van', 'owl']) assert(seen[type], `${type} happens`);
 assert.equal(seen.over, GAMES);
 assert.equal(seen.hopping, seen.goon, 'the ball comes back after every run');
 for (const bad of [null, 7, [], ['x'], [-1], [1e99], Array(30000).fill(1)]) assert.equal(PT.replayPinball(1, bad), null);
@@ -262,6 +265,23 @@ for (let seed = 1; seed <= 60; seed++) for (const who of ['bot', 'none', 'hop', 
   if (who === 'bot') assert.equal(s.over, HOP.COUNT);
 }
 assert.equal(kinds.size, 8);
+
+// The van: one lane per press, and it stays there. A careful driver gets home, and whoever does nothing crashes at the first row.
+{
+  const van = createVan(chance(1)), s = van.state, go = (i, n = 1) => { while (n--) { van.press(i, true); van.press(i, false); } for (let t = 0; t < 40; t++) van.tick(); return s.y / VAN.LANE; };
+  assert.equal(go(0), 0); assert.equal(go(0), 0, 'no further than the kerb'); assert.equal(go(1, 2), 2); assert.equal(go(1), 2); assert.equal(go(0), 1);
+  van.press(0, true); van.press(0, true); assert.equal(s.lane, 0, 'holding is one press');
+}
+const traffic = new Set();
+for (let seed = 1; seed <= 100; seed++) for (const who of ['bot', 'none']) {
+  const van = createVan(chance(seed), () => {}, seed % 5), s = van.state;
+  s.things.forEach(t => traffic.add(t.kind));
+  s.rows.forEach((r, i) => { assert(r.free.length && r.shut.length); assert(!i || r.from > s.rows[i - 1].to + 20, 'room to change lanes'); });
+  for (let i = 0; i < 120 * 60 && s.phase === 'run'; i++) { const keys = who === 'bot' ? van.think() : [false, false]; keys.forEach((on, k) => van.press(k, on)); van.tick(); }
+  assert.equal(s.phase, who === 'bot' ? 'home' : 'crash', `street ${seed}, ${who}`);
+  assert.equal(s.over, who === 'bot' ? VAN.ROWS : 0);
+}
+assert.equal(traffic.size, 8);
 // A score in a link. It comes from a stranger, so nothing but numbers and a nickname gets through.
 {
   const { pack, unpack } = globalThis.PT.BEAT, run = { score: 123450, ramps: 12, hops: 2, multi: 1, extra: 0, name: 'Zoë - b.' };

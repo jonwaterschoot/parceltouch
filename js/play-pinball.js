@@ -44,7 +44,7 @@
   const say = text => { $('status').textContent = text; };
   const number = n => n.toLocaleString('en');
   const note = (kind, label = 0) => play('move', { parcel: kind | label << 3 });
-  const HOPS = { crouch: () => sound.drum(SNARE, 0.4), hop: () => sound.drum(HAT, 0.8), over: () => sound.drum(RIM, 0.7), crash() { play('wrong'); sound.drum(KICK); say('Ouch. The table goes on.'); }, home() { play('packed'); say(`Delivered. ${number(POINTS.home)} points.`); } };
+  const HOPS = { crouch: () => sound.drum(SNARE, 0.4), hop: () => sound.drum(HAT, 0.8), over: () => sound.drum(RIM, 0.7), steer: () => sound.drum(HAT, 0.8), crash() { play('wrong'); sound.drum(KICK); say('Ouch. The table goes on.'); }, home() { play('packed'); say(`Delivered. ${number(POINTS.home)} points.`); } };
   let extra = false; // the next ball is an extra one
   const cheer = n => { sound.drum(OPEN, 0.8); sound.drum(CLAP, 0.6); play('pick', { parcel: 2 | n << 3 }); };
   const REACT = {
@@ -95,7 +95,7 @@
     gone() { sound.drum(SNARE, 0.4); },
     single(e) { if (e.lock) { play('push'); dots.say([e.held ? 'LET GO' : 'ONE BALL', 'KEEP PLAYING']); return say(e.held ? 'The second ball is gone, so the magnet lets go of the first.' : 'One ball left. Three gold pads switch the magnet on again.'); }
       play('push'); dots.say(['ONE BALL', 'THE RUN IS OPEN'], 1500); say('Multiball is over. The ramp counts for the parcel run again.'); },
-    hopping() { dots.clear(); play('scale'); sound.drum(CLAP); say('The catch has the ball. Parcel run! Right jumps, and longer is higher. Hold left to crouch.'); },
+    hopping(e) { dots.clear(); play('scale'); sound.drum(CLAP); say(e.van ? 'The catch has the ball. Delivery round! Left steers the van up, right steers it down. It stays in its lane.' : 'The catch has the ball. Parcel run! Right jumps, and longer is higher. Hold left to crouch.'); },
     hop: e => HOPS[e.what]?.(),
     goon() { play('pick', { parcel: 0 }); sound.drum(OPEN, 0.6); say('The catch lets go. The ball comes back on the left.'); },
     shake(e) { if (e.warn) { dots.say(['CAREFUL', 'IT MAY TILT'], 900); say('Careful. One more shake and it tilts.'); } },
@@ -191,10 +191,10 @@
   // Everything that plays comes through here. What: left, right, up (which also launches), or shake with -1 or 1.
   const playing = () => $('card').hidden && !document.querySelector('dialog[open]');
   function control(what, down, way = 0) {
-    if (!down) { if (what !== 'shake') pinball.send(what === 'up' ? 'plunger' : what, false); if (what === 'up' && g.phase === 'hop') pinball.send('right', false); return; }
+    if (!down) { if (what !== 'shake') pinball.send(what === 'up' ? 'plunger' : what, false); if (what === 'up' && g.phase === 'hop') pinball.send(g.hop.state.van ? 'left' : 'right', false); return; }
     if (!playing()) return;
     if (what === 'left' || what === 'right') return pinball.send(what, true);
-    if (g.phase === 'hop') { if (what === 'up') pinball.send('right', true); return; }
+    if (g.phase === 'hop') { if (what === 'up') pinball.send(g.hop.state.van ? 'left' : 'right', true); return; }
     if (what === 'up' && g.phase === 'lane') return pinball.send('plunger', true);
     grit();
     table.shake(way);
@@ -226,13 +226,17 @@
   }
   // By place, so that they also work on a French or Belgian keyboard.
   const KEYS = { ArrowLeft: ['left'], ArrowRight: ['right'], ArrowDown: ['up'], Space: ['up'], ArrowUp: ['up'], KeyW: ['up'], KeyA: ['shake', -1], KeyD: ['shake', 1] };
+  const pressed = new Map();
   addEventListener('keydown', e => {
     const k = KEYS[e.code];
     if (!k || e.altKey || e.ctrlKey || e.metaKey || !playing() || e.code === 'Space' && e.target.closest?.('a, input, .tools button, .pick button')) return;
     e.preventDefault();
-    if (!e.repeat) control(k[0], true, k[1]);
+    if (e.repeat) return;
+    const what = e.code === 'ArrowDown' && g.phase === 'hop' && g.hop.state.van ? ['right'] : k; // the van also goes down with the arrow down
+    pressed.set(e.code, what);
+    control(what[0], true, what[1]);
   });
-  addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) control(k[0], false, k[1]); });
+  addEventListener('keyup', e => { const k = pressed.get(e.code); pressed.delete(e.code); if (k) control(k[0], false, k[1]); });
   const release = () => { fingers.clear(); for (const x of ['left', 'right', 'up']) control(x, false); };
   addEventListener('blur', release);
 
