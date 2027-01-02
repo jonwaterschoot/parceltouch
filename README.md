@@ -316,7 +316,7 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 
 ### The tape recorder
 
-- The reel-to-reel recorder beside the rug is in both studios, for free. Tap it, and its buttons appear above the pads. They work the same on a phone.
+- The reel-to-reel recorder beside the rug is in both studios. It costs nothing: it was a gift from our grandfather. Tap it, and its buttons appear above the pads. They work the same on a phone.
 - **Record** takes everything you hear: your notes, the band, the knobs and the sound input. Press it again to stop. The next recording goes on where the tape stopped, so nothing is lost. A tape holds 4 minutes.
 - Close the buttons for more room while you play. The reels go on turning in the room, and so does the recording.
 - **Play** lets you hear it. The band is quiet meanwhile, and you can play along.

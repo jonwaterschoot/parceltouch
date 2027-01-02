@@ -294,7 +294,7 @@
       unwrap: e => !e.stays ? `Another ${kinds[e.kind].name}. No room left, so it goes to a friend.${g.size < PT.collection.holds.length - 1 ? ' The shop builds bigger rooms.' : ''}` : before() < kinds.length ? kinds[e.kind].out : `Another ${kinds[e.kind].name}. It finds a place.`,
       decor: e => `${PT.DECOR[e.item].name}: done.`,
       fridge: () => 'Cold drinks, cake and a rubber duck. The duck is chilling.',
-      tape: () => 'The tape recorder.',
+      tape: () => deckOpen ? '' : 'The tape recorder. It was a gift from our grandfather.',
       jam: e => g.friend ? `The ${kinds[e.kind].name}. ${g.mode === 2 ? 'Hold some pads.' : g.mode ? 'Play the pads below.' : ''}` : `The ${kinds[e.kind].name} is yours. Play the pads below.`,
       riff: e => `The ${kinds[e.kind].name}. Play and Arp use it too.`,
       mode: () => ['An instrument on every pad. Tap one.', 'Seven notes. Hold one on the Audrey III.', 'Hold some pads and they play in turn.'][g.mode],
