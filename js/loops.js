@@ -11,7 +11,7 @@
     return r;
   }
 
-  // pick(loop): a loop was chosen, { name, file, bpm }, or nothing at all to switch it off.
+  // pick(loop): a loop was chosen, { name, file }, or nothing at all to switch it off.
   PT.createLoops = function (holder, pick) {
     const el = document.createElement('select');
     let list = [];
@@ -27,7 +27,7 @@
           const all = await (await get('loops.json')).json();
           if (list.length) return;
           list = all.filter(l => typeof l?.name === 'string' && /^[\w.-]+$/.test(l.file));
-          el.replaceChildren(new Option('Loops', ''), ...list.map(l => new Option(l.bpm ? `${l.name}, ${l.bpm} bpm` : l.name, l.file)));
+          el.replaceChildren(new Option('Loops', ''), ...list.map(l => new Option(l.name, l.file)));
           el.hidden = !list.length;
         } catch (e) { console.warn(e); }
       },
