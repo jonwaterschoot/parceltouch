@@ -51,6 +51,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the cards of the duel on a phone: they get the whole page, below the picture, and Throw stays away until there is something to throw.
 - Added **Parcel pinball**: two flippers, a ramp, three heads that bounce and three labels to hit. Arrow keys, a tap on a half of the table, or P08 and P09.
 - Added the parcel run on the LED panel above the table: three ramps start it, also with other shots in between. A catch over the ramp holds the ball, the right flipper makes the owl jump, and the left one makes it crouch. Sixteen things stand or hang in the way, and it gets faster. After every parcel you deliver, the next run is a bit faster too.
+- Added the **Delivery round**, a second minigame on the LED panel that takes turns with the parcel run: steer a van through a street with three lanes, seen from above. Left is up, right is down, and it stays in its lane.
 - Added the LED panel of the pinball table to the OLED of a Simple Touch: score, messages, the owl with the package and the parcel run. With firmware 0.6.0 or older it says Bug hunt.
 - Added a pocket at the end of a small ramp: three balls in it start multiball, with three balls on the table until one is left. In multiball every ball in the pocket is a bonus, and the fourth sends one more onto the table.
 - Added extra balls: in multiball the owl pushes a package one stage further for every ramp, and at the fourth it bursts into an extra ball. At most three per game.
@@ -59,8 +60,11 @@ Newest first. The game and the controller firmware share one version number, exp
 - Added a **magnet** in the middle of the pinball table: turn the three pads at the right wall gold to switch it on. It bends the way of a ball and holds one that rolls over its centre.
 - Added a **Heavy parcel** to pinball: catch a ball with one upper flipper, keep holding, and tap the other side fast to hold it longer. At 6 seconds it is lifted, for 10,000 points. The owl on the LED panel lifts along.
 - Added tired arms to the upper flippers: they stay up for 2 seconds at most, and turn red before they let go.
-- Added gates to the side exits of the pinball table. They are shut, and open only in multiball, while two balls roll for the jackpot, and during the chores.
-- Added a goal for two balls: while the magnet holds one, launch the second and hit the three heads and the three labels to free it. Then one ball on the ramp and one in the stock is the jackpot, 15,000 points each time. The ramp keeps its ball, marked **HOLD**, and a second one bumps into it and rolls back. It needs a new deploy of the server.
+- Added a small kicking post to each side exit of the pinball table. Gates shut the exits only while the magnet is gold or holds a ball.
+- Added a fourth head to the pinball table, a log under the ramp. Heads squeeze when they are hit, and stand so that a ball can stay between them for a while.
+- Changed the ball save in pinball: once per light, 6 seconds after a launch and 8 after all three labels. Two balls in multiball, and none while both balls roll for the jackpot.
+- Changed the pinball table: the labels and the right wall pads are higher, the orange ramp is shorter with room to shoot past it, and a lip keeps shots from the lower flippers out of overtime.
+- Added a goal for two balls: while the magnet holds one, launch the second and hit the four heads and the three labels to free it. Then one ball on the ramp and one in the stock is the jackpot, 15,000 points each time. The ramp keeps its ball, marked **HOLD**, and a second one bumps into it and rolls back. It needs a new deploy of the server.
 - Added a second pair of flippers, a back pocket and a second ramp to the upper half of the pinball table. The pair moves with the lower flippers. The heads moved up. A ball can also pass at the left of the pink pocket and come down over the heads.
 - Added **Overtime**: every trip over the green ramp adds 2,500 points to a pot, paid when you lose the ball. The ramp lands on the orange one.
 - Added **Toilet break**, the back pocket. The third break brings management with three chores: both ramps and the stock. Done, the pot pays double and 12,000 points on top. Lose the ball first, and it is the doctor and no overtime pay.

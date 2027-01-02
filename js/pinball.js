@@ -2,13 +2,13 @@
    Commands, through send(): start, left(down), right(down) for the flippers, plunger(down) which shoots when it is let go,
    and shake(-1, 0 or 1), which pushes the table to the left, up or to the right.
    tick() is 1/120 of a second. The same seed and commands at the same ticks give the same game.
-   One ball on the table: the third ramp starts js/hop.js on the LED panel, and the third ball in the pocket starts multiball.
+   One ball on the table: the third ramp starts a minigame of js/hop.js on the LED panel, the owl or the van, and the third ball in the pocket starts multiball.
    In multiball the fourth ramp is an extra ball to play later, and the fourth ball in the pocket sends one more onto the table.
    All of these keep their count when a ball is lost.
    Launch: one of five pads along the arch is lit, and a ball that comes off the arch right there gets a bonus. Harder shots go further.
    Magnet: the three pads at the right wall switch it on. It holds a ball (g.lock 1) until the next one has hit
-   the three heads and the three labels.
-   The side exits are shut, and open only in multiball, while two balls roll for the jackpot, and during the chores. A gold magnet keeps them shut then too.
+   the four heads and the three labels.
+   The side exits are open, each with a small kicking post in its mouth. Only a gold magnet, or one that holds a ball, shuts them.
    Then both roll (g.lock 2), and one in the catch over the ramp plus one in the pocket is the jackpot, again and again until one ball is left.
    Upper flippers go with the lower ones. They reach the back pocket, a toilet break, and the overtime ramp, which lands on the other one.
    Overtime is a pot that is paid when the ball is lost. The third break starts the chores: both ramps and the front pocket. Done, the pot pays double.
@@ -21,8 +21,8 @@
   const PULL = 330, FAST = 620, EASY = 260 ** 2; // pixels per second, and per second again
   const BALLS = 3, RUN = 3, FEED = 3, MULTI = 4, MOST = 5, EXTRAS = 3, LONGEST = 20 * 60 * HZ, WARN = 2, TILT = 3; // shakes. They wear off, see CALM
   const CALM = 0.45 / HZ, SHOVE = 75, STEADY = 0.5; // STEADY: how much a shake counts during multiball
-  const GRACE = 2 * HZ, SAVE = 10 * HZ + GRACE, SAVE_MORE = 15 * HZ + GRACE; // the light goes out two seconds before a ball is really lost
-  const POINTS = { bumper: 100, sling: 10, target: 250, bank: 2500, ramp: 1000, over: 500, home: 10000, pocket: 750, bonus: 3000, aim: 2500, pad: 300, head: 500, jackpot: 15000, rest: 1000, late: 2500, extra: 5000, job: 12000, lift: [1000, 2500, 10000] };
+  const GRACE = 2 * HZ, SAVE = 6 * HZ + GRACE, SAVE_MORE = 8 * HZ + GRACE, RESCUES = 2; // the light goes out two seconds before a ball is really lost
+  const POINTS = { bumper: 100, post: 50, sling: 10, target: 250, bank: 2500, ramp: 1000, over: 500, home: 10000, pocket: 750, bonus: 3000, aim: 2500, pad: 300, head: 500, jackpot: 15000, rest: 1000, late: 2500, extra: 5000, job: 12000, lift: [1000, 2500, 10000] };
   const BREAKS = 3;
   const LIFT = { hold: 2, step: 2 * HZ, heavier: 0.03, tap: 0.14 }; // hold: seconds without help. heavier: how much faster it tires with every second. tap: what one tap gives back
   const MIDDLE = 83.5, mirror = ([x, y]) => [MIDDLE * 2 - x, y];
@@ -45,7 +45,7 @@
     wall(GUIDE.map(side)); wall(SLING.map(side));
     wall([SLING[0], SLING[2]].map(side), { type: 'sling', side: side === mirror ? 1 : 0 });
   }
-  const RAMP = { left: 120, right: 138, y: 118, walls: [[112, 146], [121, 108], [121, 91], [137, 98], [137, 108], [146, 146]] };
+  const RAMP = { left: 120, right: 138, y: 118, walls: [[113, 134], [121, 117], [121, 91], [137, 98], [137, 117], [143, 134]] }; // short, so that a shot can pass at its right
   wall(RAMP.walls, { back: 0.05 }); // no bounce, so a shot that is a little off slides in
   // The pocket, at the end of a small ramp. It holds a ball for a moment and shoots it out to the right flipper.
   const POCKET = { x: 34.5, hole: 105, walls: [[22, 129], [27, 112], [27, 96], [34.5, 89.5], [42, 96], [42, 112], [47, 129]] };
@@ -53,19 +53,21 @@
   // The back pocket, and the way in to the overtime ramp, which goes up at its end.
   const BACK = { x: 48.5, hole: 50, walls: [[34, 67], [40.5, 54], [40.5, 46], [48.5, 40], [56.5, 46], [56.5, 54], [63, 67]] };
   wall(BACK.walls, { back: 0.05 });
-  const LATE = { x: 115, top: 73, low: 99, walls: [[112, 75], [124, 71], [124, 95], [116, 99]] };
+  const LATE = { x: 115, top: 73, low: 99, walls: [[110, 80], [124, 75], [124, 100], [110, 101]] };
   wall(LATE.walls, { back: 0.05 });
-  const TARGETS = [146, 162, 178].map((y, i) => ({ a: [8, y], b: [8, y + 13], type: 'target', n: i }));
+  const TARGETS = [132, 148, 164].map((y, i) => ({ a: [8, y], b: [8, y + 13], type: 'target', n: i }));
   walls.push(...TARGETS);
-  const SIDE = [146, 162, 178].map((y, i) => ({ a: [161, y], b: [161, y + 13], type: 'pad', n: i }));
+  const SIDE = [132, 148, 164].map((y, i) => ({ a: [161, y], b: [161, y + 13], type: 'pad', n: i }));
   walls.push(...SIDE);
   const SHUT = [[4, 189], [17, 198]]; // over a side exit
   for (const side of [p => p, mirror]) wall(SHUT.map(side), { shut: true });
-  const BUMPERS = [{ x: 84, y: 72 }, { x: 105, y: 60 }, { x: 91, y: 46 }].map((b, n) => ({ ...b, r: 10, n }));
+  const BUMPERS = [[82, 72], [108, 61], [82, 44], [66, 30]].map(([x, y], n) => ({ x, y, r: 8.5, n })); // far enough apart to let a ball in, and close enough to keep it for a while
+  const POSTS = [0, 1].map(n => ({ x: n ? MIDDLE * 2 - 11.5 : 11.5, y: 182, r: 2.5, n })); // in the mouths of the side exits
+  const PINNED = 12; // after so many hits in a row the heads get tired, so that no ball stays between them for ever
   const THICK = 2.5, REST = 0.44, UP = -0.55, HIGH = { long: 27, rest: 1.2, up: -0.3, drop: 30 }; // the angles of a flipper, and the upper pair
   const FLIPPERS = [{ x: 51.5, y: 246, way: 1, long: 28, rest: REST, up: UP }, { x: MIDDLE * 2 - 51.5, y: 246, way: -1, long: 28, rest: REST, up: UP }, { x: 43, y: 103, way: 1, ...HIGH }, { x: 120.5, y: 103, way: -1, ...HIGH }];
   // The upper pair turns under the stock pocket and the ramp, and lies against their walls. A ball inside those never touches it.
-  const nearHigh = (x, y) => y > 88 && y < 138 && x > 42 + Math.max(0, y - 112) * 0.29 && x < 121 - Math.max(0, y - 108) * 0.24;
+  const nearHigh = (x, y) => y > 88 && y < 138 && x > 42 + Math.max(0, y - 112) * 0.29 && x < 121 - Math.max(0, y - 117) * 0.47;
   const SWING = [17, 11], DRAG = 2; // how fast flippers go up and down. The upper ones drop faster, or balls bounce off their backs
 
   // Which walls a ball can touch from a square of the table, so that most steps look at none.
@@ -77,7 +79,7 @@
       return length(x - a[0] - dx * t, y - a[1] - dy * t);
     }, away = R + 1 + CELL + 2;
     grid.push(walls.filter(w => far(w) < away));
-    open.push(y < 215 && !(y > 82 && y < 144 && x > 34 && x < 130) && walls.every(w => far(w) > away + 4) && BUMPERS.every(o => length(x - o.x, y - o.y) > o.r + away + 4));
+    open.push(y < 215 && !(y > 82 && y < 144 && x > 34 && x < 130) && walls.every(w => far(w) > away + 4) && [...BUMPERS, ...POSTS].every(o => length(x - o.x, y - o.y) > o.r + away + 4));
   }
   const cell = (x, y) => x > 0 && x < W && y > 0 && y < H ? Math.floor(y / CELL) * WIDE + Math.floor(x / CELL) : -1;
 
@@ -107,17 +109,17 @@
     const dice = PT.random(seed), random = () => dice() / 2 ** 32, listeners = [];
     // balls: those on the table. feed: how many still come out of the lane by themselves. row, fed, push, more: the counts for the run, multiball, the extra ball and one more ball.
     const g = { phase: 'ready', ball: 0, score: 0, balls: [], feed: 0, flips: FLIPPERS.map(f => f.rest), down: [false, false], plunger: 0, pulled: false, targets: [false, false, false],
-      multi: false, row: 0, fed: 0, push: 0, more: 0, extra: 0, earned: 0, ramps: 0, hops: 0, save: 0, shaken: 0, tilt: false, hop: null, ticks: 0,
-      goal: -1, pads: [false, false, false], magnet: false, lock: 0, free: Array(6).fill(false), jackpots: 0,
+      multi: false, row: 0, fed: 0, push: 0, more: 0, extra: 0, earned: 0, ramps: 0, hops: 0, street: false, homes: [0, 0], save: 0, shaken: 0, tilt: false, hop: null, ticks: 0,
+      goal: -1, pads: [false, false, false], magnet: false, lock: 0, free: Array(BUMPERS.length + 3).fill(false), rescues: 0, jackpots: 0,
       breaks: 0, pot: 0, chores: null, tired: [0, 0], lift: null, // tired: each upper flipper, 1 lets go. lift: the side that holds a ball, for how many ticks, and the taps
-      get shut() { return !(g.multi || g.lock === 2 || g.chores && !g.magnet && !g.lock); } }; // chores: done or not, for the ramp, overtime and the front pocket // goal: the lit pad while a ball is launched. free: the heads and labels that were hit while the magnet holds a ball
+      get shut() { return g.magnet && !g.multi || g.lock === 1; } }; // chores: done or not, for the ramp, overtime and the front pocket // goal: the lit pad while a ball is launched. free: the heads and labels that were hit while the magnet holds a ball. rescues: how many more balls the light brings back
     const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
     let b = null; // the ball being worked out
     let quiet = 0, rest = 0, next = 0, first = false; // ticks: until a wall sounds again, until the next ball, and until the next one comes by itself. first: this ball still gets its save
     const score = n => { g.score += n; };
     // gate: it has left the lane. pocket: ticks until it comes out, and back: of the back one. slow: ticks that it lies still. held: by the magnet.
     // wait: the pocket or the catch keeps it for the jackpot. up: on its way from the lane along the arch, with the last pad it touched.
-    const fresh = () => ({ x: LANE.x, y: LANE.y, vx: 0, vy: 0, gate: false, rail: null, pocket: 0, back: false, pipe: false, slow: 0, held: false, wait: false, up: null });
+    const fresh = () => ({ x: LANE.x, y: LANE.y, vx: 0, vy: 0, gate: false, rail: null, pocket: 0, back: false, pipe: false, slow: 0, held: false, wait: false, up: null, pinned: 0, bumped: 0 });
     const still = o => o.pocket || o.held;
 
     function toLane() {
@@ -138,7 +140,7 @@
     function drain() {
       g.balls.splice(g.balls.indexOf(b), 1);
       if (!g.tilt && g.save > 0) {
-        if (!g.multi && g.lock < 2) g.save = 0; // once, but in multiball for as long as the light is on
+        if (--g.rescues <= 0) g.save = 0;
         feed(1, HZ);
         return emit('saved');
       }
@@ -146,7 +148,7 @@
       if (left) {
         emit('gone');
         if (left === 1 && g.multi && !g.tilt) { g.multi = false; g.save = 0; emit('single'); }
-        else if (left === 1 && g.lock && !g.tilt) { const held = g.lock < 2; g.lock = 0; g.save = held ? SAVE / 2 + GRACE : 0; letGo(); emit('single', { lock: true, held }); }
+        else if (left === 1 && g.lock && !g.tilt) { const held = g.lock < 2; g.lock = 0; g.save = 0; letGo(); emit('single', { lock: true, held }); }
         return;
       }
       g.phase = 'gone';
@@ -254,7 +256,7 @@
         score(POINTS.pocket);
         emit('pocket', { n: g.fed });
         if (g.fed < FEED) return;
-        Object.assign(g, { fed: 0, multi: true, shaken: 0, more: 0, save: SAVE });
+        Object.assign(g, { fed: 0, multi: true, shaken: 0, more: 0, save: SAVE, rescues: RESCUES });
         b.pocket = HZ * 2.4;
         feed(2, HZ * 0.9);
         return emit('multi');
@@ -283,14 +285,14 @@
       return { nx: x / d, ny: y / d, px, py };
     }
     const kick = (c, speed) => { const now = b.vx * c.nx + b.vy * c.ny; if (now < speed) { b.vx += c.nx * (speed - now); b.vy += c.ny * (speed - now); } };
-    // The heads are 0 to 2, the labels 3 to 5. All of them make the magnet let go.
+    // The heads come first, then the three labels. All of them make the magnet let go.
     function freed(n) {
       if (g.lock !== 1 || g.free[n]) return;
       g.free[n] = true;
       score(POINTS.head);
       emit('head', { n, left: g.free.filter(x => !x).length });
       if (!g.free.every(Boolean)) return;
-      g.lock = 2; g.save = SAVE;
+      g.lock = 2; g.save = 0;
       g.targets.fill(false);
       letGo();
       emit('free');
@@ -310,8 +312,8 @@
         g.targets[w.n] = true;
         score(POINTS.target);
         emit('target', { n: w.n });
-        if (g.targets.every(Boolean)) { score(POINTS.bank); if (g.lock !== 1) g.targets.fill(false); if (!g.multi) g.save = Math.max(g.save, SAVE_MORE); emit('bank'); }
-        freed(3 + w.n);
+        if (g.targets.every(Boolean)) { score(POINTS.bank); if (g.lock !== 1) g.targets.fill(false); const safe = !g.multi && !g.lock && !g.chores; if (safe) { g.save = Math.max(g.save, SAVE_MORE); g.rescues = 1; } emit('bank', { safe }); }
+        freed(BUMPERS.length + w.n);
         return;
       }
       if (hard > 70 && quiet <= 0) { quiet = 10; emit('wall', { hard: Math.min(1, hard / 420) }); }
@@ -322,10 +324,21 @@
       const c = { nx: x / d, ny: y / d };
       b.x = o.x + c.nx * (R + o.r); b.y = o.y + c.ny * (R + o.r);
       if (!bounce(c.nx, c.ny, 0.6) || g.tilt) return;
-      kick(c, 225 + random() * 50);
+      b.pinned = g.ticks - b.bumped < HZ * 0.7 ? b.pinned + 1 : 1; b.bumped = g.ticks;
+      kick(c, b.pinned > PINNED ? 90 : 225 + random() * 50);
       score(POINTS.bumper);
-      emit('bumper', { n: o.n });
+      emit('bumper', { n: o.n, flat: Math.abs(c.nx) > Math.abs(c.ny) });
       freed(o.n);
+    }
+    function hitPost(o) {
+      const x = b.x - o.x, y = b.y - o.y, d = length(x, y) || 1;
+      if (d >= R + o.r) return;
+      const c = { nx: x / d, ny: y / d };
+      b.x = o.x + c.nx * (R + o.r); b.y = o.y + c.ny * (R + o.r);
+      if (!bounce(c.nx, c.ny, 0.5) || g.tilt) return;
+      kick(c, 105 + random() * 60);
+      score(POINTS.post);
+      emit('post', { n: o.n });
     }
     const tip = (f, a) => [f.x + cos(a) * f.long * f.way, f.y + sin(a) * f.long];
     // Upper flippers. gone: it let go, until the button is up. felt: the last tick that a slow ball lay on it, since: the first one.
@@ -404,14 +417,16 @@
       if (g.row < RUN) return;
       g.row = 0;
       g.phase = 'hop';
-      g.hop = PT.createHop(random, type => {
+      const which = +g.street; // the owl and the van take turns
+      g.hop = (which ? PT.createVan : PT.createHop)(random, type => {
         if (type === 'over') score(POINTS.over);
-        if (type === 'home') { score(POINTS.home); g.hops++; }
+        if (type === 'home') { score(POINTS.home); g.hops++; g.homes[which]++; }
         if (type === 'home' || type === 'crash') rest = HZ * 2;
         emit('hop', { what: type });
-      }, g.hops);
+      }, g.homes[which]);
+      g.street = !g.street;
       g.down.fill(false);
-      emit('hopping');
+      emit('hopping', { van: !!which });
     }
     // k: which part of the tick, or 0 for a whole one far from everything.
     function roll(dt, k) {
@@ -427,16 +442,16 @@
       if (v > FAST) { b.vx *= FAST / v; b.vy *= FAST / v; }
       b.x += b.vx * dt; b.y += b.vy * dt;
       if (b.y <= RAMP.y && y > RAMP.y && b.x > RAMP.left && b.x < RAMP.right) { b.rail = { at: 1, v: -b.vy, done: false, way: 0 }; return emit('up'); }
-      if (b.x >= LATE.x && x < LATE.x && b.y > LATE.top && b.y < LATE.low && b.vx > 30) { b.rail = { at: 1, v: Math.max(240, length(b.vx, b.vy)), done: false, way: 1 }; return emit('up'); } // a belt pulls it up, so whoever gets in also gets over
+      if (b.x >= LATE.x && x < LATE.x && b.y > LATE.top && b.y < LATE.low && b.vx > 110 && b.vx > Math.abs(b.vy) * 0.6) { b.rail = { at: 1, v: Math.max(240, length(b.vx, b.vy)), done: false, way: 1 }; return emit('up'); } // only flat and quick shots, so not from a lower flipper, and not a ball that rolls down the upper one. A belt pulls it up, so whoever gets in also gets over
       if (b.y < BACK.hole + 5 && b.y > BACK.hole - 9 && Math.abs(b.x - BACK.x) < 7 && !g.balls.some(o => o.pocket && o.back)) { Object.assign(b, { x: BACK.x, y: BACK.hole, vx: 0, vy: 0 }); return rested(); }
       if (b.y <= POCKET.hole + 4 && Math.abs(b.x - POCKET.x) < 9 && b.y > POCKET.hole - 13 && !g.balls.some(o => o.pocket && !o.back)) { Object.assign(b, { x: POCKET.x, y: POCKET.hole, vx: 0, vy: 0 }); return pocketed(); }
       // A pocket that is taken sends the next ball back.
       for (const [h, back] of [[POCKET, false], [BACK, true]]) if (b.y < h.hole + 13 && b.y > h.hole - 12 && Math.abs(b.x - h.x) < 9 && g.balls.some(o => o.pocket && o.back === back)) b.vy = Math.max(b.vy, 130);
-      if (!b.gate && b.x < LANE.left - R) { b.gate = true; if (first) { first = false; if (!g.tilt) g.save = SAVE; } }
+      if (!b.gate && b.x < LANE.left - R) { b.gate = true; if (first) { first = false; if (!g.tilt) { g.save = SAVE; g.rescues = 1; } } }
       if (!k) return;
       const at = cell(b.x, b.y);
       for (const w of grid[at] || walls) hitWall(w);
-      if (b.y < 124) for (const o of BUMPERS) hitBumper(o);
+      if (b.y < 124) for (const o of BUMPERS) hitBumper(o); else if (b.y > 170 && b.y < 194) for (const o of POSTS) hitPost(o);
       if (b.y > 224) { hitFlipper(0, dt, k); hitFlipper(1, dt, k); } else if (nearHigh(b.x, b.y)) { hitFlipper(2, dt, k); hitFlipper(3, dt, k); }
       if (!b.gate && b.y >= LANE.y) { // the shot was too soft
         if (first) toLane(); else shoot();
@@ -491,7 +506,7 @@
     }
 
     const commands = {
-      start() { if (g.phase !== 'ready' && g.phase !== 'over') return; Object.assign(g, { ball: 0, score: 0, ramps: 0, hops: 0, row: 0, fed: 0, push: 0, more: 0, extra: 0, earned: 0, magnet: false, jackpots: 0, breaks: 0, pot: 0, chores: null }); g.pads.fill(false); next = 0; emit('start'); nextBall(); },
+      start() { if (g.phase !== 'ready' && g.phase !== 'over') return; Object.assign(g, { ball: 0, score: 0, ramps: 0, hops: 0, street: random() < 0.5, homes: [0, 0], row: 0, fed: 0, push: 0, more: 0, extra: 0, earned: 0, magnet: false, jackpots: 0, breaks: 0, pot: 0, chores: null }); g.pads.fill(false); next = 0; emit('start'); nextBall(); },
       left(on) { flip(0, on); }, right(on) { flip(1, on); },
       plunger(on) {
         if (g.phase !== 'lane' || !!on === g.pulled) return;
@@ -511,7 +526,7 @@
     };
     function flip(i, on) {
       on = !!on;
-      if (g.phase === 'hop') { g.hop[i ? 'hop' : 'crouch'](on); g.down[i] = on; return; }
+      if (g.phase === 'hop') { g.hop.press(i, on); g.down[i] = on; return; }
       if (g.down[i] === on) return;
       g.down[i] = on;
       if (on && g.lift && g.lift.side !== i) { g.lift.taps++; g.tired[g.lift.side] = Math.max(0, g.tired[g.lift.side] - LIFT.tap); emit('tap', { n: g.lift.taps }); }
@@ -563,5 +578,5 @@
     while (g.phase !== 'over') { if (g.phase === 'lane' || g.ticks > LONGEST) return null; game.tick(); }
     return g;
   };
-  PT.PINBALL = { LONGEST, W, H, R, HZ, BALLS, RUN, FEED, MULTI, MOST, GRACE, TILT, POINTS, LANE, RAMP, POCKET, RAIL, TOP, walls, TARGETS, PADS, PAD, SIDE, MAGNET, SHUT, BACK, LATE, RAILS, BREAKS, LIFT, BUMPERS, FLIPPERS, THICK, REST, GUIDE, SLING, arch };
+  PT.PINBALL = { LONGEST, W, H, R, HZ, BALLS, RUN, FEED, MULTI, MOST, GRACE, TILT, POINTS, LANE, RAMP, POCKET, RAIL, TOP, walls, TARGETS, PADS, PAD, SIDE, MAGNET, SHUT, BACK, LATE, RAILS, BREAKS, LIFT, BUMPERS, POSTS, FLIPPERS, THICK, REST, GUIDE, SLING, arch };
 })(globalThis);

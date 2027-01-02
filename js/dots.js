@@ -1,4 +1,4 @@
-/* The LED panel above the pinball table: 128 by 32 lights, in three strengths. Draws the score, short messages and the minigame of js/hop.js.
+/* The LED panel above the pinball table: 128 by 32 lights, in three strengths. Draws the score, short messages and the two minigames of js/hop.js.
    Knows no rules and no sounds. */
 (function (root) {
   const PT = root.PT = root.PT || {}, { W, H, GROUND, X, TALL } = PT.HOP, C = PT.art.colours;
@@ -20,6 +20,14 @@
     cone: ['...3...', '...3...', '..333..', '..111..', '.33333.', '.11111.', '.33333.', '3333333'],
     duck: ['.....333.', '.....3033', '3....333.', '33333333.', '32222333.', '33333333.', '.333333..'],
     parcel: PARCEL, stack: [...SHORT, ...PARCEL], two: PARCEL.map(r => r + '.' + r),
+  };
+  // The street, seen from above. Most are the same above and below their middle, so only the upper half is here. Everything drives to the right, but for what is turned.
+  const both = rows => [...rows, ...[...rows].reverse()], turned = rows => rows.map(r => [...r].reverse().join(''));
+  const VAN = both(['.33333333333.33.', '3333333333330333', '3322222222330033', '3323333332330033']), CAR = both(['.333333333333.', '31111111111113', '31001111001113', '31001111001113']);
+  const STREET = {
+    car: CAR, oncoming: turned(CAR), parked: both(['.222222222222.', '20000000000002', '20220000220002', '20220000220002']),
+    bike: ['........2...', '....333..2..', '...33333.2..', '222333332222', '...33333.2..', '....333..2..', '........2...'], scooter: ['3333.33..2.', '3113333332.', '311333333333', '3113333332.', '3333.33..2.'],
+    bin: ['..333..', '.32223.', '3222223', '3233323', '3222223', '.32223.', '..333..'], block: ['33333', '30023', '30223', '32203', '32003', '30023', '30223', '32203', '32003', '33333'], duck: THINGS.duck,
   };
   // The owl with its arms up, its eyes squeezed shut and its teeth clenched. Left and right are the same.
   const LIFTER = [
@@ -66,6 +74,20 @@
       if (g.phase === 'home') return middle('DELIVERED!', 6, 3);
       const left = String(g.things.length - g.over);
       text(left, W - wide(left) - 1, 1, 2);
+    }
+    function sign(words) { const w = wide(words), x = Math.round((W - w) / 2); for (let i = -3; i < w + 3; i++) for (let j = 9; j < 23; j++) put(x + i, j, j === 9 || j === 22 || i === -3 || i === w + 2 ? 3 : 0); text(words, x, 13, 3); }
+    function street(g) {
+      const { X, WIDE, LANE } = PT.VAN, along = Math.floor(g.at), done = Math.round(g.at / g.home * (W - 1));
+      for (let i = 0; i < W; i++) { put(i, 0, i <= done ? 3 : 1); put(i, H - 1, 2); if ((i + along) % 12 < 5) { put(i, 12, 1); put(i, 22, 1); } } // the top row shows how far it is
+      const home = X + WIDE + 2 + g.home - g.at; // a roof, with the door where the van stops
+      for (let i = 0; i < 26; i++) for (let j = 2; j < H - 1; j++) put(home + i, j, i === 0 ? 3 : i % 4 === 0 || j === 16 ? 2 : (i + j) % 2);
+      for (const t of g.things) { const x = g.left(t, g.at), rows = STREET[t.kind]; if (x < W && x + t.w > 0) { const top = 3 + t.lane * LANE + Math.floor((8 - rows.length) / 2); picture(rows, x, top); if (t.kind === 'oncoming') for (const j of [1, 6]) for (let i = 2; i < 9; i++) put(x - i, top + j + (i > 5 ? j > 3 ? 1 : -1 : 0), i < 5 ? 2 : 1); } } // headlights come towards you
+      const hit = g.phase === 'crash', y = 3 + g.y;
+      if (hit) { VAN.forEach((row, j) => picture([row], X + (j % 3 - 1) * 2, y + j)); for (let i = 0; i < 12; i++) put(X + WIDE + Math.cos(i * 0.52) * 7, y + 4 + Math.sin(i * 0.52) * 7, 2); return sign('OUCH'); }
+      picture(VAN, X, y);
+      if (g.wait > 0) { text('LEFT', 40, 4, 3); text('UP', 76, 4, 2); text('RIGHT', 40, 22, 3); text('DOWN', 76, 22, 2); return; }
+      if (g.phase === 'home') return sign('DELIVERED!');
+      if (Math.floor(g.at / 5) % 2) { put(X - 2, y + 2, 1); put(X - 3, y + 1, 1); } // the exhaust
     }
     // The owl pushes the package one of four stages on. At the last one it bursts, and prize is what was in it.
     const stop = n => 14 + n * 22;
@@ -114,7 +136,7 @@
         now.fill(0);
         if (message && (message.ms -= dt) <= 0) message = null; else if (message?.n) message.at += dt;
         const blink = Math.floor(g.ticks / 40) % 2;
-        if (g.phase === 'hop') run(g.hop.state);
+        if (g.phase === 'hop') (g.hop.state.van ? street : run)(g.hop.state);
         else if (g.lift && g.lift.ticks > 20) lifting(g);
         else if (message?.n) pushing(message);
         else if (message) {
@@ -128,7 +150,7 @@
             const saved = g.save > PT.PINBALL.GRACE;
             if (g.phase === 'lane') { text(g.lock ? 'SECOND' : `BALL${g.ball}`, 2, 23, 2); text('LAUNCH', 90, 23, 2); }
             else if (g.ticks % 480 < 240 && g.chores) { text('CHORES', 2, 23, 2); ['RAMP', 'LATE', 'STOCK'].forEach((w, i) => { if (!g.chores[i]) text(w, [42, 70, 98][i], 23, blink ? 3 : 1); }); }
-            else if (g.lock === 1) count('FREE', 30, g.free.filter(Boolean).length, 6);
+            else if (g.lock === 1) count('FREE', 26, g.free.filter(Boolean).length, g.free.length);
             else if (g.lock && g.ticks % 360 < 200 && g.balls.some(b => b.wait)) { if (blink) middle(g.balls.some(b => b.wait && b.rail) ? 'NOW THE STOCK' : 'NOW THE RAMP', 23, 3); }
             else if (g.lock) { count('RAMP', 14, +g.balls.some(b => b.wait && b.rail), 1); count('STOCK', 76, +g.balls.some(b => b.wait && b.pocket), 1); }
             else if (g.multi) { count('EXTRA', 2, g.push, 4); count('BALL', 75, g.more, 4); }

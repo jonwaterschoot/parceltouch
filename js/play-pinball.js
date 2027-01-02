@@ -44,7 +44,7 @@
   const say = text => { $('status').textContent = text; };
   const number = n => n.toLocaleString('en');
   const note = (kind, label = 0) => play('move', { parcel: kind | label << 3 });
-  const HOPS = { crouch: () => sound.drum(SNARE, 0.4), hop: () => sound.drum(HAT, 0.8), over: () => sound.drum(RIM, 0.7), crash() { play('wrong'); sound.drum(KICK); say('Ouch. The table goes on.'); }, home() { play('packed'); say(`Delivered. ${number(POINTS.home)} points.`); } };
+  const HOPS = { crouch: () => sound.drum(SNARE, 0.4), hop: () => sound.drum(HAT, 0.8), over: () => sound.drum(RIM, 0.7), steer: () => sound.drum(HAT, 0.8), crash() { play('wrong'); sound.drum(KICK); say('Ouch. The table goes on.'); }, home() { play('packed'); say(`Delivered. ${number(POINTS.home)} points.`); } };
   let extra = false; // the next ball is an extra one
   const cheer = n => { sound.drum(OPEN, 0.8); sound.drum(CLAP, 0.6); play('pick', { parcel: 2 | n << 3 }); };
   const REACT = {
@@ -57,7 +57,7 @@
     lifted(e) { sound.drum(CLAP); if (e.n < 3) { sound.drum(BELL); return say(`${number(e.points)} points. It gets heavier. Keep tapping.`); } play('packed'); dots.say(['LIFTED', number(e.points)], 1800); say('Heavy parcel lifted. Mind your back.'); },
     weak() { play('push'); dots.say(['TOO HEAVY', 'BEND YOUR KNEES'], 1300); say('The parcel was too heavy. Tap faster next time.'); },
     pipe() { sound.drum(OPEN, 0.7); sound.drum(RIM, 0.6); },
-    chores() { play('wrong'); sound.drum(CLAP); dots.say(['BREAK 3', 'MANAGEMENT IS HERE'], 2400); say('Management is not pleased. Keep your job: both ramps and the stock, before you lose the ball. The side exits are open.'); },
+    chores() { play('wrong'); sound.drum(CLAP); dots.say(['BREAK 3', 'MANAGEMENT IS HERE'], 2400); say('Management is not pleased. Keep your job: both ramps and the stock, before you lose the ball.'); },
     chore(e) { cheer(e.n); dots.say([['VAN LOADED', 'WORKED LATE', 'STOCK COUNTED'][e.n], `${e.left} MORE CHORE${e.left > 1 ? 'S' : ''}`]); },
     job(e) { play('arrived'); sound.drum(CLAP); dots.say(['JOB SAVED', number(e.points)], 2400); say('All chores done. You keep your job, and the overtime pays double.'); },
     late(e) { cheer(2); dots.say(['OVERTIME', `POT ${number(e.pot)}`]); say(`Working late. ${number(e.pot)} points of overtime, paid at the end of this ball.`); },
@@ -66,9 +66,9 @@
     landed(e) { if (!e.hit) return sound.drum(RIM, 0.4); sound.drum(BELL); sound.drum(CLAP, 0.7); play('packed'); dots.say([number(POINTS.aim), 'PERFECT LAUNCH'], 1300); },
     pad(e) { sound.drum(BELL, 0.8); note(2, e.n); if (e.left) say(`Gold. ${e.left} more at the right wall for the magnet.`); },
     magnet() { play('scale'); sound.drum(CLAP); dots.say(['MAGNET', 'AND A PIPE TO THE WC']); say('The magnet is on, and the stock has a pipe to the WC. Roll a ball over the middle.'); },
-    held() { play('packed'); sound.drum(KICK); dots.say(['HELD', 'LAUNCH THE SECOND'], 2000); say('The magnet has the ball. Launch the second one, then hit the three heads and the three labels.'); },
+    held() { play('packed'); sound.drum(KICK); dots.say(['HELD', 'LAUNCH THE SECOND'], 2000); say('The magnet has the ball. Launch the second one, then hit the four heads and the three labels.'); },
     head(e) { sound.drum(CLAP, 0.7); if (e.left) say(`${e.left} more to free the ball.`); },
-    free() { play('scale'); sound.drum(OPEN); dots.say(['FREE', 'RAMP AND STOCK'], 2000); say('Both balls are loose. One on the ramp and one in the stock is the jackpot. The side exits are open.'); },
+    free() { play('scale'); sound.drum(OPEN); dots.say(['FREE', 'RAMP AND STOCK'], 2000); say('Both balls are loose. One on the ramp and one in the stock is the jackpot.'); },
     later() { sound.drum(BELL, 0.5); dots.say([`${g.free.filter(x => !x).length} MORE`, 'HEADS AND LABELS'], 1000); },
     caught(e) { sound.drum(BELL); sound.drum(KICK, 0.8); play('pick', { parcel: 1 }); dots.say(['ONE SAFE', e.where === 'ramp' ? 'NOW THE STOCK' : 'NOW THE RAMP']); say(e.where === 'ramp' ? 'The ramp holds this ball. Send the other one into the stock for the jackpot.' : 'The stock holds this ball. Send the other one up the ramp for the jackpot.'); },
     full() { sound.drum(RIM); sound.drum(KICK, 0.6); dots.say(['RAMP IS TAKEN', 'NOW THE STOCK'], 1300); },
@@ -77,16 +77,17 @@
     flip: () => sound.drum(HAT, 0.45),
     flick: e => sound.drum(HAT, 0.1 + e.hard * 0.3),
     sling: () => sound.drum(RIM, 0.75),
-    bumper: e => { sound.drum(SNARE, 0.6); note([1, 2, 0][e.n]); },
+    bumper: e => { sound.drum(SNARE, 0.6); note([1, 2, 0, 3][e.n]); },
+    post: () => sound.drum(RIM, 0.6),
     target: e => { sound.drum(BELL, 0.7); play('pick', { parcel: 3 | e.n << 3 }); },
-    bank() { sound.drum(CLAP); play('packed'); if (g.multi) return dots.say([number(POINTS.bank), 'ALL LABELS']); dots.say(['BALL SAVE', 'ALL LABELS']); say('All three labels. The owl brings your ball back for a while.'); },
+    bank(e) { sound.drum(CLAP); play('packed'); if (!e.safe) return dots.say([number(POINTS.bank), 'ALL LABELS']); dots.say(['BALL SAVE', 'ALL LABELS']); say('All three labels. The owl brings your ball back for a while.'); },
     saved() { play('undo'); if (!g.multi) { dots.say(['BALL SAVED', 'KEEP PLAYING'], 1800); say('Lost too soon. The owl shoots the ball back in.'); } },
     ramp(e) { cheer(e.row); if (e.row < RUN) { dots.say([`RAMP ${e.row}`, `${RUN - e.row} MORE FOR THE RUN`]); say(`Ramp ${e.row}. ${RUN - e.row} more for the parcel run.`); } },
     push(e) { cheer(e.n - 1); dots.push(e.n, g.earned < 3 ? 'EXTRA BALL' : number(POINTS.home)); say(e.n < MULTI ? `The owl pushes the package. ${MULTI - e.n} more ramps for an extra ball.` : 'The package bursts open.'); },
     extra(e) { setTimeout(() => { sound.drum(CLAP); play('packed'); }, 1300); say(e.points ? `No more extra balls in this game. ${number(e.points)} points instead.` : 'An extra ball! You play it after this one.'); },
     again() { play('packed'); extra = true; },
     pocket(e) { sound.drum(BELL); note(2, e.n - 1); if (e.n < FEED) { dots.say([`STOCK ${e.n}`, `${FEED - e.n} MORE FOR MULTI`]); say(`Stock ${e.n}. ${FEED - e.n} more for multiball.`); } },
-    multi() { multis++; play('scale'); sound.drum(CLAP); dots.say(['MULTIBALL', 'THREE BALLS'], 2400); say('Multiball! Ramps push the package now, and the stock gives a bonus. The side exits are open.'); },
+    multi() { multis++; play('scale'); sound.drum(CLAP); dots.say(['MULTIBALL', 'THREE BALLS'], 2400); say('Multiball! Ramps push the package now, and the stock gives a bonus.'); },
     bonus(e) { sound.drum(BELL); sound.drum(CLAP, 0.6); note(2, e.n - 1); if (e.n < MULTI) dots.say([number(POINTS.bonus), `${MULTI - e.n} MORE FOR A BALL`]); },
     added() { play('packed'); dots.say(['ONE MORE', 'BALL'], 1500); say('One more ball on the table.'); },
     out() { sound.drum(KICK, 0.9); sound.drum(RIM, 0.6); },
@@ -94,7 +95,7 @@
     gone() { sound.drum(SNARE, 0.4); },
     single(e) { if (e.lock) { play('push'); dots.say([e.held ? 'LET GO' : 'ONE BALL', 'KEEP PLAYING']); return say(e.held ? 'The second ball is gone, so the magnet lets go of the first.' : 'One ball left. Three gold pads switch the magnet on again.'); }
       play('push'); dots.say(['ONE BALL', 'THE RUN IS OPEN'], 1500); say('Multiball is over. The ramp counts for the parcel run again.'); },
-    hopping() { dots.clear(); play('scale'); sound.drum(CLAP); say('The catch has the ball. Parcel run! Right jumps, and longer is higher. Hold left to crouch.'); },
+    hopping(e) { dots.clear(); play('scale'); sound.drum(CLAP); say(e.van ? 'The catch has the ball. Delivery round! Left steers the van up, right steers it down. It stays in its lane.' : 'The catch has the ball. Parcel run! Right jumps, and longer is higher. Hold left to crouch.'); },
     hop: e => HOPS[e.what]?.(),
     goon() { play('pick', { parcel: 0 }); sound.drum(OPEN, 0.6); say('The catch lets go. The ball comes back on the left.'); },
     shake(e) { if (e.warn) { dots.say(['CAREFUL', 'IT MAY TILT'], 900); say('Careful. One more shake and it tilts.'); } },
@@ -190,10 +191,10 @@
   // Everything that plays comes through here. What: left, right, up (which also launches), or shake with -1 or 1.
   const playing = () => $('card').hidden && !document.querySelector('dialog[open]');
   function control(what, down, way = 0) {
-    if (!down) { if (what !== 'shake') pinball.send(what === 'up' ? 'plunger' : what, false); if (what === 'up' && g.phase === 'hop') pinball.send('right', false); return; }
+    if (!down) { if (what !== 'shake') pinball.send(what === 'up' ? 'plunger' : what, false); if (what === 'up' && g.phase === 'hop') pinball.send(g.hop.state.van ? 'left' : 'right', false); return; }
     if (!playing()) return;
     if (what === 'left' || what === 'right') return pinball.send(what, true);
-    if (g.phase === 'hop') { if (what === 'up') pinball.send('right', true); return; }
+    if (g.phase === 'hop') { if (what === 'up') pinball.send(g.hop.state.van ? 'left' : 'right', true); return; }
     if (what === 'up' && g.phase === 'lane') return pinball.send('plunger', true);
     grit();
     table.shake(way);
@@ -225,13 +226,17 @@
   }
   // By place, so that they also work on a French or Belgian keyboard.
   const KEYS = { ArrowLeft: ['left'], ArrowRight: ['right'], ArrowDown: ['up'], Space: ['up'], ArrowUp: ['up'], KeyW: ['up'], KeyA: ['shake', -1], KeyD: ['shake', 1] };
+  const pressed = new Map();
   addEventListener('keydown', e => {
     const k = KEYS[e.code];
     if (!k || e.altKey || e.ctrlKey || e.metaKey || !playing() || e.code === 'Space' && e.target.closest?.('a, input, .tools button, .pick button')) return;
     e.preventDefault();
-    if (!e.repeat) control(k[0], true, k[1]);
+    if (e.repeat) return;
+    const what = e.code === 'ArrowDown' && g.phase === 'hop' && g.hop.state.van ? ['right'] : k; // the van also goes down with the arrow down
+    pressed.set(e.code, what);
+    control(what[0], true, what[1]);
   });
-  addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) control(k[0], false, k[1]); });
+  addEventListener('keyup', e => { const k = pressed.get(e.code); pressed.delete(e.code); if (k) control(k[0], false, k[1]); });
   const release = () => { fingers.clear(); for (const x of ['left', 'right', 'up']) control(x, false); };
   addEventListener('blur', release);
 
