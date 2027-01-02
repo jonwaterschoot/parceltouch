@@ -17,7 +17,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Fixed the moon that hung in every window of the studio. There is one now, and it moves from window to window.
 - Added a bigger studio: three times 4 metres more, for 12, 16 and 20 cones. The first adds places for 9 instruments, the next two for 6 each. Instruments that went to a friend because the room was full come back.
 - Added a reel-to-reel **tape recorder** to both studios, also on a phone. Tap it beside the rug, or press `T`. It records up to 4 minutes of what you play, with the band and the sound input. Record goes on where the tape stopped. While it records, only a small **Stop** with the time is left on screen. Save makes a WAV file, and a phone can share it too.
-- Added **Edit** to the tape recorder: trim the start and end, and fade in or out. The tape itself stays whole. A link leads to the WAV Builder for more.
+- Added **Edit** to the tape recorder: trim the start and end, and fade in or out. The tape itself stays whole. **Open in the WAV Builder** opens it there for more, without saving it first.
 - Added **Studio** to the header. Both studios now have the whole page, without the stages, days and cones, and their own address.
 - Removed **Back to stage** from the studios. The steel door, **Parcels** in the header or Menu, and `D` lead back.
 - Added zoom to both studios on touch screens: pinch with two fingers, or press + and −, up to 4 times. One finger moves the room around.

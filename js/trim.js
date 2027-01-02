@@ -13,12 +13,12 @@
     <div id="trimActs"><button data-act="play">Play</button><button data-act="save">Save</button><button data-act="share">Share</button><button data-trim="whole">Whole tape</button></div>
     <p id="trimSay" role="status"></p>
     <small>Play and Save keep to the part between the handles. The tape itself stays whole.</small>
-    <a class="install" href="${EDITOR}" target="_blank" rel="noopener">More editing in the WAV Builder ↗</a>
-    <small>Save the file first, then open it there.</small>
+    <a class="install" id="trimMore" href="${EDITOR}" target="_blank" rel="noopener">Open in the WAV Builder ↗</a>
+    <small>For more editing, in a new tab. The sound stays in this browser. If it is not there, press Save and open the file.</small>
   </div></dialog>`;
   const time = s => `${s / 60 | 0}:${(Math.floor(s * 10 + 1e-6) / 10 % 60).toFixed(1).padStart(4, '0')}`;
 
-  // tape: what js/tape.js gives: { cut, canShare, run(act), stop, tape(), playing(), changed() }.
+  // tape: what js/tape.js gives: { cut, canShare, run(act), stop, hand(), tape(), playing(), changed() }.
   PT.createTrim = function (tape) {
     document.body.insertAdjacentHTML('beforeend', HTML);
     const { cut } = tape, box = $('trim'), wave = $('wave'), canvas = wave.querySelector('canvas'), handles = { from: $('trimFrom'), to: $('trimTo') };
@@ -97,6 +97,8 @@
       if (b?.dataset.act) tape.run(b.dataset.act);
       if (b?.dataset.trim === 'whole') { Object.assign(cut, { from: 0, to: Infinity, fadeIn: 0, fadeOut: 0 }); tape.changed(); render(); }
     });
+    // The link opens the tab by itself, so no browser blocks it. That page waits for the tape.
+    for (const type of ['click', 'auxclick']) $('trimMore').addEventListener(type, e => { if (type === 'click' || e.button === 1) $('trimMore').href = `${EDITOR}?tape=${tape.hand()}`; });
     box.addEventListener('close', () => { if (tape.playing() !== null) tape.stop(); });
     new ResizeObserver(() => { if (box.open) { measure(); render(); } }).observe(wave);
     return {
