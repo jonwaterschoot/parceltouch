@@ -51,6 +51,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | Switch between your studio and your friend's | My studio, Friend's studio, above the room | `F` |
 | In the studio: pick an instrument | Tap it | `←`, `→` |
 | In the studio: play it | Tap or hold a pad. Higher on the pad is a harder tap | `1` to `7`, with `Shift` for a hard tap |
+| In the studio: zoom in or out, on a touch screen | Two fingers, or + and − in the corner of the room | |
 | In the studio: octave | Low, Middle, High | `↑`, `↓` |
 | In the studio: the others play along or not | Band | `B` |
 | Play one small level | Playground, in the header or Menu | |
@@ -306,6 +307,7 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 - A bigger room comes in three steps of 4 metres, from 11 to 23 metres wide, for 12, 16 and 20 cones. It then holds 29, 35 and 41 instruments.
 - Outside the windows a day and a night take 4 minutes. Vehicles pass, an owl flies by with a parcel, and creatures stop to look in. They dance when you play.
 - The room is wider than the screen. Swipe, scroll or drag it sideways.
+- On a touch screen, pinch with two fingers or press **+** to zoom in, up to 4 times. One finger then moves the room in every direction.
 - The newest instrument is ready to play. Tap another one to pick it, and play the seven pads below the room. Harder taps last longer, and the Audrey III and the Spotykach go on while you hold a pad.
 - The other instruments play along: the lead changes every two bars, a rhythm box and a drum machine take turns with the beat, and the tree and the brain hum below. **Band** turns them all off.
 - With reduced motion set on the device, the parcel opens without the scene.
