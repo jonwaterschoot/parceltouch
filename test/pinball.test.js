@@ -17,7 +17,7 @@ for (let seed = 1; seed <= GAMES; seed++) {
     if (e.type === 'push' || e.type === 'bonus') assert(g.multi);
     if (e.type === 'hopping') { assert.equal(g.row, 0); assert.equal(g.balls.length, 1, 'the catch holds the only ball'); assert(g.balls[0].rail); }
     if (e.type === 'multi') assert.equal(g.balls.length + g.feed, 3);
-    if (e.type === 'held') assert(g.balls.length === 1 && g.balls[0].held && !g.multi);
+    if (e.type === 'held') assert(g.shut && g.balls.length === 1 && g.balls[0].held && !g.multi);
     if (e.type === 'pad' || e.type === 'magnet') assert(!g.multi && !g.lock);
     if (e.type === 'free') assert(!g.shut && !g.balls.some(b => b.held));
     if (e.type === 'caught') assert(g.balls.filter(b => b.wait && b.rail).length < 2, 'one in the catch');
@@ -41,7 +41,7 @@ for (let seed = 1; seed <= GAMES; seed++) {
   assert.equal(again.score, g.score);
   assert.equal(PT.replayPinball(seed, game.log.slice(0, 5)), null, 'not a whole game');
 }
-for (const type of ['launch', 'wall', 'sling', 'bumper', 'target', 'ramp', 'hopping', 'goon', 'saved', 'drain', 'pocket', 'multi', 'push', 'extra', 'again', 'bonus', 'added', 'single', 'click', 'landed', 'pad', 'magnet', 'held', 'head', 'free', 'caught', 'jackpot', 'break', 'late', 'paid', 'pipe', 'chores', 'chore']) assert(seen[type], `${type} happens`);
+for (const type of ['launch', 'wall', 'sling', 'bumper', 'target', 'ramp', 'hopping', 'goon', 'saved', 'drain', 'pocket', 'multi', 'push', 'extra', 'again', 'bonus', 'single', 'click', 'landed', 'pad', 'magnet', 'held', 'head', 'free', 'caught', 'jackpot', 'break', 'late', 'paid', 'pipe', 'chores', 'chore', 'post']) assert(seen[type], `${type} happens`);
 assert.equal(seen.over, GAMES);
 assert.equal(seen.hopping, seen.goon, 'the ball comes back after every run');
 for (const bad of [null, 7, [], ['x'], [-1], [1e99], Array(30000).fill(1)]) assert.equal(PT.replayPinball(1, bad), null);
@@ -85,7 +85,7 @@ function holding(tilt) {
   if (tilt) { for (let i = 0; i < 4; i++) game.send('shake', 0); assert(g.tilt && !g.balls[0].held); return; }
   Object.assign(g.balls[1], { x: 83, y: P.H, vx: 0, vy: 100, rail: null, pocket: 0 });
   for (let i = 0; i < 60 && g.lock; i++) game.tick();
-  assert.equal(single.length, 1); assert(single[0].held && !g.balls[0].held && g.shut);
+  assert.equal(single.length, 1); assert(single[0].held && !g.balls[0].held && !g.shut);
 }
 holding(false); holding(true);
 
@@ -102,7 +102,6 @@ function breaks(chores) {
   put({}, () => !g.balls[0].rail);
   for (let n = 1; n <= P.BREAKS; n++) { put({ x: P.BACK.x, y: 62, vy: -150 }, () => had('break') === n); put({}, () => !g.balls[0].pocket); }
   assert.deepEqual([had('chores'), g.breaks, g.pot], [1, 0, P.POINTS.late + P.POINTS.extra]);
-  assert(!g.shut, 'the side exits are open during the chores');
   if (chores) {
     put({ x: 129, y: 125, vy: -400 }, () => had('chore') === 1);
     put({ x: P.POCKET.x, y: 118, vy: -200 }, () => had('chore') === 2);
@@ -115,6 +114,48 @@ function breaks(chores) {
 }
 breaks(true); breaks(false);
 
+// In multiball the fourth ball in the stock sends one more onto the table. The light brings back two balls, and one in normal play.
+{
+  const game = createPinball(6), g = game.state, seen = [], had = type => seen.filter(x => x === type).length;
+  game.on(e => seen.push(e.type));
+  game.send('start'); game.send('plunger', true); for (let n = 0; n < 90; n++) game.tick();
+  game.send('plunger', false); for (let n = 0; n < 90; n++) game.tick();
+  const lose = () => { Object.assign(g.balls[0], { x: 83, y: P.H + 20, rail: null, pocket: 0, up: null }); game.tick(); };
+  const away = () => { for (const b of g.balls) Object.assign(b, { pocket: 0, x: 90, y: 150, vx: 0, vy: 0, rail: null, up: null, gate: true }); };
+  Object.assign(g, { save: 9999, rescues: 1 });
+  lose(); assert.equal(had('saved'), 1); assert.equal(g.save, 0);
+  for (let n = 0; n < 400 && !g.balls.length; n++) game.tick();
+  Object.assign(g, { multi: true, row: 0, save: 0 });
+  for (let n = 1; n <= P.MULTI; n++) { away(); Object.assign(g.balls[0], { x: P.POCKET.x, y: 118, vy: -200 }); for (let i = 0; i < 60 && had('bonus') < n; i++) game.tick(); }
+  assert.equal(had('added'), 1);
+  for (let n = 0; n < 120; n++) { away(); game.tick(); }
+  Object.assign(g, { save: 9999, rescues: 2 });
+  lose(); lose(); assert.equal(had('saved'), 3); assert.equal(g.save, 0, 'the light is out');
+}
+
+// Side exits: a ball that falls at the wall is kicked by the post, and the gates are only there with a gold magnet.
+for (const gold of [false, true]) {
+  let lost = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const game = createPinball(seed), g = game.state;
+    game.send('start'); game.send('plunger', true); for (let n = 0; n < 90; n++) game.tick();
+    game.send('plunger', false); for (let n = 0; n < 60; n++) game.tick();
+    const b = g.balls[0];
+    Object.assign(g, { magnet: gold });
+    Object.assign(b, { x: 30, y: 130 + seed % 40, vx: -60 - seed, vy: 60 + seed * 2, gate: true, up: null, rail: null });
+    for (let n = 0; n < 300 && b.y < 225; n++) game.tick();
+    if (b.x < 20 && b.y >= 222) lost++;
+  }
+  if (gold) assert.equal(lost, 0); else assert(lost > 3 && lost < 40, `${lost} of 60 go out`);
+}
+
+// The heads let go of a ball in the end.
+{
+  let row = 0, most = 0, at = 0;
+  for (let seed = 1; seed <= 10; seed++) { const game = createPinball(seed); game.on((e, g) => { if (e.type === 'bumper') { row = g.ticks - at < 84 ? row + 1 : 1; at = g.ticks; most = Math.max(most, row); } }); game.send('start'); while (game.state.phase !== 'over') { game.think(); game.tick(); } }
+  assert(most > 8 && most < 40, `${most} hits in a row`);
+}
+
 // An upper flipper holds a ball for two seconds. Quick taps on the other side make it six, and letting go drops it at once.
 function lifting(side, taps) { // taps: per second
   const game = createPinball(13), g = game.state, seen = [], i = ['left', 'right'].indexOf(side), f = P.FLIPPERS[i + 2], other = i ? 'left' : 'right';
@@ -122,7 +163,7 @@ function lifting(side, taps) { // taps: per second
   game.send('start'); game.send('plunger', true); for (let n = 0; n < 90; n++) game.tick();
   game.send('plunger', false); for (let n = 0; n < 60; n++) game.tick();
   game.send(side, true); for (let n = 0; n < 12; n++) game.tick();
-  Object.assign(g.balls[0], { x: f.x + f.way * 12, y: 86, vx: 0, vy: 0, gate: true, up: null, rail: null });
+  Object.assign(g.balls[0], { x: f.x + f.way * 17, y: 88, vx: 0, vy: 0, gate: true, up: null, rail: null });
   let held = 0;
   for (let n = 0; n < 1200 && g.flips[i + 2] < 0; n++) { if (taps && n % Math.round(120 / taps) === 0) { game.send(other, true); } else if (taps) game.send(other, false); game.tick(); held++; }
   return { game, g, seen, held: held / 120, rest: f.rest, i };

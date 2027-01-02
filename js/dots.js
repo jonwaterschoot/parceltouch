@@ -128,7 +128,7 @@
             const saved = g.save > PT.PINBALL.GRACE;
             if (g.phase === 'lane') { text(g.lock ? 'SECOND' : `BALL${g.ball}`, 2, 23, 2); text('LAUNCH', 90, 23, 2); }
             else if (g.ticks % 480 < 240 && g.chores) { text('CHORES', 2, 23, 2); ['RAMP', 'LATE', 'STOCK'].forEach((w, i) => { if (!g.chores[i]) text(w, [42, 70, 98][i], 23, blink ? 3 : 1); }); }
-            else if (g.lock === 1) count('FREE', 30, g.free.filter(Boolean).length, 6);
+            else if (g.lock === 1) count('FREE', 26, g.free.filter(Boolean).length, g.free.length);
             else if (g.lock && g.ticks % 360 < 200 && g.balls.some(b => b.wait)) { if (blink) middle(g.balls.some(b => b.wait && b.rail) ? 'NOW THE STOCK' : 'NOW THE RAMP', 23, 3); }
             else if (g.lock) { count('RAMP', 14, +g.balls.some(b => b.wait && b.rail), 1); count('STOCK', 76, +g.balls.some(b => b.wait && b.pocket), 1); }
             else if (g.multi) { count('EXTRA', 2, g.push, 4); count('BALL', 75, g.more, 4); }
