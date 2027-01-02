@@ -4,6 +4,7 @@ Builds of this firmware for the browser, made with [simple-touch-web](https://gi
 
 | Build | Built (UTC) | From | Test bench |
 | --- | --- | --- | --- |
+| [parceltouch-controller-5231cb257808.wasm](parceltouch-controller-5231cb257808.wasm) | 2027-01-02 04:53 | 78d2550 | [play](https://jonwaterschoot.github.io/simple-touch-web/demo/?wasm=https://raw.githubusercontent.com/jonwaterschoot/parceltouch/simple-touch-web/parceltouch-controller-5231cb257808.wasm) |
 | [parceltouch-controller-efde845a5128.wasm](parceltouch-controller-efde845a5128.wasm) | 2026-12-31 13:35 | 13eb0a7 | [play](https://jonwaterschoot.github.io/simple-touch-web/demo/?wasm=https://raw.githubusercontent.com/jonwaterschoot/parceltouch/simple-touch-web/parceltouch-controller-efde845a5128.wasm) |
 | [parceltouch-controller-79d30fcc40f2.wasm](parceltouch-controller-79d30fcc40f2.wasm) | 2026-12-30 03:32 | 6b69883 | [play](https://jonwaterschoot.github.io/simple-touch-web/demo/?wasm=https://raw.githubusercontent.com/jonwaterschoot/parceltouch/simple-touch-web/parceltouch-controller-79d30fcc40f2.wasm) |
 | [parceltouch-controller-e231fdac1e98.wasm](parceltouch-controller-e231fdac1e98.wasm) | 2026-12-29 04:54 | 1c64a49 | [play](https://jonwaterschoot.github.io/simple-touch-web/demo/?wasm=https://raw.githubusercontent.com/jonwaterschoot/parceltouch/simple-touch-web/parceltouch-controller-e231fdac1e98.wasm) |

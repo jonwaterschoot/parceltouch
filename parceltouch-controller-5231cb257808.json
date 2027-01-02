@@ -1,0 +1,13 @@
+{
+  "target": "parceltouch-controller",
+  "file": "parceltouch-controller-5231cb257808.wasm",
+  "abi": "simple-touch-web/1",
+  "sha256": "5231cb2578086704ba0ecb994da8903256fe7b22c8e28c04a81dd0569918b476",
+  "bytes": 112518,
+  "url": "https://raw.githubusercontent.com/jonwaterschoot/parceltouch/simple-touch-web/parceltouch-controller-5231cb257808.wasm",
+  "source": {
+    "repository": "jonwaterschoot/parceltouch",
+    "commit": "78d2550bf5b456406632527fc86ac194e0a80b92"
+  },
+  "built": "2027-01-02T04:53:37.487Z"
+}
