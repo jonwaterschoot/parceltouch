@@ -1,5 +1,5 @@
 /* The tape recorder in both studios. It records what this page plays, the sound input too, and keeps it in memory
-   until the page closes. Nothing is sent anywhere: Save makes a WAV file. js/studio.js draws the recorder.
+   until the page closes. Nothing is sent anywhere: Save makes a WAV file, and the WAV Builder gets it through the storage of this browser. js/studio.js draws the recorder.
    Record goes on where the tape stopped, so nothing is ever recorded over. */
 (function (root) {
   const PT = root.PT = root.PT || {};
@@ -75,6 +75,21 @@
     }
     return made;
   };
+
+  // Leaves a file for the WAV Builder, which is on the same address and so shares this browser's storage.
+  // It takes the file out again. The names here are also in src/utils/tapeHandoff.ts of spotykach_WAV_builder.
+  PT.handTape = (id, name, blob) => new Promise((done, fail) => {
+    const open = indexedDB.open('parceltouch-tape', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('tapes');
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const db = open.result, work = db.transaction('tapes', 'readwrite'), tapes = work.objectStore('tapes'), old = Date.now() - 600000;
+      tapes.openCursor().onsuccess = ({ target: { result: at } }) => { if (!at) return; if (!(at.value.at > old)) at.delete(); at.continue(); }; // what nobody came for
+      tapes.put({ name, blob, at: Date.now() }, id);
+      work.oncomplete = () => { db.close(); done(); };
+      work.onabort = () => { db.close(); fail(work.error); };
+    };
+  });
 
   PT.createTape = function (game, sound, view) {
     const g = game.state, still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -176,9 +191,10 @@
       show();
       return ended;
     }
+    const fileName = () => `parceltouch-tape-${new Date().toLocaleString('sv').slice(0, 16).replace(/\D+/g, '-')}.wav`;
     async function save(share) {
       file ??= cutFile();
-      const name = `parceltouch-tape-${new Date().toLocaleString('sv').slice(0, 16).replace(/\D+/g, '-')}.wav`;
+      const name = fileName();
       if (share) {
         try { await navigator.share({ files: [new File([file], name, { type: 'audio/wav' })] }); saved = true; }
         catch (e) { if (e.name !== 'AbortError') { console.warn(e); say('Sharing did not work. Save it instead.'); } }
@@ -226,6 +242,13 @@
     function put(out) { deck.hidden = !out; view.taped(out); }
     const trim = PT.createTrim({
       cut, canShare, run, stop,
+      // Returns the name of the tape at once, for the link. The tape itself follows.
+      hand() {
+        file ??= cutFile();
+        const id = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+        PT.handTape(id, fileName(), file).catch(e => { console.warn(e); say('The tape could not go to the WAV Builder. Save it, then open the file there.'); });
+        return id;
+      },
       tape: () => ({ pieces, rate, seconds: seconds() }),
       playing: () => mode === 'play' ? cut.from + player.currentTime : null,
       changed() { file = null; saved = false; if (mode === 'play') stop(); },

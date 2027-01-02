@@ -321,7 +321,7 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 - While it records, the buttons make room for the pads, and only **Stop** with the time is left. Tap the recorder in the room to bring them back or put them away.
 - **Play** lets you hear it. The band is quiet meanwhile, and you can play along.
 - **Save** makes a stereo WAV file. **Share** sends it to another app, on phones that can share sound files.
-- **Edit** trims the tape: drag the two handles, or press − and + for a tenth of a second. Both sides can fade, up to 5 seconds. Play and Save then keep to that part. The tape itself stays whole, and recording more on it brings its end back. For more, save the file and open it in the [WAV Builder](https://jonwaterschoot.github.io/spotykach_WAV_builder/#/editor).
+- **Edit** trims the tape: drag the two handles, or press − and + for a tenth of a second. Both sides can fade, up to 5 seconds. Play and Save then keep to that part. The tape itself stays whole, and recording more on it brings its end back. For more, **Open in the WAV Builder** opens that part in the editor of the [WAV Builder](https://jonwaterschoot.github.io/spotykach_WAV_builder/#/editor), in a new tab. The sound goes there through the storage of your browser, not over the internet.
 - The tape stays in this page, and nothing is sent anywhere. It is gone once the page closes, so save what you want to keep. The browser asks first when a tape is not saved.
 - With a Simple Touch connected, the sound comes from the computer while you record, because the page cannot hear the device.
 - The recorder pauses while you look at another tab, as all sound does, and stops when you leave the studio.
