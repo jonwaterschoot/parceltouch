@@ -6,6 +6,21 @@
   PT.ONE_SCALE = '. It is the only one you own, so this knob has nothing to change yet. The <a href="shop.html">shop</a> has more.';
   const make = (tag, props) => Object.assign(document.createElement(tag), props);
 
+  // The − and + beside a slider. A tap calls change(-1) or change(1) once, and holding one goes on.
+  PT.createSteps = function (less, more, change) {
+    for (const [el, by] of [[less, -1], [more, 1]]) {
+      let timer = 0, held = false;
+      const stop = () => { clearTimeout(timer); timer = 0; };
+      const go = () => { held = true; change(by); timer = setTimeout(go, 90); };
+      el.addEventListener('pointerdown', e => { stop(); held = false; if (!e.button) timer = setTimeout(go, 450); });
+      for (const x of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(x, stop);
+      addEventListener('blur', stop);
+      // The tap itself counts at the click: then it also works with Enter and screen readers, and not while the page scrolls.
+      el.addEventListener('click', e => { if (!held || !e.detail) change(by); held = false; });
+      el.addEventListener('contextmenu', e => e.preventDefault()); // a long press on a phone
+    }
+  };
+
   // For faders that had another use for a while: they are somewhere else than what they set, and take over only
   // from the moment that they reach or pass it. felt: where they are.
   PT.createMeet = function () {

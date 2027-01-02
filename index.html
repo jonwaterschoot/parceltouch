@@ -48,7 +48,7 @@
     <button id="restart" data-cmd="restart">Restart stage <kbd>R</kbd></button>
     <button id="auto" data-cmd="auto" aria-pressed="false">Autoplay <small>half pay</small><kbd>A</kbd></button>
     <a class="endless" href="index.html?play=music" title="Plays by itself as music">Endless autoplay</a>
-    <label id="pace"><span>Tempo <output id="bpm" for="tempo"></output></span><input type="range" id="tempo" step="4"></label>
+    <div id="pace"><label for="tempo">Tempo <output id="bpm" for="tempo"></output></label><button id="slower" aria-label="Tempo down by 1">−</button><input type="range" id="tempo"><button id="faster" aria-label="Tempo up by 1">+</button></div>
   </div>
   <div id="rig" role="group" aria-label="Knobs" hidden>
     <div id="knobs"></div>

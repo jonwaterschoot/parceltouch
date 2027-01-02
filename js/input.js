@@ -110,6 +110,7 @@
     $('tempo').max = PT.TEMPO.max;
     $('tempo').value = game.state.tempo; // it was cut off at the old maximum
     $('tempo').addEventListener('input', e => game.send('tempo', +e.target.value));
+    PT.createSteps($('slower'), $('faster'), by => game.send('tempo', game.state.tempo + by));
 
     const keys = { z: 'undo', Backspace: 'undo', p: 'push', t: 'throwOut', s: 'send', k: 'stock', h: 'hint', a: 'auto', l: 'listen', r: 'restart', n: 'next', m: 'menu', d: 'home', b: 'band', f: 'friend', Escape: 'cancel' };
     const friendKeys = { r: ['mode', 0], p: ['mode', 1], a: ['mode', 2], h: ['hold'], o: ['order'] }; // as on the standalone page
