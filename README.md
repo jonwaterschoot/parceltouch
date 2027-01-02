@@ -52,6 +52,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | In the studio: pick an instrument | Tap it | `←`, `→` |
 | In the studio: play it | Tap or hold a pad. Higher on the pad is a harder tap | `1` to `7`, with `Shift` for a hard tap |
 | In the studio: zoom in or out, on a touch screen | Two fingers, or + and − in the corner of the room | |
+| In the studio: the room in full height | The arrows in the corner of the room | `V`, or `Esc` to leave |
 | In the studio: octave | Low, Middle, High | `↑`, `↓` |
 | In the studio: the others play along or not | Band | `B` |
 | In the studio: open or close the tape recorder | The recorder on the trolley, left of the rug | `T` |
@@ -309,7 +310,8 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 - Outside the windows a day and a night take 4 minutes. Vehicles pass, an owl flies by with a parcel, and creatures stop to look in. They dance when you play.
 - The room is wider than the screen. Swipe, scroll or drag it sideways.
 - On a touch screen, pinch with two fingers or press **+** to zoom in, up to 4 times. One finger then moves the room in every direction.
-- The newest instrument is ready to play. Tap another one to pick it, and play the seven pads below the room. Harder taps last longer, and the Audrey III and the Spotykach go on while you hold a pad.
+- The arrows in the corner show the room over the full height of the window, and everything else goes away. Press them again for the pads and buttons. The pads of a Simple Touch and the keys go on playing.
+- The newest instrument is ready to play. Tap another one to pick it, and play the seven pads below the room. Picking one makes no sound, so you can change instruments while you record. The Menu has a switch to hear a phrase each time. Harder taps last longer, and the Audrey III and the Spotykach go on while you hold a pad.
 - The other instruments play along: the lead changes every two bars, a rhythm box and a drum machine take turns with the beat, and the tree and the brain hum below. **Band** turns them all off.
 - With reduced motion set on the device, the parcel opens without the scene.
 - The instruments are fan drawings. Their sounds are only loosely inspired by the real ones: [how they are made](#what-the-sounds-are).
@@ -333,7 +335,7 @@ To build on them in your own firmware, start with the [recipes](engine/README.md
 No instruments yet? Visit your friend with the unlimited budget. Somehow all the toys were delivered there before yours. Luckily your friend is the best, and you are always welcome.
 
 - All 20 instruments are there from the start. While your own studio is empty, the red door leads here. The switch above the room goes to your own studio and back, also while yours is empty.
-- **Room** has an instrument on every pad, and a tap plays a phrase. **Play** has seven notes of the instrument in hand. **Arp** plays the pads you hold in turn, in your tempo.
+- **Room** has an instrument on every pad, and a tap plays a phrase, always. **Play** has seven notes of the instrument in hand. **Arp** plays the pads you hold in turn, in your tempo.
 - The knobs are those of the Simple Touch [without a game](#without-the-game), and all scales are free. When you leave, the game gets its own scale and sound back.
 - **Sound input** takes the microphone, a sound file or one of the **Loops**: drums, chords, a melody, electro, techno or a texture, each with its tempo. Input is its level. Exciter lets it shake strings tuned to your notes. Use headphones with the microphone.
 - It runs on the sound engine of the game, so it also works offline, except for the loops. [The standalone page](#standalone-in-the-browser) runs the real firmware instead.

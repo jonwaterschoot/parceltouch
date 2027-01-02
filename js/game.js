@@ -50,7 +50,7 @@
     const g = { level: 0, stage: null, state: null, held: -1, acts: [], starts: [], deals: [], log: [], hints: [], surveyed: false, won: false, arrived: false, unwrapped: false, opened: 0, home: false, bankrupt: false, ducks: null, best: null, auto: false, tempo: PT.TEMPO.start,
       scale: 0, owned: PT.SCALES.map((_, i) => free || i === 0),
       size: 0, decor: {},
-      mine: -1, octave: 1, band: true,
+      mine: -1, octave: 1, band: true, hear: false, // hear: choosing an instrument also plays its phrase
       friend: false, mode: PLAY, lent: 0, knobs: { ...PT.KNOBS }, // lent: the scale there
       arp: { set: new Array(7).fill(false), length: new Array(7).fill(64), hold: false, order: 0 } }; // the instrument in hand, by its place in the studio, or -1
     const emit = (type, data) => listeners.forEach(fn => fn({ type, ...data }, g));
@@ -137,7 +137,7 @@
     }
     function press(i) {
       const s = g.state;
-      if (inStudio()) { if (i >= 0 && i < kept()) { g.mine = i; emit('jam', { slot: i, kind: PT.collection.kindAt(i) }); } return; }
+      if (inStudio()) { if (i >= 0 && i < kept()) { g.mine = i; emit('jam', { slot: i, kind: PT.collection.kindAt(i), heard: (g.hear || g.mode === ROOM) && !g.arp.set.includes(true) }); } return; }
       if (!s.slots[i] || over()) return;
       const isStock = i === R.stockOf(s);
       if (g.held < 0) {
@@ -357,6 +357,7 @@
       },
       fridge() { if (inStudio() && !g.friend && g.decor.fridge) emit('fridge'); },
       tape() { if (inStudio()) emit('tape'); },
+      hear() { g.hear = !g.hear; emit('hear'); },
       // Buys the scale the first time, then chooses it.
       scale(i) {
         const s = PT.SCALES[i];
@@ -371,8 +372,8 @@
         emit('scale', { slot: i });
       },
     };
-    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'room', 'mode', 'hold', 'order', 'knob', 'survey', 'decor', 'fridge', 'tape', 'work'];
-    const WITH_DUCKS = ['throw', 'settle', 'next', 'level', 'tempo', 'scale', 'reset'], AWAY = ['home', 'friend', 'room'];
+    const IN_STUDIO = ['home', 'press', 'listen', 'push', 'next', 'level', 'tempo', 'scale', 'reset', 'swap', 'keyDown', 'keyUp', 'octave', 'band', 'friend', 'room', 'mode', 'hold', 'order', 'knob', 'survey', 'decor', 'fridge', 'tape', 'work', 'hear'];
+    const WITH_DUCKS = ['throw', 'settle', 'next', 'level', 'tempo', 'scale', 'reset', 'hear'], AWAY = ['home', 'friend', 'room'];
     begin(0);
     return {
       state: g, levels, free, tour, sendable, isOpen, earned, kept, holds, others,
@@ -391,7 +392,7 @@
         if (g.home && !IN_STUDIO.includes(command)) return; // the stage waits as it is
         commands[command](slot, value);
       },
-      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, deals: g.deals, log: g.log, hints: g.hints, surveyed: g.surveyed, best: g.best, tempo: g.tempo, arrived: g.arrived, unwrapped: g.unwrapped, opened: g.opened, band: g.band, size: g.size, decor: { ...g.decor },
+      save: () => ({ v: 2, level: g.level, acts: g.acts, starts: g.starts, deals: g.deals, log: g.log, hints: g.hints, surveyed: g.surveyed, best: g.best, tempo: g.tempo, arrived: g.arrived, unwrapped: g.unwrapped, opened: g.opened, band: g.band, hear: g.hear, size: g.size, decor: { ...g.decor },
         scale: PT.SCALES[g.scale].id, owned: PT.SCALES.filter((_, i) => g.owned[i]).map(s => s.id) }),
       // Checks every saved action, so a save from changed levels stops at the first one that no longer fits.
       load(d) {
@@ -403,6 +404,7 @@
         g.log = Array.isArray(d.log) ? d.log : []; // score.js checks what is in it
         g.hints = levels.map((_, n) => Number.isInteger(d.hints?.[n]) && d.hints[n] > 0 ? d.hints[n] : 0);
         setTempo(d.tempo);
+        g.hear = d.hear === true;
         g.best = num(d.best) ? d.best : null;
         if (Array.isArray(d.owned)) PT.SCALES.forEach((s, i) => { g.owned[i] = i === 0 || d.owned.includes(s.id); });
         g.scale = Math.max(0, PT.SCALES.findIndex((s, i) => s.id === d.scale && g.owned[i]));

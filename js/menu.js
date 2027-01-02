@@ -13,6 +13,8 @@
       $('sound').textContent = sound.muted ? 'Sound off' : 'Sound on';
       $('sound').setAttribute('aria-pressed', !sound.muted);
       PT.art.write($('purse'), $('money').dataset.text);
+      $('hear').textContent = `Tone when you choose an instrument: ${g.hear ? 'on' : 'off'}`;
+      $('hear').setAttribute('aria-pressed', g.hear);
       const ms = sound.delay();
       $('lag').textContent = ms === null ? '' : `Sound delay on this device: about ${ms} ms. Bluetooth can add more.`;
       for (const el of $('scales').querySelectorAll('[data-scale]')) {
@@ -32,6 +34,7 @@
       if (b.dataset.try) sound.preview(+b.dataset.try);
       if (b.dataset.scale) game.send('scale', +b.dataset.scale);
       if (b.id === 'sound') { sound.mute(!sound.muted); keep(); }
+      if (b.id === 'hear') game.send('hear');
       if (b.id === 'reset') { ask(true); $('keep').focus(); }
       if (b.id === 'keep') { ask(false); $('reset').focus(); }
       if (b.id === 'erase') { game.send('reset'); box.close(); }
