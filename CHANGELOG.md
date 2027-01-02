@@ -4,7 +4,7 @@ Newest first. The game and the controller firmware share one version number, exp
 
 ## Unreleased
 
-**Flash again** for the drum machine on P09 without a game, and to hear the pinball table from the Simple Touch. With older firmware P09 does nothing in Room, and the drums sound from the computer. Everything else works as before with older firmware.
+**Flash again** for the drum machine on P09 and the silent change of instrument on P00 without a game, and to hear the pinball table from the Simple Touch. With older firmware P09 does nothing in Room and P00 nothing in Play, and the drums sound from the computer. Everything else works as before with older firmware.
 
 ### Game
 
@@ -47,6 +47,10 @@ Newest first. The game and the controller firmware share one version number, exp
 - Fixed the sound input when you quickly chose two things after each other: both could go on playing.
 - Added **−** and **+** beside the tempo slider, in the parcel game, both studios and the bug hunt: a tap is one beat per minute, and holding goes on. The slider now stops at every number, not every fourth.
 - Fixed the racks on a big screen: they stand in one row where they fit, and the parcels, vehicles and houses grow with the window. Before, they stood in a small block in the middle.
+
+### Simple Touch
+
+- Added **P00** in Play without a game: the next instrument, without a sound. Before, only Room changed the instrument, always with a phrase. Notes you hold go on.
 
 ### Playground
 

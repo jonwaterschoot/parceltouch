@@ -11,7 +11,7 @@ namespace parceltouch {
 
 // The Simple Touch by itself, while no game is connected: the instruments of the studio.
 // Right switch up: Room, a pad plays a phrase, longer when hit harder. Centre: Play, 7 pads are the notes of
-// one instrument, also longer when hit harder. Down: Arp, the held pads play in turn.
+// one instrument, also longer when hit harder, and P00 takes the next instrument without a sound. Down: Arp, the held pads play in turn.
 // P10 and P11 held together for two seconds: autoplay on or off, see owl.h. The pads go on as before.
 class Standalone {
 public:

@@ -142,7 +142,7 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 | P02 | None | None | Order: up, down, up and down, random |
 | S36, left fader | Volume | Same | Same |
 | S37, right fader | Tempo of the phrases | Tempo of the Spotykach | Tempo: two notes to a beat |
-| P00 | None | None | Hold: goes on after you let go. Again to stop |
+| P00 | None | Next instrument, without a sound | Hold: goes on after you let go. Again to stop |
 | Left switch | None | Octave: low, middle, high | Same |
 | S30 | Echo | Same | Same |
 | S31 | Tone: dark to bright. As designed in the middle | Same | Same |
@@ -160,7 +160,7 @@ While no game is connected, the Simple Touch plays the instruments of the studio
 - **P10 and P11** work while you hold them. A short tap keeps one on until 4 seconds after the fader last moved, or until you tap it again.
 - **Autoplay:** hold P10 and P11 together for 2 seconds. The LED flashes five times, a short tune sounds, and the owl plays by itself: loops that join one by one, a phrase now and then, and slow turns of S31 to S34. During autoplay S31 is the filter and S34 grit over everything. The pads play along, and a knob you turn stays yours for four bars. Hold both again to stop: two slow flashes and the tune downwards.
 - **The left fader does not jump** when you change what it sets: each level moves along with it, and they meet at the ends.
-- **Room picks the instrument:** the last one you tapped is the one that Play and Arp use.
+- **Room picks the instrument:** the last one you tapped is the one that Play and Arp use. In Play, P00 goes to the next one without a sound, so you can change while you record. Notes you hold go on.
 - **After the game:** close the page and the device plays by itself again. If it stays silent, press RESET.
 
 ### Standalone in the browser
