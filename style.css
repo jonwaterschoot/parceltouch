@@ -25,7 +25,7 @@ h1{font-size:22px;background:var(--d);padding:0 8px;margin-left:-8px}
 .places{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.places a{grid-column:span 2;display:grid;justify-items:center;align-content:center;gap:4px;padding:8px 4px;border:2px solid var(--l);color:var(--l);font:500 16px "Pixelify Sans",monospace;text-align:center;line-height:1.1;text-decoration:none}.places .more-of{grid-column:span 3}.places [aria-current]{background:var(--l);color:var(--d)}
 .links{display:grid;grid-template-columns:1fr 1fr;gap:6px}.links .install{text-align:center;line-height:1.1}
 #signed{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:8px 10px;border:2px dashed var(--b);font-size:15px;line-height:1.3}#signed p{flex:1 1 160px;overflow-wrap:anywhere}#signed.in{border:2px solid var(--g)}#signed.in p::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;background:var(--g)}
-.waits{position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;padding:0 5px;background:var(--h);color:#fff;font:500 15px/24px "DM Mono",monospace;text-align:center}.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.install.go-now{background:var(--h);border-color:var(--h);color:#fff}
+#open-menu .waits{position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;padding:0 5px;background:var(--h);color:#fff;font:500 15px/24px "DM Mono",monospace;text-align:center}.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.install.go-now{background:var(--h);border-color:var(--h);color:#fff}
 /* A narrow header shows only the icons of the pages, and then leaves the switch to the Menu. The same on every page. */
 @container(max-width:1180px){.swap span{display:none}}
 @container(max-width:760px){.swap{display:none}header h1{width:auto;margin-right:auto}}
@@ -133,6 +133,10 @@ h2{font-size:clamp(17px,2.4vw,22px);line-height:1.2;width:fit-content;background
 #studio{position:absolute;inset:0;z-index:5;overflow:auto hidden;scrollbar-width:thin;scrollbar-color:var(--b) var(--d);border-top:4px solid var(--l);background:var(--d)}
 #studio canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #room{position:relative;height:100%}
+/* On touch screens two fingers or the buttons zoom in, and one finger moves the room. Without pinch-zoom here, the browser leaves the page as it is. */
+#studio{touch-action:pan-x pan-y}#studio.zoomed{overflow:auto}
+#zoom{position:absolute;right:8px;bottom:8px;z-index:5;display:flex}#zoom button{width:44px;height:44px;padding:0;border:2px solid var(--l);background:var(--d);font:500 24px/1 "DM Mono",monospace}#zoom button+button{margin-left:-2px}#zoom button:disabled{opacity:1;color:var(--b)}
+@media not all and (any-pointer:coarse){#zoom{display:none}}
 #stands button{position:absolute;padding:0;border:0;background:none}
 #stands [aria-pressed=true]{outline:2px dashed var(--l);outline-offset:3px}
 

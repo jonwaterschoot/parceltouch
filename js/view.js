@@ -162,9 +162,9 @@
       $('door').setAttribute('aria-pressed', inRoom());
       const entering = $('studio').hidden && inRoom(), moving = inRoom() && there !== g.friend;
       there = g.friend;
-      $('studio').hidden = !inRoom();
+      $('studio').hidden = $('zoom').hidden = !inRoom();
       if (inRoom()) furnish();
-      if (entering || moving) { lookAt(0); if (g.mine >= 0) reveal(g.mine); }
+      if (entering || moving) { zoomTo(1); lookAt(0); if (g.mine >= 0) reveal(g.mine); }
       return gained;
     }
     // In Room, each pad shows its instrument.
@@ -345,7 +345,7 @@
       if (t === 1) follow = false;
       return t < 1 || on.length > 0 || opened > now;
     }
-    let painting = false;
+    let painting = false, zoom = 1;
     function animate() {
       if (painting) return;
       painting = true;
@@ -358,6 +358,7 @@
     function perform(phase, ms) {
       act = { phase, t0: performance.now(), ms: still.matches ? 0 : ms };
       follow = true;
+      zoomTo(1); // the scene needs the whole height
       paint();
       animate();
     }
@@ -369,7 +370,7 @@
     function furnish() {
       const view = viewWidth(), w = Math.max(view, S.width(g.friend ? 0 : g.size));
       if (picture.width !== w) picture.width = w;
-      $('room').style.width = w / view * 100 + '%';
+      $('room').style.width = w / view * 100 * zoom + '%';
       const phase = g.home ? 'home' : g.unwrapped ? 'open' : 'shut';
       if (act.phase !== phase) act = { phase, ms: 0 };
       const at = (x, y, bw, bh, attrs) => `<button ${attrs} style="left:${(w / 2 + x) / w * 100}%;top:${y / S.H * 100}%;width:${bw / w * 100}%;height:${bh / S.H * 100}%"></button>`;
@@ -387,6 +388,37 @@
       }
       paint();
     }
+    // Zoom, for phones held upright: 1 is the whole height of the room. The point of the room at (x, y) of the view moves to (toX, toY).
+    const ZOOM = 4, [zoomOut, zoomIn] = $('zoom').children;
+    function zoomTo(to, x = $('studio').clientWidth / 2, y = $('studio').clientHeight / 2, toX = x, toY = y) {
+      const b = $('studio'), z = Math.max(1, Math.min(ZOOM, to)), k = z / zoom, left = (b.scrollLeft + x) * k - toX, top = (b.scrollTop + y) * k - toY;
+      if (k !== 1) {
+        zoom = z;
+        b.classList.toggle('zoomed', z > 1);
+        $('room').style.height = z * 100 + '%';
+        $('room').style.width = picture.width / viewWidth() * 100 * z + '%';
+        zoomOut.disabled = z === 1;
+        zoomIn.disabled = z === ZOOM;
+      }
+      b.scrollLeft = left;
+      b.scrollTop = top;
+    }
+    zoomOut.disabled = true;
+    zoomOut.addEventListener('click', () => zoomTo(zoom / 1.5));
+    zoomIn.addEventListener('click', () => zoomTo(zoom * 1.5));
+    let pinch = null;
+    const fingers = e => {
+      const [a, b] = e.touches, box = $('studio').getBoundingClientRect();
+      return { x: (a.clientX + b.clientX) / 2 - box.left, y: (a.clientY + b.clientY) / 2 - box.top - $('studio').clientTop, far: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) };
+    };
+    for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) $('studio').addEventListener(type, e => {
+      if (e.touches.length !== 2) { pinch = null; return; }
+      if (e.cancelable) e.preventDefault();
+      const now = fingers(e);
+      if (pinch) zoomTo(zoom * now.far / Math.max(1, pinch.far), pinch.x, pinch.y, now.x, now.y);
+      pinch = now;
+    }, { passive: false });
+
     // A mouse can drag the room sideways. Touch screens scroll it by themselves.
     let grab = null;
     picture.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && !e.button) grab = { x: e.clientX, at: $('studio').scrollLeft }; });
@@ -412,6 +444,8 @@
     // Scrolls only when the instrument is out of sight.
     function reveal(i) {
       const b = $('studio'), px = b.scrollWidth / picture.width, p = places[i], w = kinds[p.kind].w, left = (picture.width / 2 + p.x) * px;
+      const top = (p.y - kinds[p.kind].h) * px, high = kinds[p.kind].h * px; // zoomed in, it can be out of sight above or below too
+      if (zoom > 1 && (top < b.scrollTop || top + high > b.scrollTop + b.clientHeight)) b.scrollTop = top + high / 2 - b.clientHeight / 2;
       if (left < b.scrollLeft || left + w * px > b.scrollLeft + b.clientWidth) lookAt(p.x + w / 2);
     }
     // A note changes nothing but its key, and has to be quick.
