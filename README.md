@@ -46,7 +46,7 @@ The trees and brains are my own quirky visual vocabulary, not a Synthux thing. M
 | Between two stages: aim the duck | Drag in the picture | Arrow keys, faster with `Shift` |
 | Between two stages: throw it, or go on | Throw, Skip the ducks | `Space`, `N` |
 | Let the creatures play, or take over | Autoplay, or tap a rack to take over | `A` |
-| Tempo, 40 to 200 beats per minute | Tempo slider | `-`, `+` |
+| Tempo, 40 to 200 beats per minute | Tempo slider. − and + beside it: 1 at a time, or hold | `-`, `+`: 8 at a time |
 | Visit the studio | Studio in the header, the red door at the end of the line, or Menu | `D` |
 | Switch between your studio and your friend's | My studio, Friend's studio, above the room | `F` |
 | In the studio: pick an instrument | Tap it | `←`, `→` |

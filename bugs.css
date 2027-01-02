@@ -60,7 +60,7 @@
 @container(max-width:980px){.hunt .tools{grid-template-columns:repeat(2,minmax(0,1fr))}.hunt :is(#pace,#level,#connect,#openRanks,.endless){grid-column:1/-1}.midi{grid-column:1/-1}}
 @media(max-width:720px){.hunt .say{height:76px}}
 .hunt #merged{border-color:var(--g)}
-#times{font-weight:500;color:var(--g)}
+#times{display:inline-block;min-width:5ch;font-weight:500;color:var(--g)}
 .go{min-height:52px;border:0;background:var(--h);color:#fff;font-size:20px;font-weight:700}
 .sums{list-style:none;margin:0;padding:0;font-size:15px}.sums li{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.sums b{font-weight:500}
 .sums li:nth-child(2){padding-bottom:8px;border-bottom:2px solid var(--m);margin-bottom:6px}.sums .bad{color:var(--p)}.sums .total{margin-top:6px;padding-top:8px;border-top:2px solid var(--m);font-size:19px}.sums .total b{color:var(--g);font-weight:700}
@@ -79,6 +79,6 @@
 @keyframes squash{0%{transform:none}14%,70%{transform:scaleY(.16)}to{transform:scaleY(.16);opacity:0}}
 :is(#field,#yard)[hidden]{display:none!important}
 #level{display:none}.throwing #level{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}#level input{flex:1}
-@container(max-width:980px){.throwing :is(#pace,#level,#openRanks,#openRanks:not([hidden])+#connect){grid-column:auto}}
+@container(max-width:980px){.throwing :is(#pace,#level,#openRanks,#openRanks:not([hidden])+#connect){grid-column:auto}.throwing #pace button{display:none}}
 @media(max-height:700px){.kinds div{grid-template-columns:auto 1fr;align-items:center;padding:6px 10px}.note p{line-height:1.3}}
 .hunt.trial.throwing #connect#connect{grid-column:1/-1}

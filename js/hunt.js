@@ -618,6 +618,7 @@
   $('tempo').min = T.min;
   $('tempo').max = T.max;
   $('tempo').addEventListener('input', e => tempo(+e.target.value));
+  PT.createSteps($('slower'), $('faster'), by => tempo(music.state.tempo + by));
   addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
     const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], step = e.shiftKey ? 5 : 1;

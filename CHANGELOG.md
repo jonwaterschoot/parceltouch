@@ -42,6 +42,7 @@ Newest first. The game and the controller firmware share one version number, exp
 - Changed the line that there is nothing to buy, now that there is a shop: nothing costs real money.
 - Added **Loops** to the sound input, in your friend's studio and on the standalone page: drums, chords, drums with chords, a melody, electro, techno and a texture to play through the instruments, without a file of your own. They need an internet connection.
 - Fixed the sound input when you quickly chose two things after each other: both could go on playing.
+- Added **−** and **+** beside the tempo slider, in the parcel game, both studios and the bug hunt: a tap is one beat per minute, and holding goes on. The slider now stops at every number, not every fourth.
 - Fixed the racks on a big screen: they stand in one row where they fit, and the parcels, vehicles and houses grow with the window. Before, they stood in a small block in the middle.
 
 ### Playground

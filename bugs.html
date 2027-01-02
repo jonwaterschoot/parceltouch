@@ -36,7 +36,7 @@
     <a class="endless" href="index.html?play=music&amp;from=bugs" title="Plays by itself as music">Endless autoplay</a>
     <button id="openRanks" hidden>Leaderboard</button>
     <button id="connect">Connect Simple Touch</button>
-    <label id="pace"><span>Tempo <output id="bpm" for="tempo"></output> <b id="times" title="Points for this tempo"></b></span><input type="range" id="tempo" step="4"></label>
+    <div id="pace"><label for="tempo">Tempo <output id="bpm" for="tempo"></output> <b id="times" title="Points for this tempo"></b></label><button id="slower" aria-label="Tempo down by 1">−</button><input type="range" id="tempo"><button id="faster" aria-label="Tempo up by 1">+</button></div>
     <label id="level"><span>Loops</span><input type="range" id="loops" min="0" max="100" value="50"></label>
     <small class="midi" role="status"></small>
   </div>
